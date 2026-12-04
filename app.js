@@ -445,7 +445,8 @@ window.REHEARSAL_VISITED = {
   reset() { TL.forEach((L, i) => { if (i !== ti) visited.delete(L.id); }); store.set("visited", [...visited]); paintStrip(); }
 };
 let mode = store.get("mode", "learn");
-const points = (L) => L.pts.filter((p) => (p.lv || "slx").includes(level));
+/* The Simple / Lecture / Exam switch is gone: every point shows (p.lv tags are kept in the data but ignored). */
+const points = (L) => L.pts;
 
 function buildStrip() {
   let prevWk = null;
@@ -527,8 +528,6 @@ window.REHEARSAL_SEARCH = {
     openLesson(id);
     const L = TL[ti], p = L && j >= 0 ? L.pts[j] : null;
     if (!p) return -1;
-    const lv = p.lv || "slx";
-    if (!lv.includes(level)) { level = lv.includes("l") ? "l" : lv[0]; store.set("level", level); paintLevel(); }
     pi = points(L).indexOf(p); renderSteps();
     return pi;
   }
