@@ -3,3 +3,5 @@ i18n-work/
 text/
 tools/
 .env*
+
+.github/

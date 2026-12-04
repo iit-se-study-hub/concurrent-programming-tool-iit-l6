@@ -1,0 +1,21 @@
+name: Deploy to Vercel
+# Every push to main goes live. ship.sh has already checked the files and bumped sw.js before it pushed.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax check
+        run: for f in *.js; do node --check "$f"; done
+      - name: Deploy
+        run: npx -y vercel@latest deploy --prod --yes --token="${{ secrets.VERCEL_TOKEN }}"
