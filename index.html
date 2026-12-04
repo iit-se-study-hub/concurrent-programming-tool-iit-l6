@@ -154,6 +154,8 @@ svg .unused { fill: var(--muted) }
 .sh .srcwrap { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap }
 .step .body { font-family: var(--f-script); font-size: 17px; line-height: 1.55; overflow-wrap: anywhere }
 .step .body code { font-size: 13.5px }
+/* A code chip in a lesson point stays in one piece: it moves to the next line whole instead of splitting mid-chip (it still wraps inside if longer than the line). */
+.step .body code:not(.cblk) { display: inline-block; max-width: 100%; box-sizing: border-box; line-height: 1.45; margin: 1px 0 }
 .step .setup { font-family: var(--f-script); font-size: 15.5px; line-height: 1.5; background: var(--sunk); border-left: 3px solid var(--line); border-radius: 6px; padding: 7px 10px; margin-bottom: 8px; color: var(--fg) }
 .step .setup > b:first-child { display: block; font-family: var(--f-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px }
 .step .why { font-family: var(--f-script); font-size: 15px; line-height: 1.45; color: var(--muted); margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line) }

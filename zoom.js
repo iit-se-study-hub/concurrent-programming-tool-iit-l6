@@ -32,7 +32,7 @@
     cursor: auto !important; padding: 28px 36px 18px !important; transform: none !important }
   .zc-pop .zc-fade > .step .sh { margin-bottom: 14px; padding-right: 44px }
   .zc-pop .zc-fade > .step .body { font-size: calc(21px * var(--zc-s, 1)); line-height: 1.6 }
-  .zc-pop .zc-fade > .step .body code { font-size: calc(16px * var(--zc-s, 1)) }
+  .zc-pop .zc-fade > .step .body code { font-size: calc(18px * var(--zc-s, 1)) }
   .zc-pop .zc-fade > .chunk pre { font-size: calc(15px * var(--zc-s, 1)) }
   .zc-pop .zc-fade > .chunk .cn, .zc-pop .zc-fade > .w dd { font-size: calc(18px * var(--zc-s, 1)); line-height: 1.6 }
   .zc-pop .zc-fade > .w dt { font-size: calc(22px * var(--zc-s, 1)); padding-right: 44px }
