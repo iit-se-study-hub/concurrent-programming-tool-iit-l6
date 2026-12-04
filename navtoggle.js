@@ -1,5 +1,5 @@
 /* Phone only: tap the lesson to hide or show the floating lesson controls, like a video player.
-   Shared by CP Rehearsal and FM Rehearsal. The choice is remembered on this device.
+   Shared by CP Rehearsal and FM Rehearsal. Hidden by default; the choice is remembered on this device.
    A tap does NOT toggle when it lands on something that already reacts to taps: buttons, links, form fields,
    dotted words, pictures that enlarge, questions that open, or a lesson point that the tap is selecting
    (tapping the point you are already on does toggle). Selecting text does not toggle either. */
@@ -44,7 +44,9 @@ function setOff(off, user) {
   nav.setAttribute("aria-hidden", off && phone.matches ? "true" : "false");
   if (user) { set(KEY, off ? "1" : "0"); if (off) hint(); else if (toast) { toast.remove(); toast = null; } }
 }
-setOff(get(KEY) === "1", false);
+/* Hidden unless this device chose to show them ("0"). The Lesson buttons switch in the settings menu (topbar.js) uses REHEARSAL_NAV. */
+setOff(get(KEY) !== "0", false);
+window.REHEARSAL_NAV = { get off() { return document.body.classList.contains("nav-off"); }, set: (off) => { setOff(off, false); set(KEY, off ? "1" : "0"); } };
 phone.addEventListener("change", () => nav.setAttribute("aria-hidden", document.body.classList.contains("nav-off") && phone.matches ? "true" : "false"));
 
 const REACTS = "button, a, input, select, textarea, label, summary, details, canvas, video, audio, .term, .nav, [data-img], [data-ref], [role='button'], [contenteditable], .rp-dlg, .tn-sheet, .tip";
