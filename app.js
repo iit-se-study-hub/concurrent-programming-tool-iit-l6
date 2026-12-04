@@ -397,6 +397,7 @@ function syncCheat(k) {
 document.addEventListener("click", (e) => {
   const t = e.target.closest && e.target.closest("[data-cheat], [data-cheat-close]"); if (!t) return;
   cheatOpen = t.hasAttribute("data-cheat") ? !cheatOpen : false; store.set("cheatOpen", cheatOpen);
+  if (cheatOpen && padOff) { padOff = false; store.set("padOff", false); paintPadOff(); }   /* the sheet opens in the working column */
   const list = dList(), q = list.length ? list[dIdx % list.length] : null; syncCheat(q && TOPIC_CHEAT[q.topic]);
   const sc = $("qa-cheat").querySelector(".cheat-scroll"); if (cheatOpen && sc) sc.scrollTop = 0;
   if (cheatOpen && innerWidth < 900) $("qa-cheat").scrollIntoView({ block: "start", behavior: "smooth" });
@@ -614,8 +615,17 @@ function dScore() {
 }
 /* Colour one question's number in the bar after it is answered. */
 function dMark(q) { const b = $("qa-bar").querySelector(`[data-q="${DSET.indexOf(q)}"]`), r = dRes(q); if (b) { b.classList.toggle("rc-qok", r === "ok"); b.classList.toggle("rc-qno", r === "no"); } dScore(); }
+/* Hide / show Your working and Sketch, so a long question or answer can use the full width. Remembered on this device. */
+let padOff = store.get("padOff", false);
+function paintPadOff() {
+  $("qa-card").classList.toggle("pad-off", padOff);
+  const b = $("pad-toggle"); b.setAttribute("aria-expanded", String(!padOff));
+  b.textContent = tr(padOff ? "‹ Show working" : "Hide working ›");
+  b.title = tr(padOff ? "Show Your working and Sketch" : "Hide Your working and Sketch so the question uses the full width");
+}
+$("pad-toggle").onclick = () => { padOff = !padOff; store.set("padOff", padOff); paintPadOff(); };
 function renderDrill() {
-  const list = dList();
+  const list = dList(); paintPadOff();
   dScore();
   ["f-all", "f-again"].forEach((id) => $(id).setAttribute("aria-pressed", String((id === "f-all") === (dFilter === "all"))));
   if (list.length) dIdx = ((dIdx % list.length) + list.length) % list.length;

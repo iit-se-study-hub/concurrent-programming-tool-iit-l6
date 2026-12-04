@@ -11,13 +11,22 @@ const ICT_GROUPS = {
   Q5: "Q5 · Thread-safe BankAccount",
   Q6: "Q6 · Single-slot buffer with wait / notifyAll",
   Q7: "Q7 · Connection pool with a Semaphore",
-  Q8: "Q8 · File processing with a thread pool"
+  Q8: "Q8 · File processing with a thread pool",
+  M1: "Mock Q1 · Symbol table with a ReadWriteLock",
+  M2: "Mock Q2 · Phaser for discovered tasks",
+  M3: "Mock Q3 · Two semaphores, one timeout",
+  M4: "Mock Q4 · Nested tasks and executor shutdown",
+  M5: "Mock Q5 · Exchanger + CyclicBarrier rounds",
+  M6: "Mock Q6 · Subscriptions in ConcurrentHashMap",
+  M7: "Mock Q7 · Agreement with a CompletionService",
+  M8: "Mock Q8 · Closing a bounded channel"
 };
 /* Badges: one per question (q.b). To add a new kind, add an entry here and set b: "<key>" on its questions.
    cls picks the colour: ict-orig (gold), ict-new (blue outline), or add a new class in index.html. */
 const ICT_BADGES = {
   bb25: { label: "2025 ICT BB", cls: "ict-orig", title: "Question from the 2025/26 In-Class Test paper" },
-  style25: { label: "2025 ICT-style", cls: "ict-new", title: "New question in the style of this part of the 2025 paper" }
+  style25: { label: "2025 ICT-style", cls: "ict-new", title: "New question in the style of this part of the 2025 paper" },
+  mock26: { label: "2026 Mock ICT", cls: "ict-mock", title: "Question from the 2026 Mock In-Class Test (same 8 questions as the 2026 Practice Paper)" }
 };
 const ICT = [
   /* ══ SECTION A ══ */
@@ -443,7 +452,361 @@ What happens when main calls «get()» on that file's Future?`,
       R`The «IOException» is printed by the pool thread and «get()» simply returns «null»`,
       R`«get()» throws the «IOException» itself, unwrapped, exactly as «call()» threw it`,
       R`The whole pool shuts down, and every other Future's «get()» throws an exception`],
-    a: R`An exception thrown in «call()» is caught by the executor and stored in the Future. «get()» then throws «ExecutionException» wrapping it; «e.getCause()» gives the «IOException("bad header")». Other tasks are not affected, and the pool thread goes on to the next task. So catch «ExecutionException» per Future if you want the other 99 results: «try { System.out.println(f.get()); } catch (ExecutionException e) { System.out.println("Failed: " + e.getCause().getMessage()); }».` }
+    a: R`An exception thrown in «call()» is caught by the executor and stored in the Future. «get()» then throws «ExecutionException» wrapping it; «e.getCause()» gives the «IOException("bad header")». Other tasks are not affected, and the pool thread goes on to the next task. So catch «ExecutionException» per Future if you want the other 99 results: «try { System.out.println(f.get()); } catch (ExecutionException e) { System.out.println("Failed: " + e.getCause().getMessage()); }».` },
+  /* ══ 2026 MOCK ICT (In Class Test – MOCK – 4 Dec 2026, 120 min, 100 marks). Same 8 questions as the 2026 Practice Paper, in a different order. ══ */
+  /* ── Mock Q1: Reading and updating a shared symbol table (10) ── */
+  { g: "M1", part: "Mock Q1 a)", marks: 3, orig: true, b: "mock26", topic: "rw", src: "MOCK26-1a",
+    q: R`A shared symbol table uses a «ReentrantReadWriteLock rw» and a «HashMap<String,Integer> symbols». All access uses «rw»; entries are never removed; «build(key)» is short, returns non-null and does not touch the table.
+
+«Integer resolve(String key) { rw.readLock().lock(); try { Integer v = symbols.get(key); if (v != null) return v; rw.writeLock().lock(); try { v = build(key); symbols.put(key, v); return v; } finally { rw.writeLock().unlock(); } } finally { rw.readLock().unlock(); } }»
+
+(a) Explain why even one thread may stop making progress when the key is not in the table, and why a fair lock does not solve it. Which explanation is right?`,
+    o: [R`The thread still holds the read lock; the write lock waits for every reader to leave, itself included, so it waits for ever. Fairness only orders the queue`,
+      R`The write lock is not reentrant, so the second «lock()» call throws «IllegalMonitorStateException»; a fair lock would let the same thread straight through`,
+      R`«HashMap.put» blocks while any reader is iterating, so the thread waits on the map itself; a fair lock would give the writer priority and end the wait`,
+      R`The read lock is released too early, so another writer slips in and blocks this thread; a fair lock would stop that writer from barging ahead of it`],
+    a: R`**No upgrade.** «ReentrantReadWriteLock» lets a writer in only when **no** thread holds the read lock. Here the same thread still holds its read lock (released only in the outer «finally») while it calls «writeLock().lock()». The write lock waits for all readers to leave, and one of those readers is the waiting thread itself: a **self-deadlock**, even with a single thread. (A downgrade, write → read, is allowed; read → write is not.)
+
+**Why fairness doesn't help:** a fair lock only decides the **order** in which queued threads are granted the lock. The problem is not ordering but a wait on a condition (zero readers) that this thread itself prevents from ever becoming true. Every other writer that queues behind it also hangs, and new readers queue behind the waiting writer in fair mode, so the whole table can stall.` },
+  { g: "M1", part: "Mock Q1 b)", marks: 5, orig: true, b: "mock26", topic: "rw", src: "MOCK26-1b",
+    q: R`(b) Rewrite «resolve» using «rw». It must: allow many threads to read existing entries concurrently; build a value only once for a key that is not already stored (assuming «build» completes normally); never hold a read lock while acquiring the write lock.
+
+Which version meets all three?`,
+    o: [R`«rw.readLock().lock(); try { Integer v = symbols.get(key); if (v != null) return v; } finally { rw.readLock().unlock(); } rw.writeLock().lock(); try { Integer v = symbols.get(key); if (v == null) { v = build(key); symbols.put(key, v); } return v; } finally { rw.writeLock().unlock(); }»`,
+      R`«rw.readLock().lock(); try { Integer v = symbols.get(key); if (v != null) return v; } finally { rw.readLock().unlock(); } rw.writeLock().lock(); try { Integer v = build(key); symbols.put(key, v); return v; } finally { rw.writeLock().unlock(); }»`,
+      R`«rw.readLock().lock(); try { Integer v = symbols.get(key); if (v != null) return v; rw.writeLock().lock(); try { Integer w = symbols.get(key); if (w == null) { w = build(key); symbols.put(key, w); } return w; } finally { rw.writeLock().unlock(); } } finally { rw.readLock().unlock(); }»`,
+      R`«Integer v; rw.readLock().lock(); try { v = symbols.get(key); } finally { rw.readLock().unlock(); } if (v == null) { v = build(key); rw.writeLock().lock(); try { symbols.put(key, v); } finally { rw.writeLock().unlock(); } } return v;»`],
+    a: R`Release the read lock **before** taking the write lock, then **check again** under the write lock:
+«Integer resolve(String key) { rw.readLock().lock(); try { Integer v = symbols.get(key); if (v != null) return v; } finally { rw.readLock().unlock(); } rw.writeLock().lock(); try { Integer v = symbols.get(key); if (v == null) { v = build(key); symbols.put(key, v); } return v; } finally { rw.writeLock().unlock(); } }»
+- **Concurrent reads:** the fast path uses only the read lock, so many threads can find existing keys at once.
+- **No upgrade:** the read lock is fully released before «writeLock().lock()».
+- **Built once:** «build» runs only under the write lock and only if the second lookup still finds nothing.
+Why the others fail: without the second «get», two threads can both miss and both build; re-checking while **still holding the read lock** is the same self-deadlocking upgrade; building outside the write lock lets several threads build the same key.` },
+  { g: "M1", part: "Mock Q1 c)", marks: 2, orig: true, b: "mock26", topic: "rw", src: "MOCK26-1c",
+    q: R`(c) Explain why a second lookup is necessary after releasing the read lock, and state one test assertion for many threads looking up the same absent key. Which answer fits?`,
+    o: [R`Between the two locks another thread may build and store the key; recheck or it is built twice. Test: start N threads together, assert build ran exactly once`,
+      R`The read lock may have cached a stale «null», so a second read refreshes memory. Test: assert every thread printed «null» once before the real value`,
+      R`The write lock clears the map's cache on entry, so the key must be fetched again. Test: assert the map's «size()» grew by N after N threads finish`,
+      R`It is needed only on unfair locks, where writers may barge in. Test: make the lock fair and assert that build ran N times, once for each thread`],
+    a: R`**Why recheck:** after the read lock is released there is a gap before the write lock is granted. Another thread can get the write lock first, build the value and store it. Without the second «get», this thread would build again and overwrite it, so the value is built more than once (and callers may see different objects). The check under the write lock is the classic **check, then re-check** pattern.
+
+**Test:** count calls with «AtomicInteger builds» inside a stub «build». Use a «CountDownLatch start» so N threads (say 8) all call «resolve("x")» at the same moment. Assert «builds.get() == 1», and that all N results are the same value.` },
+
+  /* ── Mock Q2: Coordinating a dynamically discovered batch of tasks (15) ── */
+  { g: "M2", part: "Mock Q2 a)", marks: 4, orig: true, b: "mock26", topic: "phaser", src: "MOCK26-2a",
+    q: R`A coordinator discovers an unknown number of independent tasks. Each worker prepares a local result, then waits until discovery is finished and all registered tasks have prepared; only then may workers publish. The coordinator alone registers parties and starts with registration open.
+
+«final Phaser phase = new Phaser(1); final AtomicBoolean failed = new AtomicBoolean(false); final Queue<Future<?>> jobs = new ConcurrentLinkedQueue<>();»
+
+(a) Explain the risks of a zero-party Phaser, or of registering only inside each worker, and the role of the coordinator's party and each worker's party. Which answer is right?`,
+    o: [R`A worker that registers itself may arrive before others register, so the phase advances early; the coordinator's party holds the phase until discovery ends`,
+      R`A zero-party Phaser throws on its first «register()»; the coordinator's party is only needed so «getPhase()» can return a valid number while tasks run`,
+      R`Workers registering themselves would block for ever in «register()»; the coordinator's party lets each worker skip waiting if it starts late in the batch`,
+      R`There is no risk except speed; the coordinator's party exists only so the coordinator itself can also publish a result when all the workers have finished`],
+    a: R`**The risk:** a phase advances as soon as **arrived == registered**. If workers register themselves (or the Phaser starts with 0 parties), a fast worker can register, prepare and arrive while the others are not yet registered. Arrived equals registered, so the phase advances and it publishes too early. With 0 parties a Phaser can also reach a state where all parties have deregistered and it terminates.
+
+**Coordinator's party (the 1 in «new Phaser(1)»):** an extra party that has not arrived, so the phase **cannot advance while discovery is still running**, however many workers have already arrived. The coordinator deregisters it once, when discovery ends; that is the moment the barrier may open.
+
+**Each worker's party:** registered by the coordinator **before** submitting the task, so the phase also waits for that worker's arrival. Each party is a promise: "do not advance until this one has prepared".` },
+  { g: "M2", part: "Mock Q2 b)", marks: 8, orig: true, b: "mock26", topic: "phaser", src: "MOCK26-2b",
+    q: R`(b) Implement «launch(ExecutorService pool)» and «runJob(String id)». Register each worker before submitting it and keep the accepted futures; deregister the coordinator exactly once when discovery ends. On discovery failure, submission rejection or a worker «RuntimeException», record failure and force termination. Released workers must not publish after a failure; deregister workers after successful publication. Do not shut down the executor.
+
+Which «runJob» is correct?`,
+    o: [R`«try { var v = prepare(id); if (phase.arriveAndAwaitAdvance() < 0 || failed.get()) return; publish(id, v); phase.arriveAndDeregister(); } catch (RuntimeException e) { failed.set(true); phase.forceTermination(); throw e; }»`,
+      R`«try { var v = prepare(id); phase.arriveAndAwaitAdvance(); publish(id, v); phase.arriveAndDeregister(); } catch (RuntimeException e) { failed.set(true); phase.forceTermination(); throw e; }»`,
+      R`«phase.register(); try { var v = prepare(id); if (phase.arriveAndAwaitAdvance() < 0) return; publish(id, v); phase.arriveAndDeregister(); } catch (RuntimeException e) { failed.set(true); }»`,
+      R`«try { var v = prepare(id); phase.arriveAndDeregister(); phase.awaitAdvance(phase.getPhase()); publish(id, v); } catch (RuntimeException e) { failed.set(true); phase.forceTermination(); }»`],
+    a: R`«void launch(ExecutorService pool) { try { for (String id : discover()) { phase.register(); try { jobs.add(pool.submit(() -> runJob(id))); } catch (RejectedExecutionException e) { phase.arriveAndDeregister(); fail(); break; } } } catch (RuntimeException e) { fail(); } finally { phase.arriveAndDeregister(); } }»
+«void fail() { failed.set(true); phase.forceTermination(); }»
+«void runJob(String id) { try { var v = prepare(id); if (phase.arriveAndAwaitAdvance() < 0 || failed.get()) return; publish(id, v); phase.arriveAndDeregister(); } catch (RuntimeException e) { fail(); throw e; } }»
+Key points:
+- **Register before submit:** the party exists before the worker can possibly arrive.
+- **Rejected submit:** that worker will never run, so take its party back («arriveAndDeregister») and fail, so nobody waits for it.
+- **Coordinator deregisters exactly once,** in «finally», whether discovery ended normally or threw.
+- **Failure:** «forceTermination()» releases every waiter at once; «arriveAndAwaitAdvance()» then returns a **negative** number, and the «failed» check stops publishing.
+- **Rethrow** in «runJob» so the worker's «Future» records the failure.
+- The supplied executor is never shut down.` },
+  { g: "M2", part: "Mock Q2 c)", marks: 3, orig: true, b: "mock26", topic: "phaser", src: "MOCK26-2c",
+    q: R`(c) Explain how the coordinator can confirm overall success after «launch», including failure during publication; compare with a fixed-party «CyclicBarrier»; state one controlled test assertion for a task discovered late. Which answer fits?`,
+    o: [R`Call «get()» on every saved future and check «failed» is false. A CyclicBarrier needs its party count up front. Test: nothing publishes before the late task prepares`,
+      R`Check that «phase.isTerminated()» is true, since that means everyone published. A CyclicBarrier is the same. Test: the late task publishes first of all`,
+      R`Read «phase.getRegisteredParties()»; zero means success. A CyclicBarrier is faster for unknown counts. Test: the late task is skipped and never run`,
+      R`Check «jobs.isEmpty()», as finished futures remove themselves. A CyclicBarrier can add parties with «register()». Test: all tasks publish in submit order`],
+    a: R`**Confirm success:** keep every accepted «Future» in «jobs». After «launch», call «get()» on each (with a timeout). An «ExecutionException» shows a worker threw, **including during «publish»**, which happens after the barrier, so the Phaser alone would not show it. Finally check «failed.get() == false». Only if every «get()» returns normally and nothing failed did the whole batch succeed.
+
+**vs CyclicBarrier:** a «CyclicBarrier» needs a **fixed** number of parties in its constructor. With an unknown number of discovered tasks you can't know it in advance, and you can't add parties later. A «Phaser» lets the coordinator «register()» as tasks are found and «arriveAndDeregister()» when done.
+
+**Test:** make «discover()» return task A, then block on a latch before returning task B. Let A prepare and wait, then assert **nothing has been published yet**. Release the latch so B is discovered and prepares; then assert both A and B published.` },
+
+  /* ── Mock Q3: Reserving two types of resources (15) ── */
+  { g: "M3", part: "Mock Q3 a)", marks: 4, orig: true, b: "mock26", topic: "semuse", src: "MOCK26-3a",
+    q: R`A rendering service needs one CPU permit and two memory permits per render: «final Semaphore cpu = new Semaphore(4, true); final Semaphore memory = new Semaphore(6, true);». All callers acquire in the same order; one total timeout covers both acquisitions.
+
+(a) A developer acquires CPU first, then memory, but returns at once if memory acquisition fails. Explain two ways permits could be lost or restored incorrectly, why fairness does not fix permit accounting, and why different acquisition orders are dangerous. Which answer is right?`,
+    o: [R`Returning without releasing CPU leaks a permit; releasing memory that was never got adds permits. Fairness only orders waiters. Mixed orders can deadlock`,
+      R`Fair semaphores track the owner of each permit, so permits can't be lost; the risk is only speed. Mixed orders are fine because each «acquire» is atomic`,
+      R`Permits are lost only if «release()» is called from another thread; fairness then returns them to the first waiter. Mixed orders only cause starvation`,
+      R`A failed «tryAcquire» takes one permit anyway, which fairness gives back later; acquiring in a different order is safe as long as both are fair`],
+    a: R`**Two ways permits go wrong:**
+1. **Leak:** the CPU permit was acquired, memory failed and the method returns without «cpu.release()». One CPU permit is gone for ever; after four such failures nobody can render.
+2. **Over-release:** a blanket «finally { cpu.release(); memory.release(2); }» runs even when memory (or CPU) was never acquired. That **creates** permits the semaphore never had, so more renders run than memory allows. Releasing 1 instead of 2, or releasing twice on an exception path, breaks the count the same way.
+
+**Why fairness doesn't help:** a «Semaphore» is just a counter with no owner. Fairness only decides **which waiter** gets the next permit (FIFO); it does not check that releases match acquires.
+
+**Different orders:** thread A holds CPU and waits for memory while thread B holds memory and waits for CPU. That is hold-and-wait plus circular wait, so a **deadlock** (or, with timeouts, repeated failure). One global order (CPU, then memory) removes the cycle.` },
+  { g: "M3", part: "Mock Q3 b)", marks: 8, orig: true, b: "mock26", topic: "semuse", src: "MOCK26-3b",
+    q: R`(b) Implement «boolean process(long timeoutMs) throws InterruptedException». Reject a negative timeout; use one total time budget on a monotonic clock; allow interruption; take both memory permits in one atomic call; render only after getting all permits; for a positive timeout, don't start rendering after the deadline; release only acquired permits, exactly once, on every path; return true only if rendering finishes normally and false if admission times out.
+
+Which body is correct?`,
+    o: [R`«long end = System.nanoTime() + MILLISECONDS.toNanos(timeoutMs); if (!cpu.tryAcquire(end - System.nanoTime(), NANOSECONDS)) return false; try { if (!memory.tryAcquire(2, end - System.nanoTime(), NANOSECONDS)) return false; try { render(); return true; } finally { memory.release(2); } } finally { cpu.release(); }»`,
+      R`«long end = System.nanoTime() + MILLISECONDS.toNanos(timeoutMs); if (!cpu.tryAcquire(end - System.nanoTime(), NANOSECONDS)) return false; if (!memory.tryAcquire(2, end - System.nanoTime(), NANOSECONDS)) return false; try { render(); return true; } finally { memory.release(2); cpu.release(); }»`,
+      R`«long end = System.nanoTime() + MILLISECONDS.toNanos(timeoutMs); try { cpu.tryAcquire(end - System.nanoTime(), NANOSECONDS); memory.tryAcquire(2, end - System.nanoTime(), NANOSECONDS); render(); return true; } finally { cpu.release(); memory.release(2); }»`,
+      R`«if (!cpu.tryAcquire(timeoutMs, MILLISECONDS)) return false; try { if (!memory.tryAcquire(2, timeoutMs, MILLISECONDS)) return false; try { render(); return true; } finally { memory.release(2); } } finally { cpu.release(); }»`],
+    a: R`«boolean process(long timeoutMs) throws InterruptedException { if (timeoutMs < 0) throw new IllegalArgumentException("negative timeout"); long end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs); if (!cpu.tryAcquire(Math.max(0, end - System.nanoTime()), TimeUnit.NANOSECONDS)) return false; try { if (!memory.tryAcquire(2, Math.max(0, end - System.nanoTime()), TimeUnit.NANOSECONDS)) return false; try { if (timeoutMs > 0 && System.nanoTime() - end > 0) return false; render(); return true; } finally { memory.release(2); } } finally { cpu.release(); } }»
+- **One budget:** a single deadline «end» from «System.nanoTime()» (monotonic, unlike «currentTimeMillis()»). Each wait gets only **what is left**.
+- **Zero timeout:** «tryAcquire(0, …)» tries once without waiting.
+- **Atomic pair:** «memory.tryAcquire(2, …)» takes both permits or none.
+- **Interruptible:** timed «tryAcquire» throws «InterruptedException»; nested «finally» blocks still release what was taken.
+- **Exactly once:** each «release» sits in the «finally» of the «try» that follows its own successful acquire, so a failed acquire is never released.
+- A «RuntimeException» from «render()» propagates (the result is not true) after both releases.
+Why the others fail: ignoring «tryAcquire»'s result renders without permits and releases ones never taken; using the full «timeoutMs» for each wait gives two budgets, not one.` },
+  { g: "M3", part: "Mock Q3 c)", marks: 3, orig: true, b: "mock26", topic: "semuse", src: "MOCK26-3c",
+    q: R`(c) Design a test that controls the execution order so that acquisition fails after the first resource (CPU) is obtained. State assertions for permit restoration and for the maximum number of simultaneous renders. Which test is right?`,
+    o: [R`Take 5 memory permits in the test, then call «process(50)»: it gets CPU, can't get 2 memory, returns false. Assert CPU is back to 4, memory 1; max renders ≤ 3`,
+      R`Call «process(0)» on a fresh service: it gets CPU then fails memory. Assert «availablePermits()» is 0 for both; at most 4 renders, one per CPU`,
+      R`Interrupt the thread before it starts so it never gets CPU. Assert CPU is 3 and memory 6 afterwards; at most 6 renders, one per memory permit`,
+      R`Run 100 threads at random and hope one fails at memory. Assert the permits add up to 10 at the end; at most 4 renders at once, the CPU count`],
+    a: R`**Force the failure point:** in the test, call «memory.acquire(5)» so only 1 memory permit is left (CPU still has 4). Then call «process(50)». It gets a CPU permit, then waits up to the remaining budget for 2 memory permits, which can never come, and returns «false».
+
+**Assertions:**
+- «process» returned «false» and «render()» was never called (count it).
+- «cpu.availablePermits() == 4» (the CPU permit was given back).
+- «memory.availablePermits() == 1» (nothing extra released).
+- After the test does «memory.release(5)», memory is back to 6.
+
+**Max simultaneous renders:** «render()» increments an «AtomicInteger active», records the max seen, then waits on a latch. Start 10 threads, let them all block, then assert the max is **≤ 3**. Memory allows 6 ÷ 2 = 3, which is tighter than CPU's 4.` },
+
+  /* ── Mock Q4: Nested tasks and executor shutdown (10) ── */
+  { g: "M4", part: "Mock Q4 a)", marks: 4, orig: true, b: "mock26", topic: "pools", src: "MOCK26-4a",
+    q: R`A service creates a single-thread executor with a non-daemon platform thread. The parent task starts; «childWork()» finishes if it gets a chance to run; no other tasks are submitted.
+
+«ExecutorService pool = Executors.newSingleThreadExecutor(); Future<?> parent = pool.submit(() -> { Future<Integer> child = pool.submit(() -> childWork()); try { record(child.get()); } catch (InterruptedException e) { log(e); } catch (ExecutionException e) { log(e); } }); pool.shutdown();» (shutdown is called later by a coordinator)
+
+(a) Trace the run when the child is submitted before shutdown and say why progress stops; then explain the different failure if shutdown happens before the child is submitted. Which answer is right?`,
+    o: [R`The one thread runs the parent, which blocks on «child.get()» while the child waits in the queue behind it: starvation deadlock. Shutdown first: submit throws RejectedExecutionException`,
+      R`The child runs at once on a second thread, so all is fine; if shutdown comes first, «child.get()» returns null and «record(null)» runs and logs a warning`,
+      R`«shutdown()» interrupts the parent, so «get()» throws «InterruptedException» and it is logged; if shutdown comes first, the child runs anyway after the parent`,
+      R`The parent finishes before the child starts, so «record» is skipped; if shutdown comes first, the JVM exits at once because the worker becomes a daemon`],
+    a: R`**Child submitted before shutdown:** the pool's only thread is running the parent. The child goes into the queue. The parent calls «child.get()» and blocks until the child finishes, but the child can only run on that same thread, which is busy waiting for it. This is **thread-starvation deadlock**. «shutdown()» does not help: it stops new submissions and lets queued tasks finish, but it **does not interrupt** the running parent. The pool never terminates, and because the worker is a **non-daemon** thread, the JVM cannot exit either.
+
+**Shutdown before the child is submitted:** «pool.submit(child)» inside the parent throws «RejectedExecutionException». Only «InterruptedException» and «ExecutionException» are caught, so this unchecked exception escapes the parent. The parent's «Future» completes exceptionally, «record» never runs, and nothing is logged unless someone calls «parent.get()». A **silent failure**, not a hang.` },
+  { g: "M4", part: "Mock Q4 b)", marks: 4, orig: true, b: "mock26", topic: "pools", src: "MOCK26-4b",
+    q: R`(b) Suggest a design that stops the parent from blocking the child indefinitely (not via thread priority or ThreadGroup). Explain how the coordinator shuts down within a limited time, how cancellation reaches dependent tasks, and how to confirm that recording succeeded rather than only that a task ended. Which design is right?`,
+    o: [R`Run children on a separate pool or chain them without blocking. Shut down, «awaitTermination» with a limit, then «shutdownNow()». Cancel the child too; check the record result`,
+      R`Raise the child thread's priority so it pre-empts the parent; call «shutdownNow()» at once; check «parent.isDone()» to confirm that recording succeeded`,
+      R`Put the parent in its own ThreadGroup and interrupt the group; call «shutdown()» and wait without a limit; confirm by checking that no exception was printed`,
+      R`Use «newFixedThreadPool(1)» instead, which queues children first; call «System.exit()» after a delay; confirm by seeing «parent.isCancelled()» is false`],
+    a: R`**Don't block the only thread on its own queue.** Either run children on a **separate** executor (or a pool with enough threads), or don't block at all: «CompletableFuture.supplyAsync(this::childWork, childPool).thenAccept(this::record)». ForkJoin-style «join()» is another option.
+
+**Bounded shutdown:** «pool.shutdown(); if (!pool.awaitTermination(5, SECONDS)) { pool.shutdownNow(); pool.awaitTermination(5, SECONDS); }». «shutdownNow()» interrupts running tasks and returns the ones that never started.
+
+**Passing cancellation:** keep the child's «Future». When the parent is interrupted or cancelled it calls «child.cancel(true)» and restores its interrupt flag with «Thread.currentThread().interrupt()». The coordinator cancels the parent with «parent.cancel(true)».
+
+**Confirm recording:** «isDone()» is also true after a failure or cancellation. Instead, have the task return a result («record» returns a status, or the «CompletableFuture» of the whole chain) and call «get()» with a timeout. Success only if it returns normally, with no «ExecutionException» and no «CancellationException».` },
+  { g: "M4", part: "Mock Q4 c)", marks: 2, orig: true, b: "mock26", topic: "pools", src: "MOCK26-4c",
+    q: R`(c) Explain why using a daemon worker, or replacing the executor with virtual threads, does not on its own guarantee successful recording, and state one result a test should check. Which answer fits?`,
+    o: [R`A daemon just lets the JVM quit with the work unfinished; virtual threads end the starvation but not rejection or failure. Test: «record» ran once with the child value`,
+      R`A daemon thread runs faster and so finishes the child in time; virtual threads guarantee success too. Test: the pool reports «isShutdown()» as true at the end`,
+      R`Daemon threads cannot call «get()», so recording fails; virtual threads cannot run nested tasks. Test: the parent's «Future» throws «ExecutionException»`,
+      R`Both fix it completely, because neither can deadlock or be rejected. Test: the test passes if the JVM exits within one second of calling «shutdown()»`],
+    a: R`**Daemon worker:** this only means the JVM may **exit** while the thread is still stuck. The deadlock is still there; it is just abandoned, and «record» still never runs.
+
+**Virtual threads** («newVirtualThreadPerTaskExecutor()»): each task gets its own thread, so the child can run while the parent waits, which removes the starvation. But it does **not** guarantee recording: submitting after «shutdown()» is still rejected, «childWork()» or «record» can still throw, and the task can be cancelled. The parent's exceptions still go unnoticed unless someone checks its «Future».
+
+**Test:** check that «record» was called **exactly once with the child's value** (and that «parent.get(timeout)» returns normally), not merely that the task finished or that the pool terminated.` },
+
+  /* ── Mock Q5: Exchanging data and validating it together (10) ── */
+  { g: "M5", part: "Mock Q5 a)", marks: 3, orig: true, b: "mock26", topic: "exchanger", src: "MOCK26-5a",
+    q: R`Two workers process data in rounds (epochs). Each round, each worker builds a mutable sample list, exchanges a defensive copy with its partner and validates the list it receives. A round may be committed only if **both** validations succeed, and neither worker may start the next round until the current one is committed.
+
+(a) Show an execution where the Exchanger completes but both validations have not succeeded, and say what goes wrong if each worker commits right after its own validation. Which answer is right?`,
+    o: [R`Both swap fine; A's check passes, B's fails or is still running. If A commits on its own result, a bad round is saved, and with two commits it is saved twice`,
+      R`The Exchanger fails whenever one list is invalid, so the case can't happen; committing right after validating is safe, because the swap has already checked both`,
+      R`Both swap, but each gets back its own list, so both checks pass wrongly; committing right after validation is fine as long as the two lists are equal in size`,
+      R`Exchange succeeds only after both validations, so both always pass; committing separately is just slower, because each worker writes the same data twice`],
+    a: R`**Execution:** A and B both call «exchange» and it succeeds, so each now has the partner's copy. A validates B's list, gets «true» and moves on. B validates A's list and gets «false» (or is still validating, or throws). The **exchange** succeeded but the **round** is not valid.
+
+**Committing on your own result:** if A commits straight after its own validation, the round is committed although B rejected it, so bad data is finalised. If B also commits, the round is committed **twice**. A may also race ahead into the next round while B is still on this one, so the two workers' rounds drift apart. The Exchanger only synchronises the **swap**, not the decision; you need a second meeting point after validation.` },
+  { g: "M5", part: "Mock Q5 b)", marks: 5, orig: true, b: "mock26", topic: "exchanger", src: "MOCK26-5b",
+    q: R`(b) Design a protocol using a **timed Exchanger** and a **two-party CyclicBarrier** whose barrier action commits exactly once per successful round. Explain how it handles: exchange timeout and validation failure; interruption and a broken barrier; an exception from the commit action. Neither worker may retry a failed round or move on if coordination fails. Which protocol is right?`,
+    o: [R`Swap a copy with a timeout, validate, then «await» the barrier whose action commits. On timeout or failure, «reset()» the barrier; a broken barrier or a throwing commit stops both`,
+      R`Commit inside each worker after «exchange», then «await» the barrier; on timeout just retry the exchange until it works, and ignore BrokenBarrierException`,
+      R`Use the barrier first, then exchange, then let both workers call «commit()»; on any failure each worker skips this round and moves on to the next one`,
+      R`Exchange without a timeout so it can never fail; the barrier action validates both lists; if commit throws, the barrier repairs itself and the round goes on`],
+    a: R`**Each round, per worker:**
+1. «List<T> got = ex.exchange(new ArrayList<>(sample), t, unit);» (send a defensive copy, with a timeout).
+2. «if (!validate(got)) { barrier.reset(); stop; }»
+3. «barrier.await(t, unit);» The barrier's **action is «commit()»**, which runs **once**, in the last thread to arrive, only when **both** workers have arrived, so only when both validated.
+4. Only after «await» returns normally does the worker start the next round.
+
+**Failures (no retries, stop the loop):**
+- **Exchange timeout** («TimeoutException»): the partner's timed exchange also times out; stop (or «reset()» the barrier so the partner doesn't wait).
+- **Validation failure:** don't «await»; call «barrier.reset()», so a partner already waiting gets «BrokenBarrierException», and stop.
+- **Interruption:** «await»/«exchange» throws «InterruptedException» and the barrier breaks for the partner. Restore the interrupt flag and stop.
+- **Broken barrier / await timeout:** «BrokenBarrierException» or «TimeoutException» means coordination failed; stop.
+- **Commit throws:** the barrier is broken. The thread that ran the action gets the exception and the other gets «BrokenBarrierException», so both stop and the round is not counted.` },
+  { g: "M5", part: "Mock Q5 c)", marks: 2, orig: true, b: "mock26", topic: "exchanger", src: "MOCK26-5c",
+    q: R`(c) Compare a single «CountDownLatch» and a «Phaser» as alternatives for repeated validation rounds, and state one test assertion that detects a commit that happens too early or more than once. Which answer fits?`,
+    o: [R`A latch is one-shot, so one can't cover many rounds; a Phaser is reusable and can commit once per phase. Test: one commit per round, after both validations`,
+      R`A latch resets itself after reaching zero, so it suits rounds; a Phaser cannot repeat phases. Test: the commit count equals two times the number of rounds`,
+      R`Both are one-shot, so neither works; only Exchanger can repeat. Test: assert that commit was called before both of the validations had finished`,
+      R`A latch is best, because it lets parties join late; a Phaser needs a fixed count. Test: assert that the commit happened in a different thread from validation`],
+    a: R`**CountDownLatch:** counts down **once** and cannot be reset. One latch can coordinate only one round; you would need a new latch each round and a safe way to hand it to both workers. It also has no built-in "run once when all arrive" action.
+
+**Phaser:** reusable across phases (one phase = one round). «arriveAndAwaitAdvance()» each round, and an overridden «onAdvance(phase, parties)» can commit **once per phase**. Returning «true» from «onAdvance» terminates it, which suits stopping on failure.
+
+**Test:** log events in order (validate A, validate B, commit) with a round number. Assert that for every round there is **exactly one** commit, and that it comes **after both** validations for that round returned «true». Also make one validation fail and assert **zero** commits for that round.` },
+
+  /* ── Mock Q6: Managing subscriptions concurrently (10) ── */
+  { g: "M6", part: "Mock Q6 a)", marks: 4, orig: true, b: "mock26", topic: "chm", src: "MOCK26-6a",
+    q: R`An event router keeps a list of subscribers per topic. A subscriber appears only once per topic; different topics may change at the same time; a topic's entry is removed when its list becomes empty; callers can't reach the lists directly.
+
+«final ConcurrentHashMap<String, CopyOnWriteArrayList<Consumer<String>>> routes = new ConcurrentHashMap<>(); void add(String topic, Consumer<String> c) { routes.computeIfAbsent(topic, k -> new CopyOnWriteArrayList<>()).addIfAbsent(c); } void remove(String topic, Consumer<String> c) { var list = routes.get(topic); if (list != null) { list.remove(c); if (list.isEmpty()) routes.remove(topic, list); } }»
+
+(a) Show an order of execution where «add» finishes normally but the subscription is lost, and explain why thread-safe collections don't make the whole operation atomic. Which answer is right?`,
+    o: [R`«remove» empties list L; «add» gets L from the map; «remove» then drops the topic; «add» puts c into L, now detached. Each call is atomic, the pair is not`,
+      R`Two «add» calls on one topic each make a new list and one overwrites the other; ConcurrentHashMap does not lock «computeIfAbsent» at all, so it is unsafe`,
+      R`«addIfAbsent» compares by identity, so an equal subscriber is added twice and later removed by mistake; CopyOnWriteArrayList is not thread-safe here`,
+      R`«remove» throws «ConcurrentModificationException» while «add» is iterating the list, so the add is rolled back; thread-safe collections can't be mixed`],
+    a: R`**Lost update:** a topic has one subscriber «c0» in list «L».
+1. T1 «remove(t, c0)»: «get» returns «L» and «L.remove(c0)» makes it empty.
+2. T2 «add(t, c1)»: «computeIfAbsent» finds the key still mapped and returns the same «L».
+3. T1: «L.isEmpty()» is true, so «routes.remove(t, L)» deletes the entry.
+4. T2: «L.addIfAbsent(c1)» adds to «L», but «L» is **no longer in the map**.
+«add» returned normally, yet «c1» will never get events, and the next «add» creates a fresh list.
+
+**Why:** each single call («computeIfAbsent», «addIfAbsent», «remove») is atomic **by itself**. The operation "find the list, change it, maybe remove the entry" spans **several** calls on **two** objects, and other threads can run between them (check-then-act). Thread-safe parts don't make a thread-safe whole.` },
+  { g: "M6", part: "Mock Q6 b)", marks: 4, orig: true, b: "mock26", topic: "chm", src: "MOCK26-6b",
+    q: R`(b) Rewrite «add» and «remove» so that changes to one topic are atomic, including creating or removing its map entry. Use the existing map and list types; assume arguments are non-null. Which pair is correct?`,
+    o: [R`«add: routes.compute(topic, (k, l) -> { if (l == null) l = new CopyOnWriteArrayList<>(); l.addIfAbsent(c); return l; }); remove: routes.computeIfPresent(topic, (k, l) -> { l.remove(c); return l.isEmpty() ? null : l; });»`,
+      R`«add: routes.putIfAbsent(topic, new CopyOnWriteArrayList<>()); routes.get(topic).addIfAbsent(c); remove: var l = routes.get(topic); l.remove(c); if (l.isEmpty()) routes.remove(topic);»`,
+      R`«add: synchronized (topic) { routes.computeIfAbsent(topic, k -> new CopyOnWriteArrayList<>()).addIfAbsent(c); } remove: synchronized (topic) { var l = routes.get(topic); if (l != null && l.remove(c) && l.isEmpty()) routes.remove(topic); }»`,
+      R`«add: routes.merge(topic, new CopyOnWriteArrayList<>(List.of(c)), (a, b) -> { a.addAll(b); return a; }); remove: routes.computeIfPresent(topic, (k, l) -> { l.remove(c); return l; });»`],
+    a: R`Do the whole change **inside one remapping function**, which ConcurrentHashMap runs atomically for that key:
+«void add(String topic, Consumer<String> c) { routes.compute(topic, (k, list) -> { if (list == null) list = new CopyOnWriteArrayList<>(); list.addIfAbsent(c); return list; }); }»
+«void remove(String topic, Consumer<String> c) { routes.computeIfPresent(topic, (k, list) -> { list.remove(c); return list.isEmpty() ? null : list; }); }»
+- While one thread is inside «compute» for topic «t», no other thread can change «t»'s entry, so "empty, then remove" and "find, then add" can't interleave.
+- Returning «null» from «computeIfPresent» **removes the entry** in the same atomic step.
+- Other topics live in other bins, so they can still change at the same time.
+- Keep the functions short and never call back into «routes» inside them.
+Why the others fail: two separate calls («putIfAbsent» then «get») leave the same gap; locking on the «topic» String doesn't give one shared lock; «addAll» allows duplicates, and a remapping that returns an empty list never removes the entry.` },
+  { g: "M6", part: "Mock Q6 c)", marks: 2, orig: true, b: "mock26", topic: "chm", src: "MOCK26-6c",
+    q: R`(c) Describe how to deliver an event using a stable snapshot of listeners. Don't run callbacks inside map remapping functions; one failing callback must not stop the others. Which concurrent subscription changes may the delivery see? Which answer fits?`,
+    o: [R`Get the list, loop over it (a COW iterator is a snapshot), call each in try/catch. It sees changes done before the iterator; later adds or removes are missed`,
+      R`Call every listener inside «routes.compute» so nothing changes during delivery; stop at the first exception. It always sees every change made during delivery`,
+      R`Copy the whole map with «new HashMap<>(routes)» and call listeners in parallel; let exceptions stop the loop. It never sees any change made after startup`,
+      R`Lock «routes» with «synchronized» and loop over «values()»; skip try/catch since lambdas can't throw. It sees changes only after the next event arrives`],
+    a: R`«void publish(String topic, String event) { var list = routes.get(topic); if (list == null) return; for (Consumer<String> c : list) { try { c.accept(event); } catch (RuntimeException e) { log(e); } } }»
+- **Snapshot:** a «CopyOnWriteArrayList» iterator walks the array that existed **when the iterator was created**. Concurrent «add»/«remove» copy to a new array, so the loop is stable and never throws «ConcurrentModificationException».
+- **Outside remapping:** callbacks run after «get», not inside «compute», so a slow or re-entrant listener can't block or deadlock the map bin.
+- **Isolation:** each call has its own «try/catch», so one failing listener doesn't stop the rest.
+- **What it may see:** every change that **finished before** the iterator was taken. A listener removed after that point may still get this event; one added after it will miss this event. Delivery is **weakly consistent**, not a live view.` },
+
+  /* ── Mock Q7: Reaching agreement between asynchronous tasks (15) ── */
+  { g: "M7", part: "Mock Q7 a)", marks: 4, orig: true, b: "mock26", topic: "callable", src: "MOCK26-7a",
+    q: R`Five replicas each return an immutable String or throw. A result is valid if non-null and not blank. A decision needs **matching valid results from two different replicas**; return the first value that gets two matches, in the order completed results are retrieved, else «Optional.empty()». The caller owns the executor; total budget 900 ms, starting before submission.
+
+«Optional<String> decide(List<String> replicas, ExecutorService pool) throws InterruptedException { long end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(900); var done = new ExecutorCompletionService<String>(pool); List<Future<String>> tasks = new ArrayList<>(); /* TODO */ }»
+
+(a) Explain how reading futures in submission order can delay agreement, choose a suitable executor for blocking I/O, and say why one successful result is not enough. Which answer is right?`,
+    o: [R`«get()» on a slow first replica blocks though two later ones already agree; use virtual threads for blocking I/O; one replica could be wrong, so two must agree`,
+      R`Submission order is always fastest, since replicas finish in order; use a single-thread pool to keep order; one result is enough if it is not blank`,
+      R`Reading in order only matters for CPU work; use a ForkJoinPool sized to the cores for I/O; one result is not enough because Futures can return twice`,
+      R`It never delays, since «get()» returns at once with null if not done; use a fixed pool of 1 per replica; a single result can't be read until all finish`],
+    a: R`**Submission order:** looping «for (f : tasks) f.get()» blocks on replica 1 first. If replica 1 is slow (or hung) while replicas 3 and 4 have already returned the same value, the decision waits for replica 1, maybe until the 900 ms run out. «ExecutorCompletionService» hands back futures **as they complete**, so agreement is found as soon as it exists.
+
+**Executor:** the calls are **blocking I/O**, so threads spend most of their time waiting. Use **virtual threads** («Executors.newVirtualThreadPerTaskExecutor()»), or a cached pool: each replica gets its own cheap thread and no call waits behind another. A small CPU-sized pool would queue the calls.
+
+**Why two:** a single replica can be stale, buggy or faulty. Requiring two **independent** replicas to return the same valid value is a simple quorum that shows the value is agreed, not one replica's opinion.` },
+  { g: "M7", part: "Mock Q7 b)", marks: 8, orig: true, b: "mock26", topic: "callable", src: "MOCK26-7b",
+    q: R`(b) Complete the TODO: count votes only from completed, distinct tasks (ignore invalid, failed or cancelled results); retrieve in completion order using the remaining time; stop early when no value can still get two matches; return «Optional.empty()» if time expires or submission is rejected; propagate interruption; cancel outstanding tasks on every exit (even if only some were submitted); don't shut down «pool».
+
+Which loop body is correct?`,
+    o: [R`«Future<String> f = done.poll(end - System.nanoTime(), NANOSECONDS); if (f == null) return Optional.empty(); left--; try { String v = f.get(); if (v != null && !v.isBlank() && votes.merge(v, 1, Integer::sum) == 2) return Optional.of(v); } catch (ExecutionException | CancellationException e) { }»`,
+      R`«Future<String> f = done.take(); left--; try { String v = f.get(); if (v != null && !v.isBlank() && votes.merge(v, 1, Integer::sum) == 2) return Optional.of(v); } catch (ExecutionException | CancellationException e) { }»`,
+      R`«for (Future<String> f : tasks) { try { String v = f.get(end - System.nanoTime(), NANOSECONDS); if (v != null && !v.isBlank() && votes.merge(v, 1, Integer::sum) == 2) return Optional.of(v); } catch (ExecutionException | TimeoutException e) { } }»`,
+      R`«Future<String> f = done.poll(end - System.nanoTime(), NANOSECONDS); if (f == null) return Optional.empty(); left--; String v = f.get(); if (v != null && !v.isBlank() && votes.merge(v, 1, Integer::sum) == 2) return Optional.of(v);»`],
+    a: R`«try { for (String name : replicas) tasks.add(done.submit(() -> query(name))); } catch (RejectedExecutionException e) { tasks.forEach(t -> t.cancel(true)); return Optional.empty(); }»
+«Map<String,Integer> votes = new HashMap<>(); int left = tasks.size(); try { while (left > 0) { if (left == 1 && !votes.containsValue(1)) return Optional.empty(); long rem = end - System.nanoTime(); if (rem <= 0) return Optional.empty(); Future<String> f = done.poll(rem, TimeUnit.NANOSECONDS); if (f == null) return Optional.empty(); left--; try { String v = f.get(); if (v != null && !v.isBlank() && votes.merge(v, 1, Integer::sum) == 2) return Optional.of(v); } catch (ExecutionException | CancellationException e) { /* ignore */ } } return Optional.empty(); } finally { tasks.forEach(t -> t.cancel(true)); }»
+- **Completion order + budget:** «poll(remaining)» returns the next **finished** future or «null» when time is up. Each future comes out once, so each replica votes at most once.
+- **Valid only:** non-null, not blank; failed or cancelled tasks are skipped.
+- **Stop early:** a value can still reach 2 only if at least 2 tasks are left, or 1 is left and some value already has 1 vote.
+- **Interruption:** «poll» throws «InterruptedException», which propagates; «finally» still cancels.
+- **Cleanup:** «cancel(true)» on every task in «finally» (and on rejection); finished ones ignore it. «pool» is never shut down.
+Why the others fail: «take()» ignores the 900 ms budget; looping over «tasks» reads in submission order; calling «f.get()» without catching lets one failed replica's «ExecutionException» end the whole decision.` },
+  { g: "M7", part: "Mock Q7 c)", marks: 3, orig: true, b: "mock26", topic: "callable", src: "MOCK26-7c",
+    q: R`(c) Explain the limits of cancellation and one safeguard for an external service. Describe a test with a controlled order in which a replica submitted later produces the result needed for agreement while an earlier replica is still blocked. Which answer fits?`,
+    o: [R`«cancel(true)» only interrupts; blocking I/O may ignore it. Safeguard: a client timeout. Test: replica 1 blocks on a latch, 2 and 4 return "A"; assert "A" fast`,
+      R`«cancel(true)» kills the thread at once, so there is no limit. Safeguard: none needed. Test: all five replicas return "A" and the first one submitted wins`,
+      R`Cancellation rolls back the remote call. Safeguard: retry each replica three times. Test: replica 1 returns "A" first and the others are never started`,
+      R`Cancellation works only before submission. Safeguard: shut down the pool after each call. Test: each replica sleeps a random time and the result is checked`],
+    a: R`**Limits:** «Future.cancel(true)» only **interrupts** the worker thread. Code that ignores interrupts, or is stuck in non-interruptible blocking I/O (many socket and JDBC calls), keeps running. The remote service still does the work, and the thread stays busy until the call returns.
+
+**Safeguard:** give every external call its **own timeout** (connect and read timeouts on the HTTP or socket client) so it ends without relying on interruption. Other options: a bulkhead (a «Semaphore» limiting concurrent calls), or an idempotent request id so abandoned calls do no harm.
+
+**Controlled test:** fake replicas. Replica 1 blocks on a «CountDownLatch» that is never released; replica 2 returns "A"; replica 3 throws; replica 4 waits until replica 2 has finished (a second latch) and returns "A".
+- Assert «decide» returns «Optional.of("A")» **well before 900 ms** while replica 1 is still blocked.
+- Assert replica 1's future is cancelled or interrupted afterwards.
+- Assert the pool is **not** shut down.` },
+
+  /* ── Mock Q8: Closing a bounded message channel (15) ── */
+  { g: "M8", part: "Mock Q8 a)", marks: 4, orig: true, b: "mock26", topic: "locks", src: "MOCK26-8a",
+    q: R`Many publishers and consumers share a channel of non-null strings in FIFO order, capacity 3. «send» waits while full and open and fails once closed. «receive» waits while empty and open; after closure it drains remaining messages, then returns «Optional.empty()». «close» is idempotent. All state is guarded by the given lock.
+
+«final ReentrantLock lock = new ReentrantLock(); final Condition notEmpty = lock.newCondition(); final Condition notFull = lock.newCondition(); final Deque<String> buffer = new ArrayDeque<>(); boolean closed = false;»
+
+(a) State the guarded predicates for «send» and «receive», the invariants, and which waiting threads «close()» must notify; explain why waking one arbitrary waiter on close may be wrong. Which answer is right?`,
+    o: [R`send waits while full and open; receive while empty and open. 0 ≤ size ≤ 3, closed never reverts. close must signalAll both conditions, or waiters sleep for ever`,
+      R`send waits while empty; receive waits while full. Size may pass 3 once closed. close only needs to wake one receiver, since others are woken by later sends`,
+      R`send and receive both wait while «closed» is false. Size is unbounded. close wakes nobody, because waiting threads poll the flag again every few seconds`,
+      R`send waits while full; receive waits while closed. FIFO need not hold after close. close must signal «notFull» only, because receivers never wait at all`],
+    a: R`**Guards (wait while…):**
+- «send»: «buffer.size() == 3 && !closed»
+- «receive»: «buffer.isEmpty() && !closed»
+
+**Invariants:** «0 ≤ buffer.size() ≤ 3»; FIFO order is kept; nothing is ever added once «closed» is true; «closed» never goes back to false; every access happens while holding «lock».
+
+**close() must wake everyone:** «notFull.signalAll()» so blocked senders see «closed» and fail, and «notEmpty.signalAll()» so blocked receivers drain what is left and then return empty.
+
+**Why not just one:** after close **no further state change** will ever happen (no more sends, so no more signals). A waiter that is not woken now, say the second blocked sender or the other receivers, sleeps **for ever**. With «signal()» the wrong kind of thread may also be chosen.` },
+  { g: "M8", part: "Mock Q8 b)", marks: 8, orig: true, b: "mock26", topic: "locks", src: "MOCK26-8b",
+    q: R`(b) Implement «boolean send(String message)», «Optional<String> receive()» and «void close()» with the given fields. Reject null messages; use interruptible locking in send and receive; use guarded condition loops and always release the lock; keep FIFO order and block insertion after close; let all blocked publishers and consumers resume on close without discarding queued messages.
+
+Which «receive» is correct?`,
+    o: [R`«lock.lockInterruptibly(); try { while (buffer.isEmpty() && !closed) notEmpty.await(); if (buffer.isEmpty()) return Optional.empty(); String m = buffer.removeFirst(); notFull.signal(); return Optional.of(m); } finally { lock.unlock(); }»`,
+      R`«lock.lockInterruptibly(); try { while (buffer.isEmpty() && !closed) notEmpty.await(); if (closed) return Optional.empty(); String m = buffer.removeFirst(); notFull.signal(); return Optional.of(m); } finally { lock.unlock(); }»`,
+      R`«lock.lock(); try { if (buffer.isEmpty() && !closed) notEmpty.await(); if (buffer.isEmpty()) return Optional.empty(); String m = buffer.removeLast(); notFull.signal(); return Optional.of(m); } finally { lock.unlock(); }»`,
+      R`«lock.lockInterruptibly(); try { while (buffer.isEmpty()) notEmpty.await(); String m = buffer.removeFirst(); notFull.signal(); return Optional.of(m); } finally { lock.unlock(); }»`],
+    a: R`«boolean send(String message) throws InterruptedException { Objects.requireNonNull(message); lock.lockInterruptibly(); try { while (buffer.size() == 3 && !closed) notFull.await(); if (closed) return false; buffer.addLast(message); notEmpty.signal(); return true; } finally { lock.unlock(); } }»
+«Optional<String> receive() throws InterruptedException { lock.lockInterruptibly(); try { while (buffer.isEmpty() && !closed) notEmpty.await(); if (buffer.isEmpty()) return Optional.empty(); String m = buffer.removeFirst(); notFull.signal(); return Optional.of(m); } finally { lock.unlock(); } }»
+«void close() { lock.lock(); try { if (closed) return; closed = true; notFull.signalAll(); notEmpty.signalAll(); } finally { lock.unlock(); } }»
+- «while» loops re-check the guard after every wake-up (spurious wake-ups, other threads getting there first).
+- «addLast» / «removeFirst» keep FIFO order.
+- «send» checks «closed» **after** waiting, so nothing is inserted after close; it returns «false» (throwing «IllegalStateException» is also acceptable).
+- «receive» returns empty only when the buffer is **empty and** closed, so queued messages are drained, not lost. (Returning as soon as «closed» is true would throw them away.)
+- «close» is idempotent and wakes **all** waiters on both conditions.
+- «lockInterruptibly()» lets a blocked caller be interrupted; «finally» always unlocks.` },
+  { g: "M8", part: "Mock Q8 c)", marks: 3, orig: true, b: "mock26", topic: "locks", src: "MOCK26-8c",
+    q: R`(c) Explain how to get the same behaviour with a single intrinsic monitor, why «notifyAll» may be needed instead of «notify», and describe an execution order involving «close» and «send» with a matching test assertion. Which answer fits?`,
+    o: [R`Use synchronized methods, «while (…) wait()», and «notifyAll()». One wait set holds both kinds, so «notify» may wake the wrong one. Test: close frees a full send, which returns false`,
+      R`Use synchronized methods and «if (…) wait()» with «notify()»; senders and receivers have separate wait sets. Test: after close, a send still adds its message`,
+      R`Use «volatile» fields instead of a lock, and spin until the state changes; «notifyAll» is never needed. Test: the channel can hold four messages at once`,
+      R`Use «Thread.sleep()» in a loop until there is space; «notify» is enough because only one thread ever waits. Test: close clears all queued messages at once`],
+    a: R`**One monitor:** make the methods «synchronized», replace «await()» with «wait()» in the same «while» loops, and replace both «signal»/«signalAll» calls with «notifyAll()». The lock and both conditions become the object's single monitor and **single wait set**.
+
+**Why notifyAll:** senders (waiting for space) and receivers (waiting for data) now sleep in the **same** wait set. «notify()» wakes one arbitrary thread, perhaps a sender when a receiver was needed. It re-checks its guard, goes back to sleep, and the signal is lost, which can leave everyone waiting. On «close» everyone must wake anyway. «notifyAll()» wakes all, and the «while» loops send the wrong ones back to sleep.
+
+**Order and test:** fill the channel with 3 messages. Thread S calls «send("x")» and blocks (full). The main thread calls «close()». S wakes, sees «closed» and returns. Assert «send» returned **false** (or threw), that S finished within a timeout, and that the next 3 «receive()» calls return the original 3 messages **in order**, then «Optional.empty()».` }
 ];
 /* Questions with no badge of their own: the paper's ones are "bb25", the new ones "style25". */
 ICT.forEach((q) => { if (!q.b) q.b = q.orig ? "bb25" : "style25"; });
