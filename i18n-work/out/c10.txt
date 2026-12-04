@@ -1,0 +1,74 @@
+<<397>>
+ඔව්. «a()» මඟින් «ClassName.class» එක උඩ තියෙන lock එක තියාගන්නවා; «b()» ට අවශ්‍ය වෙන්නේ instance («this») එක උඩ තියෙන lock එකයි. Locks දෙක වෙනස් නිසා, ඒවා එකිනෙක block කරගන්නේ නැහැ.
+<<398>>
+synchronized «outerMethod()» එකක් මඟින් එකම object එක උඩ තියෙන synchronized «innerMethod()» එක call කරනවා. ඇයි මේ thread එක deadlock නොවෙන්නේ?
+<<399>>
+Intrinsic locks කියන්නේ **reentrant** ඒවා. Thread එක ළඟ දැනටමත් lock එක තියෙන නිසා, ඒකට «innerMethod()» එකට ඇතුල් වෙන්න පුළුවන්, ඒ වගේම JVM එකෙන් lock counter එක වැඩි කරනවා. හැම exit එකකදීම ඒක අඩු කරනවා; lock එක release වෙන්නේ counter එක ආපහු 0 වුණාම විතරයි.
+<<400>>
+මෙන්න මේ කරුණු මත «synchronized» සහ «volatile» සංසන්දනය කරන්න: mutual exclusion, visibility, «count++» වල atomicity එක, සාමාන්‍ය භාවිතය.
+<<401>>
+synchronized: mutual exclusion ඔව්, visibility ඔව්, «count++» atomic ඔව්; race conditions / compound updates සඳහා. volatile: mutual exclusion නැහැ, visibility ඔව්, «count++» atomic **නැහැ**; «stopRequested» වගේ සරල flags සඳහා.
+<<402>>
+Double-checked locking වලදී, «instance» එක «volatile» විදිහට declare කරන්නම ඕන ඇයි?
+<<403>>
+Object එකක් හදනකොට පියවර කිහිපයක් තියෙනවා (allocate, construct, assign) ඒ වගේම ඒවා reorder වෙන්න පුළුවන්. «volatile» නැති වුණොත්, වෙනත් thread එකකට constructor එක run වෙලා ඉවර නැති object එකක non-null reference එකක් පේන්න පුළුවන්. «volatile» මඟින් ඒ reordering එක වළක්වන අතර සම්පූර්ණයෙන්ම හැදුණු object එක visible කරනවා.
+<<404>>
+Revision Q5: «synchronized» වල තියෙන සීමාවන් (limitations) හතර සහ ඒ එක් එක් සීමාව සඳහා විකල්පයක් (alternative) ලැයිස්තුගත කරන්න.
+<<405>>
+1. Readers ලා readers ලාව block කරනවා → «ReentrantReadWriteLock». 2. Fairness එකක් නැහැ (wait කරන ඕනෑම කෙනෙක්ට lock එක ලැබෙන්න පුළුවන්) → «new ReentrantLock(true)». 3. Timeout එකක් නැහැ → «lock.tryLock(5, TimeUnit.SECONDS)». 4. Threads 1ක් හෝ සීමාවක් නැතිව විතරයි → «new Semaphore(N)».
+<<406>>
+Revision scenario Q1: «DataProcessor» එකේ «ArrayList data», «public volatile boolean processing» තියෙනවා, «addData()» මඟින් list එකට add කරනවා, «process()» මඟින් «if (processing) return; processing = true;» කරලා «data» හරහා loop වෙනවා. මෙහි ඇති bugs තුන සොයන්න.
+<<407>>
+1. «ArrayList» thread-safe නැහැ: concurrent «addData()» මඟින් ඒක corrupt වෙන්න පුළුවන් → «addData()» synchronize කරන්න. 2. «if (processing) return; processing = true;» කියන්නේ check-then-act එකක්: threads දෙකටම එකවර pass වෙන්න පුළුවන් → මේක එක «synchronized» block එකක් ඇතුළේ කරන්න («volatile» මඟින් ඒක atomic කරන්නේ නැහැ). 3. තවත් thread එකක් add කරන අතරතුර iterate කිරීම → «ConcurrentModificationException» → lock එක ඇතුළේ snapshot එකක් copy කරගෙන ඒ copy එක iterate කරන්න; «finally» එකේදී flag එක reset කරන්න.
+<<408>>
+ids කුඩා වුණත් «synchronized (Integer.valueOf(id))» කියන්නේ නරක lock එකක් වෙන්නේ ඇයි?
+<<409>>
+−128 සිට 127 දක්වා Integers cache කරලා තියෙන්නේ, ඒ නිසා එකම id එක පාවිච්චි කරන හැම code කොටසක්ම එකම object එකක් සහ එකම lock එකක් share කරගන්නවා: කිසිම සම්බන්ධයක් නැති code එකකට වුණත් ඔබව block කරන්න පුළුවන්. 127 ට වැඩි වුණාම හැම boxing එකකදීම අලුත් object එකක් හැදෙන්න පුළුවන්, එතකොට ඒ "lock" එකෙන් කිසිම දෙයක් ආරක්ෂා වෙන්නේ නැහැ. කොයි විදිහටත් inconsistent; ඒ නිසා private final Object එකක් පාවිච්චි කරන්න.
+<<410>>
+Revision Q1: thread states හය සහ thread එකක් එක් එක් state එකට ඇතුල් වන සහ පිටවන ආකාරය ලැයිස්තුගත කරන්න.
+<<411>>
+NEW: «new Thread()» → «start()» කළ පසු පිටවෙයි. RUNNABLE: «start()» කළ පසු → blocked, waiting හෝ finished වූ විට පිටවෙයි. BLOCKED: වෙනත් අයෙක් ළඟ තියෙන lock එකක් අවශ්‍ය වූ විට → lock එක ලැබුණු පසු පිටවෙයි. WAITING: «wait()» / «join()» → «notify()»/«notifyAll()» කළ විට හෝ join කරපු thread එක අවසන් වූ පසු පිටවෙයි. TIMED_WAITING: «sleep(t)», «wait(t)», «join(t)» → කාලය අවසන් වූ පසු (හෝ ඊට කලින්) පිටවෙයි. TERMINATED: «run()» අවසන් වූ විට → නැවත restart කළ නොහැක.
+<<412>>
+ThreadLifeCycle demo එක: thread එක «Thread.sleep(2000)» කර පසුව «synchronized (lock) { lock.wait(); }» කරනවා. Main මඟින් «new» කරපු ගමන්, «start()» කළ පසු, 100 ms කට පසු, 2.1 s කට පසු, සහ «notify()» + «join()» වලට පසු එහි state එක print කරනවා. එම states පහ මොනවාද?
+<<413>>
+1. NEW · 2. RUNNABLE · 3. TIMED_WAITING (sleeping) · 4. WAITING («wait()» ඇතුළේ) · 5. TERMINATED.
+<<414>>
+Thread එකක් synchronized block එකක් **ඇතුළේ** «Thread.sleep(5000)» call කරනවා. තවත් thread එකක් එකම lock එක උඩ තියෙන block එකකට ඇතුල් වෙන්න උත්සාහ කරනවා. ඒ එක් එක් thread එක තියෙන්නේ මොන state එකේද?
+<<415>>
+Sleep වෙන thread එක TIMED_WAITING වෙන අතර තවමත් lock එක **තියාගෙන ඉන්නවා** (sleep එකෙන් කවදාවත් lock එක release කරන්නේ නැහැ). අනිත් thread එක 5 s දක්වා BLOCKED වෙනවා.
+<<416>>
+Main මඟින් 3 s ක් run වෙන thread එකක් උඩ «t.join()» call කරනවා. **main** තියෙන්නේ මොන state එකේද, සහ ඒකෙන් එයාව මුදාහරින්නේ මොකක්ද?
+<<417>>
+WAITING. «t» terminate වූ විට එය නැවතත් RUNNABLE බවට පත්වෙනවා.
+<<418>>
+Revision Q4: «wait()» සහ «notify()» මෙන්ම ඒවායේ තීරණාත්මක නීති (critical rules) පැහැදිලි කරන්න.
+<<419>>
+«wait()» මඟින් object එකේ lock එක release කරලා notify කරනකම් thread එක WAITING තත්වයට පත් කරනවා, ඊටපස්සේ ඒකට නැවත lock එක ලබාගන්න (re-acquire කරන්න) වෙනවා. «notify()» මඟින් අහඹු ලෙස එක waiter කෙනෙක්ව wake කරනවා, «notifyAll()» මඟින් සියලු දෙනාම wake කරනවා (ඔවුන් තරඟ කරනවා; පැරදෙන අය BLOCKED වෙනවා). නීති: ඒවා call කළ යුත්තේ අදාළ object එකේ lock එක තියාගෙන ඉන්න අතරතුර පමණයි (නැත්නම් «IllegalMonitorStateException»); condition එක **while** loop එකක් ඇතුළේ නැවත check කරන්න; ඔබ synchronize කරපු object එක උඩම call කරන්න; «InterruptedException» handle කරන්න; වඩාත් සුදුසු වන්නේ «notifyAll()» භාවිතා කිරීමයි.
+<<420>>
+මෙහි ඇති වරද කුමක්ද?
+
+«public synchronized void put(int v) throws InterruptedException {»
+«    if (available) wait();»
+«    slot = v; available = true;»
+«    notify();»
+«}»
+<<421>>
+«if» වෙනුවට «while» විය යුතුයි: ඇහැරුණාට පස්සේ slot එක ආපහු පිරිලා තියෙන්න පුළුවන් (වෙනත් producer කෙනෙක් කලින් ඇතුල් වෙලා) නැත්නම් spurious wakeup එකක් වෙන්න පුළුවන්, ඒ නිසා item එක overwrite වෙන්න ඉඩ තියෙනවා. Producers සහ consumers ලා කිහිපදෙනෙක් ඉන්නකොට, «notify()» මඟින් වැරදි වර්ගයේ thread එකක් wake වෙන්නත් පුළුවන් (producer කෙනෙක් තවත් producer කෙනෙක්ව wake කිරීම) සහ හැමෝම waiting තත්වයට පත්වෙන්න පුළුවන්; ඒ නිසා «notifyAll()» භාවිතා කරන්න.
+<<422>>
+Thread එකක් «synchronized (lock)» එකක් ඇතුළේ නැතුව «lock.wait()» call කළොත් මොකද වෙන්නේ?
+<<423>>
+එය «IllegalMonitorStateException» throw කරයි: thread එක wait කරන්න උත්සාහ කරන monitor එකේ ownership එක thread එක සතුව නැත.
+<<424>>
+Tutorial 4: «unlock()» එක «finally» block එකක් ඇතුළේම තියෙන්න ඕන ඇයි?
+<<425>>
+«lock()» සහ «unlock()» අතර තියෙන code එකෙන් exception එකක් throw වුණොත්, unlock වීම මඟහැරී lock එක හැමදාටම තියාගෙන ඉඳියි; අනිත් හැම thread එකක්ම block වෙයි (තමන් විසින්ම හදාගන්නා deadlock එකක්). «finally» කොහොමත් run වෙනවා.
+<<426>>
+එක් එක් BlockingQueue method එක queue එක full/empty වූ විට හැසිරෙන ආකාරය සමඟ ගළපන්න: «put», «take», «offer», «poll», «offer(x, 5, SECONDS)».
+<<427>>
+«put»: full වෙලා තියෙනකම් block වෙනවා. «take»: empty වෙලා තියෙනකම් block වෙනවා. «offer»: full නම් එකවරම false return කරනවා. «poll»: empty නම් එකවරම null return කරනවා. Timed «offer»: ඉඩක් ලැබෙනකම් 5 s දක්වා wait කරනවා, පසුව false return කරනවා.
+<<428>>
+«synchronized» + «notifyAll()» සහිත එකකට වඩා Conditions දෙකක් («notFull», «notEmpty») සහිත mailbox එකක් වඩාත් efficient වෙන්නේ ඇයි?
+<<429>>
+«notifyAll()» මඟින් producers ලා සහ consumers ලා දෙගොල්ලන්වම, wait කරන හැමෝවම wake කරනවා; බොහෝ දෙනෙකුට තමන්ගේ condition එක තවමත් false බව පෙනී ගොස් ආපහු sleep වෙනවා. Conditions දෙකක් ඇති විට, producer කෙනෙක් signal කරන්නේ «notEmpty» (consumers) වෙත පමණක් වන අතර consumer කෙනෙක් signal කරන්නේ «notFull» (producers) වෙත පමණයි, ඒ නිසා ඉදිරියට වැඩ කරගෙන යන්න පුළුවන් threads විතරක් wake වෙනවා.
+<<430>>
+Week 4 activity (smart parking): sensors (producers) මඟින් vehicle events capacity 5 ක් වන buffer එකකට දමන අතර processors (consumers) ඒවා ලබාගන්නවා. «synchronized» භාවිතා කර «put» method එක ලියන්න.

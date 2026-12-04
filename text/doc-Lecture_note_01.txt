@@ -1,0 +1,638 @@
+#### W1 Lecture Notes + Week Codes\Lecture note 01.docx
+Module: Concurrent and Distributed Systems 
+
+20 credit modules 
+
+Core Module 
+
+Module is divided into 2 sections
+
+Concurrent Programming – Week 01 to Week 07 and again somewhere in the last of Dec – I will having an assignment clinic (Core part of the assignment I will implement and show you)
+
+Guhanathan P – guhanathan.p@iit.ac.lk – WhatsApp: 0775913330 (Message only no calls)
+
+When you email give me three working days to respond if I do respond that might be due to mistake so remind me 
+
+Distributed Systems – Week 08 to Week 13 – Mr. Tishan will conduct 
+
+Two coursework in this module
+
+1st Coursework is based on Concurrent Programming set date end of Nov 2026 due on 1st week of Jan somewhere between 4th to 7th of Jan 2026 – weightage is 50%
+
+2nd coursework is based on Distributed System and Mr. Tishan will give you more information on that – weightage is 50%
+
+To pass each of the coursework – you need to get 40 out of 100 and remember 39.99 is not rounded according to UoW 
+
+To pass the module you need to get 50 out of 100 and again 49.99 is not rounded according to UoW 
+
+Coursework 01 you got 40
+Coursework 02 you got 40
+
+Will you pass the module? No (40+40)/2 = 40 – for module average has to be above or equals to 50 to pass 
+
+Coursework 01 you got 60
+Coursework 02 you got 40
+
+Will you pass the module? Yes (60+40)/2 = 50 – for module average has to be above or equals to 50 pass 
+
+
+Content I will cover as part of Concurrent Programming
+
+
+Introduction to concurrent programming and Introductions to Threads 
+Thread Life Cycle 
+Synchronization – synchronized / explicit locks – Inter thread communication – Producer Consumer Problem – one of the design pattern in concurrent programming 
+Explicit locks and semaphore 
+Executor Framework and Callable Future 
+Virtual Threads and Concurrent Collections 
+Revision – targeting the assignment 
+Assignment Clinic 
+
+Introduction to Concurrent Programming and Threads 
+
+To do concurrent programming do we need multiple processor – No 
+
+Actually concurrent programming was introduced for single core 
+
+Processor time (Quantum)
+
+
+
+
+
+Each of this task is executed by a thread 
+
+Task 01 Execute-> pause -> execute -> Pause
+    T1	T3
+Task 02 pause -> Execute -> pause -> Pause
+	T2 
+Task 03 pause -> pause -> pause -> Execute
+    T4
+
+Order of execution of threads cannot determined (Nondeterministic)
+
+Parallel Programming 
+
+Task 01  executes in Processor 1
+
+Task 02  executes in Processor 2
+
+Task 03  executes in Processor 3 
+
+
+Concurrent Programming how we do it in Java is using Threads 
+
+Process and Threads 
+
+Process  Program in execution is process 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	Each process will have its own memory and own resources 
+
+Thread -> Program within Program and they are part of the Process, they share the memory also resources 
+
+If I do multiple tasks using the process – context switching between process is costlier 
+
+However if I do multiple tasks using threads – context switching between threads are less costlier because they share the resources and memory 
+
+Every process will at least have one thread – every program we right have atleast one threads – single threaded application 
+
+You are only person who lives in the apartment – you have exclusive access to all the resources in the apartment – Single Threaded Application 
+
+Apartment is process 
+You are the thread 
+
+But when you go to office there will be several people in the office and they will share the resources – Multithreaded Application – where resources are shared 
+
+Office is process 
+People working in the office are like threads 
+
+
+Every Java program will have at least one thread:
+
+public class Main {
+
+	public static void main(String[] args) {	
+		System.out.println("Name of the Thread : "+Thread.currentThread().getName());
+	}
+
+}
+
+Name of the Thread : main
+
+
+Thread.currentThread() - currentThread() is a static method returns currently running thread – i.e returns a Thread object
+
+Thread class it has a instance method called getName() – returns the name of thread 
+
+
+
+
+
+
+     callSomething()	
+
+
+
+
+main()
+
+
+Stack of main Thread
+
+
+package lk.gugsi.cp.weekday.week01;
+
+public class Main {
+
+	public static void main(String[] args) {	
+		System.out.println("Name of the Thread : "+Thread.currentThread().getName());
+		callSomething();
+	}
+
+	private static void callSomething() {
+		throw new IllegalArgumentException("Something wrong");
+		
+	}
+
+}
+
+Name of the Thread : main
+Exception in thread "main" java.lang.IllegalArgumentException: Something wrong
+	at Week01/lk.gugsi.cp.weekday.week01.Main.callSomething(Main.java:11)
+	at Week01/lk.gugsi.cp.weekday.week01.Main.main(Main.java:7)
+
+Is this a concurrent program?
+
+package lk.gugsi.cp.weekday.week01;
+
+public class Worker {
+	
+	public void run() {
+		for (int i = 1; i <= 10; i++) {
+			System.out.println(Thread.currentThread().getName()+" : "+i);
+		}
+	}
+
+}
+
+public static void main(String[] args) {	
+		System.out.println("Name of the Thread : "+Thread.currentThread().getName());
+		// callSomething();
+		
+		Worker w1 = new Worker();
+		w1.run();
+		
+		Worker w2 = new Worker();
+		w2.run();
+		
+		Worker w3 = new Worker();
+		w3.run();
+		
+	}
+
+
+How to make this a multi threaded?
+What are the different ways in which you can make it multi threaded?
+package lk.gugsi.cp.weekday.week01;
+
+public class Worker {
+	
+	private String name;
+	
+	public Worker(String name) {
+		this.name = name;
+	}
+	
+	public void run() {
+		for (int i = 1; i <= 10; i++) {
+			System.out.println("Worker Name : "+name+" Thread name : "
+					+Thread.currentThread().getName()+" : "+i);
+			try {
+				Thread.sleep(100);// send the Thread into TIMED_WAITING state for 100 ms
+			} catch (InterruptedException e) {
+				e.printStackTrace();
+			}
+		}
+	}
+
+} package lk.gugsi.cp.weekday.week01;
+
+public class Main {
+
+	public static void main(String[] args) {	
+		System.out.println("Name of the Thread : "+Thread.currentThread().getName());
+		// callSomething();
+		
+		Worker w1 = new Worker("W1");
+		w1.run(); // runs in the main method and main method runs as part of Main Thread
+		
+		Worker w2 = new Worker("W2");
+		w2.run(); // runs in the main method and main method runs as part of Main Thread
+		
+		Worker w3 = new Worker("W3");
+		w3.run(); // runs in the main method and main method runs as part of Main Thread
+		
+	}
+
+	private static void callSomething() {
+		throw new IllegalArgumentException("Something wrong");
+		
+	}
+
+}
+
+Note: the above program in sequential program runs on the main thread 
+To make it multithreaded there are different ways
+
+Extending the Thread class 
+
+Note: never call run() method that is sequential program 
+
+Though the worker inherits Thread class however Thread remain the NEW state because we never called start() method on the thread instance and instead we called run() method on the thread instance as result in this case run method runs on main Thread
+
+package lk.gugsi.cp.weekday.week01;
+
+public class Worker extends Thread {
+	
+	//private String name;
+	
+	public Worker(String name) {
+		super(name);
+	}
+	
+	public void run() {
+		for (int i = 1; i <= 10; i++) {
+			System.out.println("Worker Name : "
+					+Thread.currentThread().getName()+" : "+i);
+			try {
+				Thread.sleep(100);// send the Thread into TIMED_WAITING state for 100 ms
+			} catch (InterruptedException e) {
+				e.printStackTrace();
+			}
+		}
+	}
+
+}
+
+package lk.gugsi.cp.weekday.week01;
+
+public class Main {
+
+	public static void main(String[] args) {	
+		System.out.println("Name of the Thread : "+Thread.currentThread().getName());
+		// callSomething();
+		
+		Worker w1 = new Worker("W1");// Thread 01 and name is "W1"
+		// w1 is in NEW state 
+		w1.run(); // runs in the main method and main method runs as part of Main Thread
+		
+		Worker w2 = new Worker("W2");// Thread 02 and name is "W2"
+		// w1 is in NEW state 
+		w2.run(); // runs in the main method and main method runs as part of Main Thread
+		
+		Worker w3 = new Worker("W3");// Thread 03 and name is "W3"
+		// w1 is in NEW state 
+		w3.run(); // runs in the main method and main method runs as part of Main Thread
+		
+		// calling run() method will end run() is being executed in the main Thread
+		
+	}
+
+	private static void callSomething() {
+		throw new IllegalArgumentException("Something wrong");
+		
+	}
+
+}
+
+How to fix?
+
+Do not call run() method on the thread instance 
+
+
+Then what to call?
+
+Call the start() method so Thread moves from NEW state to RUNNABLE state 
+
+Thread has a life cycle 
+
+
+new
+
+
+
+
+
+When you create an instance of the Thread
+
+Thread w1 = new Worker("W1");
+
+When you call the start method only it goes into the RUNNABLE state 
+
+
+new
+
+
+
+	start()
+
+
+
+
+
+
+
+
+	
+
+
+		
+
+
+		        RUNNABLE
+
+
+If it is a single core one of the thread in the RUNNABLE state will be running others will be ready
+
+package lk.gugsi.cp.weekday.week01;
+
+public class Worker extends Thread {
+	
+	//private String name;
+	
+	public Worker(String name) {
+		super(name);
+	}
+	
+	public void run() {
+		for (int i = 1; i <= 10; i++) {
+			System.out.println("Worker Name : "
+					+Thread.currentThread().getName()+" : "+i);
+			try {
+				Thread.sleep(100);// send the Thread into TIMED_WAITING state for 100 ms
+			} catch (InterruptedException e) {
+				e.printStackTrace();
+			}
+		}
+	}
+
+}
+
+ package lk.gugsi.cp.weekday.week01;
+
+public class Main {
+
+	public static void main(String[] args) {	
+		System.out.println("Name of the Thread : "+Thread.currentThread().getName());
+		// callSomething();
+		
+		// I'm following an object oriented design principle called
+		// Programming to the interface (interface here means super type)
+		Thread w1 = new Worker("W1");// Thread 01 and name is "W1"
+		// w1 is in NEW state 
+		//w1.run(); // runs in the main method and main method runs as part of Main Thread
+		System.out.println("Before starting the W1 Current state of W1 : "+w1.getState());
+		w1.start();// NEW -> RUNNABLE
+		System.out.println("After starting the W1 Current state of W1 : "+w1.getState());
+		
+		Thread w2 = new Worker("W2");// Thread 02 and name is "W2"
+		// w1 is in NEW state 
+		//w2.run(); // runs in the main method and main method runs as part of Main Thread
+		w2.start(); // NEW -> RUNNABLE
+		
+		Thread w3 = new Worker("W3");// Thread 03 and name is "W3"
+		// w1 is in NEW state 
+		//w3.run(); // runs in the main method and main method runs as part of Main Thread
+		w3.start(); // NEW -> RUNNABLE
+		// calling run() method will end run() is being executed in the main Thread
+		
+	}
+
+	private static void callSomething() {
+		throw new IllegalArgumentException("Something wrong");
+		
+	}
+
+}
+
+Output:
+Name of the Thread : main
+Before starting the W1 Current state of W1 : NEW
+After starting the W1 Current state of W1 : RUNNABLE
+Worker Name : W2 : 1
+Worker Name : W3 : 1
+Worker Name : W1 : 1
+Worker Name : W1 : 2
+Worker Name : W2 : 2
+Worker Name : W3 : 2
+Worker Name : W3 : 3
+Worker Name : W1 : 3
+Worker Name : W2 : 3
+Worker Name : W2 : 4
+Worker Name : W3 : 4
+Worker Name : W1 : 4
+Worker Name : W3 : 5
+Worker Name : W2 : 5
+Worker Name : W1 : 5
+Worker Name : W3 : 6
+Worker Name : W1 : 6
+Worker Name : W2 : 6
+Worker Name : W3 : 7
+Worker Name : W1 : 7
+Worker Name : W2 : 7
+Worker Name : W3 : 8
+Worker Name : W1 : 8
+Worker Name : W2 : 8
+Worker Name : W3 : 9
+Worker Name : W1 : 9
+Worker Name : W2 : 9
+Worker Name : W3 : 10
+Worker Name : W2 : 10
+Worker Name : W1 : 10
+
+Every time you run the order in which these thread will execute is nondeterministic 
+
+Just because you start the threads in the order of W1, W2, and W3 you must never make assumption of the order in which these threads will run 
+
+What is another way to create threads by implementing the Runnable interface 
+
+Why there are two ways?
+
+From programmer perspective – Java doesn’t support multiple inheritance – so if you want to inherit from another class there is no way you inherit Thread class 
+From designer perspective (not the UI designer) – inheritance is for specialization but when you inherit Thread you do not do any specialization however you override run method for multithreaded behavior – you just defining the body the thread 
+
+If main() is body of the program, then run() is the body of the thread 
+
+If the purpose if behavior then Interface is the best choice. Why? Interface is to add behavior  
+
+There is a problem with this?
+
+/*
+ * Copyright (c) 1994, 2022, Oracle and/or its affiliates. All rights reserved.
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ * This code is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License version 2 only, as
+ * published by the Free Software Foundation.  Oracle designates this
+ * particular file as subject to the "Classpath" exception as provided
+ * by Oracle in the LICENSE file that accompanied this code.
+ *
+ * This code is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+ * version 2 for more details (a copy is included in the LICENSE file that
+ * accompanied this code).
+ *
+ * You should have received a copy of the GNU General Public License version
+ * 2 along with this work; if not, write to the Free Software Foundation,
+ * Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA.
+ *
+ * Please contact Oracle, 500 Oracle Parkway, Redwood Shores, CA 94065 USA
+ * or visit www.oracle.com if you need additional information or have any
+ * questions.
+ */
+
+package java.lang;
+
+@FunctionalInterface
+public interface Runnable {
+    /**
+     * Runs this operation.
+     */
+    void run();
+}
+
+Whats the problem?
+
+run() method doesn’t return anything 
+
+also no way to wait for the run to complete for you to start something else only thing is join()
+
+in the run() method there is no way for you to raise an checked exception – you cannot use throws 
+
+package lk.gugsi.cp.weekday.week01;
+
+public class Worker implements Runnable {
+	
+	//private String name;
+	
+	@Override
+	// Exception IOException is not compatible with throws clause in Runnable.run()
+	// the error is because when you override you can throw fewer or narrower exception
+	public void run() /*throws IOException*/{
+		
+		for (int i = 1; i <= 10; i++) {
+			System.out.println("Worker Name : "
+					+Thread.currentThread().getName()+" : "+i);
+			try {
+				Thread.sleep(100);// send the Thread into TIMED_WAITING state for 100 ms
+			} catch (InterruptedException e) {
+				e.printStackTrace();
+			}
+		}
+	}
+
+}
+
+package lk.gugsi.cp.weekday.week01;
+
+public class Main {
+
+	public static void main(String[] args) {	
+		System.out.println("Name of the Thread : "+Thread.currentThread().getName());
+		// callSomething();
+		
+		// I'm following an object oriented design principle called
+		// Programming to the interface (interface here means super type)
+		Thread w1 = new Thread(new Worker(), "W1");// Thread 01 and name is "W1"
+		// I'm calling the constuctor Thread(Runnable target, String name)
+		// https://docs.oracle.com/javase/8/docs/api/java/lang/Thread.html#Thread-java.lang.Runnable-java.lang.String-
+		// w1 is in NEW state 
+		//w1.run(); // runs in the main method and main method runs as part of Main Thread
+		System.out.println("Before starting the W1 Current state of W1 : "+w1.getState());
+		w1.start();// NEW -> RUNNABLE
+		System.out.println("After starting the W1 Current state of W1 : "+w1.getState());
+		
+		Thread w2 = new Thread(new Worker(), "W2");// Thread 02 and name is "W2"
+		// w1 is in NEW state 
+		//w2.run(); // runs in the main method and main method runs as part of Main Thread
+		w2.start(); // NEW -> RUNNABLE
+		
+		Thread w3 = new Thread(new Worker(), "W3");// Thread 03 and name is "W3"
+		// w1 is in NEW state 
+		//w3.run(); // runs in the main method and main method runs as part of Main Thread
+		w3.start(); // NEW -> RUNNABLE
+		// calling run() method will end run() is being executed in the main Thread
+		
+	}
+
+	private static void callSomething() {
+		throw new IllegalArgumentException("Something wrong");
+		
+	}
+
+}
+
+
+
+Third way is implementing Callable 
+
+Callable has call() method and it throws Exception so you can raise an error 
+
+Also call method supports generics and can return a value 
+
+Callable and Future works together and lets see in the Week 05 most probably 
+
+
+
+new
+
+
+	run() 
+	completes
+	start()	execution
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	RUNNABLE
+
+	sleep(ms)
+
+	time out
+
+
+
+
+
+
+
+
+
+
+
+
+Lets discuss about the Thread Life Cycle in detail in the next lecture 

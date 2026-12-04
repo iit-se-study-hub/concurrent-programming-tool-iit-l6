@@ -1,0 +1,74 @@
+<<397>>
+Yes. «a()» holds the lock on «ClassName.class»; «b()» needs the lock on the instance («this»). Different locks, so they don't block each other.
+<<398>>
+A synchronized «outerMethod()» calls the synchronized «innerMethod()» on the same object. Why doesn't the thread deadlock itself?
+<<399>>
+Intrinsic locks are **reentrant**. The thread already owns the lock, so it enters «innerMethod()» and the JVM increments a lock counter. Each exit decrements it; the lock is released only when the counter is back to 0.
+<<400>>
+Compare «synchronized» and «volatile» on: mutual exclusion, visibility, atomicity of «count++», typical use.
+<<401>>
+synchronized: mutual exclusion yes, visibility yes, «count++» atomic yes; for race conditions / compound updates. volatile: mutual exclusion no, visibility yes, «count++» atomic **no**; for simple flags like «stopRequested».
+<<402>>
+In double-checked locking, why must «instance» be declared «volatile»?
+<<403>>
+Creating an object is several steps (allocate, construct, assign) that can be reordered. Without «volatile», another thread could see a non-null reference to an object whose constructor hasn't finished. «volatile» forbids that reordering and makes the fully built object visible.
+<<404>>
+Revision Q5: list the four limitations of «synchronized» and an alternative for each.
+<<405>>
+1. Readers block readers → «ReentrantReadWriteLock». 2. No fairness (any waiter may win) → «new ReentrantLock(true)». 3. No timeout → «lock.tryLock(5, TimeUnit.SECONDS)». 4. Only 1 or unlimited threads → «new Semaphore(N)».
+<<406>>
+Revision scenario Q1: «DataProcessor» has an «ArrayList data», «public volatile boolean processing», «addData()» adds to the list, «process()» does «if (processing) return; processing = true;» then loops over «data». Find three bugs.
+<<407>>
+1. «ArrayList» isn't thread-safe: concurrent «addData()» can corrupt it → synchronize «addData()». 2. «if (processing) return; processing = true;» is check-then-act: two threads can both pass → do it inside one «synchronized» block («volatile» doesn't make it atomic). 3. Iterating while another thread adds → «ConcurrentModificationException» → copy a snapshot inside the lock and iterate the copy; reset the flag in «finally».
+<<408>>
+Why is «synchronized (Integer.valueOf(id))» a bad lock even when ids are small?
+<<409>>
+Integers from −128 to 127 are cached, so every piece of code using the same id shares one object and one lock: unrelated code can block you. Above 127 each boxing may create a new object, so the "lock" protects nothing. Inconsistent either way; use a private final Object.
+<<410>>
+Revision Q1: list the six thread states with how a thread enters and leaves each.
+<<411>>
+NEW: «new Thread()» → leaves on «start()». RUNNABLE: after «start()» → leaves when blocked, waiting or finished. BLOCKED: wants a lock someone holds → leaves when it gets the lock. WAITING: «wait()» / «join()» → leaves on «notify()»/«notifyAll()» or when the joined thread ends. TIMED_WAITING: «sleep(t)», «wait(t)», «join(t)» → leaves when time is up (or earlier). TERMINATED: «run()» finished → cannot restart.
+<<412>>
+The ThreadLifeCycle demo: the thread does «Thread.sleep(2000)» then «synchronized (lock) { lock.wait(); }». Main prints its state right after «new», after «start()», 100 ms later, 2.1 s later, and after «notify()» + «join()». What are the five states?
+<<413>>
+1. NEW · 2. RUNNABLE · 3. TIMED_WAITING (sleeping) · 4. WAITING (inside «wait()») · 5. TERMINATED.
+<<414>>
+A thread calls «Thread.sleep(5000)» **inside** a synchronized block. Another thread tries to enter a block on the same lock. What state is each in?
+<<415>>
+The sleeper is TIMED_WAITING and still **holds** the lock (sleep never releases it). The other thread is BLOCKED for up to 5 s.
+<<416>>
+Main calls «t.join()» on a thread that runs for 3 s. What state is **main** in, and what moves it out?
+<<417>>
+WAITING. It returns to RUNNABLE when «t» terminates.
+<<418>>
+Revision Q4: explain «wait()» and «notify()» and their critical rules.
+<<419>>
+«wait()» releases the object's lock and puts the thread in WAITING until notified, then it must re-acquire the lock. «notify()» wakes one arbitrary waiter, «notifyAll()» wakes all (they compete; losers go BLOCKED). Rules: call them only while holding that object's lock (else «IllegalMonitorStateException»); re-check the condition in a **while** loop; call on the same object you synchronized on; handle «InterruptedException»; prefer «notifyAll()».
+<<420>>
+What is wrong?
+
+«public synchronized void put(int v) throws InterruptedException {»
+«    if (available) wait();»
+«    slot = v; available = true;»
+«    notify();»
+«}»
+<<421>>
+«if» should be «while»: after waking, the slot may be full again (another producer got in first) or the wakeup was spurious, so the item could be overwritten. With several producers and consumers, «notify()» may also wake the wrong kind of thread (a producer waking a producer) and everyone can end up waiting; use «notifyAll()».
+<<422>>
+What happens if a thread calls «lock.wait()» without being inside «synchronized (lock)»?
+<<423>>
+It throws «IllegalMonitorStateException»: the thread doesn't own the monitor it is trying to wait on.
+<<424>>
+Tutorial 4: why must «unlock()» go in a «finally» block?
+<<425>>
+If the code between «lock()» and «unlock()» throws, the unlock would be skipped and the lock held forever; every other thread would block (a self-made deadlock). «finally» always runs.
+<<426>>
+Match each BlockingQueue method with its behaviour on a full/empty queue: «put», «take», «offer», «poll», «offer(x, 5, SECONDS)».
+<<427>>
+«put»: blocks while full. «take»: blocks while empty. «offer»: returns false at once if full. «poll»: returns null at once if empty. Timed «offer»: waits up to 5 s for space, then returns false.
+<<428>>
+Why is a mailbox with two Conditions («notFull», «notEmpty») more efficient than one with «synchronized» + «notifyAll()»?
+<<429>>
+«notifyAll()» wakes every waiter, producers and consumers alike; most find their condition still false and go back to sleep. With two Conditions, a producer signals only «notEmpty» (consumers) and a consumer signals only «notFull» (producers), so only threads that can proceed wake up.
+<<430>>
+Week 4 activity (smart parking): sensors (producers) put vehicle events into a buffer of capacity 5 and processors (consumers) take them. Write the «put» method with «synchronized».

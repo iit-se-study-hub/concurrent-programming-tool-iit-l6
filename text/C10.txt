@@ -1,0 +1,717 @@
+#### C10 = W10 Lecture Notes + Week Codes/Concurrent Collections.pdf (19 pages)
+
+=== C10-01 ===
+Java Concurrent Collections 
+Essential thread-safe collections for high-performance concurrent 
+applications 
+• 
+Why Concurrent Collections Matter 
+Regular collections like ArrayList, HashMap, and LinkedList are not thread-safe. 
+When multiple threads use them at the same time, you get: 
+• Data gets corrupted - The internal structure becomes a mess 
+• Infinite loops - Particularly in HashMap when it resizes 
+• Lost updates - One thread's changes get overwritten by another 
+• ConcurrentModificationException - Iterators break when the 
+collection changes 
+Solution: Java's concurrent collections in java.util.concurrent give you 
+thread-safe alternatives that are built for multiple threads to use safely. 
+• 
+The Big Four Concurrent Collections 
+ConcurrentHashMap 
+Thread-safe map 
+Used in 90% of concurrent apps 
+ArrayBlockingQueue 
+Bounded blocking queue 
+Producer-consumer patterns 
+ConcurrentLinkedQueue 
+Unbounded non-blocking queue 
+
+=== C10-02 ===
+High-performance alternative 
+CopyOnWriteArrayList 
+Thread-safe list 
+Read-heavy scenarios 
+• 
+1. ConcurrentHashMap - The Workhorse 
+The Problem Domain 
+Imagine a web application where lots of user threads need to use a shared 
+cache at the same time. With a regular HashMap, you get several nasty 
+problems: 
+What Goes Wrong with HashMap: 
+• Race Conditions: Two threads checking "does this key exist?" at the 
+same time can both see "no" and mess each other up 
+• Data Gets Corrupted: The internal HashMap structure can get broken 
+when it resizes 
+• Infinite Loops: HashMap resize can create circular loops, making your 
+CPU run at 100% forever 
+• Lost Updates: Thread A's changes can completely disappear when 
+Thread B changes the same thing 
+• Inconsistent Views: Readers might see half-updated data whilst 
+modifications are happening 
+Think of this common scenario: counting how many times users log in to a 
+web application. Multiple request threads need to update counters at the 
+same time. 
+How ConcurrentHashMap Works Internally 
+ConcurrentHashMap uses clever internal tricks to keep threads safe without 
+making everything slow: 
+
+=== C10-03 ===
+Java 8+ Architecture: 
+• Node-Based Structure: Uses an array of Node objects, each holding 
+key-value pairs and hash codes 
+• Lock-Free Reads: Uses volatile array access and careful memory 
+ordering - readers never need to wait for locks 
+• CAS Operations: Compare-And-Swap operations for atomic updates 
+without traditional locking 
+• Synchronised Write Buckets: Only the specific bucket being changed is 
+locked during writes 
+• Tree Conversion: Long collision chains (8+ elements) convert to 
+balanced trees for better performance 
+• Resizing Protocol: Gradual table doubling with helping threads to 
+share the work 
+Memory Model Guarantees: 
+• Volatile Array: The main table array is volatile, ensuring all threads see 
+structural changes 
+• Node Immutability: Node fields are final where possible to prevent 
+half-updated objects 
+• Happens-Before Relationships: CAS operations make sure memory 
+changes happen in the right order between threads 
+• Safe Publishing: New nodes are completely built before other threads 
+can see them 
+How It Controls Concurrency: 
+• Optimistic Concurrency: Assumes no conflicts and retries if conflicts 
+are detected 
+• Fine-Grained Locking: Only locks individual bucket heads, not the 
+entire map 
+• Lock-Free Fast Path: Most reads and simple writes avoid taking any 
+locks at all 
+• Helping Protocol: Multiple threads work together during resize 
+operations 
+
+=== C10-04 ===
+Key Usage Patterns: 
+ConcurrentHashMap<String, Integer> map = new ConcurrentHashMap<>(); 
+ 
+// Atomic put-if-absent 
+Integer previous = map.putIfAbsent("counter", 0); 
+ 
+// Atomic increment using compute 
+map.compute("counter", (key, value) -> value == null ? 1 : value + 1); 
+ 
+// Atomic increment using merge (preferred) 
+map.merge("counter", 1, Integer::sum); 
+ 
+// Atomic conditional update 
+map.computeIfPresent("counter", (key, value) -> value > 10 ? 0 : value + 1); 
+ 
+// Safe iteration (weakly consistent) 
+map.forEach((key, value) -> System.out.println(key + "=" + value)); 
+             
+HashMap Problems 
+// DANGEROUS - NOT THREAD-SAFE! 
+Map<String, Integer> map = new HashMap<>(); 
+ 
+// Multiple threads doing this = disaster 
+if (!map.containsKey("count")) { 
+    map.put("count", 0);  // Race condition! 
+} 
+map.put("count", map.get("count") + 1);  // Lost updates! 
+ 
+// Causes: 
+// - Two threads see count=5, both set count=6 
+// - HashMap internal corruption 
+// - Infinite loops during resize 
+                 
+ConcurrentHashMap Solution 
+// SAFE - THREAD-SAFE! 
+ConcurrentHashMap<String, Integer> map =  
+    new ConcurrentHashMap<>(); 
+ 
+// Atomic operations - no race conditions 
+map.putIfAbsent("count", 0); 
+map.compute("count", (k, v) -> v + 1); 
+ 
+// Even simpler - single atomic operation: 
+map.merge("count", 1, Integer::sum); 
+ 
+// Result: Always correct, no matter how many threads 
+                 
+Real-World Example: User Session Cache 
+public class UserSessionManager { 
+    // Thread-safe cache for user sessions 
+
+=== C10-05 ===
+    private final ConcurrentHashMap<String, UserSession> sessions =  
+        new ConcurrentHashMap<>(); 
+     
+    public void createSession(String userId, UserSession session) { 
+        // Atomic operation - only create if doesn't exist 
+        UserSession existing = sessions.putIfAbsent(userId, session); 
+        if (existing != null) { 
+            throw new IllegalStateException("Session already exists for user: 
+" + userId); 
+        } 
+    } 
+     
+    public UserSession getSession(String userId) { 
+        // Fast, non-blocking read 
+        return sessions.get(userId); 
+    } 
+     
+    public void updateLastAccess(String userId) { 
+        // Atomic update of existing session 
+        sessions.computeIfPresent(userId, (id, session) -> { 
+            session.setLastAccess(System.currentTimeMillis()); 
+            return session; 
+        }); 
+    } 
+     
+    public void incrementRequestCount(String userId) { 
+        // Atomic increment - thread-safe counter 
+        sessions.computeIfPresent(userId, (id, session) -> { 
+            session.incrementRequestCount(); 
+            return session; 
+        }); 
+    } 
+     
+    public int getActiveSessionCount() { 
+        // Fast read operation 
+        return sessions.size(); 
+    } 
+} 
+             
+Read Performance 
+Multiple readers 
+No blocking 
+Write Performance 
+CAS operations 
+Minimal locking 
+Memory 
+Similar to HashMap 
+Small overhead 
+Scalability 
+Excellent 
+Segment-based 
+
+=== C10-06 ===
+• 
+2. ArrayBlockingQueue - Producer-Consumer 
+Champion 
+The Problem Domain 
+Think about a coffee shop: customers arrive at different rates, but baristas can 
+only make coffee at a fixed speed. Without proper coordination, you get 
+several problems: 
+Producer-Consumer Problems: 
+• Rate Mismatch: Orders come in faster than baristas can make them 
+• Memory Gets Full: Unlimited queues can eat up all your computer's 
+memory during busy periods 
+• Resource Starvation: Baristas sit doing nothing when no orders are 
+available 
+• Coordination Issues: Manually coordinating between cashiers and 
+baristas is tricky and error-prone 
+• Backpressure Problems: No automatic way to slow down order-taking 
+when the kitchen is overwhelmed 
+How ArrayBlockingQueue Works Internally 
+ArrayBlockingQueue puts the classic producer-consumer pattern into practice 
+with clever coordination tricks: 
+Internal Data Structure: 
+• Circular Array: Fixed-size array with head and tail pointers that wrap 
+around in a circle 
+• Single ReentrantLock: One lock protects all operations for simplicity 
+and correctness 
+• Two Condition Variables: "notEmpty" for consumers, "notFull" for 
+producers 
+• Atomic Counters: Thread-safe count tracking for size() and capacity 
+checks 
+• FIFO Guarantee: Elements come out in the same order they went in 
+
+=== C10-07 ===
+How Blocking Works: 
+• Producer Blocking: put() waits when array is full, sleeping on "notFull" 
+condition 
+• Consumer Blocking: take() waits when array is empty, sleeping on 
+"notEmpty" condition 
+• Condition Signalling: Adding elements wakes up "notEmpty", 
+removing wakes up "notFull" 
+• Park/Unpark: Uses efficient LockSupport for putting threads to sleep 
+and waking them up 
+• Spurious Wakeup Protection: Always double-checks conditions after 
+waking up 
+Memory and Performance Characteristics: 
+• Pre-allocated Array: No dynamic memory allocation during operations 
+• Cache-Friendly: Sequential access patterns in circular array work well 
+with CPU cache 
+• Bounded Memory: Fixed capacity prevents memory leaks and out-of-
+memory errors 
+• Fairness Option: Can be set up for fair thread scheduling 
+Key Usage Patterns: 
+ArrayBlockingQueue<String> queue = new ArrayBlockingQueue<>(100); 
+ 
+// Producer operations 
+queue.put("item");                    // Blocks if full 
+boolean added = queue.offer("item");  // Returns false if full 
+queue.offer("item", 1, TimeUnit.SECONDS); // Timeout version 
+ 
+// Consumer operations   
+String item = queue.take();           // Blocks if empty 
+String item = queue.poll();           // Returns null if empty 
+String item = queue.poll(1, TimeUnit.SECONDS); // Timeout version 
+ 
+// Non-blocking inspection 
+String peek = queue.peek();           // Look without removing 
+int size = queue.size();              // Current count 
+int remaining = queue.remainingCapacity(); // Space left 
+ 
+// Bulk operations 
+List<String> drained = new ArrayList<>(); 
+int count = queue.drainTo(drained, 50); // Remove up to 50 items 
+             
+
+=== C10-08 ===
+Real-World Example: Pizza Delivery Orders 
+public class PizzaDelivery { 
+    // Bounded queue - kitchen can only handle 20 orders at once 
+    private final ArrayBlockingQueue<String> orderQueue =  
+        new ArrayBlockingQueue<>(20); 
+     
+    // Phone operator: Take orders (Producer) 
+    public void takeOrder(String order) { 
+        try { 
+            orderQueue.put(order);  // Blocks if kitchen is overwhelmed 
+            System.out.println("Order taken: " + order); 
+        } catch (InterruptedException e) { 
+            Thread.currentThread().interrupt(); 
+        } 
+    } 
+     
+    // Kitchen: Make pizzas (Consumer) 
+    public void startKitchen() { 
+        Thread.ofVirtual().start(() -> { 
+            while (!Thread.currentThread().isInterrupted()) { 
+                try { 
+                    String order = orderQueue.take();  // Wait for orders 
+                    System.out.println("Making: " + order); 
+                    Thread.sleep(5000); // 5 minutes to make pizza 
+                } catch (InterruptedException e) { 
+                    Thread.currentThread().interrupt(); 
+                    break; 
+                } 
+            } 
+        }); 
+    } 
+} 
+ 
+// Usage: 
+PizzaDelivery shop = new PizzaDelivery(); 
+shop.startKitchen(); 
+shop.takeOrder("Large Pepperoni");  // Order taken immediately 
+             
+Perfect for: Task queues, request buffers, message processing, batch 
+operations, rate limiting 
+Operation 
+Blocking 
+Non-blocking 
+Timeout 
+Add element 
+put() 
+offer() 
+offer(e, time,
+
+=== C10-09 ===
+Operation 
+Blocking 
+Non-blocking 
+Timeout 
+Remove element 
+take() 
+poll() 
+poll(time, uni
+Examine element 
+- 
+peek() 
+- 
+• 
+3. ConcurrentLinkedQueue - High-Performance 
+Alternative 
+The Problem Domain 
+Imagine a busy bank where thousands of transactions need to be logged 
+every second. In high-speed scenarios, you face different challenges than 
+normal producer-consumer patterns: 
+High-Speed Challenges: 
+• Blocking Overhead: Even tiny pauses for synchronisation kill 
+performance when things happen very fast 
+• Capacity Limits: Fixed-size queues become bottlenecks when event 
+rates are unpredictable 
+• Lock Contention: Multiple threads fighting for locks badly hurts 
+throughput 
+• Backpressure Problems: Sometimes you want producers to keep going 
+at full speed, buffering everything 
+• Latency Spikes: Blocking operations create unpredictable delays in 
+time-sensitive systems 
+How ConcurrentLinkedQueue Works Internally 
+
+=== C10-10 ===
+ConcurrentLinkedQueue uses cutting-edge lock-free algorithms for maximum 
+speed: 
+Lock-Free Data Structure: 
+• Michael & Scott Algorithm: Uses the famous lock-free linked list 
+algorithm with CAS operations 
+• Node-Based Structure: Each element is a Node with volatile next 
+pointer and item field 
+• Head and Tail Pointers: Volatile references to first and last nodes, 
+updated atomically 
+• Lazy Updates: Head/tail pointers might lag behind actual first/last 
+nodes for better performance 
+• Memory Reclamation: Relies on garbage collection for safe memory 
+management 
+CAS-Based Operations: 
+• Offer Operation: Links new node using CAS on tail.next, retries if it fails 
+• Poll Operation: Atomically reads and CAS-updates head pointer 
+• ABA Prevention: Uses object references instead of simple values to 
+avoid ABA problems 
+• Helping Protocol: Threads help each other move head/tail pointers 
+forward 
+• Non-Blocking Guarantee: At least one thread always makes progress 
+Performance Characteristics: 
+• Wait-Free Reads: peek() operation never blocks or retries 
+• Lock-Free Writes: offer() and poll() use only CAS operations 
+• Memory Ordering: Volatile accesses provide necessary synchronisation 
+• Cache Efficiency: Reduces cache line bouncing between threads 
+• Scalability: Performance improves with more CPU cores 
+Trade-offs: 
+
+=== C10-11 ===
+• No Backpressure: Producers won't automatically slow down if 
+consumers lag 
+• Memory Usage: Unbounded - can grow until memory runs out 
+• Size Complexity: size() operation is O(n) and gives approximate results 
+• GC Pressure: Continuous allocation of Node objects 
+Key Usage Patterns: 
+ConcurrentLinkedQueue<String> queue = new ConcurrentLinkedQueue<>(); 
+ 
+// Producer operations (never block) 
+boolean added = queue.offer("item");  // Always returns true 
+queue.add("item");                    // Same as offer() 
+ 
+// Consumer operations (never block) 
+String item = queue.poll();           // Returns null if empty 
+String item = queue.remove();         // Throws exception if empty 
+ 
+// Inspection (never block) 
+String head = queue.peek();           // Returns null if empty 
+String head = queue.element();        // Throws exception if empty 
+boolean empty = queue.isEmpty();      // Quick check 
+int size = queue.size();              // Expensive O(n) operation! 
+ 
+// Iteration (weakly consistent) 
+for (String item : queue) {           // Snapshot at iteration start 
+    System.out.println(item); 
+} 
+             
+ArrayBlockingQueue 
+• Bounded capacity 
+• Blocks when full/empty 
+• Array-based storage 
+• Natural backpressure 
+• Good for rate limiting 
+ConcurrentLinkedQueue 
+• Unbounded capacity 
+• Never blocks 
+• Linked node structure 
+• No backpressure 
+• Maximum throughput 
+
+=== C10-12 ===
+Real-World Example: School Announcement System 
+public class SchoolAnnouncements { 
+    // Lock-free queue for maximum speed 
+    private final ConcurrentLinkedQueue<String> announcements =  
+        new ConcurrentLinkedQueue<>(); 
+     
+    // Teachers: Add announcements quickly 
+    public void addAnnouncement(String message) { 
+        announcements.offer("ANNOUNCEMENT: " + message); 
+        // Never blocks - always immediate 
+    } 
+     
+    // PA System: Read and broadcast announcements 
+    public void startBroadcaster() { 
+        Thread.ofVirtual().start(() -> { 
+            while (!Thread.currentThread().isInterrupted()) { 
+                String announcement = announcements.poll(); 
+                if (announcement != null) { 
+                    System.out.println("Broadcasting: " + announcement); 
+                } else { 
+                    try { 
+                        Thread.sleep(1000); // Check every second 
+                    } catch (InterruptedException e) { 
+                        Thread.currentThread().interrupt(); 
+                        break; 
+                    } 
+                } 
+            } 
+        }); 
+    } 
+} 
+ 
+// Usage: 
+SchoolAnnouncements system = new SchoolAnnouncements(); 
+system.startBroadcaster(); 
+system.addAnnouncement("Assembly at 2 PM");     // Always fast 
+system.addAnnouncement("Fire drill tomorrow");  // No waiting 
+             
+Perfect for: Event systems, logging, metrics collection, cache invalidation, 
+notification systems 
+• 
+4. CopyOnWriteArrayList - Read-Heavy Champion 
+The Problem Domain 
+Think about a coffee shop menu system where baristas check available drinks 
+hundreds of times per day, but the manager only adds new seasonal items 
+occasionally. Traditional approaches create big problems: 
+
+=== C10-13 ===
+Read-Heavy Scenario Problems: 
+• Lock Contention: Making every read operation wait for a lock creates 
+massive bottlenecks 
+• Reader-Writer Conflicts: Writers block readers, causing delays across 
+the whole system 
+• Iteration Issues: ConcurrentModificationException when reading whilst 
+updates happen 
+• Inconsistent Views: Readers might see half-updated data during 
+modifications 
+• Performance Gets Worse: Read performance suffers even though 
+writes are rare 
+How CopyOnWriteArrayList Works Internally 
+CopyOnWriteArrayList uses a radical approach: sacrifice write performance to 
+make read performance ultra-fast through immutable snapshots: 
+Core Architecture: 
+• Volatile Array Reference: Single volatile Object[] array field that points 
+to the current data 
+• Immutable Arrays: The array itself is never changed - always replaced 
+entirely 
+• ReentrantLock for Writes: Single lock protects all write operations 
+(add, remove, set) 
+• No Read Locks: Reads access the volatile array reference directly 
+without any waiting 
+• Copy-on-Write Protocol: Every change creates a new array copy with 
+the modification applied 
+Write Operation Steps: 
+• Lock Acquisition: Writer thread gets exclusive ReentrantLock 
+• Array Copy: Current array is copied to new array with space for the 
+change 
+• Modification: Change is applied to the new array copy 
+
+=== C10-14 ===
+• Atomic Publish: Volatile write updates the array reference to point to 
+new copy 
+• Memory Barrier: Volatile write ensures all threads can see the new 
+array 
+Read Operation Steps: 
+• Snapshot Acquisition: Reader gets current array reference via volatile 
+read 
+• Direct Access: No locks, no waiting - just array indexing 
+• Immutable View: Array contents cannot change during iteration 
+• Consistent Iteration: Iterator sees complete snapshot from creation 
+time 
+• Memory Visibility: Volatile read ensures reader sees latest published 
+array 
+Memory Management: 
+• Temporary Doubling: During writes, both old and new arrays exist 
+briefly 
+• Garbage Collection: Old arrays get cleaned up when no references 
+remain 
+• Reference Counting: JVM handles cleanup when iterators finish 
+• Memory Overhead: Proportional to collection size during write 
+operations 
+Performance Characteristics: 
+• Read Time: O(1) - Direct array access, faster than ArrayList 
+• Write Time: O(n) - Must copy entire array for any change 
+• Memory Usage: 2x during writes, normal otherwise 
+• Optimal Ratio: Use only when reads outnumber writes 100:1 or more 
+Consistent Iteration: Iterator sees complete snapshot from creation time 
+•  Memory Visibility: Volatile read ensures reader sees latest published array 
+Memory Management: 
+
+=== C10-15 ===
+• Temporary Doubling: During writes, both old and new arrays exist 
+briefly 
+• Garbage Collection: Old arrays are collected when no references 
+remain 
+• Reference Counting: JVM handles cleanup when iterators finish 
+• Memory Overhead: Proportional to collection size during write 
+operations 
+Performance Characteristics: 
+• Read Time: O(1) - Direct array access, faster than ArrayList 
+• Write Time: O(n) - Must copy entire array for any modification 
+• Memory Usage: 2x during writes, normal otherwise 
+• Optimal Ratio: Use only when reads outnumber writes 100:1 or more 
+Key Usage Patterns: 
+CopyOnWriteArrayList<String> list = new CopyOnWriteArrayList<>(); 
+ 
+// Write operations (expensive - copy entire array) 
+list.add("item");                     // O(n) - creates new array 
+list.add(0, "first");                 // O(n) - creates new array   
+list.set(0, "updated");               // O(n) - creates new array 
+list.remove("item");                  // O(n) - creates new array 
+list.addAll(Arrays.asList("a", "b")); // O(n) - creates new array 
+ 
+// Read operations (ultra-fast - direct access) 
+String item = list.get(0);            // O(1) - no synchronization 
+boolean contains = list.contains("item"); // O(n) but no locks 
+int size = list.size();               // O(1) - cached array length 
+boolean empty = list.isEmpty();       // O(1) - check size 
+ 
+// Safe iteration (immune to concurrent modification) 
+for (String item : list) {            // Snapshot at iteration start 
+    // Process item - list can be modified during iteration 
+    System.out.println(item); 
+    // No ConcurrentModificationException possible 
+} 
+ 
+// Bulk read operations for efficiency 
+String[] array = list.toArray(new String[0]); // Fast snapshot 
+List<String> snapshot = new ArrayList<>(list);   // Defensive copy 
+             
+When NOT to Use CopyOnWriteArrayList: 
+• Frequent Writes: Even occasional writes become bottlenecks 
+• Large Collections: Memory overhead becomes prohibitive 
+
+=== C10-16 ===
+• Real-time Updates: Readers see stale data until write completes 
+• Memory-Constrained Systems: Temporary doubling may cause OOM 
+Real-World Example: Library Book Catalog 
+public class LibraryCatalog { 
+    // Thread-safe list optimized for frequent searches 
+    private final CopyOnWriteArrayList<String> availableBooks =  
+        new CopyOnWriteArrayList<>(); 
+     
+    // Librarian: Occasionally add new books (expensive) 
+    public void addBook(String title) { 
+        availableBooks.add(title);  // Creates new array copy 
+        System.out.println("Added book: " + title); 
+    } 
+     
+    // Students/Staff: Frequently search for books (ultra-fast) 
+    public boolean hasBook(String title) { 
+        return availableBooks.contains(title);  // No blocking, very fast 
+    } 
+     
+    // Display all books safely 
+    public void printCatalog() { 
+        System.out.println("Available books:"); 
+        for (String book : availableBooks) {  // Safe iteration 
+            System.out.println("- " + book); 
+        } 
+        // Safe even if librarian adds books during printing 
+    } 
+} 
+ 
+// Usage: 
+LibraryCatalog catalog = new LibraryCatalog(); 
+catalog.addBook("Java Programming");       // Rare, expensive 
+catalog.addBook("Database Design");        // Rare, expensive 
+ 
+boolean found = catalog.hasBook("Java Programming");  // Fast search 
+catalog.printCatalog();                               // Safe display 
+             
+Read Speed 
+Ultra-fast 
+No locking 
+Write Speed 
+Expensive 
+Full array copy 
+Memory Usage 
+Higher during writes 
+Temporary duplication 
+Consistency 
+Snapshot isolation 
+No torn reads 
+
+=== C10-17 ===
+Perfect for: Configuration lists, event listeners, observer patterns, caches, 
+read-heavy registries 
+• 
+Choosing the Right Collection 
+Scenario 
+Best Choice 
+Why 
+General-purpose map 
+ConcurrentHashMap 
+Excellent all-around performa
+Producer-consumer with backpressure 
+ArrayBlockingQueue 
+Bounded capacity prevents m
+High-throughput event processing 
+ConcurrentLinkedQueue 
+Lock-free, unbounded, maxim
+Read-heavy configuration 
+CopyOnWriteArrayList 
+Ultra-fast reads, snapshot con
+Cache with expiration 
+ConcurrentHashMap 
+Atomic operations for cleanup
+Event listener registry 
+CopyOnWriteArrayList 
+Fast iteration, rare additions 
+Work queue with limits 
+ArrayBlockingQueue 
+Natural flow control 
+
+=== C10-18 ===
+Scenario 
+Best Choice 
+Why 
+Metrics collection 
+ConcurrentLinkedQueue 
+High-frequency additions 
+• 
+Performance Characteristics Summary 
+Collection 
+Read Performance 
+Write Performance 
+Memory Overhead 
+Bes
+ConcurrentHashMap 
+O(1) - Excellent 
+O(1) - Good 
+Low 
+Gen
+ArrayBlockingQueue 
+O(1) - Good 
+O(1) - Good 
+Low 
+Bou
+ConcurrentLinkedQueue 
+O(1) - Excellent 
+O(1) - Excellent 
+Medium 
+Hig
+CopyOnWriteArrayList 
+O(1) - Ultra-fast 
+O(n) - Expensive 
+High during writes 
+Rea
+• 
+Best Practices 
+Do's 
+• Use ConcurrentHashMap instead of synchronized HashMap 
+• Prefer atomic operations over explicit synchronization 
+
+=== C10-19 ===
+• Monitor queue sizes to detect performance issues 
+• Use bulk operations when available for better performance 
+• Choose bounded collections to prevent memory leaks 
+Don'ts 
+• Don't use CopyOnWriteArrayList for write-heavy scenarios 
+• Don't ignore InterruptedException in blocking operations 
+• Don't assume size() is exact in concurrent collections 
+• Don't modify during iteration without understanding semantics 
+• Don't use null values in concurrent collections 
+Key Takeaway: Choose concurrent collections based on your access patterns: 
+• Balanced read/write → ConcurrentHashMap 
+• Producer-consumer → ArrayBlockingQueue 
+• High-throughput queuing → ConcurrentLinkedQueue 
+• Read-heavy → CopyOnWriteArrayList 
+Master these four collections and you'll handle 95% of concurrent 
+programming scenarios effectively! 
+ 

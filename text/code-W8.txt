@@ -1,0 +1,431 @@
+
+===== W8 Lecture Notes + Week Codes/Lecture8PT/src/BillCalculation.java =====
+import java.util.concurrent.Callable;
+
+public class BillCalculation implements Callable<Double> {
+    private Electricity electricity;
+
+    public BillCalculation(Electricity electricity) {
+        this.electricity = electricity;
+    }
+
+    @Override
+    public Double call() throws Exception {
+        double totalBill= electricity.totalBill();
+        return totalBill ;
+    }
+}
+
+===== W8 Lecture Notes + Week Codes/Lecture8PT/src/BookingaTicket.java =====
+public class BookingaTicket implements Runnable{
+    private int customerID;
+    public BookingaTicket(int customerID){
+        this.customerID=customerID;
+    }
+    @Override
+    public void run() {
+        System.out.println(Thread.currentThread().getName()+
+                "- Customer ID: "+customerID+ " Started booking Ticket");
+        try {
+            Thread.sleep(1000);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+        System.out.println(Thread.currentThread().getName()+
+                "- Customer ID: "+customerID+ " Finished booking Ticket");
+    }
+}
+
+===== W8 Lecture Notes + Week Codes/Lecture8PT/src/Electricity.java =====
+public class Electricity {
+    private int houseID;
+    private int unitUsed;
+    private double ratePerUnit;
+
+    public Electricity(int houseID, int unitUsed, double ratePerUnit) {
+        this.houseID = houseID;
+        this.unitUsed = unitUsed;
+        this.ratePerUnit = ratePerUnit;
+    }
+    public double totalBill(){
+        return unitUsed*ratePerUnit;
+    }
+}
+
+===== W8 Lecture Notes + Week Codes/Lecture8PT/src/ElectricityBill.java =====
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+public class ElectricityBill {
+    public static void main(String[] args) {
+        Electricity[] electricities= new Electricity[10];
+        for(int i=0; i<electricities.length;i++){
+            electricities[i]= new Electricity(i, i*25, i*1000);
+        }
+        List<Future<Double>> futureList= new ArrayList<>();
+        ExecutorService executorService= Executors.newFixedThreadPool(2);
+        for(Electricity electricity: electricities){
+           futureList.add(executorService.submit(new BillCalculation(electricity)));
+        }
+
+        for (int i=0; i<futureList.size(); i++){
+            Future<Double> future= futureList.get(i);
+            try {
+                System.out.println("House ID: " + i + " | Total Bill: " + future.get());
+            }catch (InterruptedException e){
+                throw new RuntimeException(e);
+            }catch (ExecutionException e){
+                throw new RuntimeException(e);
+            }
+        }
+        executorService.shutdown();
+    }
+}
+
+===== W8 Lecture Notes + Week Codes/Lecture8PT/src/Main.java =====
+import java.util.concurrent.Executors;
+
+//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
+// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+public class Main {
+    public static void main(String[] args) {
+        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
+        // to see how IntelliJ IDEA suggests fixing it.
+        System.out.printf("Hello and welcome!");
+
+
+        for (int i = 1; i <= 5; i++) {
+            //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
+            // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
+            System.out.println("i = " + i);
+        }
+    }
+}
+===== W8 Lecture Notes + Week Codes/Lecture8PT/src/TicketMain.java =====
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+
+public class TicketMain {
+    public static void main(String[] args) {
+        ThreadPoolExecutor executor= new ThreadPoolExecutor(2,
+                4,5, TimeUnit.SECONDS,
+                new ArrayBlockingQueue<>(5),
+                new ThreadPoolExecutor.CallerRunsPolicy());
+        for(int i=0; i< 20; i++){
+            executor.submit(new BookingaTicket(i));
+        }
+        executor.shutdown();
+    }
+}
+
+===== W8 Lecture Notes + Week Codes/Lecture8PT/src/TravelCost.java =====
+import java.util.concurrent.Callable;
+
+public class TravelCost implements Callable<Double> {
+    private TravelDetails travelDetails;
+
+    public TravelCost(TravelDetails travelDetails){
+        this.travelDetails=travelDetails;
+    }
+    @Override
+    public Double call() throws Exception {
+        double totalCost= travelDetails.calculateTotalCost();
+        return totalCost;
+    }
+}
+
+===== W8 Lecture Notes + Week Codes/Lecture8PT/src/TravelDetails.java =====
+public class TravelDetails {
+    private int travelId;
+    private String destination;
+    private int noOfDays;
+    private double costPerDay;
+
+    public TravelDetails(int travelId, String destination, int noOfDays, double costPerDay) {
+        this.travelId = travelId;
+        this.destination = destination;
+        this.noOfDays = noOfDays;
+        this.costPerDay = costPerDay;
+    }
+    public double calculateTotalCost(){
+        return noOfDays*costPerDay;
+    }
+}
+
+===== W8 Lecture Notes + Week Codes/Lecture8PT/src/TravelMain.java =====
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.*;
+
+public class TravelMain {
+    public static void main(String[] args) {
+        TravelDetails travelDetails1= new TravelDetails(1,"India",5,40500);
+        TravelDetails travelDetails2= new TravelDetails(2,"China",10,20500);
+        TravelDetails travelDetails3= new TravelDetails(3,"Japan",15,30500);
+        TravelDetails travelDetails4= new TravelDetails(4,"Russia",25,45500);
+        TravelDetails travelDetails5= new TravelDetails(5,"Australia",8,50500);
+        List<Callable<Double>> tasks= new ArrayList<>();
+        // invokeAll accepts list of callable tasks
+        tasks.add(new TravelCost(travelDetails1));
+        tasks.add(new TravelCost(travelDetails2));
+        tasks.add(new TravelCost(travelDetails3));
+        tasks.add(new TravelCost(travelDetails4));
+        tasks.add(new TravelCost(travelDetails5));
+
+        ExecutorService service=Executors.newFixedThreadPool(2);
+        try {
+            List<Future<Double>> futureList = service.invokeAll(tasks);
+            // Submits all 5 tasks at once waits until all task
+            // completes its execution and returns results of all tasks
+
+            for (int i=0; i<futureList.size(); i++){
+                Future future= futureList.get(i);
+                System.out.println("Travel ID: "+i+ " Total Cost: "+future.get());
+            }
+        }catch (InterruptedException e){
+            throw new RuntimeException(e);
+        }catch (ExecutionException e){
+            throw new RuntimeException(e);
+        }
+        service.shutdown();
+    }
+}
+
+===== W8 Lecture Notes + Week Codes/Lecture8PT/src/TravelMain2.java =====
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class TravelMain2 {
+    public static void main(String[] args) {
+        TravelDetails travelDetails1 = new TravelDetails(1, "India", 5, 40500);
+        TravelDetails travelDetails2 = new TravelDetails(2, "China", 10, 20500);
+        TravelDetails travelDetails3 = new TravelDetails(3, "Japan", 15, 30500);
+        TravelDetails travelDetails4 = new TravelDetails(4, "Russia", 25, 45500);
+        TravelDetails travelDetails5 = new TravelDetails(5, "Australia", 8, 50500);
+        List<Callable<Double>> tasks = new ArrayList<>();
+        // invokeAll accepts list of callable tasks
+        tasks.add(new TravelCost(travelDetails1));
+        tasks.add(new TravelCost(travelDetails2));
+        tasks.add(new TravelCost(travelDetails3));
+        tasks.add(new TravelCost(travelDetails4));
+        tasks.add(new TravelCost(travelDetails5));
+
+        ExecutorService service = Executors.newFixedThreadPool(2);
+        try {
+            Double result = service.invokeAny(tasks);
+            // invokeAny takes multiple tasks and returns the result of firstly completing task
+            // rest of the tasks will be cancelled
+            System.out.println("Total Cost = "+ result);
+        } catch (ExecutionException e) {
+            throw new RuntimeException(e);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+
+===== W8 Lecture Notes + Week Codes/Lecture8PT/src/VirtualThread1.java =====
+public class VirtualThread1 {
+    public static void main(String[] args) {
+        Thread thread= Thread.ofVirtual().name("Virtual Thread").unstarted(()->{
+            for(int i=0; i<10; i++){
+                System.out.println(Thread.currentThread().getName()+ " - "+i);
+            }
+        });
+        thread.start();
+        try {
+            thread.join();// main thread waits until virtual thread completes its execution
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+
+===== W8 Lecture Notes + Week Codes/Lecture8PT/src/VirtualThread2.java =====
+public class VirtualThread2 {
+    public static void main(String[] args) {
+        Thread thread = Thread.startVirtualThread(() -> {
+            for (int i = 0; i < 5; i++) {
+                System.out.println(Thread.currentThread().getName()+ " - "+i);
+            }
+        });
+        thread.setName("Virtual Thread 2");
+        try {
+            thread.join();
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+
+===== W8 Lecture Notes + Week Codes/Lecture8PT/src/VirtualThread3.java =====
+import java.util.concurrent.*;
+
+public class VirtualThread3 {
+    public static void main(String[] args) throws InterruptedException {
+        ExecutorService service= Executors.newVirtualThreadPerTaskExecutor();
+        // Identify how tgo provide name for thread using thread factory
+        Future future= service.submit(()->{
+            for(int i=0; i<5; i++){
+                System.out.println(Thread.currentThread().getName()+ "- "+i);
+            }
+        });
+        try {
+            future.get();
+        } catch (ExecutionException e) {
+            throw new RuntimeException(e);
+        }
+        service.shutdown();
+       // service.awaitTermination(5, TimeUnit.SECONDS);
+    }
+}
+
+===== W8 Lecture Notes + Week Codes/Lecture8PT/src/VirtualThread4.java =====
+public class VirtualThread4 {
+    public static void main(String[] args) {
+        Thread.Builder builder= Thread.ofVirtual().name("Virtual Thread 4");
+        Thread virtualThread=builder.start(()->{
+            for(int i=0; i< 5; i++){
+                System.out.println(Thread.currentThread().getName()+"- "+i);
+            }
+        });
+        try {
+            virtualThread.join();
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+
+    }
+}
+
+===== W8 Lecture Notes + Week Codes/week8TuteCodeTemplate2026/Question01.java =====
+import java.util.concurrent.*;
+
+// 1. The Task (Represents a customer order)
+class OrderTask implements Runnable {
+    private String orderId;
+    
+    public OrderTask(String orderId) {
+        this.orderId = orderId;
+    }
+
+    @Override
+    public void run() {
+        // TODO: Print the executing thread's name and the orderId
+        // TODO: Simulate processing time using Thread.sleep(1000)
+    }
+}
+
+// 2. The Producer (Represents the web frontend)
+class OrderProducer implements Runnable {
+    private BlockingQueue<Runnable> queue;
+
+    public OrderProducer(BlockingQueue<Runnable> queue) {
+        this.queue = queue;
+    }
+
+    @Override
+    public void run() {
+        try {
+            for (int i = 1; i <= 8; i++) {
+                String orderId = "Order-" + i;
+                // TODO: Instantiate an OrderTask and put() it into the shared queue
+                // TODO: Add a 200ms delay using Thread.sleep(200) between creations
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+// 3. Main Execution
+public class ECommerceApp {
+    public static void main(String[] args) {
+        // TODO: Create an ArrayBlockingQueue<Runnable> with a capacity of 10
+        
+        // TODO: Instantiate a custom ThreadPoolExecutor using the shared queue
+        // Core pool size: 2 | Max pool size: 4 | Keep-alive: 60 seconds
+        
+        // TODO: Call prestartAllCoreThreads() on your executor so it begins 
+        // polling the queue immediately
+        
+        // TODO: Instantiate the OrderProducer and start it in a separate Thread
+        
+        // TODO: Gracefully shut down the executor
+        
+        /* 
+         * TODO: Explain the advantage of using this bounded queue approach 
+         * over Executors.newFixedThreadPool() in this scenario.
+         */
+    }
+}
+===== W8 Lecture Notes + Week Codes/week8TuteCodeTemplate2026/Question03.java =====
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.*;
+
+// Provided Employee class
+class Employee {
+    private String name;
+    private double baseSalary;
+
+    public Employee(String name, double baseSalary) {
+        this.name = name;
+        this.baseSalary = baseSalary;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public double getBaseSalary() {
+        return baseSalary;
+    }
+}
+
+// 1. The Callable Task (Returns a Double)
+class BonusCalculator implements Callable<Double> {
+    private Employee employee;
+
+    public BonusCalculator(Employee employee) {
+        this.employee = employee;
+    }
+
+    @Override
+    public Double call() throws Exception {
+        // TODO: Simulate a complex calculation using Thread.sleep(2000)
+        
+        // TODO: Calculate and return 15% (0.15) of the employee's base salary
+        return 0.0; // Replace this placeholder with the actual calculation
+    }
+}
+
+// 2. Main Execution
+public class BonusSystem {
+    public static void main(String[] args) {
+        // TODO: Create an ExecutorService using a fixed thread pool of 3 threads
+
+        // TODO: Create a List<Future<Double>> to hold the task results
+
+        // TODO: Create a List<Employee> and add 5 Employee objects with different salaries
+
+        // TODO: Loop through the employee list, submit a BonusCalculator for each, 
+        // and add the returned Future object to your Future list
+
+        // TODO: Use a loop to iterate through the lists (an index-based for-loop works best 
+        // to match the Employee to their corresponding Future result)
+        // TODO: Inside the loop, call get() on the Future, and print the employee's name and bonus
+        // TODO: Wrap the get() call in a try-catch block for InterruptedException and ExecutionException
+
+        // TODO: Shut down the executor
+    }
+}

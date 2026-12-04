@@ -1,0 +1,40 @@
+<<30001>>
+Concurrency does **not** need more than one processor: on a single core, threads simply take turns. It was invented for single-core machines. Parallelism is just one way concurrency can run, when the hardware has several cores.
+<<30002>>
+Don't swallow the interrupt. When you catch «InterruptedException», Java has already cleared the thread's "interrupted" flag. So in the catch block either stop the thread, or call «Thread.currentThread().interrupt()» to set the flag again, so the methods that called yours can still see that someone asked the thread to stop.
+<<30003>>
+Why two threads lose updates: «this.count += value» looks like one step but the CPU does three: 1. read «count» · 2. add «value» · 3. write the result back. Now let threads A and B both add 1 when «count» is 0: A reads 0, B reads 0, A writes 1, B writes 1. Two increments ran, but the final value is 1, not 2. This is a **lost update**.
+<<30004>>
+Tutorial 1 Q6: there is one ticket left. Thread A and Thread B both run "check that a ticket is available, then book it". What can go wrong, and what is the fix?
+<<30005>>
+Both can see «available == 1» before either has booked, so both book and the count goes to −1 (the shared resource is the ticket count). Make **check-and-book** one atomic step: put both inside one «synchronized» method or block.
+<<30006>>
+A synchronized **instance method** locks «this» (the object it was called on). A **static method** locks «ClassName.class». An **instance block** «synchronized (x) {…}» locks whatever object x you put in the brackets (often «this» or a private lock object). A **static block** locks «ClassName.class».
+<<30007>>
+A second, separate problem: each CPU core keeps its own fast copy (a cache) of values it uses. Thread A on core 1 writes «count = 1» into its cache; Thread B on core 2 still reads 0 from its own cache. B is not racing A, it just can't **see** A's write yet. That is a **visibility** problem.
+<<30008>>
+How «synchronized» fixes visibility: **leaving** a synchronized block writes the thread's changes out to main memory; **entering** one re-reads from main memory. So when A unlocks and B later locks the same object, A's unlock [[happens-before]] B's lock, and B is guaranteed to see everything A wrote.
+<<30009>>
+Which tool for which job: · a simple on/off flag or status that one thread sets and others read: «volatile» · a counter several threads add to: «synchronized», or [[AtomicInteger|atomicinteger]] with «count.incrementAndGet()» (no lock needed) · several fields that must change together: «synchronized» · data read far more often than written: «ReentrantReadWriteLock».
+<<30010>>
+The double-checked locking Singleton creates one shared object only when it is first needed, and does it safely. Declare «private static volatile Singleton instance;». In «getInstance()»: if «instance» is null, lock «Singleton.class», check null **again** (another thread may have created it while you waited), then create it. Without «volatile», another thread could get a reference to an object whose constructor hasn't finished (a **partially constructed** object).
+<<30011>>
+Don't lock on **String literals**: Java keeps one shared copy of each literal text (it is "interned"), so «"Alice"» in your code and «"Alice"» in unrelated code are the same object, and you end up sharing a lock with strangers. Don't lock on **boxed numbers** either: «Integer» values from −128 to 127 are cached and shared, larger ones aren't, so the behaviour changes with the number.
+<<30012>>
+Don't lock on a **public** object. Any outside code can lock it too, for example «synchronized (example.lock) { Thread.sleep(60000); }», and then your class's own methods are frozen for a minute waiting for that lock.
+<<30013>>
+Performance tips: · keep only the part that touches shared data inside the lock (if a method updates a balance and then sends a slow 3-second e-mail, lock the update, not the e-mail) · don't take the lock 1000 times inside a loop when once around the loop will do · never hold a lock while doing I/O (files, network) · don't synchronize data that isn't shared.
+<<30014>>
+Four limitations of «synchronized», and what to use instead: · readers block other readers, even though reading together is safe: use «ReentrantReadWriteLock» · no fairness (waiting threads aren't served in order): use «new ReentrantLock(true)» · no way to give up after waiting a while: use «lock.tryLock(5, TimeUnit.SECONDS)» · it allows exactly 1 thread, never "up to 3": use «new Semaphore(3)».
+<<30015>>
+How a thread moves between states: · NEW to RUNNABLE: «start()» is called · RUNNABLE to BLOCKED: it tries to enter a synchronized block whose lock is held · BLOCKED to RUNNABLE: it gets the lock · RUNNABLE to WAITING: it calls «wait()» or «join()» · WAITING to RUNNABLE: it is notified, or the thread it joined finishes · RUNNABLE to TIMED_WAITING: «sleep(t)», «wait(t)» or «join(t)» · RUNNABLE to TERMINATED: «run()» ends.
+<<30016>>
+A mailbox that holds one value. «slot» stores it and «available» says whether it is full. Producers call «put()», consumers call «get()», and both methods are «synchronized».
+<<30017>>
+«put»: «while (available) wait(); slot = value; available = true; notifyAll();». It waits while the mailbox is full, fills it, then wakes the waiting consumers. «get» is the mirror: «while (!available) wait(); available = false; notifyAll(); return slot;».
+<<30018>>
+A [[condition]] is a separate waiting room attached to a lock, so producers and consumers can wait in different rooms. Make one with «Condition notFull = lock.newCondition();». Then «notFull.await()» works like «wait()», and «notEmpty.signalAll()» works like «notifyAll()» but wakes only the threads waiting on **that** condition.
+<<30019>>
+The one-slot mailbox rebuilt with a ReentrantLock and two Conditions: «put» waits on «notFull» while the mailbox is full, stores the value, then signals «notEmpty» (to wake a consumer). «get» waits on «notEmpty» while it is empty, takes the value, then signals «notFull» (to wake a producer). The «while»-loop rule around waiting still applies.
+<<30020>>
+«synchronized» compared with «ReentrantLock»: · syntax: synchronized is shorter; ReentrantLock needs lock/try/finally · unlocking: automatic vs you must call «unlock()» · fairness: none vs optional · waiting rooms: one wait set vs as many Conditions as you like · giving up: impossible vs «tryLock()» or «tryLock(timeout)».

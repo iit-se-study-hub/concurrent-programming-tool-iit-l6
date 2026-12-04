@@ -1,0 +1,36 @@
+<<429>>
+Platform thread 4ක pool එකක් තියෙනකොට එක පාරකට wait වෙන්නේ check 4ක් විතරයි. ඒ හින්දා 24ම run වෙන්න 24 ÷ 4 = **6 waves** යනවා: ඒ කියන්නේ 1,500 ms විතර. හැබැයි එක task එකකට එක virtual thread එක ගානේ දැම්මොත්, 24ම එකම වෙලාවේ wait වෙනවා: යන්නේ **250 ms** විතරයි. (ඔයා submit කරපු පිළිවෙළට Futures ටික print කළාට, ඒවා ඒ පිළිවෙළටම finish වුණා කියලා අදහස් වෙන්නේ නෑ.)
+<<430>>
+Tutorial 9 එකේ ඉතුරු ටික: දැන් delivery service එකෙන් එක පාරකට දෙන්නේ **calls 3ක් විතරයි**. හැබැයි checks 24 තාම run වෙන්නේ virtual threads වල.
+<<431>>
+හැම call එකක්ම «Semaphore(3)» එකක් ඇතුළට දාන්න: «try» එකට **කලින්** «acquire()» කරලා, «finally» එක ඇතුළේ «release()» කරන්න. දැන් tasks 24ට 24 ÷ 3 = waves 8ක් යනවා (2,000 ms විතර); permit 1ක් තිබුණා නම් waves 24ක් (6,000 ms විතර) යනවා. Virtual threads වලින් ඔයාට ඕන තරම් wait වෙන threads හදාගන්න පුළුවන්; [[semaphore]] එකෙන් කරන්නේ calls වැඩි වෙලා service එක crash වෙන එකෙන් බේරගන්න එක.
+<<432>>
+[[thread pool]] එකක් කියන්නේ threads **ආයේ ආයේ පාවිච්චි කරන** විදිහක්; virtual thread එකක් කියන්නේ thread **වර්ගයක්**. Virtual threads ටික පොඩි fixed pool එකකට ඔබන්න හදන්න එපා: task එකකට එක ගානේ හදලා, අඩුවෙන් තියෙන දේවල් (connections, API calls වගේ ඒවා) semaphore එකකින් limit කරන්න.
+<<433>>
+Tutorial 9 Q4(a): slow delivery API එකකට orders 200ක් check කරන එකද, නැත්නම් memory එකේ photos 200ක් resize කරන එකද? මේ දෙකෙන් virtual threads වලට වඩාත් හොඳට ගැළපෙන්නේ මොකක්ද, ඒ වගේම ඒ දෙක limit වෙන්නේ මොනවයින්ද?
+<<434>>
+**API checks** ටික: ඒවා වැඩිපුරම වෙලාව ගත කරන්නේ wait වෙවී ඉන්න නිසා, virtual threads හින්දා ඒ ඔක්කොටම එකට wait වෙන්න පුළුවන්; මෙතන limit එක වෙන්නේ service එක (සහ semaphore එකක් තියෙනවා නම් ඒක). Photo resize කරන එක **CPU-bound** වැඩක්: ඒක limit වෙන්නේ cores ගාණ අනුවයි, virtual threads දැම්මා කියලා ඒකට කිසිම අමතර වාසියක් ලැබෙන්නේ නෑ.
+<<435>>
+Tutorial 9 Q4(c–d): delivery provider දැන් එක පාරකට calls 5ක් allow කරනවා. ඔයා මොකක්ද වෙනස් කරන්නේ?
+<<436>>
+Semaphore එක «new Semaphore(5)» විදිහට වෙනස් කරන්න. Task එකකට එක virtual thread එක ගානේ තියෙන එක එහෙම්මම තියන්න: කොහොමත් limit එක වුණේ threads ගාණ නෙවෙයි, permits ගාණයි.
+<<437>>
+CountDownLatch: දේවල් N ගාණක් වෙනකල් බලන් ඉන්න එක
+<<438>>
+Teacher කෙනෙක් බස් එකට නගින ළමයි ගණන් කරනවා: 5, 4, 3, 2, 1… බිංදුවට ආවම විතරයි බස් එක අද්දන්නේ. මේ ගාණ අඩු වෙනවා විතරයි, කවදාවත් ආයේ මුල ඉඳන් පටන් ගන්නේ නෑ.
+<<439>>
+«new CountDownLatch(n)»: workers ලා «countDown()» call කරනවා, බලන් ඉන්න අය «await()» call කරලා count එක **බිංදුව** වුණාම ඔක්කොම එකපාර release වෙනවා. මේක එක පාරයි පාවිච්චි කරන්න පුළුවන්: reset කරන්න බෑ. හැමවෙලේම «finally» එක ඇතුළේ «countDown()» දාන්න.
+<<440>>
+count එක අඩු වෙනවා විතරයි
+<<441>>
+0 වෙනකල් await() එක block වෙලා තියෙනවා
+<<442>>
+count එක හරියටම ගැළපෙන්න ඕනේ
+<<443>>
+School bus එක පිටත් වෙන්න කලින් ළමයි 5 දෙනාම බස් එකට නැගලා ඉන්න ඕනේ කියලා teacher ට ඕන වෙනවා. එයා 5න් counter එකක් පටන් ගන්නවා; බස් එකට නගින හැම ළමයෙක්ම එක ගානේ අඩු කරනවා; ඒක 0 වෙනකල් teacher බලන් ඉන්නවා. අන්න ඒ counter එකේ Java version එක තමයි [[CountDownLatch|countdownlatch]] කියන්නේ.
+<<444>>
+මේකෙන් එක thread එකකට (නැත්නම් කීපයකට) තව දේවල් N ගාණක් වෙනකල්, නිතර නිතර check කරන්නේ නැතුව සහ Thread objects ඕන වෙන්නේ නැතුව බලන් ඉන්න පුළුවන්.
+<<445>>
+Count එක 3ක් දාලා හදපු latch එකක, දැනටමත් threads තුනක් «await()» වෙලා බලන් ඉන්නවා කියලා හිතන්න. Worker A ඇවිත් «countDown()» call කළාම count එක 2 වෙනවා, B කළාම 1 වෙනවා, C කළාම 0 වෙනවා. 0 වුණ ගමන් බලන් හිටපු **ඔක්කොම** threads ටික එකපාර release වෙනවා.
+<<446>>
+«CountDownLatch» එකේ methods ටික: · «new CountDownLatch(3)» වලින් පටන් ගන්න count එක set කරනවා · «await()» වලින් count එක 0 වෙනකල් බලන් ඉන්නවා (දැනටමත් 0 නම් ඒ වෙලාවෙම return වෙනවා) · «await(5, TimeUnit.SECONDS)» වලින් උපරිම 5 s ක් බලන් ඉඳලා, count එක 0 වුණා නම් **true** කියලත්, වෙලාව ඉවර වුණා නම් **false** කියලත් return කරනවා · «countDown()» වලින් එකක් අඩු කරනවා, හැබැයි කවදාවත් wait වෙන්නේ නෑ · «getCount()» වලින් දැනට තියෙන count එක කියවනවා.

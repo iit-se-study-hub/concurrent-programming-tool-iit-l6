@@ -1,0 +1,44 @@
+<<582>>
+(a) producers ලා කවදාවත් wait වෙන්නේ නැති, ගොඩක් වැඩි rate එකකින් metrics events එකතු කරන එක. (b) kitchen එක full වුණාම intake එක slow වෙන්න ඕන විදියට customer orders ගන්න එක. මේ එක එකට ගැලපෙන queue එක මොකක්ද?
+<<583>>
+(a) **ConcurrentLinkedQueue**: lock-free, කවදාවත් block වෙන්නේ නෑ. (b) **ArrayBlockingQueue**: bounded, full වුණාම «put()» එක block වෙනවා, ඒකෙන් backpressure එකක් දෙනවා.
+<<584>>
+capacity 2 ක «ArrayBlockingQueue» එකක දැනටමත් items 2 ක් තියෙනවා. «put(x)», «offer(x)» සහ «add(x)» කියන එක එකෙන් මොකද වෙන්නේ?
+<<585>>
+«put» එක slot එකක් free වෙනකම් **block වෙනවා** · «offer» එක එකපාරටම **false** return කරනවා · «add» එකෙන් «IllegalStateException» ("Queue full") එකක් throw කරනවා.
+<<586>>
+CopyOnWriteArrayList, සහ concurrent collection එකක් තෝරාගන්න විදිය
+<<587>>
+හැමදාම customers ලා සිය ගාණක් café එකේ menu එක බලනවා; season එකකට සැරයක් manager අලුත්ම board එකක් print කරලා ඒක මාරු කරනවා. කවුරුත් කවදාවත් බාගෙට වෙනස් කරපු menu එකක් දකින්නේ නෑ.
+<<588>>
+[[CopyOnWriteArrayList|copyonwritearraylist]]: හැම write එකකදීම මුළු array එකම copy කරනවා, ඒ නිසා reads කවදාවත් lock වෙන්නේ නෑ වගේම iterators වලට පේන්නේ fixed **snapshot** එකක්. ගොඩක් වෙලාවට read විතරක් කරන lists වලට (listeners, config) නියමයි; නිතරම writes වෙන ඒවට නම් අන්තිමයි.
+<<589>>
+write = මුළු array එකම copy කරනවා
+<<590>>
+reads කවදාවත් lock වෙන්නේ නෑ
+<<591>>
+snapshot iterator, CME නෑ
+<<592>>
+read-mostly ඒවට විතරයි
+<<593>>
+access pattern එක අනුව තෝරගන්න
+<<594>>
+දවසට සිය ගාණක් වතාවක් බලන, හැබැයි season එකකට සැරයක් විතරක් වෙනස් කරන menu එකක්. කලාතුරකින් වෙන writes පරිස්සම් කරන්න හැම read එකක්ම lock කළොත්, හැම customer ටම නිකරුණේ පෝලිමේ ඉන්න වෙනවා.
+<<595>>
+«CopyOnWriteArrayList» එක safe වෙලා තියෙන විදිය. write එකක් කරද්දී lock එකක් අරගෙන, දැනට තියෙන මුළු array එකම copy කරලා, ඒ copy එක වෙනස් කරලා, ඊටපස්සේ එක **volatile** write එකකින් ඒ copy එක list එකේ array එක බවට පත් කරනවා. read එකක් කරද්දී කිසිම lock එකක් නැතුව දැනට තියෙන ඕනෑම array එක අරගෙන ඒකෙන් read කරනවා. array එකක් publish කළාට පස්සේ ආයේ කවදාවත් වෙනස් කරන්නේ නෑ, ඒ නිසා readers ලට ඒක බාගෙට වෙනස් වෙලා තියෙනවා කවදාවත් පේන්නේ නෑ.
+<<596>>
+iterator එකක් හදපු වෙලාවේ තිබුණු array එක ඒක ඇතුළේ තියාගන්නවා: ඒ කියන්නේ **snapshot** එකක්. අනිත් අය add කළත් remove කළත්, ඒකෙන් කවදාවත් ConcurrentModificationException throw වෙන්නේ නෑ, හැබැයි ඒ වෙනස්කම් ඒකට පේන්නෙත් නෑ.
+<<597>>
+හැම «add», «set» හෝ «remove» එකකදීම මුළු array එකම copy කරනවා: O(n) time එකක් යනවා වගේම පොඩි වෙලාවකට memory එක දෙගුණයක් වෙනවා. writes වලට වඩා reads ගොඩක් වැඩි නම් විතරක් මේක පාවිච්චි කරන්න.
+<<598>>
+«list.add("x")», «list.set(0, "y")», «list.remove("x")» කියන හැම එකකින්ම අලුත් array එකක් හදනවා; «list.get(0)», «contains», «size()» සහ for-each loop එක කිසිම lock එකක් ගන්නේ නෑ. iterator එක «remove()» වලට support කරන්නේ නෑ (ඒකෙන් «UnsupportedOperationException» throw කරනවා).
+<<599>>
+notes වල තියෙන «LibraryCatalog» එකේ පොත් තියාගන්නේ CopyOnWriteArrayList එකක. එක librarian thread එකක් ඉඳලා හිටලා «addBook()» call කරනවා; student threads ගොඩක් නිතරම «hasBook()» සහ «printCatalog()» call කරනවා.
+<<600>>
+librarian පොතක් add කරන ගමන් catalog එක print කරන එක safe: print කරන loop එක ඒක පටන් ගද්දී තිබුණු snapshot එක තියාගන්නවා, ඒ නිසා ඒක crash වෙන්නෙත් නෑ, බාගෙට add වුණු පොතක් පෙන්නන්නෙත් නෑ. අලුත් පොත පේන්නේ ඊළඟ print එකේදී.
+<<601>>
+තෝරගන්න ඕන concurrent collection එක මොකක්ද: · threads අතර share වෙන සාමාන්‍ය map එකක්: ConcurrentHashMap · intake එක limit කරන්න ඕන producer-consumer එකක්: ArrayBlockingQueue · ගොඩක් වැඩි rate එකකින් එන events හෝ log lines: ConcurrentLinkedQueue · event listeners වගේ, වෙනස් කරනවට වඩා ගොඩක් වැඩියෙන් read කරන list එකක්: CopyOnWriteArrayList.
+<<602>>
+කරන්න එපා: write-heavy lists වලට CopyOnWriteArrayList පාවිච්චි කරන එක · blocking queues වලින් එන «InterruptedException» ගණන් ගන්නේ නැතුව ඉන්න එක · «size()» එක හරියටම නිවැරදියි කියලා විශ්වාස කරන එක · «null» store කරන එක.
+<<603>>
+Thread A එක items 3 ක් තියෙන CopyOnWriteArrayList එකක for-each loop එකක ඉද්දී Thread B එක 4 වෙනි item එකක් add කරනවා. A ට පේන්නේ මොනවද? ArrayList එකකුත් ඒ විදියටම වැඩ කරයිද?

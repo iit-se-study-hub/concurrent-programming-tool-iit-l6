@@ -1,0 +1,245 @@
+#### T6 = W6 Lecture Notes + Week Codes/Tutorial_Week_06_Semaphores.pdf (6 pages)
+
+=== T6-01 ===
+Concurrent
+ 
+  Programming
+ 
+  Tutorial
+ 
+  Week
+ 
+  06
+  
+Semaphores
+Learning outcomes
+
+Explain what a semaphore does and when it is useful.
+
+Use a counting semaphore to control access to a limited number of resources.
+
+Use a binary semaphore to protect shared data from simultaneous changes.
+
+Combine semaphores to coordinate threads and avoid common concurrency problems.
+Before you start
+A semaphore controls how many threads may pass a point at the same time. A thread calls acquire() to 
+take a permit. If no permit is available, the thread waits. When it finishes, it calls release() to return a 
+permit.
+A binary semaphore normally starts with 1 permit and can allow one thread into a protected section at a 
+time. A counting semaphore starts with a chosen number of permits and is useful when several copies of 
+a resource are available.
+In Java, use java.util.concurrent.Semaphore. Place release() in a finally block so a permit is returned 
+even if an error occurs.
+Question 1 — Understand Semaphores
+A university computer lab has three identical high-performance computers. Many students may request 
+to use them at the same time, but only three students should use these computers at once. The lab system 
+must make a student wait when all three computers are in use.
+Tasks
+1. In your own words, explain what a semaphore does.
+2. Should the lab use a binary semaphore or a counting semaphore? Explain your choice.
+3. What should happen when a fourth student requests a computer?
+4. Explain the purpose of acquire() and release() in this situation.
+5. Give one difference between using a semaphore and using a simple boolean variable to track 
+whether a computer is available.
+Steps to follow
+6. Identify the shared resource: the three computers.
+7. Decide how many students can use the resource at one time.
+8. Choose the type of semaphore and its starting permit count.
+9. Describe when a student takes a permit and when the permit is returned.
+
+=== T6-02 ===
+Question 2 — Shared Study-Room Keys
+A university library manages access to a single special study room using an automated two-stage queue system:
+
+Producer Thread (Borrowing Service): Manages student requests to borrow the key, assigns the room, and 
+simulates room usage for 2 seconds.
+
+Consumer Thread (Return Service): Handles the departure process, taking 1 second to clear the room after 
+usage.
+To coordinate these two separate threads, the system relies on signaling semaphores (a Producer-Consumer 
+pattern) to enforce strict handshaking between borrowing and returning.
+Scenario Requirements
+1.
+Shared State:
+o
+A student field (String) to keep track of the current student occupying the room.
+2.
+Synchronization Mechanics:
+o
+keyAvailable: Initialized to 1 permit (room is initially empty and ready for borrowing).
+o
+keyNotAvailable: Initialized to 0 permits (no return request pending at startup).
+3.
+borrowKey(String student) Method:
+o
+Acquire a permit from keyAvailable (blocks if the room is currently occupied).
+o
+Record the student's name in the shared student field.
+o
+Print a message indicating the key was borrowed, sleep for 2000 ms to simulate room usage, and 
+print an in-use message.
+o
+In the finally block, release a permit to keyNotAvailable to signal the return service.
+4.
+returnKey() Method:
+o
+Acquire a permit from keyNotAvailable (blocks until signaled by borrowKey).
+o
+Read the active student's name from the shared field and print a departure message.
+o
+Sleep for 1000 ms to simulate room clearance, and print a final clearance message.
+o
+In the finally block, release a permit to keyAvailable to enable the next borrowing cycle.
+5.
+Execution (Main):
+o
+Create and run a Producer thread that calls borrowKey 5 times in a loop ("Student 0" through 
+"Student 4").
+o
+Create and run a Consumer thread that calls returnKey 5 times in a loop.
+o
+Run both threads concurrently.
+Test Idea: Create a Producer thread and a Consumer thread. Verify that room borrowing and returning strictly 
+alternate without race conditions or null student names.
+Corrected Starter Code Skeleton (For Students)
+Java
+import java.util.concurrent.Semaphore;
+class StudyRoomKey {
+    // Synchronization Mechanics
+    private final Semaphore keyAvailable = new Semaphore(1);
+
+=== T6-03 ===
+    private final Semaphore keyNotAvailable = new Semaphore(0);
+  
+    // TODO 1: Declare the shared String field to track the current student
+    // private String student;
+    public void borrowKey(String student) throws InterruptedException { 
+        // TODO 2: Acquire permit from keyAvailable (blocks until room is free)
+  
+        try {
+            // TODO 3: Record student's name in shared state
+            // TODO 4: Print borrow message, sleep 2000 ms, print using message
+        } finally {
+            // TODO 5: Signal return service by releasing a permit to keyNotAvailable
+        }
+    }
+    public void returnKey() throws InterruptedException { 
+        // TODO 6: Acquire permit from keyNotAvailable (blocks until student is ready to leave)
+  
+        try {
+            // TODO 7: Read student's name, print leaving message, sleep 1000 ms, print cleared message
+        } finally {
+            // TODO 8: Signal next borrower by releasing a permit to keyAvailable
+        }
+    }
+}
+
+=== T6-04 ===
+Test idea: create two student threads and let both try to borrow the key. Check that the shared status is 
+updated safely.
+Question 3 — Booking Seats for a Workshop
+An online system allows students to book seats for a workshop. There are 20 seats. Several threads may 
+try to book a seat at the same time. The system must not book more than 20 seats, and the number of 
+available seats must never become negative.
+Complete the class below. Use a binary semaphore to protect the shared seat count. 
+import java.util.concurrent.Semaphore;
+class WorkshopBooking { 
+private int seatsAvailable = 20;
+private final Semaphore lock = new Semaphore(1);
+public boolean bookSeat(String student) throws InterruptedException { 
+lock.acquire();
+try {
+// TODO 1: Check whether at least one seat is available.
+// TODO 2: If a seat is available, decrease seatsAvailable by one.
+// TODO 3: Print the student's name and the number of seats left.
+// TODO 4: If no seats are available, print a message.
+// TODO 5: Return true only when the booking succeeds.
+} finally {
+// TODO 6: Release the semaphore permit.
+}
+}
+public int getSeatsAvailable() throws InterruptedException { 
+lock.acquire();
+try {
+// TODO 7: Return the current number of available seats.
+} finally {
+// TODO 8: Release the semaphore permit.
+}
+}
+}
+Steps to follow
+10. Protect both the seat-booking update and the read of the shared count.
+11. Check seatsAvailable before decreasing it.
+12. Decrease the count only after confirming that a seat is available.
+
+=== T6-05 ===
+13. Always return the permit in finally.
+14. Create more than 20 booking attempts using multiple threads and check the final count.
+Check your result: the available-seat count must stay between 0 and 20. No more than 20 bookings 
+should succeed.
+Question 4 — Managing a Shared Database Connection Pool
+A small application has four database connections. Many worker threads need to use a connection to 
+complete a task. A connection must not be used by two workers at the same time, and no more than four 
+workers should hold connections at once. For this tutorial, you only need to simulate getting and 
+returning a connection; you do not need to connect to a real database.
+Complete the code using a counting semaphore. Each worker must acquire a permit before using a 
+connection and release it after finishing. The shared activeWorkers value is also updated by several 
+threads, so protect that value with a binary semaphore.
+import java.util.concurrent.Semaphore;
+class ConnectionPoolDemo {
+private final Semaphore availableConnections = new Semaphore(4); 
+private final Semaphore countLock = new Semaphore(1);
+private int activeWorkers = 0;
+public void useConnection(String worker) throws InterruptedException { 
+availableConnections.acquire();
+try {
+countLock.acquire(); 
+try {
+// TODO 1: Increase activeWorkers.
+// TODO 2: Print the worker name and active worker count.
+} finally {
+// TODO 3: Release countLock.
+}
+// Simulate work while holding a connection. 
+Thread.sleep(500);
+countLock.acquire(); 
+try {
+// TODO 4: Decrease activeWorkers.
+// TODO 5: Print that the worker has finished.
+} finally {
+// TODO 6: Release countLock.
+
+=== T6-06 ===
+}
+} finally {
+// TODO 7: Return the connection permit.
+}
+}
+}
+Steps to follow
+15. Use availableConnections to limit how many workers can use connections at once. It starts with four 
+permits.
+16. Acquire a connection permit before starting work.
+17. Use countLock only while changing or reading activeWorkers. Do not hold countLock during 
+Thread.sleep().
+18. Increase activeWorkers when a worker starts using a connection and decrease it when the worker 
+finishes.
+19. Release countLock in its own finally block, and release the connection permit in the outer finally 
+block.
+20. Create at least six worker threads. Observe that no more than four workers are active at the same 
+time.
+Think about it: What could go wrong if availableConnections.release() is not called? Why are two 
+semaphores used here?
+Final check
+
+Did you call acquire() before entering the protected section or taking a resource?
+
+Does every successful acquire() have a matching release()?
+
+Can the shared value become negative or exceed its allowed limit?
+
+Have you tested the program with multiple threads?
+
+Does each message help you understand what the threads are doing?
+Note: The code is intentionally incomplete. Fill in the TODO sections, compile the program, and test it 
+with more than one thread. You may create a small main method to start the threads for each question.

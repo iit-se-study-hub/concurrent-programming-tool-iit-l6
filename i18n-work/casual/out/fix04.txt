@@ -1,0 +1,32 @@
+<<486>>
+Checkpoint තියෙන marathon එකක් වගේ හිතන්න: ඊළඟ කොටසට යන්න කලින් හැම දුවන කෙනෙක්ම ඒ checkpoint එකේදී ආයෙත් එකතු වෙන්න ඕනේ, හැබැයි සමහරුන්ට අයින් වෙලා යන්නත් පුළුවන්, අලුත් අයට එකතු වෙන්නත් පුළුවන්. Phaser එකක් කියන්නේ [[parties|party]] ලිස්ට් එක වෙනස් වෙන්න පුළුවන් barrier එකක්.
+<<487>>
+ඇයි අලුත් tool එකක්? Latch එකක් reset කරන්නත් බෑ, ඒකේ count එක වැඩි කරන්නත් බෑ. CyclicBarrier එකක ඉන්නේ **ස්ථිර** parties ගාණක්. හැබැයි Phaser එකක් ආයෙත් පාවිච්චි කරන්නත් පුළුවන් **ඒ වගේම** phase එකෙන් phase එකට ඒකේ parties ගාණ වෙනස් වෙන්නත් පුළුවන්.
+<<488>>
+[[Phaser|phaser]] එකක් count කරන විදිහ. හැම [[phase]] (වටයක්) එකක්ම පටන් ගන්නේ register වෙලා ඉන්න parties ගාණට සමාන "තාම එන්න ඉන්න parties" ගාණකින්. හැම කෙනෙක්ම ආවම ඒ ගාණෙන් එකක් අඩු වෙනවා. ඒක 0 වුණාම, phase number එක එකකින් වැඩි වෙලා ඊළඟ phase එකට ආයෙත් මුල ඉඳන් count එක පටන් ගන්නවා. Deregister වෙන party එකක්ව ඊට පස්සේ එන phases වලදී ආයේ ගණන් ගන්නේ නෑ.
+<<489>>
+හදන විදිහ: «new Phaser()» (parties 0 යි) · «new Phaser(3)» · trees වලට නම් «new Phaser(parent)» / «new Phaser(parent, 3)». එකතු වෙන්න: «register()» එකෙන් එක party එකක් එකතු වෙනවා, «bulkRegister(n)» එකෙන් n ගාණක් එකතු වෙනවා.
+<<490>>
+එන විදිහ: «arrive()» = **බලාගෙන ඉන්නේ නැතුව** "මම ආවා" කියනවා · «arriveAndAwaitAdvance()» = barrier එකක «await()» වගේ · «arriveAndDeregister()» = ඇවිල්ලා සදහටම අයින් වෙලා යනවා. අහන්න පුළුවන් දේවල්: «getPhase()», «getRegisteredParties()», «getArrivedParties()», «getUnarrivedParties()», «isTerminated()».
+<<491>>
+«protected boolean onAdvance(int phase, int registeredParties)» override කරන්න: හැම phase එකක්ම ඉවර වෙනකොට මේක run වෙනවා; terminate කරන්න ඕන නම් **true** return කරන්න. Default එකෙන් registered parties 0 වුණාම true return කරනවා, ඒකයි හැමෝම deregister වුණාම phaser එක ඉවර වෙන්නේ.
+<<492>>
+Notes වල තියෙන «PhaserExample»: A, B සහ C කියන workers ලා තුන්දෙනා එක Phaser එකක register වෙලා, හැම phase එකක්ම අවසානයේ අනිත් අය එනකම් බලාගෙන ඉඳලා phases තුනක් (0, 1, 2) හරහා වැඩ කරනවා.
+<<493>>
+Phase 0: තුන්දෙනාම register වෙලා අනිත් අය එනකම් බලාගෙන ඉන්නවා. Phase 1: තාම 3 දෙනාම ඉන්නවා, හැබැයි අන්තිමේදී Worker C «arriveAndDeregister()» පාවිච්චි කරලා අයින් වෙනවා. Phase 2: A සහ B විතරයි සහභාගී වෙන්නේ; එයාලා ආයේ කවදාවත් C එනකම් බලාගෙන ඉන්නේ නෑ. Phase 2 එකෙන් පස්සේ දෙන්නම deregister වෙනවා, registered ගාණ 0 ට බහිනවා, ඊට පස්සේ phaser එක terminate වෙනවා.
+<<494>>
+Register වෙච්ච party එකක් arrive වෙන්නේවත් deregister වෙන්නේවත් නැතුව නැති වුණොත් (die වුණොත්) ඒ phase එක **සදහටම හිර වෙලා** නවතිනවා. ඒ නිසා fail වෙන්න ඉඩ තියෙන workers ලට «finally» එකක් ඇතුළේ «arriveAndDeregister()» දාන්න.
+<<495>>
+Thread එක phaser එක පාවිච්චි කරන්න පටන් ගන්න **කලින්** register කරන්න; thread එකක් start කළා කියලා ඒක ඉබේ register වෙන්නේ නෑ. එන්න ඉන්න parties කවුරුත් නැති phaser එකකට «arriveAndAwaitAdvance()» කතා කළොත් «IllegalStateException» එකක් throw වෙනවා. ඒ වගේම «arrive()» බලාගෙන ඉන්නේ නැති නිසා, synchronise කරන්න ඕන තැන්වල ඒක පාවිච්චි කරන්න එපා.
+<<496>>
+එකපාරක් terminate වුණාම (හැමෝම deregister වෙලා, «forceTermination()» නිසා, හෝ «onAdvance» එකෙන් true return කරලා): «isTerminated()» true වෙනවා, «getPhase()» negative අගයක් වෙනවා, බලාගෙන ඉන්න threads නිදහස් වෙනවා, ඒ වගේම ආයෙත් register කළා කියලා ඒක restart කරන්න බෑ.
+<<497>>
+Week 9 code එක, «GroupProject.java»: ළමයි හතර දෙනෙක් «new Phaser(4)» එකක් share කරගෙන අදියර (stages) කිහිපයකින් project එකක වැඩ කරනවා. ඒ අදියර තමයි: data එකතු කරන එක, slides හදන එක, සහ presentation එක කරන එක.
+<<498>>
+ළමයි හතර දෙනාම data එකතු කරලා slides හදනවා, කවුරුත් කලින්ම ඊළඟ එකට යන්නේ නැති වෙන්න හැම stage එකකටම පස්සේ «arriveAndAwaitAdvance()» call කරනවා. ඊට පස්සේ Student 1 «arriveAndDeregister()» පාවිච්චි කරලා group එකෙන් අයින් වෙනවා. අනිත් තුන්දෙනා presentation එක කරලා එයාලත් deregister වෙනවා, ඒකෙන් parties ගාණ 0 වෙලා phaser එක terminate වෙනවා.
+<<499>>
+«Phaser p = new Phaser(1); p.arriveAndDeregister(); System.out.println(p.isTerminated());» මොකක්ද print වෙන්නේ?
+<<500>>
+**true**. හිටපු එකම party එක ඇවිල්ලා අයින් වුණා, ඒ නිසා registered parties ගාණ 0 වුණා; default «onAdvance» එකෙන් true return කරලා phaser එක terminate වෙනවා.
+<<501>>
+CyclicBarrier එකක් වෙනුවට Phaser එකක් තෝරගන්නේ මොන වගේ වෙලාවටද?

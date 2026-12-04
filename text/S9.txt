@@ -1,0 +1,1961 @@
+#### S9 = W9 Lecture Notes + Week Codes/Synchronizers.pdf (47 pages)
+
+=== S9-01 ===
+Java CountDownLatch 
+Available in java.util.concurrent package since Java 5 
+• 
+What is CountDownLatch? 
+CountDownLatch is a synchronisation tool that allows one or more threads to 
+wait until a set of operations being performed by other threads completes. 
+Think of it as a countdown timer that threads can wait for to reach zero. 
+Simple Analogy: 
+Imagine a race with 5 runners and a starting official: 
+• The official holds up a countdown: 5... 4... 3... 2... 1... GO! 
+• All runners must wait until the countdown reaches zero 
+• Once it hits zero, all runners start at the same time 
+• The countdown can only go down, never up 
+• Once it reaches zero, it stays at zero forever 
+CountDownLatch works exactly like this - threads wait for the count to reach 
+zero, then they all proceed together. 
+• 
+The Problem Domain 
+Coordination Problems CountDownLatch Solves 
+Common Scenarios: 
+• Wait for All Tasks to Complete: Main thread waits for multiple worker 
+threads to finish 
+• Simultaneous Start: Multiple threads need to start at exactly the same 
+time 
+• Initialization Barrier: Wait for all services to initialize before accepting 
+requests 
+
+=== S9-02 ===
+• Parallel Processing: Divide work amongst threads, wait for all to 
+complete 
+Real-World Example: 
+Think of a restaurant opening for the day: 
+• Chef needs to prepare kitchen (1 task) 
+• Waiter needs to set tables (1 task) 
+• Manager needs to count till (1 task) 
+• Restaurant can only open once all 3 tasks are done 
+CountDownLatch with count of 3 - each worker counts down when done, 
+manager waits until count reaches zero. 
+• 
+How CountDownLatch Works Internally 
+Internal Mechanism 
+Architecture: 
+• Counter: Internal integer counter initialized with a count 
+• AbstractQueuedSynchronizer: Built on AQS framework (same as 
+ReentrantLock) 
+• Wait Queue: Threads calling await() are parked in a queue 
+• Countdown: Each countDown() call decrements the counter by 1 
+• Release: When counter reaches zero, all waiting threads are released 
+• One-Time Use: Once count reaches zero, latch cannot be reset 
+Visual Representation: 
+ 
+Initial State: Count = 3 
+[Thread 1 waiting] [Thread 2 waiting] [Thread 3 waiting] 
+ 
+Worker A calls countDown() → Count = 2 
+[Thread 1 waiting] [Thread 2 waiting] [Thread 3 waiting] 
+ 
+Worker B calls countDown() → Count = 1 
+
+=== S9-03 ===
+[Thread 1 waiting] [Thread 2 waiting] [Thread 3 waiting] 
+ 
+Worker C calls countDown() → Count = 0 
+[Thread 1 RELEASED!] [Thread 2 RELEASED!] [Thread 3 
+RELEASED!] 
+• 
+Key Methods 
+1. Constructor 
+CountDownLatch latch = new CountDownLatch(int count); 
+What it does: Creates a CountDownLatch with the specified count. This count 
+represents how many times countDown() must be called before threads can 
+pass await(). 
+2. await() - Wait for Count to Reach Zero 
+latch.await(); 
+What it does: Makes the current thread wait until the latch count reaches 
+zero. If count is already zero, returns immediately. 
+Behaviour: 
+• Blocks current thread until count is zero 
+• Can be interrupted (throws InterruptedException) 
+• If count already zero, returns immediately 
+• Multiple threads can wait on same latch 
+3. await(timeout) - Wait with Timeout 
+boolean reached = latch.await(5, TimeUnit.SECONDS); 
+What it does: Waits for the count to reach zero, but only for the specified 
+time. Returns true if count reached zero, false if timeout elapsed. 
+4. countDown() - Decrement the Count 
+latch.countDown(); 
+
+=== S9-04 ===
+What it does: Decrements the count by one. If count reaches zero, releases all 
+waiting threads. 
+Behaviour: 
+• Decrements internal counter by 1 
+• If counter reaches zero, wakes all waiting threads 
+• If counter already zero, does nothing 
+• Thread-safe - multiple threads can call simultaneously 
+5. getCount() - Check Current Count 
+long current = latch.getCount(); 
+What it does: Returns the current count. Useful for monitoring or debugging. 
+• 
+Common Usage Patterns 
+Pattern 1: Wait for All Workers to Complete 
+Restaurant Opening Example: 
+import java.util.concurrent.CountDownLatch; 
+ 
+public class RestaurantOpening { 
+    public static void main(String[] args) throws InterruptedException { 
+        int numberOfTasks = 3; 
+        CountDownLatch latch = new CountDownLatch(numberOfTasks); 
+         
+        // Start worker threads 
+        new Thread(() -> prepareKitchen(latch), "Chef").start(); 
+        new Thread(() -> setTables(latch), "Waiter").start(); 
+        new Thread(() -> countTill(latch), "Manager").start(); 
+         
+        System.out.println("Manager waiting for all preparation tasks..."); 
+        latch.await();  // Wait for all 3 tasks to complete 
+         
+        System.out.println("All tasks complete! Opening restaurant."); 
+    } 
+     
+    private static void prepareKitchen(CountDownLatch latch) { 
+        try { 
+            System.out.println("Chef preparing kitchen..."); 
+            Thread.sleep(2000);  // Simulate work 
+            System.out.println("Kitchen ready!"); 
+        } catch (InterruptedException e) { 
+            Thread.currentThread().interrupt(); 
+        } finally { 
+
+=== S9-05 ===
+            latch.countDown();  // Signal completion 
+        } 
+    } 
+     
+    private static void setTables(CountDownLatch latch) { 
+        try { 
+            System.out.println("Waiter setting tables..."); 
+            Thread.sleep(1500);  // Simulate work 
+            System.out.println("Tables set!"); 
+        } catch (InterruptedException e) { 
+            Thread.currentThread().interrupt(); 
+        } finally { 
+            latch.countDown();  // Signal completion 
+        } 
+    } 
+     
+    private static void countTill(CountDownLatch latch) { 
+        try { 
+            System.out.println("Manager counting till..."); 
+            Thread.sleep(1000);  // Simulate work 
+            System.out.println("Till counted!"); 
+        } catch (InterruptedException e) { 
+            Thread.currentThread().interrupt(); 
+        } finally { 
+            latch.countDown();  // Signal completion 
+        } 
+    } 
+} 
+             
+Pattern 2: Simultaneous Start 
+Race Starting Line Example: 
+import java.util.concurrent.CountDownLatch; 
+ 
+public class RaceStart { 
+    public static void main(String[] args) throws InterruptedException { 
+        CountDownLatch startSignal = new CountDownLatch(1);  // Count of 1 
+        int numberOfRunners = 5; 
+         
+        // Create runners - all waiting at start line 
+        for (int i = 1; i <= numberOfRunners; i++) { 
+            final int runnerNumber = i; 
+            new Thread(() -> { 
+                try { 
+                    System.out.println("Runner " + runnerNumber + " ready at 
+start line"); 
+                    startSignal.await();  // Wait for starting gun 
+                    System.out.println("Runner " + runnerNumber + " is 
+running!"); 
+                     
+                    // Simulate race 
+                    Thread.sleep((long)(Math.random() * 1000)); 
+                    System.out.println("Runner " + runnerNumber + " 
+finished!"); 
+
+=== S9-06 ===
+                     
+                } catch (InterruptedException e) { 
+                    Thread.currentThread().interrupt(); 
+                } 
+            }, "Runner-" + i).start(); 
+        } 
+         
+        // Give runners time to get ready 
+        Thread.sleep(2000); 
+         
+        System.out.println("\nRace Official: On your marks... Get set... 
+GO!"); 
+        startSignal.countDown();  // Release all runners at once! 
+    } 
+} 
+             
+Pattern 3: Service Initialization 
+Application Startup Example: 
+import java.util.concurrent.CountDownLatch; 
+ 
+public class ApplicationStartup { 
+    private final CountDownLatch initializationLatch; 
+     
+    public ApplicationStartup(int numberOfServices) { 
+        this.initializationLatch = new CountDownLatch(numberOfServices); 
+    } 
+     
+    public void startServices() { 
+        // Start all services 
+        startDatabaseService(); 
+        startCacheService(); 
+        startMessageQueueService(); 
+    } 
+     
+    private void startDatabaseService() { 
+        new Thread(() -> { 
+            try { 
+                System.out.println("Initializing Database..."); 
+                Thread.sleep(3000); 
+                System.out.println("Database ready!"); 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } finally { 
+                initializationLatch.countDown(); 
+            } 
+        }, "Database-Service").start(); 
+    } 
+     
+    private void startCacheService() { 
+        new Thread(() -> { 
+            try { 
+                System.out.println("Initializing Cache..."); 
+                Thread.sleep(2000); 
+
+=== S9-07 ===
+                System.out.println("Cache ready!"); 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } finally { 
+                initializationLatch.countDown(); 
+            } 
+        }, "Cache-Service").start(); 
+    } 
+     
+    private void startMessageQueueService() { 
+        new Thread(() -> { 
+            try { 
+                System.out.println("Initializing Message Queue..."); 
+                Thread.sleep(2500); 
+                System.out.println("Message Queue ready!"); 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } finally { 
+                initializationLatch.countDown(); 
+            } 
+        }, "MessageQueue-Service").start(); 
+    } 
+     
+    public void waitForInitialization() throws InterruptedException { 
+        System.out.println("Waiting for all services to initialize..."); 
+        initializationLatch.await(); 
+        System.out.println("All services initialized! Application ready."); 
+    } 
+     
+    public static void main(String[] args) throws InterruptedException { 
+        ApplicationStartup app = new ApplicationStartup(3); 
+        app.startServices(); 
+        app.waitForInitialization(); 
+        System.out.println("Starting to accept user requests..."); 
+    } 
+} 
+             
+Pattern 4: Parallel Data Processing 
+File Processing Example: 
+import java.util.concurrent.CountDownLatch; 
+import java.util.List; 
+import java.util.ArrayList; 
+ 
+public class ParallelFileProcessor { 
+    public static void processFiles(List<String> files) throws 
+InterruptedException { 
+        CountDownLatch latch = new CountDownLatch(files.size()); 
+         
+        // Process each file in parallel 
+        for (String file : files) { 
+            new Thread(() -> { 
+                try { 
+                    processFile(file); 
+
+=== S9-08 ===
+                } finally { 
+                    latch.countDown();  // Signal this file is done 
+                } 
+            }, "FileProcessor-" + file).start(); 
+        } 
+         
+        // Wait for all files to be processed 
+        System.out.println("Waiting for all files to be processed..."); 
+        latch.await(); 
+        System.out.println("All files processed!"); 
+    } 
+     
+    private static void processFile(String filename) { 
+        try { 
+            System.out.println("Processing: " + filename); 
+            Thread.sleep((long)(Math.random() * 2000)); 
+            System.out.println("Completed: " + filename); 
+        } catch (InterruptedException e) { 
+            Thread.currentThread().interrupt(); 
+        } 
+    } 
+     
+    public static void main(String[] args) throws InterruptedException { 
+        List<String> files = List.of( 
+            "data1.txt", "data2.txt", "data3.txt",  
+            "data4.txt", "data5.txt" 
+        ); 
+         
+        processFiles(files); 
+    } 
+} 
+             
+• 
+Method Summary 
+Method 
+Description 
+Blocks? 
+await() 
+Wait until count reaches zero 
+Yes (until count is zero) 
+await(time, unit) 
+Wait with timeout 
+Yes (until count is zero o
+
+=== S9-09 ===
+Method 
+Description 
+Blocks? 
+countDown() 
+Decrement count by 1 
+No 
+getCount() 
+Get current count 
+No 
+• 
+Important Characteristics 
+Key Properties: 
+• One-Time Use: Once count reaches zero, it cannot be reset. Latch is 
+"used up" 
+• Thread-Safe: Multiple threads can call countDown() and await() safely 
+• No Reusability: Cannot reset counter - need to create new latch for 
+another countdown 
+• Flexible Count: Any thread can call countDown(), doesn't have to be 
+the same thread 
+• Zero Check: If count is already zero when await() called, returns 
+immediately 
+• 
+Common Use Cases 
+• Application Startup: Wait for all services to initialize 
+• Test Coordination: Ensure all test threads start simultaneously 
+• Parallel Processing: Divide work, wait for completion 
+• Resource Loading: Wait for all resources to load before starting 
+• Game Synchronization: Wait for all players to be ready 
+• Batch Processing: Process items in parallel, wait for all to finish 
+
+=== S9-10 ===
+• 
+Common Mistakes 
+Mistake 1: Forgetting countDown() in Finally Block 
+// WRONG - If exception occurs, countDown() never called 
+try { 
+    doWork(); 
+    latch.countDown();  // Might not execute! 
+} catch (Exception e) { 
+    // Handle error 
+} 
+ 
+// CORRECT - Always count down 
+try { 
+    doWork(); 
+} finally { 
+    latch.countDown();  // Always executes 
+} 
+             
+Mistake 2: Trying to Reuse CountDownLatch 
+// WRONG - Cannot reset CountDownLatch 
+CountDownLatch latch = new CountDownLatch(3); 
+latch.await();  // Wait for first batch 
+// latch.reset();  // NO SUCH METHOD! 
+ 
+// CORRECT - Create new latch for each use 
+CountDownLatch latch1 = new CountDownLatch(3); 
+latch1.await();  // First batch 
+ 
+CountDownLatch latch2 = new CountDownLatch(3); 
+latch2.await();  // Second batch 
+             
+Mistake 3: Wrong Initial Count 
+// WRONG - Count doesn't match number of workers 
+CountDownLatch latch = new CountDownLatch(5); 
+// But only start 3 workers - latch will never reach zero! 
+ 
+// CORRECT - Count must match number of countDown() calls 
+int workerCount = 3; 
+CountDownLatch latch = new CountDownLatch(workerCount); 
+// Start exactly 3 workers 
+             
+• 
+Best Practices 
+Do's 
+• Always countDown() in finally block: Ensures it happens even on 
+exceptions 
+
+=== S9-11 ===
+• Match count to workers: Initial count should equal expected 
+countDown() calls 
+• Use timeout version: Use await(timeout) to avoid indefinite waiting 
+• Check return value: await(timeout) returns false on timeout - check it! 
+• Handle InterruptedException: Properly handle interruption in await() 
+Don'ts 
+• Don't try to reset: Create new latch instead 
+• Don't forget countDown(): Will cause permanent waiting 
+• Don't call countDown() too many times: Count goes negative (but no 
+effect) 
+• Don't use for reusable barriers: Use CyclicBarrier instead 
+• 
+CountDownLatch vs Alternatives 
+Feature 
+CountDownLatch 
+CyclicBarrier 
+Sema
+Reusable 
+No (one-time use) 
+Yes (resets) 
+Yes 
+Purpose 
+Wait for tasks to complete 
+Wait for threads to sync 
+Limit c
+Who Counts 
+Any thread 
+Waiting threads only 
+Any th
+Action on Zero 
+Release waiters 
+Release + run action 
+Grant 
+Key Takeaways: 
+
+=== S9-12 ===
+• CountDownLatch is a one-time countdown coordination mechanism 
+• Perfect for "wait for N tasks to complete" scenarios 
+• Can also be used for simultaneous start (count of 1) 
+• Always call countDown() in finally block 
+• Cannot be reset - create new latch for each use 
+• Thread-safe and efficient for coordinating multiple threads 
+Master CountDownLatch for elegant thread coordination and 
+synchronisation! 
+Java CyclicBarrier 
+Available in java.util.concurrent package since Java 5 
+• 
+What is CyclicBarrier? 
+CyclicBarrier is a synchronisation tool that allows a set of threads to wait for 
+each other to reach a common barrier point. Once all threads arrive, they're all 
+released together, and the barrier can be reused (cyclic) for the next round. 
+Simple Analogy - Tour Group at Museum: 
+Imagine a tour group visiting a museum with multiple rooms: 
+• Tour Guide Rule: Everyone must gather at the exit of each room before 
+moving to the next 
+• Fast Visitors: Some people finish viewing quickly and wait at the exit 
+• Slow Visitors: Others take their time looking at exhibits 
+• Barrier Point: Once everyone reaches the exit, the group moves 
+together to the next room 
+• Cyclic: This same waiting process repeats for each room 
+CyclicBarrier is like having a patient tour guide who waits for everyone, then 
+leads them all to the next room together! 
+
+=== S9-13 ===
+• 
+The Problem Domain 
+When Do You Need CyclicBarrier? 
+Common Scenarios: 
+• Multi-Phase Processing: Tasks that need to complete in synchronized 
+steps 
+• Parallel Computation: Multiple threads working on parts of a problem, 
+need to sync between phases 
+• Simulation: Multiple entities taking turns in rounds (like a game) 
+• Iterative Algorithms: Algorithms that need all threads to finish one 
+iteration before starting the next 
+Real-World Example - Cooking a Meal: 
+Three friends cooking dinner together: 
+• Phase 1 - Preparation: Alice chops vegetables, Bob prepares meat, 
+Charlie makes sauce 
+• Barrier: Everyone must finish prep before starting to cook 
+• Phase 2 - Cooking: Alice cooks veg, Bob cooks meat, Charlie heats 
+sauce 
+• Barrier: Everything must be cooked before plating 
+• Phase 3 - Plating: All work together to plate the food 
+CyclicBarrier ensures no one moves to the next phase until everyone is ready! 
+• 
+How CyclicBarrier Works Internally 
+Internal Mechanism 
+Architecture: 
+• Party Size: Fixed number of threads that must arrive at barrier 
+• Counter: Tracks how many threads are waiting at the barrier 
+• Generation: Each cycle has a "generation" - resets after all threads pass 
+
+=== S9-14 ===
+• ReentrantLock: Uses a lock internally for coordination 
+• Condition Variable: Threads wait on a condition until everyone arrives 
+• Barrier Action: Optional runnable that executes when all threads arrive 
+Visual Representation (3 threads, 3 phases): 
+ 
+Phase 1: 
+Thread A arrives → waiting (1/3) 
+Thread B arrives → waiting (2/3) 
+Thread C arrives → ALL RELEASED! (3/3) → [Barrier Action 
+runs] 
+ 
+Phase 2: 
+Thread B arrives → waiting (1/3) 
+Thread C arrives → waiting (2/3) 
+Thread A arrives → ALL RELEASED! (3/3) → [Barrier Action 
+runs] 
+ 
+Phase 3: 
+Thread A arrives → waiting (1/3) 
+Thread C arrives → waiting (2/3) 
+Thread B arrives → ALL RELEASED! (3/3) → [Barrier Action 
+runs] 
+• 
+Key Methods 
+1. Constructor 
+// Basic constructor 
+CyclicBarrier barrier = new CyclicBarrier(int parties); 
+ 
+// Constructor with barrier action 
+CyclicBarrier barrier = new CyclicBarrier(int parties, Runnable 
+barrierAction); 
+             
+parties: Number of threads that must call await() before barrier is tripped 
+barrierAction: Optional action to run when all threads arrive (executed by the 
+last thread to arrive) 
+2. await() - Wait at Barrier 
+
+=== S9-15 ===
+int index = barrier.await(); 
+             
+What it does: Thread waits at the barrier until all parties arrive. Returns the 
+arrival index (last to arrive gets 0). 
+Behaviour: 
+• Thread blocks until all parties reach the barrier 
+• Returns arrival index: first arrival gets (parties-1), last gets 0 
+• After all arrive, barrier resets automatically for next cycle 
+• Can throw InterruptedException or BrokenBarrierException 
+3. await(timeout) - Wait with Timeout 
+int index = barrier.await(5, TimeUnit.SECONDS); 
+             
+What it does: Wait at barrier but give up after timeout. Throws 
+TimeoutException if time expires. 
+4. Other Useful Methods 
+int waiting = barrier.getNumberWaiting();  // How many waiting now 
+int parties = barrier.getParties();        // Total parties needed 
+boolean broken = barrier.isBroken();       // Is barrier broken? 
+barrier.reset();                            // Force reset (breaks current 
+cycle) 
+             
+• 
+Simple Examples 
+Example 1: Friends Meeting at Cinema 
+Everyone Must Arrive Before Movie Starts: 
+import java.util.concurrent.CyclicBarrier; 
+import java.util.concurrent.BrokenBarrierException; 
+ 
+public class CinemaTrip { 
+    public static void main(String[] args) { 
+        int numberOfFriends = 4; 
+         
+        // Barrier action - runs when everyone arrives 
+        Runnable movieTime = () -> { 
+
+=== S9-16 ===
+            System.out.println("\n=== Everyone's here! Movie starting! 
+===\n"); 
+        }; 
+         
+        CyclicBarrier meetingPoint = new CyclicBarrier(numberOfFriends, 
+movieTime); 
+         
+        // Each friend is a thread 
+        String[] friends = {"Alice", "Bob", "Charlie", "Diana"}; 
+         
+        for (String friend : friends) { 
+            new Thread(() -> { 
+                try { 
+                    // Simulate travel time 
+                    int travelTime = (int)(Math.random() * 3000); 
+                    Thread.sleep(travelTime); 
+                     
+                    System.out.println(friend + " arrived at cinema!"); 
+                    meetingPoint.await();  // Wait for everyone 
+                     
+                    System.out.println(friend + " is watching the movie"); 
+                     
+                } catch (InterruptedException | BrokenBarrierException e) { 
+                    e.printStackTrace(); 
+                } 
+            }, friend).start(); 
+        } 
+    } 
+} 
+             
+Example 2: School Field Trip with Multiple Stops 
+Class Visits Multiple Locations - Must Regroup at Each Stop: 
+import java.util.concurrent.CyclicBarrier; 
+import java.util.concurrent.BrokenBarrierException; 
+ 
+public class FieldTrip { 
+    public static void main(String[] args) { 
+        int numberOfStudents = 3; 
+        String[] locations = {"Museum", "Park", "Zoo"}; 
+         
+        CyclicBarrier regroupPoint = new CyclicBarrier(numberOfStudents, () -
+> { 
+            System.out.println("✓ Everyone regrouped! Moving to next 
+location.\n"); 
+        }); 
+         
+        // Each student explores at their own pace 
+        String[] students = {"Emma", "James", "Sofia"}; 
+         
+        for (String student : students) { 
+            new Thread(() -> { 
+                try { 
+                    for (String location : locations) { 
+
+=== S9-17 ===
+                        // Explore location (takes different time for each 
+student) 
+                        int exploreTime = (int)(Math.random() * 2000); 
+                        Thread.sleep(exploreTime); 
+                         
+                        System.out.println(student + " finished exploring " + 
+location); 
+                         
+                        // Wait for everyone before moving to next location 
+                        regroupPoint.await(); 
+                    } 
+                     
+                    System.out.println(student + " completed the field 
+trip!"); 
+                     
+                } catch (InterruptedException | BrokenBarrierException e) { 
+                    e.printStackTrace(); 
+                } 
+            }, student).start(); 
+        } 
+    } 
+} 
+             
+Example 3: Restaurant Kitchen - Multi-Phase Cooking 
+Chefs Must Coordinate Cooking Phases: 
+import java.util.concurrent.CyclicBarrier; 
+import java.util.concurrent.BrokenBarrierException; 
+ 
+public class RestaurantKitchen { 
+    public static void main(String[] args) { 
+        int numberOfChefs = 3; 
+         
+        CyclicBarrier phaseBarrier = new CyclicBarrier(numberOfChefs, () -> { 
+            System.out.println("--- All chefs ready for next phase ---\n"); 
+        }); 
+         
+        // Chef tasks 
+        new Thread(new Chef("Alice", "vegetables", phaseBarrier)).start(); 
+        new Thread(new Chef("Bob", "meat", phaseBarrier)).start(); 
+        new Thread(new Chef("Charlie", "sauce", phaseBarrier)).start(); 
+    } 
+} 
+ 
+class Chef implements Runnable { 
+    private String name; 
+    private String ingredient; 
+    private CyclicBarrier barrier; 
+     
+    public Chef(String name, String ingredient, CyclicBarrier barrier) { 
+        this.name = name; 
+        this.ingredient = ingredient; 
+        this.barrier = barrier; 
+    } 
+
+=== S9-18 ===
+     
+    @Override 
+    public void run() { 
+        try { 
+            // Phase 1: Preparation 
+            System.out.println(name + " preparing " + ingredient); 
+            Thread.sleep((int)(Math.random() * 2000)); 
+            System.out.println(name + " finished prep"); 
+            barrier.await();  // Wait for all chefs to finish prep 
+             
+            // Phase 2: Cooking 
+            System.out.println(name + " cooking " + ingredient); 
+            Thread.sleep((int)(Math.random() * 2000)); 
+            System.out.println(name + " finished cooking"); 
+            barrier.await();  // Wait for all chefs to finish cooking 
+             
+            // Phase 3: Plating 
+            System.out.println(name + " plating " + ingredient); 
+            Thread.sleep((int)(Math.random() * 1000)); 
+            System.out.println(name + " finished plating"); 
+            barrier.await();  // Wait for all chefs to finish plating 
+             
+            System.out.println(name + ": Meal is ready!"); 
+             
+        } catch (InterruptedException | BrokenBarrierException e) { 
+            e.printStackTrace(); 
+        } 
+    } 
+} 
+             
+Example 4: Board Game - Turn-Based Play 
+Players Take Turns, Wait for Everyone to Finish Before Next Round: 
+import java.util.concurrent.CyclicBarrier; 
+import java.util.concurrent.BrokenBarrierException; 
+ 
+public class BoardGame { 
+    public static void main(String[] args) { 
+        int numberOfPlayers = 4; 
+        int numberOfRounds = 3; 
+         
+        CyclicBarrier endOfRound = new CyclicBarrier(numberOfPlayers, () -> { 
+            System.out.println("\n=== Round Complete! ===\n"); 
+        }); 
+         
+        String[] players = {"Player 1", "Player 2", "Player 3", "Player 4"}; 
+         
+        for (String player : players) { 
+            new Thread(() -> { 
+                try { 
+                    for (int round = 1; round <= numberOfRounds; round++) { 
+                        // Player takes their turn 
+                        int thinkingTime = (int)(Math.random() * 2000); 
+                        Thread.sleep(thinkingTime); 
+
+=== S9-19 ===
+                         
+                        System.out.println(player + " finished round " + 
+round); 
+                         
+                        // Wait for all players to finish this round 
+                        endOfRound.await(); 
+                    } 
+                     
+                    System.out.println(player + " finished the game!"); 
+                     
+                } catch (InterruptedException | BrokenBarrierException e) { 
+                    e.printStackTrace(); 
+                } 
+            }, player).start(); 
+        } 
+    } 
+} 
+             
+Example 5: Race with Multiple Laps 
+Runners Must Complete Each Lap Before Next One Starts: 
+import java.util.concurrent.CyclicBarrier; 
+import java.util.concurrent.BrokenBarrierException; 
+ 
+public class RelayRace { 
+    public static void main(String[] args) { 
+        int numberOfRunners = 3; 
+        int numberOfLaps = 4; 
+         
+        CyclicBarrier lapBarrier = new CyclicBarrier(numberOfRunners, () -> { 
+            System.out.println("*** All runners completed lap! Next lap 
+starting... ***\n"); 
+        }); 
+         
+        String[] runners = {"Runner A", "Runner B", "Runner C"}; 
+         
+        for (String runner : runners) { 
+            new Thread(() -> { 
+                try { 
+                    for (int lap = 1; lap <= numberOfLaps; lap++) { 
+                        // Run the lap 
+                        int lapTime = (int)(Math.random() * 1500); 
+                        Thread.sleep(lapTime); 
+                         
+                        System.out.println(runner + " completed lap " + lap); 
+                         
+                        // Wait for everyone to finish this lap 
+                        lapBarrier.await(); 
+                    } 
+                     
+                    System.out.println(runner + " FINISHED THE RACE!"); 
+                     
+                } catch (InterruptedException | BrokenBarrierException e) { 
+                    e.printStackTrace(); 
+
+=== S9-20 ===
+                } 
+            }, runner).start(); 
+        } 
+    } 
+} 
+             
+• 
+CyclicBarrier vs CountDownLatch 
+CountDownLatch 
+• One-time use - Cannot be reset 
+• Countdown: Count decreases to zero 
+• Different threads: Some count down, others wait 
+• Use case: Wait for tasks to complete 
+• Direction: Count goes down only 
+CyclicBarrier 
+• Reusable - Automatically resets 
+• Meeting point: All threads wait together 
+• Same threads: All threads wait at barrier 
+• Use case: Synchronize phases of work 
+• Cyclic: Can be used multiple times 
+Feature 
+CountDownLatch 
+CyclicBarrier 
+Reusable 
+No 
+Yes (automatic reset) 
+Who waits 
+Separate threads wait 
+All participating threads wait 
+
+=== S9-21 ===
+Feature 
+CountDownLatch 
+CyclicBarrier 
+Action on trigger 
+Release waiting threads 
+Release threads + run barrier 
+Use case 
+One-time coordination 
+Multi-phase coordination 
+Can reset 
+No (need new instance) 
+Yes (automatic after each cycl
+• 
+Important Characteristics 
+Key Properties: 
+• Reusable: Automatically resets after all threads pass - can be used again 
+• Barrier Action: Optional action runs once when all threads arrive 
+• Broken Barrier: If any thread is interrupted or times out, barrier 
+"breaks" for all 
+• Arrival Index: await() returns index - last thread to arrive gets 0 
+• Thread-Safe: Multiple threads can safely call await() 
+• 
+Common Mistakes 
+Mistake 1: Wrong Number of Parties 
+// WRONG - Barrier expects 5 threads but only 4 call await() 
+CyclicBarrier barrier = new CyclicBarrier(5); 
+// Start only 4 threads - they'll wait forever! 
+ 
+// CORRECT - Match barrier size to actual threads 
+int threadCount = 4; 
+CyclicBarrier barrier = new CyclicBarrier(threadCount); 
+// Start exactly 4 threads 
+             
+
+=== S9-22 ===
+Mistake 2: Not Handling BrokenBarrierException 
+// WRONG - Missing exception handling 
+barrier.await();  // Compiler error! 
+ 
+// CORRECT - Handle both exceptions 
+try { 
+    barrier.await(); 
+} catch (InterruptedException | BrokenBarrierException e) { 
+    // Handle broken barrier 
+    e.printStackTrace(); 
+} 
+             
+Mistake 3: Reusing After Broken 
+// If barrier breaks due to timeout/interrupt: 
+if (barrier.isBroken()) { 
+    barrier.reset();  // Reset before reuse 
+} 
+             
+• 
+Best Practices 
+Do's 
+• Match parties to threads: Barrier size must equal number of threads 
+calling await() 
+• Handle exceptions: Always catch InterruptedException and 
+BrokenBarrierException 
+• Use barrier action wisely: For coordination tasks that need to run once 
+per cycle 
+• Check if broken: Use isBroken() and reset() if needed 
+• Use for phases: Perfect for multi-phase algorithms 
+Don'ts 
+• Don't forget exception handling: Broken barriers affect all threads 
+• Don't call await() different number of times: Causes deadlock 
+• Don't ignore broken state: Check and reset if needed 
+• Don't use for one-time coordination: Use CountDownLatch instead 
+• 
+When to Use CyclicBarrier 
+
+=== S9-23 ===
+Perfect Use Cases: 
+• Multi-phase algorithms: Matrix multiplication, parallel merge sort 
+• Simulations: Game rounds, turn-based systems 
+• Iterative computations: Each iteration needs all threads to sync 
+• Testing: Ensure all test threads start simultaneously 
+• Batch processing: Process batches in synchronized phases 
+Not Suitable For: 
+• One-time coordination: Use CountDownLatch 
+• Different thread counts per phase: Not flexible enough 
+• Producer-consumer: Use BlockingQueue 
+Key Takeaways: 
+• CyclicBarrier synchronizes threads at a common barrier point 
+• Automatically resets - can be reused multiple times (cyclic) 
+• All participating threads must call await() 
+• Optional barrier action runs when all threads arrive 
+• Perfect for multi-phase parallel algorithms 
+• Broken barrier affects all waiting threads 
+Master CyclicBarrier for elegant multi-phase thread synchronisation! 
+Java Phaser 
+Available in java.util.concurrent package since Java 7 
+• 
+What is Phaser? 
+Phaser is a flexible synchronisation barrier that allows threads to wait for each 
+other at multiple phases. Think of it as a more advanced version of 
+CyclicBarrier that can handle a changing number of parties and supports 
+multiple distinct phases of execution. 
+
+=== S9-24 ===
+Simple Analogy - Marathon with Checkpoints: 
+Imagine a charity marathon with multiple checkpoints: 
+• Runners: Start the race, some fast, some slow 
+• Checkpoint 1 (5km): Everyone must reach before continuing 
+• Checkpoint 2 (10km): Again, everyone waits for each other 
+• Checkpoint 3 (15km): Final meeting point 
+• Finish Line: Each person finishes individually 
+• Flexibility: Some runners can drop out (deregister), new runners can 
+join mid-race (register) 
+Phaser is like these checkpoints - threads synchronise at each phase, but the 
+number of participants can change! 
+• 
+The Problem Domain 
+When Do You Need Phaser? 
+Phaser Advantages Over CyclicBarrier: 
+• Dynamic Parties: Threads can join (register) or leave (deregister) at any 
+time 
+• Multiple Phases: Built-in support for distinct phases of execution 
+• Termination: Can terminate itself when a phase completes 
+• Hierarchical: Can create tree structures of phasers 
+• Flexible Arrival: Different ways to arrive at barrier (arrive, 
+arriveAndAwaitAdvance, arriveAndDeregister) 
+Real-World Example - Theatre Production: 
+Think of rehearsals for a school play: 
+• Phase 0 - Script Reading: All actors read through the script together 
+• Phase 1 - Act 1 Practice: Everyone rehearses first act 
+• Phase 2 - Act 2 Practice: Continue with second act 
+• Phase 3 - Full Dress Rehearsal: Complete run-through 
+
+=== S9-25 ===
+• Dynamic Casting: If an actor gets ill, they leave (deregister). Understudy 
+joins (register) 
+• Termination: After final phase, everyone's done 
+• 
+How Phaser Works Internally 
+Internal Mechanism 
+Architecture: 
+• Phase Number: Tracks current phase (starts at 0, increments) 
+• Parties: Number of registered threads 
+• Unarrived: Count of threads not yet arrived at current phase 
+• State Variable: Single atomic long holds all state 
+• Termination: Phase can be set to negative to terminate 
+• Tree Structure: Phasers can be organized hierarchically 
+Phase Progression with 3 Threads: 
+ 
+Phase 0 - Initial Registration: 
+Phaser: Phase=0, Parties=3, Unarrived=3 
+Thread A registers → Parties=3 
+Thread B registers → Parties=3 
+Thread C registers → Parties=3 
+ 
+Phase 0 - Arrival: 
+Thread A arrives → Unarrived=2 
+Thread C arrives → Unarrived=1 
+Thread B arrives → Unarrived=0 → Phase advances! 
+ 
+Phase 1: 
+Phaser: Phase=1, Parties=3, Unarrived=3 (reset) 
+Thread B arrives → Unarrived=2 
+Thread A arrives → Unarrived=1 
+Thread C arrives → Unarrived=0 → Phase advances! 
+ 
+Phase 2: 
+Thread A deregisters → Parties=2 
+
+=== S9-26 ===
+Thread B arrives → Unarrived=1 
+Thread C arrives → Unarrived=0 → Phase advances! 
+• 
+Key Methods 
+1. Constructors 
+Phaser phaser = new Phaser();              // Start with 0 parties 
+Phaser phaser = new Phaser(int parties);   // Start with N parties 
+Phaser phaser = new Phaser(Phaser parent); // Child of parent phaser 
+             
+2. Registration Methods 
+int parties = phaser.register();         // Add one party, returns phase 
+int parties = phaser.bulkRegister(n);    // Add N parties 
+             
+What it does: Increases the number of registered parties. Can be called any 
+time. 
+3. Arrival Methods 
+// Arrive but don't wait 
+int phase = phaser.arrive(); 
+ 
+// Arrive and wait for others (most common) 
+int phase = phaser.arriveAndAwaitAdvance(); 
+ 
+// Arrive and unregister (leave permanently) 
+int phase = phaser.arriveAndDeregister(); 
+             
+arriveAndAwaitAdvance(): This is like CyclicBarrier's await() - arrive and wait 
+for everyone. 
+4. Query Methods 
+int phase = phaser.getPhase();                // Current phase number 
+int parties = phaser.getRegisteredParties();  // Total registered 
+int arrived = phaser.getArrivedParties();     // Already arrived 
+int unarrived = phaser.getUnarrivedParties(); // Not yet arrived 
+boolean terminated = phaser.isTerminated();   // Is phaser done? 
+             
+
+=== S9-27 ===
+• 
+Simple Examples 
+Example 1: School Field Trip with Checkpoints 
+Students Must Regroup at Each Location: 
+import java.util.concurrent.Phaser; 
+ 
+public class SchoolTrip { 
+    public static void main(String[] args) { 
+        int numberOfStudents = 3; 
+        Phaser phaser = new Phaser(numberOfStudents); 
+         
+        String[] locations = {"Museum", "Park", "Zoo"}; 
+         
+        // Each student 
+        String[] students = {"Alice", "Bob", "Charlie"}; 
+        for (String student : students) { 
+            new Thread(() -> { 
+                for (int phase = 0; phase < locations.length; phase++) { 
+                    String location = locations[phase]; 
+                     
+                    // Explore location 
+                    try { 
+                        int exploreTime = (int)(Math.random() * 2000); 
+                        Thread.sleep(exploreTime); 
+                    } catch (InterruptedException e) { 
+                        Thread.currentThread().interrupt(); 
+                    } 
+                     
+                    System.out.println(student + " finished exploring " + 
+location +  
+                                      " (Phase " + phase + ")"); 
+                     
+                    // Wait for everyone at this checkpoint 
+                    phaser.arriveAndAwaitAdvance(); 
+                    System.out.println(student + " moving to next location"); 
+                } 
+                 
+                System.out.println(student + " completed the trip!"); 
+                 
+            }, student).start(); 
+        } 
+    } 
+} 
+             
+Example 2: Game with Rounds and Dynamic Players 
+Players Can Join or Leave Between Rounds: 
+import java.util.concurrent.Phaser; 
+ 
+public class MultiplayerGame { 
+
+=== S9-28 ===
+    public static void main(String[] args) throws InterruptedException { 
+        Phaser phaser = new Phaser(1); // Start with game master 
+         
+        System.out.println("=== Game Starting ===\n"); 
+         
+        // Player 1 - plays all rounds 
+        phaser.register(); 
+        new Thread(new Player("Alice", phaser, 3)).start(); 
+         
+        Thread.sleep(500); 
+         
+        // Player 2 - plays all rounds 
+        phaser.register(); 
+        new Thread(new Player("Bob", phaser, 3)).start(); 
+         
+        Thread.sleep(500); 
+         
+        // Player 3 - joins after round 1, plays 2 rounds 
+        phaser.register(); 
+        new Thread(new Player("Charlie", phaser, 2)).start(); 
+         
+        // Game master coordinates rounds 
+        for (int round = 1; round <= 3; round++) { 
+            System.out.println("\n--- Round " + round + " Starting ---"); 
+            phaser.arriveAndAwaitAdvance(); // Wait for all players 
+            System.out.println("--- Round " + round + " Complete ---\n"); 
+        } 
+         
+        phaser.arriveAndDeregister(); // Game master leaves 
+        System.out.println("\n=== Game Over ==="); 
+    } 
+} 
+ 
+class Player implements Runnable { 
+    private String name; 
+    private Phaser phaser; 
+    private int rounds; 
+     
+    public Player(String name, Phaser phaser, int rounds) { 
+        this.name = name; 
+        this.phaser = phaser; 
+        this.rounds = rounds; 
+    } 
+     
+    @Override 
+    public void run() { 
+        for (int i = 0; i < rounds; i++) { 
+            try { 
+                // Play the round 
+                int playTime = (int)(Math.random() * 1000); 
+                Thread.sleep(playTime); 
+                System.out.println(name + " finished round " + (i + 1)); 
+                 
+                // Wait for other players 
+                phaser.arriveAndAwaitAdvance(); 
+                 
+            } catch (InterruptedException e) { 
+
+=== S9-29 ===
+                Thread.currentThread().interrupt(); 
+            } 
+        } 
+         
+        // Leave game 
+        phaser.arriveAndDeregister(); 
+        System.out.println(name + " left the game"); 
+    } 
+} 
+             
+Example 3: Restaurant Kitchen - Multi-Phase Cooking 
+Chefs Work Through Multiple Cooking Phases: 
+import java.util.concurrent.Phaser; 
+ 
+public class RestaurantKitchen { 
+    public static void main(String[] args) { 
+        int numberOfChefs = 3; 
+        Phaser phaser = new Phaser(numberOfChefs) { 
+            @Override 
+            protected boolean onAdvance(int phase, int registeredParties) { 
+                // Print phase completion message 
+                String[] phases = {"Preparation", "Cooking", "Plating"}; 
+                System.out.println("\n*** " + phases[phase] + " Phase 
+Complete! ***\n"); 
+                 
+                // Return true to terminate after phase 2 (plating) 
+                return phase >= 2; 
+            } 
+        }; 
+         
+        // Three chefs 
+        new Thread(new Chef("Alice", "vegetables", phaser)).start(); 
+        new Thread(new Chef("Bob", "meat", phaser)).start(); 
+        new Thread(new Chef("Charlie", "sauce", phaser)).start(); 
+    } 
+} 
+ 
+class Chef implements Runnable { 
+    private String name; 
+    private String ingredient; 
+    private Phaser phaser; 
+     
+    public Chef(String name, String ingredient, Phaser phaser) { 
+        this.name = name; 
+        this.ingredient = ingredient; 
+        this.phaser = phaser; 
+    } 
+     
+    @Override 
+    public void run() { 
+        String[] tasks = {"preparing", "cooking", "plating"}; 
+         
+        for (int phase = 0; phase < 3; phase++) { 
+
+=== S9-30 ===
+            try { 
+                System.out.println(name + " " + tasks[phase] + " " + 
+ingredient); 
+                Thread.sleep((int)(Math.random() * 2000)); 
+                System.out.println(name + " finished " + tasks[phase]); 
+                 
+                // Wait for all chefs to finish this phase 
+                phaser.arriveAndAwaitAdvance(); 
+                 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } 
+        } 
+         
+        System.out.println(name + ": Meal ready!"); 
+    } 
+} 
+             
+Example 4: Construction Project with Dynamic Workers 
+Workers Join and Leave at Different Phases: 
+import java.util.concurrent.Phaser; 
+ 
+public class ConstructionProject { 
+    public static void main(String[] args) throws InterruptedException { 
+        Phaser phaser = new Phaser(1); // Start with foreman 
+         
+        String[] phases = {"Foundation", "Walls", "Roof", "Interior"}; 
+         
+        // Foundation workers - work only on phase 0 
+        for (int i = 1; i <= 2; i++) { 
+            phaser.register(); 
+            final int workerId = i; 
+            new Thread(() -> { 
+                System.out.println("Foundation Worker " + workerId + " 
+working"); 
+                simulateWork(); 
+                System.out.println("Foundation Worker " + workerId + " 
+done"); 
+                phaser.arriveAndDeregister(); // Leave after foundation 
+            }).start(); 
+        } 
+         
+        // Foreman coordinates 
+        for (int phase = 0; phase < phases.length; phase++) { 
+            System.out.println("\n=== " + phases[phase] + " Phase ==="); 
+             
+            // Add walls workers after foundation 
+            if (phase == 1) { 
+                for (int i = 1; i <= 3; i++) { 
+                    phaser.register(); 
+                    final int workerId = i; 
+                    final int startPhase = phase; 
+                    new Thread(() -> { 
+
+=== S9-31 ===
+                        for (int p = startPhase; p < phases.length; p++) { 
+                            System.out.println("Walls Worker " + workerId +  
+                                             " working on " + phases[p]); 
+                            simulateWork(); 
+                            phaser.arriveAndAwaitAdvance(); 
+                        } 
+                        phaser.arriveAndDeregister(); 
+                    }).start(); 
+                } 
+            } 
+             
+            phaser.arriveAndAwaitAdvance(); 
+            System.out.println("=== " + phases[phase] + " Complete ==="); 
+        } 
+         
+        phaser.arriveAndDeregister(); // Foreman leaves 
+        System.out.println("\n*** Construction Complete! ***"); 
+    } 
+     
+    private static void simulateWork() { 
+        try { 
+            Thread.sleep((int)(Math.random() * 1000)); 
+        } catch (InterruptedException e) { 
+            Thread.currentThread().interrupt(); 
+        } 
+    } 
+} 
+             
+• 
+Comparison: Phaser vs CyclicBarrier vs 
+CountDownLatch 
+CountDownLatch 
+• One-time use 
+• Fixed count 
+• Different threads wait/countdown 
+• Single phase 
+• Cannot reset 
+CyclicBarrier 
+• Reusable 
+• Fixed parties 
+• All threads wait together 
+• Multiple phases 
+
+=== S9-32 ===
+• Auto-reset 
+Phaser 
+• Reusable 
+• Dynamic parties 
+• Flexible arrival modes 
+• Multiple phases 
+• Can terminate 
+Feature 
+CountDownLatch 
+CyclicBarrier 
+Phaser 
+Reusable 
+No 
+Yes 
+Yes 
+Dynamic parties 
+No 
+No 
+Yes (register/deregister) 
+Multiple phases 
+No 
+Yes 
+Yes (tracked explicitly) 
+Termination 
+Automatic at 0 
+Manual reset needed 
+Can terminate via onAdvance() 
+Arrival modes 
+countDown() only 
+await() only 
+arrive(), arriveAndAwaitAdvance(
+• 
+Important Characteristics 
+Key Properties: 
+
+=== S9-33 ===
+• Dynamic Registration: Parties can register/deregister at any time 
+• Phase Tracking: Explicitly tracks phase number (0, 1, 2, ...) 
+• Flexible Arrival: Three ways to arrive at barrier 
+• Termination Control: Override onAdvance() to control termination 
+• Hierarchical: Can create parent-child phaser trees 
+• Thread-Safe: All operations are thread-safe 
+• 
+The onAdvance() Method 
+You can override onAdvance() to control phaser behaviour when a phase 
+completes: 
+Phaser phaser = new Phaser(parties) { 
+    @Override 
+    protected boolean onAdvance(int phase, int registeredParties) { 
+        // Called when phase completes 
+        // Return true to terminate, false to continue 
+         
+        System.out.println("Phase " + phase + " completed"); 
+         
+        return phase >= 2; // Terminate after phase 2 
+    } 
+}; 
+             
+Parameters: 
+• phase: The phase number that just completed 
+• registeredParties: Current number of registered parties 
+Return value: 
+• false: Continue to next phase (default) 
+• true: Terminate phaser (no more phases) 
+• 
+Common Mistakes 
+Mistake 1: Forgetting to Register 
+// WRONG - Thread not registered 
+Phaser phaser = new Phaser(0); 
+new Thread(() -> { 
+    phaser.arriveAndAwaitAdvance(); // IllegalStateException! 
+}).start(); 
+
+=== S9-34 ===
+ 
+// CORRECT - Register first 
+Phaser phaser = new Phaser(1); // or call phaser.register() 
+             
+Mistake 2: Not Deregistering When Done 
+// WRONG - Thread leaves but stays registered 
+phaser.arriveAndAwaitAdvance(); 
+// Thread exits - others wait forever! 
+ 
+// CORRECT - Deregister when finished 
+phaser.arriveAndDeregister(); // Remove from phaser 
+             
+Mistake 3: Mixing Arrival Methods Incorrectly 
+// WRONG - Using arrive() when you need to wait 
+phaser.arrive(); // Doesn't wait! 
+// Continue immediately - not synchronized! 
+ 
+// CORRECT - Use arriveAndAwaitAdvance() to wait 
+phaser.arriveAndAwaitAdvance(); // Wait for others 
+             
+• 
+Best Practices 
+Do's 
+• Use for dynamic scenarios: When threads join/leave dynamically 
+• Override onAdvance(): To control termination and phase transitions 
+• Use arriveAndDeregister(): When thread is permanently done 
+• Track phase numbers: Use getPhase() to know current phase 
+• Handle termination: Check isTerminated() if needed 
+Don'ts 
+• Don't forget to register: Each participating thread must register 
+• Don't use arrive() when you need waiting: Use 
+arriveAndAwaitAdvance() 
+• Don't leave threads registered: Deregister when done 
+• Don't overuse: Use simpler tools if parties are fixed 
+• 
+When to Use Phaser 
+Perfect For: 
+
+=== S9-35 ===
+• Dynamic participation: Threads join/leave at different times 
+• Multi-phase algorithms: Distinct phases with synchronisation points 
+• Iterative computations: Multiple iterations with varying participants 
+• Complex coordination: Need different arrival modes 
+• Controlled termination: Want to terminate after specific phase 
+Not Suitable For: 
+• Fixed parties: Use CyclicBarrier (simpler) 
+• One-time coordination: Use CountDownLatch 
+• Simple barriers: Phaser adds unnecessary complexity 
+Key Takeaways: 
+• Phaser is a flexible, reusable synchronisation barrier 
+• Supports dynamic registration and deregistration of parties 
+• Tracks phase numbers explicitly (0, 1, 2, ...) 
+• Three arrival modes: arrive(), arriveAndAwaitAdvance(), 
+arriveAndDeregister() 
+• Override onAdvance() to control phase transitions and termination 
+• More powerful than CyclicBarrier but more complex 
+• Perfect when number of participants changes during execution 
+Master Phaser for advanced multi-phase thread coordination with 
+dynamic participants! 
+Java Exchanger 
+Available in java.util.concurrent package since Java 5 
+• 
+What is Exchanger? 
+Exchanger is a synchronisation point where two threads can exchange objects 
+with each other. Each thread presents an object to the exchange point and 
+
+=== S9-36 ===
+receives the other thread's object in return. Think of it as a "swap meet" for 
+threads! 
+Simple Analogy - Trading Cards: 
+Imagine two children swapping trading cards at school: 
+• Child A has a football card they want to trade 
+• Child B has a cricket card they want to trade 
+• Exchange Point: They meet at the playground 
+• Both arrive: Once both children are there, they swap cards 
+simultaneously 
+• If one late: The first child waits until the second arrives 
+• Result: Each child goes home with the other's card 
+Exchanger works exactly like this - two threads meet, swap objects, and 
+continue with what they received! 
+• 
+The Problem Domain 
+When Do You Need Exchanger? 
+Common Scenarios: 
+• Buffer Swapping: Producer fills buffer, consumer empties it, swap 
+buffers 
+• Pipeline Processing: One thread processes data, passes to next thread 
+• Genetic Algorithms: Two solutions exchange genetic material 
+• Batch Processing: Swap full/empty containers between threads 
+• Double Buffering: Graphics rendering with two buffers 
+Real-World Example - Delivery Van and Warehouse: 
+Think of a delivery system: 
+• Delivery Van: Delivers full boxes to customers, returns with empty 
+boxes 
+
+=== S9-37 ===
+• Warehouse Worker: Has fresh full boxes ready for delivery 
+• Exchange Point: Van arrives at warehouse 
+• The Swap: Van gives empty boxes, receives full boxes 
+• Both Continue: Van delivers again, worker fills more boxes 
+This way both can keep working without stopping - they just swap their 
+"buffers"! 
+• 
+How Exchanger Works Internally 
+Internal Mechanism 
+Architecture: 
+• Synchronisation Point: Single meeting point for exactly two threads 
+• First Thread: Arrives and waits with its object 
+• Second Thread: Arrives with its object, triggers exchange 
+• Atomic Swap: Objects are exchanged atomically 
+• Both Released: Both threads continue with received objects 
+• Reusable: Same exchanger can be used multiple times 
+Visual Representation: 
+ 
+Step 1: Thread A arrives first 
+Thread A: [Has: Full Box] → Waiting... 
+Thread B: Not arrived yet 
+ 
+Step 2: Thread B arrives 
+Thread A: [Has: Full Box] → Waiting... 
+Thread B: [Has: Empty Box] → Arrived! 
+ 
+Step 3: Exchange happens! 
+Thread A: [Receives: Empty Box] ← SWAP → [Receives: Full 
+Box] :Thread B 
+ 
+Step 4: Both continue 
+Thread A: [Now has: Empty Box] → Continues working 
+Thread B: [Now has: Full Box] → Continues working 
+
+=== S9-38 ===
+• 
+Key Methods 
+1. Constructor 
+Exchanger<V> exchanger = new Exchanger<>(); 
+V: The type of objects being exchanged 
+2. exchange(V) - Swap Objects 
+V receivedObject = exchanger.exchange(myObject); 
+What it does: Exchanges the given object with another thread. Blocks until 
+both threads arrive. 
+Behaviour: 
+• First thread blocks and waits 
+• Second thread triggers the exchange 
+• Both threads receive each other's objects 
+• Can throw InterruptedException 
+3. exchange(V, timeout) - Swap with Timeout 
+V receivedObject = exchanger.exchange(myObject, 5, TimeUnit.SECONDS); 
+What it does: Waits for exchange but gives up after timeout. Throws 
+TimeoutException if other thread doesn't arrive in time. 
+• 
+Simple Examples 
+Example 1: Coffee Shop - Cup Swap 
+Barista and Customer Swap Cups: 
+import java.util.concurrent.Exchanger; 
+ 
+public class CoffeeShop { 
+    public static void main(String[] args) { 
+        Exchanger<String> exchanger = new Exchanger<>(); 
+         
+        // Barista thread 
+        new Thread(() -> { 
+
+=== S9-39 ===
+            try { 
+                String fullCup = "Cup filled with Latte"; 
+                System.out.println("Barista: I have a " + fullCup); 
+                 
+                // Exchange cups with customer 
+                String emptyCup = exchanger.exchange(fullCup); 
+                 
+                System.out.println("Barista: Received " + emptyCup + " from 
+customer"); 
+                System.out.println("Barista: Now washing the cup..."); 
+                 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } 
+        }, "Barista").start(); 
+         
+        // Customer thread 
+        new Thread(() -> { 
+            try { 
+                Thread.sleep(1000); // Customer takes time to finish 
+                 
+                String emptyCup = "Empty cup"; 
+                System.out.println("Customer: I have an " + emptyCup); 
+                 
+                // Exchange cups with barista 
+                String fullCup = exchanger.exchange(emptyCup); 
+                 
+                System.out.println("Customer: Received " + fullCup + " from 
+barista"); 
+                System.out.println("Customer: Enjoying my fresh coffee!"); 
+                 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } 
+        }, "Customer").start(); 
+    } 
+} 
+             
+Example 2: Library - Book Exchange 
+Two Students Swapping Books: 
+import java.util.concurrent.Exchanger; 
+ 
+public class LibraryBookSwap { 
+    public static void main(String[] args) { 
+        Exchanger<String> exchanger = new Exchanger<>(); 
+         
+        // Student Alice 
+        new Thread(() -> { 
+            try { 
+                String myBook = "Java Programming Book"; 
+                System.out.println("Alice: I have '" + myBook + "'"); 
+                System.out.println("Alice: Waiting at library desk..."); 
+                 
+
+=== S9-40 ===
+                // Wait for Bob and exchange books 
+                String receivedBook = exchanger.exchange(myBook); 
+                 
+                System.out.println("Alice: Got '" + receivedBook + "' from 
+Bob"); 
+                System.out.println("Alice: Perfect! This is what I needed."); 
+                 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } 
+        }, "Alice").start(); 
+         
+        // Student Bob 
+        new Thread(() -> { 
+            try { 
+                Thread.sleep(1500); // Bob arrives a bit later 
+                 
+                String myBook = "Python Programming Book"; 
+                System.out.println("Bob: I have '" + myBook + "'"); 
+                System.out.println("Bob: Going to library desk..."); 
+                 
+                // Exchange books with Alice 
+                String receivedBook = exchanger.exchange(myBook); 
+                 
+                System.out.println("Bob: Got '" + receivedBook + "' from 
+Alice"); 
+                System.out.println("Bob: Great! Time to learn Java."); 
+                 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } 
+        }, "Bob").start(); 
+    } 
+} 
+             
+Example 3: Producer-Consumer Buffer Swap 
+Efficient Buffer Swapping Pattern: 
+import java.util.concurrent.Exchanger; 
+import java.util.ArrayList; 
+import java.util.List; 
+ 
+public class BufferSwapping { 
+    public static void main(String[] args) { 
+        Exchanger<List<String>> exchanger = new Exchanger<>(); 
+         
+        // Producer - fills buffer with data 
+        new Thread(() -> { 
+            List<String> currentBuffer = new ArrayList<>(); 
+             
+            try { 
+                for (int round = 1; round <= 3; round++) { 
+                    // Produce data into buffer 
+
+=== S9-41 ===
+                    System.out.println("\nProducer: Filling buffer for round 
+" + round); 
+                    for (int i = 1; i <= 5; i++) { 
+                        currentBuffer.add("Item-" + i); 
+                        Thread.sleep(200); 
+                    } 
+                     
+                    System.out.println("Producer: Buffer full! Ready to 
+swap."); 
+                     
+                    // Exchange full buffer for empty one 
+                    currentBuffer = exchanger.exchange(currentBuffer); 
+                     
+                    System.out.println("Producer: Got empty buffer back. 
+Continuing..."); 
+                } 
+                 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } 
+        }, "Producer").start(); 
+         
+        // Consumer - processes buffer contents 
+        new Thread(() -> { 
+            List<String> currentBuffer = new ArrayList<>(); 
+             
+            try { 
+                for (int round = 1; round <= 3; round++) { 
+                    // Exchange empty buffer for full one 
+                    System.out.println("\nConsumer: Waiting for full 
+buffer..."); 
+                    currentBuffer = exchanger.exchange(currentBuffer); 
+                     
+                    System.out.println("Consumer: Received buffer with " +  
+                                      currentBuffer.size() + " items"); 
+                     
+                    // Process items 
+                    for (String item : currentBuffer) { 
+                        System.out.println("Consumer: Processing " + item); 
+                        Thread.sleep(300); 
+                    } 
+                     
+                    // Clear buffer for reuse 
+                    currentBuffer.clear(); 
+                    System.out.println("Consumer: Finished processing. Buffer 
+cleared."); 
+                } 
+                 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } 
+        }, "Consumer").start(); 
+    } 
+} 
+             
+
+=== S9-42 ===
+Example 4: Delivery Service - Package Exchange 
+Delivery Van Swapping Full and Empty Boxes: 
+import java.util.concurrent.Exchanger; 
+ 
+public class DeliveryService { 
+     
+    static class Box { 
+        String status; 
+        int itemCount; 
+         
+        Box(String status, int itemCount) { 
+            this.status = status; 
+            this.itemCount = itemCount; 
+        } 
+         
+        @Override 
+        public String toString() { 
+            return status + " box (" + itemCount + " items)"; 
+        } 
+    } 
+     
+    public static void main(String[] args) { 
+        Exchanger<Box> exchanger = new Exchanger<>(); 
+         
+        // Delivery van 
+        new Thread(() -> { 
+            try { 
+                for (int trip = 1; trip <= 3; trip++) { 
+                    System.out.println("\n--- Delivery Trip " + trip + " ---
+"); 
+                     
+                    // Van delivers items, returns with empty box 
+                    Thread.sleep(1000); 
+                    Box emptyBox = new Box("Empty", 0); 
+                    System.out.println("Van: Returning to warehouse with " + 
+emptyBox); 
+                     
+                    // Exchange empty for full box 
+                    Box fullBox = exchanger.exchange(emptyBox); 
+                     
+                    System.out.println("Van: Received " + fullBox + " from 
+warehouse"); 
+                    System.out.println("Van: Off to deliver!"); 
+                } 
+                 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } 
+        }, "DeliveryVan").start(); 
+         
+        // Warehouse worker 
+        new Thread(() -> { 
+            try { 
+                for (int load = 1; load <= 3; load++) { 
+
+=== S9-43 ===
+                    // Worker prepares full box 
+                    System.out.println("Warehouse: Preparing full box..."); 
+                    Thread.sleep(800); 
+                    Box fullBox = new Box("Full", 10); 
+                    System.out.println("Warehouse: Box ready with " + 
+fullBox.itemCount + " items"); 
+                     
+                    // Exchange full for empty box 
+                    Box emptyBox = exchanger.exchange(fullBox); 
+                     
+                    System.out.println("Warehouse: Received " + emptyBox + " 
+from van"); 
+                    System.out.println("Warehouse: Will refill this box"); 
+                } 
+                 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } 
+        }, "Warehouse").start(); 
+    } 
+} 
+             
+Example 5: Game - Players Swapping Items 
+Two Players Trading Game Items: 
+import java.util.concurrent.Exchanger; 
+ 
+public class GameItemTrade { 
+     
+    static class GameItem { 
+        String name; 
+        int value; 
+         
+        GameItem(String name, int value) { 
+            this.name = name; 
+            this.value = value; 
+        } 
+         
+        @Override 
+        public String toString() { 
+            return name + " (value: " + value + " gold)"; 
+        } 
+    } 
+     
+    public static void main(String[] args) { 
+        Exchanger<GameItem> tradingPost = new Exchanger<>(); 
+         
+        // Player 1 
+        new Thread(() -> { 
+            try { 
+                GameItem mySword = new GameItem("Iron Sword", 100); 
+                System.out.println("Player1: I have " + mySword); 
+                System.out.println("Player1: Going to trading post..."); 
+                 
+
+=== S9-44 ===
+                Thread.sleep(500); 
+                 
+                // Trade sword for shield 
+                GameItem received = tradingPost.exchange(mySword); 
+                 
+                System.out.println("Player1: Traded my sword for " + 
+received); 
+                System.out.println("Player1: Good trade! I needed a 
+shield."); 
+                 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } 
+        }, "Player1").start(); 
+         
+        // Player 2 
+        new Thread(() -> { 
+            try { 
+                GameItem myShield = new GameItem("Steel Shield", 120); 
+                System.out.println("Player2: I have " + myShield); 
+                System.out.println("Player2: Looking for someone to 
+trade..."); 
+                 
+                Thread.sleep(1000); 
+                 
+                // Trade shield for sword 
+                GameItem received = tradingPost.exchange(myShield); 
+                 
+                System.out.println("Player2: Traded my shield for " + 
+received); 
+                System.out.println("Player2: Perfect! I needed a weapon."); 
+                 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } 
+        }, "Player2").start(); 
+    } 
+} 
+             
+• 
+Important Characteristics 
+Key Properties: 
+• Two Threads Only: Exchanger works with exactly two threads at a time 
+• Blocking: First thread waits until second thread arrives 
+• Atomic Swap: Exchange happens atomically - both receive 
+simultaneously 
+• Reusable: Same exchanger can be used for multiple exchanges 
+• Bidirectional: Both threads give and receive 
+
+=== S9-45 ===
+• Type Safe: Generic type ensures both threads exchange same type 
+• 
+Common Use Cases 
+Perfect For: 
+• Pipeline Processing: Pass data between processing stages 
+• Buffer Swapping: Producer-consumer with double buffering 
+• Batch Processing: Swap full/empty containers 
+• Resource Pooling: Exchange used resources for fresh ones 
+• Genetic Algorithms: Crossover between two solutions 
+• Graphics Double Buffering: Swap rendering buffers 
+Not Suitable For: 
+• More than two threads: Use BlockingQueue or other structures 
+• One-way communication: Use BlockingQueue 
+• Broadcasting: Use other synchronisation tools 
+• 
+Common Mistakes 
+Mistake 1: Using with More Than Two Threads 
+// WRONG - Three threads trying to use same exchanger 
+Exchanger<String> exchanger = new Exchanger<>(); 
+// Thread 1, 2, 3 all calling exchange() - unpredictable! 
+ 
+// CORRECT - Use for exactly two threads 
+// Or create multiple exchangers 
+             
+Mistake 2: Not Handling InterruptedException 
+// WRONG - Missing exception handling 
+String received = exchanger.exchange(myData);  // Compiler error! 
+ 
+// CORRECT - Handle interruption 
+try { 
+    String received = exchanger.exchange(myData); 
+} catch (InterruptedException e) { 
+    Thread.currentThread().interrupt(); 
+} 
+             
+Mistake 3: One Thread Not Calling Exchange 
+// WRONG - Only one thread calls exchange() 
+Thread thread1 = new Thread(() -> { 
+
+=== S9-46 ===
+    exchanger.exchange(data); // Waits forever! 
+}); 
+// No thread2 calling exchange() - deadlock! 
+ 
+// CORRECT - Both threads must call exchange() 
+Thread thread1 = new Thread(() -> exchanger.exchange(data1)); 
+Thread thread2 = new Thread(() -> exchanger.exchange(data2)); 
+             
+• 
+Best Practices 
+Do's 
+• Use for two threads only: Exchanger is designed for pairs 
+• Handle exceptions properly: Always catch InterruptedException 
+• Use timeout version: Prevents indefinite waiting 
+• Reuse for multiple exchanges: Same exchanger can be used 
+repeatedly 
+• Clear/reset objects: When swapping buffers, clear before next use 
+Don'ts 
+• Don't use with > 2 threads: Behaviour is unpredictable 
+• Don't forget second thread: Both must call exchange() 
+• Don't ignore TimeoutException: Handle it appropriately 
+• Don't exchange null carelessly: Ensure both sides handle it 
+• 
+Performance Considerations 
+Aspect 
+Characteristic 
+Blocking 
+First thread blocks until second arrives 
+
+=== S9-47 ===
+Aspect 
+Characteristic 
+Overhead 
+Very low - simple synchronisation point 
+Scalability 
+Limited to two threads only 
+Memory 
+Minimal - just holds references temporarily 
+Key Takeaways: 
+• Exchanger is a synchronisation point for exactly two threads 
+• Threads swap objects atomically at the exchange point 
+• Perfect for producer-consumer buffer swapping 
+• Reusable - can be used multiple times 
+• First thread waits, second thread triggers exchange 
+• Both threads must call exchange() to avoid deadlock 
+• Ideal for pipeline processing and double buffering patterns 
+Master Exchanger for efficient two-thread data swapping! 
+ 

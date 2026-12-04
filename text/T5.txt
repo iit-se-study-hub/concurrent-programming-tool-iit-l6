@@ -1,0 +1,234 @@
+#### T5 = W5 Lecture Notes + Week Codes/Week 05 Tutorial.pdf (10 pages)
+
+=== T5-01 ===
+Readers-Writers Problem and Semaphores 
+ 
+Part 1: Readers - Writers Problem 
+The Scenario 
+Several threads share one file (exam results). 
+●​ Readers: only read the file, so many may read at once. 
+●​ Writers: update the file, so each needs exclusive access. 
+Three versions of the problem 
+ 
+Version 
+Rule 
+Who can starve 
+First readers-writers 
+No reader waits unless a 
+writer is already writing. 
+Writers 
+Second readers-writers 
+Once a writer is ready, they 
+write as soon as possible. 
+Readers 
+FIFO compromise 
+Threads are served in arrival 
+order; readers that arrive 
+together between writers still 
+read at the same time. 
+ 
+ 
+Java’s built-in reader–writer lock is ReentrantReadWriteLock. 
+Key Concepts 
+●​ synchronized: protects only the short entry and exit methods, so readers can read 
+together. 
+●​ readCount: the first reader in blocks writers; the last reader out lets them in. 
+●​ wait() / notifyAll(): wait() releases the lock and sleeps; notifyAll() wakes every waiter, 
+since readers and writers wait for different conditions. 
+●​ while loop: a woken thread always re-checks its condition. 
+
+=== T5-02 ===
+ 
+Execution Flow (first readers–writers): 
+1.​ Reader: startRead() waits only if a writer is writing, then readCount++ and reads outside 
+the lock. 
+2.​ Reader: endRead(); the last reader out calls notifyAll(). 
+3.​ Writer: startWrite() waits until nobody is writing and readCount == 0. 
+4.​ Writer: writes alone, then endWrite() calls notifyAll(). 
+SharedFile.java 
+public class SharedFile { 
+   private String content = "Results v0"; 
+ 
+   private int readCount = 0;         // readers reading right now 
+   private boolean writing = false;   // is a writer using the file? 
+ 
+   // ---------------- Reader entry and exit ---------------- 
+   public synchronized void startRead() throws InterruptedException { 
+       // First readers-writers: a reader waits ONLY if a writer is 
+already writing 
+
+=== T5-03 ===
+       while (writing) { 
+           System.out.println(Thread.currentThread().getName() + " is 
+waiting to read..."); 
+           wait(); 
+       } 
+       readCount++; 
+       System.out.println(Thread.currentThread().getName() 
+               + " started reading | readCount: " + readCount); 
+   } 
+ 
+   public synchronized void endRead() { 
+       readCount--; 
+       System.out.println(Thread.currentThread().getName() 
+               + " finished reading | readCount: " + readCount); 
+       // The last reader to leave lets a waiting writer in 
+       if (readCount == 0) { 
+           notifyAll(); 
+       } 
+   } 
+ 
+   // ---------------- Writer entry and exit ---------------- 
+   public synchronized void startWrite() throws InterruptedException { 
+
+=== T5-04 ===
+       // Wait while another writer is writing OR any reader is reading 
+       while (writing || readCount > 0) { 
+           System.out.println(Thread.currentThread().getName() + " is 
+waiting to write..."); 
+           wait(); 
+       } 
+       writing = true; 
+       System.out.println(Thread.currentThread().getName() + " started 
+writing"); 
+   } 
+ 
+   public synchronized void endWrite() { 
+       writing = false; 
+       System.out.println(Thread.currentThread().getName() + " finished 
+writing"); 
+       // Wake up both waiting readers and waiting writers 
+       notifyAll(); 
+   } 
+ 
+   // ---------------- Operations ---------------- 
+   // Readers call this method (NOT synchronized, so many can read 
+together) 
+   public void read() throws InterruptedException { 
+
+=== T5-05 ===
+       startRead(); 
+       try { 
+           System.out.println(Thread.currentThread().getName() + " reads: 
+" + content); 
+           Thread.sleep(500); // Simulate time taken to read 
+       } finally { 
+           endRead(); 
+       } 
+   } 
+ 
+   // Writers call this method 
+   public void write(String newContent) throws InterruptedException { 
+       startWrite(); 
+       try { 
+           Thread.sleep(300); // Simulate time taken to write 
+           content = newContent; 
+           System.out.println(Thread.currentThread().getName() + " wrote: 
+" + content); 
+       } finally { 
+           endWrite(); 
+       } 
+   } 
+} 
+
+=== T5-06 ===
+ 
+ReadersWriters.java 
+public class ReadersWriters { 
+   public static void main(String[] args) { 
+       SharedFile file = new SharedFile(); 
+ 
+       // Reader threads 
+       for (int r = 1; r <= 3; r++) { 
+           Thread reader = new Thread(() -> { 
+               try { 
+                   for (int i = 1; i <= 4; i++) { 
+                       file.read(); 
+                       Thread.sleep(200); // Pause before reading again 
+                   } 
+               } catch (InterruptedException e) { 
+                   Thread.currentThread().interrupt(); 
+               } 
+           }, "Reader-" + r); 
+           reader.start(); 
+       } 
+ 
+       // Writer threads 
+
+=== T5-07 ===
+       for (int w = 1; w <= 2; w++) { 
+           Thread writer = new Thread(() -> { 
+               try { 
+                   for (int i = 1; i <= 2; i++) { 
+                       file.write(Thread.currentThread().getName() + " 
+update " + i); 
+                       Thread.sleep(800); // Time before the next update 
+                   } 
+               } catch (InterruptedException e) { 
+                   Thread.currentThread().interrupt(); 
+               } 
+           }, "Writer-" + w); 
+           writer.start(); 
+       } 
+   } 
+} 
+ 
+Tasks 
+1.​ Convert the code to the second readers - writers version (a ready writer blocks new 
+readers). Who can starve now? 
+2.​ Implement the FIFO compromise without semaphores.  
+3.​ Rewrite SharedFile with ReentrantReadWriteLock(true). Which version is it closest to? 
+ 
+ 
+
+=== T5-08 ===
+Part 2: Semaphores 
+ 
+Scenario: A car park has 2 spaces. 5 cars arrive at the same time. Each car parks for 1 second, 
+then leaves. 
+Question: Write a ParkingLot class in Java with a park() method. Use a Semaphore so that at 
+most 2 cars are parked at a time; the other cars wait until a space is free. Start 5 car threads in 
+main(). 
+Hint: acquire() before parking, release() in finally when leaving. 
+ParkingLot.java 
+import java.util.concurrent.Semaphore; 
+ 
+public class ParkingLot { 
+   private final Semaphore spaces = new Semaphore(2, true); 
+ 
+   public void park() throws InterruptedException { 
+       String car = Thread.currentThread().getName(); 
+       System.out.println(car + " is waiting for a space"); 
+
+=== T5-09 ===
+       spaces.acquire(); 
+       try { 
+           System.out.println(car + " parked"); 
+           Thread.sleep(1000); 
+       } finally { 
+           System.out.println(car + " left"); 
+           spaces.release(); 
+       } 
+   } 
+} 
+ 
+CarParkDemo.java 
+public class CarParkDemo { 
+   public static void main(String[] args) { 
+       ParkingLot lot = new ParkingLot(); 
+ 
+       for (int i = 1; i <= 5; i++) { 
+           Thread car = new Thread(() -> { 
+               try { 
+                   lot.park(); 
+               } catch (InterruptedException e) { 
+                   Thread.currentThread().interrupt(); 
+
+=== T5-10 ===
+               } 
+           }, "Car-" + i); 
+           car.start(); 
+       } 
+   } 
+} 
+ 

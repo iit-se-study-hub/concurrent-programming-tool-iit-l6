@@ -1,0 +1,70 @@
+<<273>>
+«newSingleThreadExecutor()»: one thread, tasks run **one at a time in FIFO order**. Good when order matters (bank transactions, logs).
+<<274>>
+«newScheduledThreadPool(n)» runs tasks later or repeatedly. It returns a «ScheduledExecutorService» with: · «schedule(task, delay, unit)»: run once after a delay · «scheduleAtFixedRate(task, initial, period, unit)»: a new run starts every period, counted from the **start** of the last run · «scheduleWithFixedDelay(task, initial, delay, unit)»: waits the delay after the **end** of the last run.
+<<275>>
+Lifecycle: «shutdown()» stops accepting new tasks but finishes queued ones · «shutdownNow()» interrupts running tasks and returns the unstarted ones · «awaitTermination(30, SECONDS)» waits for it all to end. Forgetting «shutdown()» keeps the JVM alive.
+<<276>>
+Week 7 salary example: a fixed pool of 3 threads is given one salary-calculation task per employee, more employees than threads.
+<<277>>
+The output shows «pool-1-thread-1», «pool-1-thread-2», «pool-1-thread-3», and then thread-1 again for the 4th employee. The pool didn't make a 4th thread: it **reused** thread-1 once that thread had finished its first task.
+<<278>>
+Bank transactions for one account must run strictly in the order they arrive. Which ready-made pool fits?
+<<279>>
+«Executors.newSingleThreadExecutor()»: one thread takes tasks from a FIFO queue one at a time, so order is kept without extra locking.
+<<280>>
+Why can «newCachedThreadPool()» crash a server under heavy load?
+<<281>>
+It has no real thread limit («Integer.MAX_VALUE») and its SynchronousQueue stores nothing, so every task that finds no idle thread gets a brand-new thread. With long or fast-arriving tasks that means thousands of threads, each with its own stack, until the JVM runs out of memory («OutOfMemoryError»).
+<<282>>
+ThreadPoolExecutor: core, max, queue and rejection
+<<283>>
+Core chefs work every day; at rush hour the order counter fills, then temporary chefs are called in; when even they are busy, new orders are turned away.
+<<284>>
+New task: fewer than **core** threads → new thread. Otherwise → **queue**. Queue full → extra threads up to **max**. All full → **rejection policy**.
+<<285>>
+bounded queue = backpressure
+<<286>>
+All the ready-made pools are really a «ThreadPoolExecutor», and you can build one yourself with «new ThreadPoolExecutor(core, max, keepAlive, unit, workQueue)», plus an optional «ThreadFactory» and «RejectedExecutionHandler». What the settings mean: · **core**: how many threads the pool keeps alive even when idle · **max**: the most threads it may ever have · **keepAlive**: how long an idle extra thread (above core) lives before it is removed · **workQueue**: where submitted tasks wait for a free thread.
+<<287>>
+The order matters: core threads first, then the **queue**, and only when the queue is full are extra threads (up to max) created. With an unbounded queue the pool never grows past core.
+<<288>>
+Queues: «LinkedBlockingQueue()» unbounded (risk: memory) · «ArrayBlockingQueue(100)» bounded, gives **backpressure** · «SynchronousQueue» zero capacity, direct hand-off (used by the cached pool).
+<<289>>
+A ThreadPoolExecutor with core = max = 3 threads and an «ArrayBlockingQueue(100)», and 200 slow tasks submitted all at once.
+<<290>>
+Tasks 1–3 start straight away on the 3 threads. Tasks 4–103 wait in the queue (100 places). The pool can't grow (max is 3) and the queue is full, so tasks 104–200 are **rejected**.
+<<291>>
+Rejection policies (queue full **and** max threads busy): · «AbortPolicy» (default): throws «RejectedExecutionException» · «CallerRunsPolicy»: the submitting thread runs it itself, which slows submission (throttling) · «DiscardPolicy»: silently drops it · «DiscardOldestPolicy»: drops the oldest queued task and retries.
+<<292>>
+A custom [[ThreadFactory|threadfactory]] decides how pool threads are made: name, priority, daemon flag. Your Week 7 «CustomThreadFactory» names every thread "Worker Thread" with MAX_PRIORITY.
+<<293>>
+«prestartAllCoreThreads()» creates the core threads immediately instead of on the first tasks. Useful when tasks are put straight into the queue (Tutorial 8).
+<<294>>
+Week 7 «CustomThreadPool»: core 2 threads, max 4, a queue of 5, the «DiscardOldestPolicy» rejection policy, and 15 orders submitted quickly.
+<<295>>
+At most 9 orders can be held at once: 2 on core threads, 5 in the queue, and 2 more on the extra threads the pool creates once the queue is full. When order 10 arrives, the policy throws away the **oldest** order still waiting in the queue to make room for it.
+<<296>>
+core 2, max 3, ArrayBlockingQueue(3). Five slow tasks are submitted quickly. Where is each one?
+<<297>>
+Tasks 1–2 start on 2 core threads. Tasks 3–5 fill the queue (3 slots). No extra thread is needed yet. A 6th would create the 3rd thread; a 7th would be rejected.
+<<298>>
+Which rejection policy slows down the producer instead of losing work?
+<<299>>
+«CallerRunsPolicy»: the thread that called «execute/submit» runs the task itself, so it can't submit more until it finishes.
+<<300>>
+Callable, Future, invokeAll and invokeAny
+<<301>>
+A Future is the order ticket you get at a busy café: you can do other things, check if it's ready, or wait at the counter for it.
+<<302>>
+«Callable<V>.call()» returns a value and may throw. «submit()» gives a «Future<V>»; «get()» waits for the result. «invokeAll» waits for all, «invokeAny» returns the first success.
+<<303>>
+call() returns V
+<<304>>
+get() blocks
+<<305>>
+ExecutionException wraps errors
+<<306>>
+«Runnable»: «void run()», no result, can't throw checked exceptions. [[Callable|callable]]«<V>»: «V call() throws Exception», returns a value. Use Callable when you need an answer or want errors reported.
+<<307>>
+A [[Future|future]] is a handle to a result that isn't ready yet: «get()» blocks until done · «get(5, SECONDS)» waits at most 5 s then throws «TimeoutException» · «isDone()» · «cancel(true)» interrupts if running · «isCancelled()».

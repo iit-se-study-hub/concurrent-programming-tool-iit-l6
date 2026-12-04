@@ -1,0 +1,461 @@
+#### I1 = W1 Lecture Notes + Week Codes/Introduction to Threads Week 1.pdf (14 pages)
+
+=== I1-01 ===
+Creating and Starting Threads in Java 
+• 
+What is a Thread? 
+Think of a thread like a worker in a factory. Your computer program is the 
+factory, and threads are individual workers who can do different tasks at the 
+same time. This allows your program to do multiple things simultaneously 
+instead of waiting for one task to finish before starting another. 
+• 
+How to Create a Basic Thread 
+Creating a thread in Java is like hiring a new worker. Here's the simplest way to 
+do it: 
+Thread thread = new Thread(); 
+This creates a new thread, but it's like having a worker who doesn't know what 
+job to do yet! 
+• 
+How to Start a Thread 
+To actually start your thread (tell your worker to begin working), you use 
+the start() method: 
+thread.start(); 
+Important: The example above creates a thread that doesn't do anything! It's 
+like telling a worker to start working but not giving them any tasks. The thread 
+will start and immediately stop because it has no work to do. 
+• 
+Giving Your Thread Something to Do 
+There are two main ways to tell your thread what work it should do. Think of 
+these as two different ways to give instructions to your worker: 
+
+=== I1-02 ===
+Method 1: Create a Custom Thread Class 
+This is like creating a specialized type of worker who knows exactly what their 
+job is: 
+class MyThread extends Thread { 
+    public void run() { 
+        // This is the work the thread will do 
+        System.out.println("Hello from my thread!"); 
+    } 
+} 
+ 
+// Create and start the thread 
+MyThread myThread = new MyThread(); 
+myThread.start(); 
+The run() method is like the job description - it contains all the instructions for 
+what the thread should do. 
+Method 2: Use a Runnable Object 
+This is like giving a general worker a specific set of instructions: 
+Runnable task = new Runnable() { 
+    public void run() { 
+        // This is the work the thread will do 
+        System.out.println("Hello from my runnable task!"); 
+    } 
+}; 
+ 
+// Create a thread and give it the task 
+Thread thread = new Thread(task); 
+thread.start(); 
+Here, Runnable is like a job description that you can hand to any thread. The 
+thread will follow the instructions in the run() method. 
+• 
+A Complete Working Example 
+Here's a simple program that creates a thread to count from 1 to 5: 
+public class ThreadExample { 
+    public static void main(String[] args) { 
+        // Create a task for the thread to do 
+        Runnable countingTask = new Runnable() { 
+            public void run() { 
+                for (int i = 1; i <= 5; i++) { 
+
+=== I1-03 ===
+                    System.out.println("Count: " + i); 
+                    try { 
+                        Thread.sleep(1000); // Wait 1 second 
+                    } catch (InterruptedException e) { 
+                        System.out.println("Thread was interrupted"); 
+                    } 
+                } 
+            } 
+        }; 
+         
+        // Create and start the thread 
+        Thread countingThread = new Thread(countingTask); 
+        countingThread.start(); 
+         
+        System.out.println("Main program continues..."); 
+    } 
+} 
+This program will print "Main program continues..." immediately, while the 
+thread counts from 1 to 5 in the background, printing each number with a 1-
+second delay. 
+• 
+More Ways to Create Threads 
+Creating Anonymous Thread Classes 
+Sometimes you want to create a thread for a quick, one-time task without 
+creating a whole new class file. You can do this with an "anonymous" class - 
+it's like hiring a temporary worker for a specific job: 
+Thread thread = new Thread(){ 
+    public void run(){ 
+        System.out.println("Anonymous thread running!"); 
+    } 
+}; 
+ 
+thread.start(); 
+This creates a thread class on-the-spot without having to write a separate 
+class file. It's useful for simple, one-off tasks. 
+• 
+Different Ways to Use Runnable 
+Creating a Runnable Class 
+
+=== I1-04 ===
+Instead of extending Thread, you can create a separate class that implements 
+Runnable. This is often preferred because it's more flexible: 
+public class MyRunnable implements Runnable { 
+    public void run(){ 
+        System.out.println("MyRunnable running"); 
+    } 
+} 
+ 
+// Use it like this: 
+MyRunnable task = new MyRunnable(); 
+Thread thread = new Thread(task); 
+thread.start(); 
+Think of this as creating a job description (the Runnable) that any worker 
+(Thread) can follow. This separation makes your code more organized and 
+reusable. 
+Anonymous Runnable 
+Just like with threads, you can create a Runnable without making a separate 
+class: 
+Runnable myRunnable = new Runnable(){ 
+    public void run(){ 
+        System.out.println("Anonymous Runnable running"); 
+    } 
+}; 
+ 
+Thread thread = new Thread(myRunnable); 
+thread.start(); 
+This is great for simple tasks that you don't need to reuse elsewhere in your 
+program. 
+Lambda Expression (Modern Java Way) 
+If you're using Java 8 or newer, you can use a lambda expression - this is the 
+most concise way to create a Runnable: 
+Runnable runnable = () -> { 
+    System.out.println("Lambda Runnable running"); 
+}; 
+ 
+Thread thread = new Thread(runnable); 
+thread.start(); 
+
+=== I1-05 ===
+Lambda expressions are like a shorthand way of writing simple functions. 
+The () -> syntax means "take no parameters and do the following work." 
+• 
+Thread Subclass vs Runnable: Which Should You 
+Use? 
+Both approaches work, but here's when to use each: 
+When it comes to creating threads in Java, you've got two main options, and 
+honestly, there's no "right" or "wrong" choice between them - both will get 
+the job done. That said, most developers tend to lean toward implementing 
+Runnable and passing it to a Thread object rather than extending the Thread 
+class directly. Why the preference? It really shines when you're working with 
+thread pools. Picture this: you have a bunch of tasks (your Runnable objects) 
+waiting in line, and whenever a thread becomes available in your pool, it can 
+grab the next task and run it. It's like having a queue at a coffee shop - 
+customers (tasks) line up, and baristas (threads) serve them as they become 
+free. Trying to do the same thing with Thread subclasses is definitely possible, 
+but it's more of a headache. Now, here's where it gets interesting - sometimes 
+you'll find yourself needing both approaches. You might create your own 
+custom Thread subclass that's designed to handle multiple Runnable tasks. 
+This is actually pretty common when you're building your own thread pool 
+from scratch. Think of it as creating a specialized worker that can juggle 
+different types of jobs throughout the day. 
+Use Runnable when: 
+• You want to separate the task from the thread (better design) 
+• You might want to run the same task with different threads 
+• You're planning to use thread pools (advanced topic) 
+• Your class already extends another class (Java only allows one parent 
+class) 
+Use Thread subclass when: 
+• You need to override other Thread methods besides run() 
+
+=== I1-06 ===
+• You're creating a specialized type of thread with its own behavior 
+Most experts recommend using Runnable because it makes your code 
+more flexible and easier to test. 
+• 
+Common Mistake: Don't Call run() Directly! 
+Warning: This is a mistake that catches many beginners! 
+// WRONG - Don't do this! 
+Thread newThread = new Thread(new MyRunnable()); 
+newThread.run();  // This is wrong! 
+ 
+// CORRECT - Do this instead! 
+Thread newThread = new Thread(new MyRunnable()); 
+newThread.start(); // This is right! 
+If you call run() directly, the code will execute, but it won't run in a separate 
+thread! It's like asking a worker to do a job, but then doing the job yourself 
+instead of letting the worker do it. The work gets done, but you don't get the 
+benefit of having someone else do it simultaneously. 
+Always use start() to actually create a new thread. The start() method is what 
+tells Java to create a new thread and then call the run() method inside that 
+new thread. 
+Key Points to Remember: 
+• Always use start() to begin a thread, never call run() directly 
+• The run() method contains the code that the thread will execute 
+• A thread without a run() method (or task) will start and stop 
+immediately 
+• Threads run independently from your main program 
+• Runnable is generally preferred over extending Thread 
+• Lambda expressions provide the most concise way to create simple 
+Runnables 
+• 
+Working with Thread Names 
+
+=== I1-07 ===
+Just like people have names to tell them apart, threads can have names too! 
+This is especially helpful when you have multiple threads running and need to 
+know which thread is doing what work. 
+Giving a Thread a Name 
+You can name a thread when you create it by passing the name as a 
+parameter: 
+Thread thread = new Thread("My Worker Thread") { 
+    public void run(){ 
+        System.out.println("Running in: " + getName()); 
+    } 
+}; 
+ 
+thread.start(); 
+System.out.println("Thread name: " + thread.getName()); 
+You can also name a thread when using Runnable: 
+MyRunnable task = new MyRunnable(); 
+Thread thread = new Thread(task, "Task Worker"); 
+thread.start(); 
+System.out.println("Thread name: " + thread.getName()); 
+Finding Out Which Thread You're In 
+Sometimes your code needs to know which thread it's currently running in. 
+You can find this out using Thread.currentThread(): 
+// Get the current thread 
+Thread currentThread = Thread.currentThread(); 
+ 
+// Get the name of the current thread 
+String threadName = Thread.currentThread().getName(); 
+System.out.println("I'm running in thread: " + threadName); 
+This is like asking "What's my name?" - the thread can find out its own 
+identity. 
+Complete Example: Multiple Named Threads 
+Here's an example that creates 10 threads, each with a number as its name: 
+public class ThreadExample { 
+    public static void main(String[] args){ 
+
+=== I1-08 ===
+        System.out.println("Main thread: " + 
+Thread.currentThread().getName()); 
+         
+        for(int i = 0; i < 10; i++){ 
+            new Thread("Worker-" + i){ 
+                public void run(){ 
+                    System.out.println("Thread: " + getName() + " is 
+working"); 
+                } 
+            }.start(); 
+        } 
+    } 
+} 
+Important: Even though the threads are created in order (Worker-0, Worker-
+1, etc.), they might not print their messages in the same order! This is because 
+threads run independently and the computer decides when each one gets to 
+work. 
+• 
+Making Threads Sleep (Pause) 
+Sometimes you want a thread to take a break or wait before doing something. 
+You can make a thread "sleep" using Thread.sleep(): 
+try { 
+    Thread.sleep(3000); // Sleep for 3 seconds (3000 milliseconds) 
+    System.out.println("I'm awake now!"); 
+} catch (InterruptedException e) { 
+    System.out.println("Someone woke me up early!"); 
+} 
+Think of Thread.sleep() like telling a worker to take a coffee break for a specific 
+amount of time. The number you pass is in milliseconds (1000 milliseconds = 
+1 second). 
+Why the try-catch block? While a thread is sleeping, another thread might 
+"interrupt" it (wake it up early). Java requires you to handle this possibility, 
+which is why we need the try-catch block. Most of the time, you can just print 
+a message like "Thread was interrupted" in the catch block. 
+• 
+Stopping Threads Safely 
+
+=== I1-09 ===
+Important: Java's built-in stop() method is dangerous and shouldn't be used! 
+Instead, we need to create our own safe way to stop threads. 
+The safe way to stop a thread is to give it a way to check if it should stop 
+working. It's like giving a worker a signal they can check periodically to see if 
+it's time to finish up and go home. 
+Creating a Stoppable Thread 
+public class StoppableWorker implements Runnable { 
+    private boolean shouldStop = false; 
+     
+    // Method to signal the thread to stop 
+    public synchronized void requestStop() { 
+        this.shouldStop = true; 
+    } 
+     
+    // Method to check if we should keep working 
+    private synchronized boolean shouldKeepWorking() { 
+        return !shouldStop; 
+    } 
+     
+    @Override 
+    public void run() { 
+        while(shouldKeepWorking()) { 
+            // Do the actual work 
+            System.out.println("Working..."); 
+             
+            try { 
+                Thread.sleep(1000); // Work for 1 second, then check again 
+            } catch (InterruptedException e) { 
+                System.out.println("Work interrupted!"); 
+                break; // Exit if interrupted 
+            } 
+        } 
+        System.out.println("Worker is done!"); 
+    } 
+} 
+Using the Stoppable Thread 
+public class WorkerExample { 
+    public static void main(String[] args) { 
+        StoppableWorker worker = new StoppableWorker(); 
+        Thread thread = new Thread(worker, "Stoppable Worker"); 
+         
+        thread.start(); 
+         
+        try { 
+            Thread.sleep(5000); // Let it work for 5 seconds 
+        } catch (InterruptedException e) { 
+
+=== I1-10 ===
+            e.printStackTrace(); 
+        } 
+         
+        worker.requestStop(); // Ask the worker to stop 
+        System.out.println("Stop request sent!"); 
+    } 
+} 
+This example starts a worker thread, lets it work for 5 seconds, then politely 
+asks it to stop. The worker will finish its current task and then stop safely. 
+• 
+Daemon Threads: Background Workers 
+A daemon thread is like a background helper that only works as long as the 
+main program is running. When your main program finishes, daemon threads 
+automatically stop, even if they're still busy. 
+Think of daemon threads like janitors in an office building - they work in the 
+background, but when the office closes for the day, they don't prevent the 
+building from shutting down. 
+Thread backgroundWorker = new Thread(new Runnable() { 
+    @Override 
+    public void run() { 
+        while(true) { 
+            System.out.println("Background work happening..."); 
+            try { 
+                Thread.sleep(2000); 
+            } catch (InterruptedException e) { 
+                break; 
+            } 
+        } 
+    } 
+}); 
+ 
+backgroundWorker.setDaemon(true); // Make it a daemon thread 
+backgroundWorker.start(); 
+ 
+System.out.println("Main program is finishing..."); 
+// The daemon thread will automatically stop when main program ends 
+Regular threads vs Daemon threads: 
+• Regular threads: Keep the program running even after main() finishes 
+• Daemon threads: Automatically stop when the main program ends 
+
+=== I1-11 ===
+Use daemon threads for background tasks like logging, monitoring, or 
+cleanup that shouldn't prevent your program from shutting down. 
+Key Points About Thread Management: 
+• Always give your threads meaningful names to make debugging easier 
+• Use Thread.sleep() to pause threads, always with try-catch 
+• Never use the deprecated stop() method - create your own safe 
+stopping mechanism 
+• Use daemon threads for background tasks that shouldn't prevent 
+program shutdown 
+• Remember that thread execution order is not guaranteed, even if you 
+start them in order 
+ 
+ 
+The Dining Philosophers Problem 
+The Dining Philosophers Problem is a classic synchronization problem in 
+computer science that illustrates the challenges of resource sharing in 
+concurrent systems. It was originally formulated by Edsger Dijkstra in 1965 as 
+an exercise in concurrent programming and deadlock prevention. 
+
+=== I1-12 ===
+• 
+Your Job is to translate this diagram to code 
+• 
+The Problem Setup 
+The Scenario 
+Imagine five philosophers sitting around a circular table. Each philosopher 
+spends their time either thinking or eating. Between each pair of adjacent 
+philosophers, there is exactly one fork placed on the table. 
+The Rules 
+• Thinking: A philosopher can think indefinitely without needing any 
+resources 
+• Eating: To eat, a philosopher must pick up both forks adjacent to them 
+(left and right) 
+• Fork Usage: Each fork can only be held by one philosopher at a time 
+• Sequence: A philosopher must pick up both forks before eating, then 
+put both forks down after finishing 
+• 
+The Challenge 
+Potential Problems 
+The dining philosophers problem exposes several critical issues in concurrent 
+programming: 
+• Deadlock: What happens if all philosophers simultaneously pick up their 
+left fork? Each would be waiting for their right fork, which is being held 
+as someone else's left fork. 
+• Starvation: Some philosophers might never get a chance to eat if 
+others monopolize the forks 
+• Resource Contention: Multiple philosophers competing for the same 
+limited resources (forks) 
+
+=== I1-13 ===
+• 
+Real-World Parallels 
+Computer Science Applications 
+This problem models many real-world scenarios in computing: 
+• Database Systems: Multiple transactions competing for locks on 
+database records 
+• Operating Systems: Processes competing for system resources like 
+memory, CPU time, or I/O devices 
+• Network Programming: Multiple threads or processes accessing 
+shared network connections 
+• Distributed Systems: Nodes competing for access to shared distributed 
+resources 
+• 
+The Philosophical Aspect 
+Beyond its technical significance, the problem serves as a metaphor for 
+resource allocation in any system where: 
+• Multiple entities need exclusive access to limited resources 
+• Each entity requires multiple resources simultaneously to complete their 
+task 
+• Resources cannot be shared or divided 
+• The system must avoid deadlock while ensuring fairness 
+Key Questions to Consider 
+When approaching this problem, consider: 
+• How can we prevent all philosophers from starving? 
+• How can we avoid deadlock situations? 
+• What strategies ensure fair access to resources? 
+• How do we balance efficiency with safety? 
+
+=== I1-14 ===
+Challenge: Design a solution that allows philosophers to eat without 
+deadlock, starvation, or unfair resource allocation. The solution should be 
+efficient, scalable, and maintainable. 
+ 

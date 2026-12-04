@@ -1,0 +1,40 @@
+<<466>>
+[[CyclicBarrier|cyclicbarrier]] එකක් කියන්නෙ හමුවෙන තැනක් වගේ දෙයක්. හැම thread එකක්ම තමන්ගෙ කොටස කරලා, **ඔක්කොම** කට්ටිය එනකම් barrier එක ගාව බලන් ඉන්නවා. ඊට පස්සෙ හැමෝම ඉස්සරහට යනවා, ඒ වගේම ඒ barrier එකම ඊළඟ හමුවීමටත් ලෑස්ති වෙලා තියෙනවා.
+<<467>>
+ඇයි මේක ඕනෙ: වට වශයෙන් යන simulation එකක් හිතන්න. Round 2 එකට හැමෝගෙම Round 1 results ඕන වෙනවා, ඒ නිසා එක worker කෙනෙක් තාම Round 1 ඉවර කරන ගමන් ඉද්දි තව කෙනෙක්ට Round 2 පටන් ගන්න බෑ.
+<<468>>
+«new CyclicBarrier(3)» නැත්නම් «new CyclicBarrier(3, () -> System.out.println("round done"))». මේ [[barrier action]] එක **trip එකකට එක පාරක්** run වෙනවා, අනිත් අයව release කරන්න කලින් **අන්තිමටම** එන thread එකෙන් තමයි ඒක execute වෙන්නෙ.
+<<469>>
+«int i = barrier.await();» එකෙන් arrival index එක return කරනවා: මුලින්ම එන කෙනාට «parties - 1» හම්බවෙනවා, අන්තිමට එන කෙනාට **0** හම්බවෙනවා. තව තියෙනවා: «await(5, SECONDS)» («TimeoutException» එක throw කරනවා) · «getParties()» · «getNumberWaiting()» · «isBroken()» · «reset()».
+<<470>>
+**Cyclic** කියන්නෙ ආයෙ ආයෙ පාවිච්චි කරන්න පුළුවන් කියන එක. හැම "trip" එකකටම පස්සෙ (හැමෝම ඇවිත් release වුණාට පස්සෙ) barrier එක ඉබේම reset වෙනවා, ඒ නිසා rounds 3ක loop එකකට එක barrier එක තුන් පාරක් පාවිච්චි කරන්න පුළුවන්. උදාහරණයක් විදිහට: Week 9 «LapRacer» code එකේ racer threads 3ක් එක «CyclicBarrier(3)» එකක් share කරගන්නවා. එයාලා ඒක හතර පාරක් පාවිච්චි කරනවා: පටන් ගන්න තැන පේළියට ඉන්න එක පාරයි, ඊට පස්සෙ laps තුනෙන් හැම එකක්ම ඉවර වෙද්දි එක පාර ගානෙයි.
+<<471>>
+බලන් ඉන්න thread එකක් interrupt වුණොත් හරි time out වුණොත් හරි, threads බලන් ඉන්න අතරෙ «reset()» call කළොත් හරි, නැත්නම් barrier action එකෙන් exception එකක් throw කළොත් හරි barrier එක **කැඩෙනවා (breaks)**. එතකොට බලන් ඉන්න හැම thread එකකටම [[BrokenBarrierException|brokenbarrierexception]] එක එනවා, ඒ නිසා round එකක භාගෙක data තියාගෙන කවුරුත් ඉස්සරහට යන්නෙ නෑ.
+<<472>>
+«await()» call කරන threads ගානට parties ගාන සමාන වෙන්න ඕනෙ: threads 4ක් එක්ක «new CyclicBarrier(5)» දැම්මොත් හැමදාම බලන් ඉන්න වෙනවා. «await()» එකෙන් **checked** exceptions දෙකක් throw කරනවා, «InterruptedException» සහ «BrokenBarrierException», ඒ නිසා ඒ දෙකම catch කරන්න හරි declare කරන්න හරි ඕනෙ.
+<<473>>
+Barrier එකෙන් threads ටික හරියටම එකම මොහොතේ run වෙන්න සලස්වන්නෙ නෑ. ඒකෙන් guarantee කරන්නෙ හැමෝම ඒ තැනට එනකම් කවුරුත් ඒ තැන **පහු කරන්** යන්නෙ නෑ කියන එක විතරයි.
+<<474>>
+Memory guarantee එක: thread එකක් «await()» එකට කලින් කරපු හැමදේම, barrier action එකට කලින් සහ අනිත් threads වල «await()» එකට පස්සෙ තියෙන code එකට කලින් [[happens-before]] වෙනවා. ඒ නිසා Round 1 එකේදි write කරපු results ටික Round 2 එකේදි හැමෝටම පේනවා.
+<<475>>
+Latch vs barrier. Latch: workers ලා count down කරලා දිගටම කරගෙන යනවා; **වෙනත්** threads බලන් ඉන්නවා; එක පාරයි පාවිච්චි කරන්න පුළුවන්. Barrier: **ඒ** threads ටිකම එකිනෙකා එනකම් බලන් ඉන්නවා; ආයෙ ආයෙ පාවිච්චි කරන්න පුළුවන්; හැම round එකකදිම action එකක් run කරන්න පුළුවන්.
+<<476>>
+Workers ලා තුන්දෙනෙක් «new CyclicBarrier(3, action)» එකක් share කරගෙන හැමෝම rounds 3ක් කරනවා, හැම round එකක් අන්තිමටම «await()» call කරනවා. Action එක කී පාරක් run වෙනවද, ඒක run කරන්නෙ මොන thread එකෙන්ද?
+<<477>>
+**3 පාරක්**, round එකකට එක පාර ගානෙ. හැම පාරම barrier එකෙන් එයාලව release කරන්න කලින්, ඒ round එකේ **අන්තිමටම** ආපු worker ගෙන් තමයි ඒක run වෙන්නෙ.
+<<478>>
+3 දෙනෙක්ගෙ barrier එකක Worker 1 සහ 2 බලන් ඉද්දි, බලන් ඉන්න අතරෙ Worker 3 ව interrupt වෙනවා. 1 ටයි 2 ටයි මොකද වෙන්නෙ?
+<<479>>
+Barrier එක කැඩෙනවා: 1 සහ 2 «BrokenBarrierException» එකත් එක්ක release වෙනවා (3 ට «InterruptedException» එක එනවා). කවුරුහරි «reset()» call කරනකම් ඒක කැඩිලම තියෙනවා.
+<<480>>
+Phaser: threads වලට join වෙන්නයි අයින් වෙන්නයි පුළුවන්, ආයෙ ආයෙ පාවිච්චි කරන්න පුළුවන් barrier එකක්
+<<481>>
+Checkpoints තියෙන charity run එකක් වගේ: හැම checkpoint එකකදිම හැමෝම ආයෙ එකතු වෙනවා, සමහර දුවන අය අතරමගදි අයින් වෙනවා, පරක්කු වෙලා එන අයට ඊළඟ stage එකට join වෙන්නත් පුළුවන්.
+<<482>>
+[[Phaser|phaser]] එකක් 0, 1, 2… විදිහට phases හරහා ඉස්සරහට යනවා. **Register වෙලා ඉන්න** හැම කෙනෙක්ම ආවම, phase එක ඉස්සරහට යනවා. ඕනම වෙලාවක «register()» සහ «arriveAndDeregister()» වෙන්න පුළුවන්; «onAdvance()» එකෙන් තමයි ඒක කවද්ද terminate වෙන්නෙ කියලා තීරණය කරන්නෙ.
+<<483>>
+ඕනම වෙලාවක register / deregister වෙන්න පුළුවන්
+<<484>>
+onAdvance() එකෙන් ඒක ඉවර කරනවා
+<<485>>
+වැඩේ ඉවර වුණාම deregister වෙන්න

@@ -1,0 +1,5 @@
+# Not part of the site: translation working files and the plain-text slide extracts used as sources.
+i18n-work/
+text/
+tools/
+.env*

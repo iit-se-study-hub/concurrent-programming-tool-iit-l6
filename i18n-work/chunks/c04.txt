@@ -1,0 +1,88 @@
+<<147>>
+[[fine-grained locking]]: give independent data its own lock, e.g. «balanceLock» and «nameLock» in a bank account. Deposits no longer wait for a name change.
+<<148>>
+Performance tips: synchronize only the critical part (not the 3-second e-mail), don't lock inside a loop 1000 times, never hold a lock during I/O, and don't synchronize what isn't shared.
+<<149>>
+Four limitations of «synchronized» and their fixes: · readers block readers → «ReentrantReadWriteLock» · no fairness → «new ReentrantLock(true)» · no timeout → «lock.tryLock(5, TimeUnit.SECONDS)» · only 1 or unlimited threads → «new Semaphore(3)».
+<<150>>
+A method does «synchronized (username) {…}» where «username» is a String. Why is that dangerous?
+<<151>>
+String literals are interned, so every «"Alice"» is the same object. Unrelated threads (or libraries) locking on the same text share one lock and block each other unexpectedly. Use a private final lock object.
+<<152>>
+A car park has exactly 3 spaces. Why can't «synchronized» model it, and what should you use?
+<<153>>
+«synchronized» lets in either one thread or (without it) unlimited threads. To let in exactly 3 at a time use «Semaphore spaces = new Semaphore(3)» with «acquire()» / «release()».
+<<154>>
+The six thread states
+<<155>>
+The life-cycle diagram from your Week 3 folder. RUNNABLE covers both "ready" and "running".
+<<156>>
+NEW → (start) → RUNNABLE ⇄ BLOCKED / WAITING / TIMED_WAITING → TERMINATED. BLOCKED = waiting for a **lock**; WAITING = waiting for **another thread**; TIMED_WAITING = the same with a **time limit**.
+<<157>>
+sleep keeps the lock
+<<158>>
+**NEW**: «new Thread(…)» made, «start()» not yet called. **RUNNABLE**: after «start()»; ready **or** actually running (Java doesn't separate the two).
+<<159>>
+**BLOCKED**: tried to enter a «synchronized» block/method whose lock another thread holds. Goes back to RUNNABLE when it gets the lock.
+<<160>>
+**WAITING**: «obj.wait()» (until «notify»/«notifyAll») or «t.join()» (until t ends), with no time limit. **TIMED_WAITING**: «Thread.sleep(ms)», «wait(ms)», «join(ms)»; returns when time is up or earlier.
+<<161>>
+**TERMINATED**: «run()» has returned (or thrown). A terminated thread can **never** be restarted.
+<<162>>
+Transitions: NEW→RUNNABLE on «start()» · RUNNABLE→BLOCKED on a held lock · BLOCKED→RUNNABLE when the lock frees · RUNNABLE→WAITING on «wait()»/«join()» · WAITING→RUNNABLE on «notify()»/target ends · RUNNABLE→TIMED_WAITING on «sleep(t)»/«wait(t)»/«join(t)» · RUNNABLE→TERMINATED when «run()» ends.
+<<163>>
+«sleep()» **keeps** any lock the thread holds; «wait()» **releases** it. So sleeping inside «synchronized» makes everyone else BLOCKED for the whole sleep.
+<<164>>
+After «notify()», the woken thread is not RUNNABLE straight away: it must win the lock back first, so it shows as **BLOCKED** until the notifier leaves the synchronized block.
+<<165>>
+The ThreadLifeCycle demo prints NEW, RUNNABLE, TIMED_WAITING (during «sleep(2000)»), WAITING (inside «lock.wait()»), then TERMINATED after «notify()» and «join()». Use «t.getState()» to see it.
+<<166>>
+Which state is a thread in during «Thread.sleep(1000)»? During «lock.wait()»? While trying to enter a synchronized block someone else holds?
+<<167>>
+TIMED_WAITING; WAITING; BLOCKED.
+<<168>>
+How does a thread leave TIMED_WAITING?
+<<169>>
+When the time runs out, or earlier if it is interrupted, notified (for «wait(t)») or the joined thread finishes (for «join(t)»). It returns to RUNNABLE (via BLOCKED if it must re-acquire a lock).
+<<170>>
+Monitors: wait(), notify() and the single-slot mailbox
+<<171>>
+A mailbox with room for one letter. The postman waits while it's full; the reader waits while it's empty.
+<<172>>
+Inside «synchronized», «wait()» releases the lock and sleeps until notified; always re-check the condition in a **while** loop, then «notifyAll()» after changing state.
+<<173>>
+wait releases the lock
+<<174>>
+The single-slot [[producer-consumer]]: the producer must wait if the mailbox is full, the consumer must wait if it's empty, and only one thread may touch it at a time.
+<<175>>
+When a thread calls «wait()»: 1. it **releases** the lock · 2. goes to WAITING · 3. waits for «notify()»/«notifyAll()» · 4. wakes and must **re-acquire** the lock before continuing.
+<<176>>
+«notify()» wakes **one** arbitrary waiter (you can't choose). «notifyAll()» wakes **all**; they compete for the lock, one wins and the rest go BLOCKED. Prefer «notifyAll()» unless every waiter is interchangeable.
+<<177>>
+Always «while (!condition) wait();», never «if». A thread can wake with no notify (a [[spurious wakeup]]), and another thread may have used up the item before this one got the lock back.
+<<178>>
+«wait()»/«notify()» must be called while holding **that object's** lock («synchronized (lock) { lock.wait(); }»). Otherwise Java throws «IllegalMonitorStateException».
+<<179>>
+A [[monitor]] = lock + wait set. Threads trying to enter wait in the **entry set** (BLOCKED). Threads that called «wait()» sit in the **wait set** (WAITING). «notify()» moves one from the wait set to the entry set.
+<<180>>
+Mailbox «put»: «while (available) wait(); slot = value; available = true; notifyAll();». «get» is the mirror: «while (!available) wait(); available = false; notifyAll(); return slot;».
+<<181>>
+Downsides of synchronized + wait/notify: no «tryLock», no timeout, no fairness, and only **one** wait set, so «notifyAll()» wakes producers and consumers together.
+<<182>>
+Why must you use «while» instead of «if» around «wait()»?
+<<183>>
+Because the condition may still be false when the thread wakes: spurious wakeups happen, and with several consumers another one may have taken the item first. «while» re-checks after every wakeup.
+<<184>>
+Thread A calls «lock.notify()» while still inside «synchronized (lock)». What state is the woken thread in until A leaves the block?
+<<185>>
+BLOCKED. It has left the wait set but must re-acquire the lock, which A still holds (Java's signal-and-continue).
+<<186>>
+ReentrantLock, Conditions and BlockingQueue
+<<187>>
+Two waiting rooms instead of one: producers wait in "not full", consumers in "not empty", so each signal wakes the right people.
+<<188>>
+«lock.lock(); try { … } finally { lock.unlock(); }». Conditions («await»/«signal») give separate wait queues; «BlockingQueue.put/take» does all of it for you.
+<<189>>
+fair = new ReentrantLock(true)
+<<190>>
+put/take block · offer/poll don't

@@ -1,0 +1,346 @@
+#### P4 = W4 Lecture Notes + Week Codes/Week 4 - Programs.pdf (11 pages)
+
+=== P4-01 ===
+1
+Week 4 – Concurrent Programming – Wednesday (14 October 2026)
+Ex1:
+Life Cycle of a Thread
+public class LifeCycle {
+    static Object lock=new Object();
+    public static void main(String[] args) {
+        Thread test= new Thread(()->{
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            synchronized (lock){}
+                Thread helper=new Thread(()->{
+                    try {
+                        Thread.sleep(300);
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException(e);
+                    }
+                },"helper");
+                helper.start();
+                try {
+                    helper.join();
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+        },"Test");
+        //new
+        System.out.println(" New "+test.getState());
+        test.start();
+        //runnable
+        System.out.println(" Runnable "+test.getState());
+        try {
+            Thread.sleep(200);
+
+=== P4-02 ===
+2
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+        //timed-waiting
+        System.out.println(" Timed-waiting "+test.getState());
+        synchronized (lock) {
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            //blocked
+            System.out.println(" blocked "+test.getState());
+        }
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            //waiting
+        System.out.println(" waiting "+test.getState());
+            try {
+                test.join();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            //terminated
+            System.out.println(" terminated "+test.getState());
+        }
+    }
+Ex 2:
+Single slot – blocking queue 
+
+=== P4-03 ===
+3
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+public class DriverProgramBQ {
+    public static void main(String[] args) {
+        BlockingQueue<Integer> foodManager= new 
+ArrayBlockingQueue<>(1);
+        Thread producer=new Thread(()->{
+            for(int i=1;i<=10;i++ ){
+                try {
+                    System.out.println(Thread.currentThread().getName()+"" +
+                            " produced " +i);
+                    foodManager.put(i);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        },"Producer ");
+        Thread consumer=new Thread(()->{
+          for(int j=1;j<=10;j++){
+              int value=0;
+              try {
+                   value=foodManager.take();
+              } catch (InterruptedException e) {
+                  throw new RuntimeException(e);
+              }
+              System.out.println(Thread.currentThread().getName()+"" +
+                      " consmumed "+value);
+          }
+        },"Consumer");
+        producer.start();
+        consumer.start();
+    }
+}
+Ex 3:
+Single slot – ReentrantLock class
+
+Shared / Monitor class
+
+=== P4-04 ===
+4
+import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.ReentrantLock;
+public class FoodManager {
+    ReentrantLock lock= new ReentrantLock(true);
+    Condition condition= lock.newCondition();
+    private int slot;
+    private boolean available=false;
+    public void put(int value){
+        lock.lock();
+        try{
+            while(available){
+                condition.await();
+            }
+            this.slot=value;
+            this.available=true;
+            condition.signal();
+        }catch (InterruptedException e){
+            Thread.currentThread().interrupt();
+        }finally{
+            lock.unlock();
+        }
+        }
+    public int get() {
+        int value=0;
+        lock.lock();
+        try{
+            while(!available){
+                condition.await();
+            }
+            value=slot;
+            this.available=false;
+            condition.signal();
+        }catch(InterruptedException e){
+            Thread.currentThread().interrupt();
+        }finally {
+            lock.unlock();
+        }
+
+=== P4-05 ===
+5
+        return value;
+    }
+    }
+
+Producer Class
+public class Producer implements Runnable{
+    private final FoodManager foodManager;
+    public Producer(FoodManager foodManager) {
+        this.foodManager = foodManager;
+    }
+    @Override
+    public void run() {
+        for(int i=1;i<=10;i++) {
+            foodManager.put(i);
+            System.out.println(Thread.currentThread().getName()+"" +
+                    "produced " + i
+            );
+        }
+    }
+}
+
+Consumer Class
+public class Consumer implements Runnable
+{
+   private  final FoodManager foodManager;
+    public Consumer(FoodManager foodManager) {
+        this.foodManager = foodManager;
+    }
+
+=== P4-06 ===
+6
+    @Override
+    public void run() {
+        int food=0;
+       for(int i=0;i<=10;i++) {
+             food = foodManager.get();
+           System.out.println(Thread.currentThread().getName()+
+                   " Consumed "+ food);
+       }
+    }
+}
+
+Driver Program
+public class DriverProgram {
+    public static void main(String[] args) {
+        FoodManager foodManager=new FoodManager();
+        Producer producer= new Producer(foodManager);
+        Consumer consumer= new Consumer(foodManager);
+        Thread t1= new Thread(producer, "Producer");
+        Thread t2= new Thread(consumer,"Cosumer");
+        t1.start();
+        t2.start();
+
+=== P4-07 ===
+7
+}
+    }
+Ex 4:
+Multi Slot – Synchronized keyword
+
+Shared class
+public class FoodManager {
+    private int buffer[];
+    private int count;
+    private int putIndex;
+    private int getIndex;
+    private int capacity;
+
+=== P4-08 ===
+8
+    public FoodManager(int capacity) {
+this.capacity=capacity;
+        this.buffer=new int[capacity];
+        this.count=0;
+        this.getIndex=0;
+        this.putIndex=0;
+    }
+    public synchronized void put(int value){
+        while(count==buffer.length){
+            try {
+                wait();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        this.buffer[putIndex]=value;
+        putIndex=(putIndex+1)%buffer.length;
+        count++;
+        notifyAll();
+    }
+    public synchronized int get(){
+        while(count==0){
+            try {
+                wait();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        int value=buffer[getIndex];
+        getIndex=(getIndex+1)%buffer.length;
+        count--;
+        notifyAll();
+        return value;
+    }
+}
+
+Producer class
+
+=== P4-09 ===
+9
+public class Producer implements  Runnable{
+    private FoodManager foodManager;
+    public Producer(FoodManager foodManager) {
+        this.foodManager = foodManager;
+    }
+    @Override
+    public void run() {
+        for(int i=1;i<=10;i++){
+            foodManager.put(i);
+            System.out.println(Thread.currentThread().getName()+"" +
+                    " produced " +i);
+        }
+        try {
+            Thread.sleep(100);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+
+Cosumer class
+public class Consumer implements Runnable {
+private final FoodManager foodManager;
+    public Consumer(FoodManager foodManager) {
+        this.foodManager = foodManager;
+    }
+    @Override
+    public void run() {
+        for(int i=1;i<=10;i++){
+            int value=foodManager.get();
+            System.out.println(Thread.currentThread().getName()+"" +
+                    " consumer " + value);
+        }
+
+=== P4-10 ===
+10
+        try {
+            Thread.sleep(300);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+
+Consumer Class
+public class Consumer implements Runnable {
+private final FoodManager foodManager;
+    public Consumer(FoodManager foodManager) {
+        this.foodManager = foodManager;
+    }
+    @Override
+    public void run() {
+        for(int i=1;i<=10;i++){
+            int value=foodManager.get();
+            System.out.println(Thread.currentThread().getName()+"" +
+                    " consumer " + value);
+        }
+        try {
+            Thread.sleep(300);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+
+DriverProgram
+public class DriverProgram {
+    public static void main(String[] args) {
+        FoodManager foodManager=new FoodManager(3);
+        Producer producer = new Producer(foodManager);
+        Consumer consumer = new Consumer(foodManager);
+        Thread t1= new Thread(producer," producer");
+        Thread t2= new Thread(consumer, "Consumer");
+        t1.start();
+
+=== P4-11 ===
+11
+        t2.start();
+    }
+}

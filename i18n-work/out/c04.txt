@@ -1,0 +1,88 @@
+<<147>>
+[[fine-grained locking]]: එකිනෙකට ස්වාධීන data වලට ඒවටම අදාළ lock එකක් ලබා දීම, උදාහරණයක් විදියට bank account එකක «balanceLock» සහ «nameLock». මේ නිසා deposits වලට name change එකක් වෙනකල් තවදුරටත් wait කරන්න වෙන්නේ නැහැ.
+<<148>>
+Performance tips: critical part එක විතරක් synchronize කරන්න (තත්පර 3ක් යන e-mail එක නෙවෙයි), loop එකක් ඇතුළේ 1000 වතාවක් lock කරන්න එපා, I/O වැඩ වෙන අතරතුර කවදාවත් lock එකක් තියාගෙන ඉන්න එපා, shared නැති දේවල් synchronize කරන්න යන්න එපා.
+<<149>>
+«synchronized» වල තියෙන සීමාවන් හතරක් සහ ඒවට විසඳුම්: · readers ලා readers ලාව block කිරීම → «ReentrantReadWriteLock» · fairness නැතිකම → «new ReentrantLock(true)» · timeout එකක් නැතිකම → «lock.tryLock(5, TimeUnit.SECONDS)» · threads 1ක් හෝ අසීමිත threads ගණනක් පමණක් වීම → «new Semaphore(3)».
+<<150>>
+Method එකක «synchronized (username) {…}» කියලා තියෙනවා, මෙතන «username» කියන්නේ String එකක්. ඒක dangerous වෙන්නේ ඇයි?
+<<151>>
+String literals intern වෙන නිසා, හැම «"Alice"» එකක්ම එකම object එකක් වෙනවා. එකම text එක උඩ lock කරන සම්බන්ධයක් නැති වෙනත් threads (හෝ libraries) එකම lock එක share කරගෙන බලාපොරොත්තු නොවූ විදියට එකිනෙකා block කරගන්නවා. ඒ නිසා private final lock object එකක් use කරන්න.
+<<152>>
+Car park එකක හරියටම spaces 3ක් තියෙනවා. «synchronized» වලින් ඒක model කරන්න බැරි ඇයි, ඒ වෙනුවට ඔයා use කළ යුත්තේ මොකක්ද?
+<<153>>
+«synchronized» වලින් ඇතුළට යන්න දෙන්නේ එක්කෝ එක thread එකකට, නැත්නම් (ඒක නැතුව) අසීමිත threads ගණනකට විතරයි. එක වෙලාවකදී හරියටම 3 දෙනෙකුට යන්න දෙන්න නම් «acquire()» / «release()» එක්ක «Semaphore spaces = new Semaphore(3)» use කරන්න.
+<<154>>
+thread states හය
+<<155>>
+ඔයාලගේ Week 3 folder එකේ තියෙන life-cycle diagram එක. "ready" සහ "running" කියන දෙකම RUNNABLE එකෙන් cover වෙනවා.
+<<156>>
+NEW → (start) → RUNNABLE ⇄ BLOCKED / WAITING / TIMED_WAITING → TERMINATED. BLOCKED = **lock** එකක් ලැබෙනකල් wait කිරීම; WAITING = **වෙනත් thread** එකක් වෙනුවෙන් wait කිරීම; TIMED_WAITING = **time limit** එකක් එක්ක ඒ දේම වීම.
+<<157>>
+sleep මඟින් lock එක තියාගන්නවා
+<<158>>
+**NEW**: «new Thread(…)» හදලා තියෙනවා, හැබැයි තාම «start()» call කරලා නැහැ. **RUNNABLE**: «start()» කළාට පස්සේ; ready **හෝ** ඇත්තටම run වෙනවා (Java වලින් මේ දෙක වෙන් කරන්නේ නැහැ).
+<<159>>
+**BLOCKED**: වෙනත් thread එකක් lock එක අරගෙන තියෙන «synchronized» block එකකට/method එකකට enter වෙන්න try කළා. Lock එක ලැබුණු පසු නැවතත් RUNNABLE state එකට යනවා.
+<<160>>
+**WAITING**: කාල සීමාවක් නැතුව «obj.wait()» («notify»/«notifyAll» ලැබෙනකල්) හෝ «t.join()» (t අවසන් වන තුරු). **TIMED_WAITING**: «Thread.sleep(ms)», «wait(ms)», «join(ms)»; වෙලාව ඉවර වුණාම හෝ ඊට කලින් ආපසු එනවා.
+<<161>>
+**TERMINATED**: «run()» අවසන් වෙලා (හෝ throw වෙලා). Terminated වූ thread එකක් **කවදාවත්** නැවත restart කරන්න බැහැ.
+<<162>>
+Transitions: «start()» එකේදී NEW→RUNNABLE · වෙනත් thread එකක් lock එකක් තියාගෙන සිටින විට RUNNABLE→BLOCKED · Lock එක නිදහස් වූ විට BLOCKED→RUNNABLE · «wait()»/«join()» වලදී RUNNABLE→WAITING · «notify()» හෝ target thread එක අවසන් වූ විට WAITING→RUNNABLE · «sleep(t)»/«wait(t)»/«join(t)» වලදී RUNNABLE→TIMED_WAITING · «run()» අවසන් වූ විට RUNNABLE→TERMINATED.
+<<163>>
+«sleep()» මඟින් thread එක සතු ඕනෑම lock එකක් **තියාගන්නවා**; «wait()» මඟින් එය **release කරනවා**. ඒ නිසා «synchronized» ඇතුළේ sleep කළොත්, ඒ සම්පූර්ණ sleep කාලය පුරාම අනිත් හැමෝම BLOCKED වෙනවා.
+<<164>>
+«notify()» කළ පසු, අවදි වූ thread එක කෙළින්ම RUNNABLE වෙන්නේ නැහැ: ඊට කලින් ඒකට ආපසු lock එක දිනාගන්න වෙනවා, ඒ නිසා notifier synchronized block එකෙන් අයින් වෙනකල් ඒක පෙන්නන්නේ **BLOCKED** විදියටයි.
+<<165>>
+ThreadLifeCycle demo එකෙන් print කරන්නේ NEW, RUNNABLE, TIMED_WAITING («sleep(2000)» අතරතුර), WAITING («lock.wait()» ඇතුළේ), ඊටපස්සේ «notify()» සහ «join()» වලින් පස්සේ TERMINATED. ඒක බලාගන්න «t.getState()» use කරන්න.
+<<166>>
+«Thread.sleep(1000)» අතරතුර thread එකක් තියෙන්නේ මොන state එකේද? «lock.wait()» අතරතුර? තව කෙනෙක් අරගෙන තියෙන synchronized block එකකට enter වෙන්න උත්සාහ කරන අතරතුර?
+<<167>>
+TIMED_WAITING; WAITING; BLOCKED.
+<<168>>
+Thread එකක් TIMED_WAITING වලින් ඉවත් වෙන්නේ කොහොමද?
+<<169>>
+කාලය අවසන් වූ විට, නැතහොත් ඊට පෙර interrupt වුවහොත්, notified වුවහොත් («wait(t)» සඳහා) හෝ join වූ thread එක අවසන් වුවහොත් («join(t)» සඳහා). එය නැවත RUNNABLE වෙත පැමිණෙනවා (නැවත lock එකක් ලබා ගත යුතු නම් BLOCKED හරහා).
+<<170>>
+Monitors: wait(), notify() සහ single-slot mailbox
+<<171>>
+එක ලියුමකට ඉඩ තියෙන mailbox එකක්. ඒක පිරිලා තියෙන වෙලාවට postman wait කරනවා; ඒක හිස්ව තියෙන වෙලාවට reader wait කරනවා.
+<<172>>
+«synchronized» ඇතුළේදී, «wait()» මඟින් lock එක release කරලා notify කරන තුරු sleep වෙනවා; සෑම විටම **while** loop එකකින් condition එක නැවත check කරන්න, ඊටපස්සේ state එක වෙනස් කළාට පස්සේ «notifyAll()» කරන්න.
+<<173>>
+wait මඟින් lock එක release කරනවා
+<<174>>
+Single-slot [[producer-consumer]]: Mailbox එක පිරිලා නම් producer wait කළ යුතුයි, ඒක හිස් නම් consumer wait කළ යුතුයි, ඒ වගේම එක වෙලාවකට එක thread එකකට විතරයි ඒක touch කරන්න පුළුවන්.
+<<175>>
+Thread එකක් «wait()» call කළාම: 1. එය lock එක **release කරනවා** · 2. WAITING state එකට යනවා · 3. «notify()»/«notifyAll()» ලැබෙනකල් wait කරනවා · 4. අවදි වී ඉදිරියට යන්න කලින් නැවත lock එක **re-acquire කළ යුතුයි**.
+<<176>>
+«notify()» මඟින් wait කරන අයගෙන් අහඹු ලෙස **එක්** කෙනෙක්ව අවදි කරනවා (ඔයාට තෝරන්න බැහැ). «notifyAll()» මඟින් **සියල්ලන්වම** අවදි කරනවා; ඔවුන් lock එක වෙනුවෙන් compete කරනවා, එක් කෙනෙක් දිනන අතර ඉතිරි අය BLOCKED වෙනවා. Wait කරන හැමෝම එකිනෙකාට ආදේශ කළ හැකි අය නොවේ නම් «notifyAll()» use කරන්න වැඩි කැමැත්තක් දක්වන්න.
+<<177>>
+සැමවිටම «while (!condition) wait();» use කරන්න, කවදාවත් «if» use කරන්න එපා. Notify එකක් නැතුවත් thread එකක් අවදි වෙන්න පුළුවන් ([[spurious wakeup]]), ඒ වගේම මේ thread එකට නැවත lock එක ලැබෙන්න කලින් වෙනත් thread එකක් අදාළ item එක use කරලා තියෙන්නත් පුළුවන්.
+<<178>>
+«wait()»/«notify()» call කළ යුත්තේ **අදාළ object එකේ** lock එක තියාගෙන ඉන්න අතරතුරයි («synchronized (lock) { lock.wait(); }»). නැත්නම් Java වලින් «IllegalMonitorStateException» throw කරනවා.
+<<179>>
+[[monitor]] එකක් = lock + wait set. Enter වෙන්න try කරන threads ඉන්නේ **entry set** එකේ (BLOCKED). «wait()» call කරපු threads ඉන්නේ **wait set** එකේ (WAITING). «notify()» මඟින් එක් කෙනෙක්ව wait set එකෙන් entry set එකට මාරු කරනවා.
+<<180>>
+Mailbox «put»: «while (available) wait(); slot = value; available = true; notifyAll();». «get» කියන්නේ ඒකෙම අනික් පැත්ත: «while (!available) wait(); available = false; notifyAll(); return slot;».
+<<181>>
+synchronized + wait/notify වල අවාසි: «tryLock» නැතිකම, timeout නැතිකම, fairness නැතිකම, සහ තියෙන්නේ **එකම එක** wait set එකක් පමණක් වීම, ඒ නිසා «notifyAll()» මඟින් producers ලා සහ consumers ලා දෙගොල්ලන්වම එකට අවදි කරනවා.
+<<182>>
+«wait()» වටේට «if» වෙනුවට «while» use කළ යුතුම ඇයි?
+<<183>>
+මොකද thread එක අවදි වන විටත් condition එක false වෙලා තියෙන්න පුළුවන්: spurious wakeups සිදුවෙනවා, ඒ වගේම consumers ලා කිහිපදෙනෙක් ඉන්න කොට වෙනත් කෙනෙක් ඊට කලින් item එක අරගෙන තියෙන්න පුළුවන්. «while» මඟින් සෑම අවදි වීමකින් පසුවම නැවත check කරනවා.
+<<184>>
+Thread A තවමත් «synchronized (lock)» ඇතුළේ ඉන්න අතරතුර «lock.notify()» call කරනවා. A අදාළ block එකෙන් ඉවත් වන තුරු අවදි වූ thread එක තියෙන්නේ මොන state එකේද?
+<<185>>
+BLOCKED. එය wait set එකෙන් ඉවත් වී ඇතත්, තවමත් A සතුව පවතින lock එක නැවත ලබාගත යුතුයි (Java වල signal-and-continue).
+<<186>>
+ReentrantLock, Conditions සහ BlockingQueue
+<<187>>
+එකක් වෙනුවට waiting rooms දෙකක්: producers ලා "not full" එකේ wait කරනවා, consumers ලා "not empty" එකේ wait කරනවා, ඒ නිසා හැම signal එකකින්ම අවදි කරන්නේ නියමිත පිරිසවයි.
+<<188>>
+«lock.lock(); try { … } finally { lock.unlock(); }». Conditions («await»/«signal») මඟින් වෙන වෙනම wait queues ලබා දෙනවා; «BlockingQueue.put/take» මඟින් මේ හැමදේම ඔයා වෙනුවෙන් කරලා දෙනවා.
+<<189>>
+fair = new ReentrantLock(true)
+<<190>>
+put/take මඟින් block වෙනවා · offer/poll මඟින් එහෙම වෙන්නේ නැහැ

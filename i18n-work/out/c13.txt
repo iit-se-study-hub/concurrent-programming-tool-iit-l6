@@ -1,0 +1,106 @@
+<<506>>
+කලින් කියන්න බැහැ: scheduler එක තීරණය කරන නිසා, එකම program එක run කරන හැම වතාවකම threads ක්‍රියාත්මක වෙන පිළිවෙළ (thread order) වෙනස් වෙන්න පුළුවන්.
+<<507>>
+තේරුම් දෙකක් තියෙනවා. එකක් තමයි thread එකක් කරන කාර්යය (job) අඩංගු, «void run()» කියන එකම method එක තියෙන «Runnable» **interface** එක. අනික තමයි thread එකක RUNNABLE කියන **state** එක: ඒ කියන්නේ thread එක start වෙලා, run වෙන්න සූදානමින් ඉන්නවා හෝ මේ වෙලාවේ run වෙනවා කියන එකයි.
+<<508>>
+Thread එකකට තමන් කරන දේ නවත්වන්න කියලා කරන විනීත ඉල්ලීමක්. «t.interrupt()» මඟින් flag එකක් set කරනවා; «sleep()», «wait()» හෝ «join()» වල ඉන්න thread එකක් «InterruptedException» එක්ක wake වෙනවා.
+<<509>>
+පසුබිමේ වැඩ කරන helper thread එකක් (background helper thread). JVM එක මේක වෙනුවෙන් බලාගෙන ඉන්නේ නැහැ: සාමාන්‍ය (user) threads ඔක්කොම ඉවර වුණාම, JVM එක exit වෙනවා වගේම daemon threads නතර වෙනවා.
+<<510>>
+Daemon නොවන සාමාන්‍ය thread එකක්. මෙයින් එකක් හරි ಜೀವීව (alive) තියෙන තාක් JVM එක දිගටම run වෙනවා. «main» කියන්නෙත් user thread එකක්.
+<<511>>
+«t.join()» මඟින් «t» ඉවර වෙනකම් call කරපු thread එක wait කරවනවා. «t.join(ms)» මඟින් උපරිම වශයෙන් ඒ දීපු කාලය වෙනකම් wait කරනවා.
+<<512>>
+Scheduler එකට පුළුවන් run වෙන thread එකකින් ඕනෑම මොහොතක CPU එක අරගෙන වෙනත් thread එකකට දෙන්න.
+<<513>>
+Shared data පාවිච්චි කරන threads වල timing මත ප්‍රතිඵලය තීරණය වෙන, සහ ඒ threads වලින් එකක් හරි write කරන වෙලාවට ඇතිවන bug එකක්.
+<<514>>
+Shared data access කරන සහ එක වෙලාවකට එක thread එකකට විතරක් run කරන්න පුළුවන් code එකේ කොටස (critical section).
+<<515>>
+තනි, බෙදිය නොහැකි පියවරක් විදිහට සිදුවීම: වෙනත් threads වලට මේක පේන්නේ එක්කෝ පටන් අරගෙන නැති විදිහට, නැත්නම් සම්පූර්ණයෙන්ම ඉවර වුණු විදිහට මිසක් කවදාවත් අතරමගදී නෙවෙයි.
+<<516>>
+එක වෙලාවකට critical section එක ඇතුළේ ඉන්න පුළුවන් එක thread එකකට විතරයි.
+<<517>>
+«synchronized» මඟින් පාවිච්චි කරන, සෑම Java object එකකටම තියෙන built-in lock එක. මේකට monitor lock කියලත් කියනවා.
+<<518>>
+«synchronized (obj) { … }»: «obj» එකේ lock එක පාවිච්චි කරමින්, ඒක ඇතුළේ තියෙන code එක විතරක් lock වෙනවා.
+<<519>>
+දැනටමත් lock එකක් තියාගෙන ඉන්න thread එකකට, තමන්වම block කරගන්නේ නැතුව ආයෙත් ඒ lock එක ලබාගන්න පුළුවන්. Java මඟින් ඇතුළු වුණු වාර ගණන (entries) count කරන අතර, ඒ count එක බිංදුවට ආවම lock එක නිදහස් කරනවා.
+<<520>>
+එක් thread එකක් write කරපු අලුත්ම අගය තවත් thread එකකට පේනවද කියන එකයි. Synchronization නැතුව thread එකක් දිගටම පරණ cached අගයක් කියවන්න පුළුවන්.
+<<521>>
+Java Memory Model එකේ සහතිකයක්: action A කියන එක B ට කලින් සිදුවෙනවා නම් (happens-before), A write කරපු හැමදේම B ට පැහැදිලිව පේනවා (visible වෙනවා). Unlock → පසුව සිදුවන lock, volatile write → පසුව සිදුවන read, «start()» → thread එකේ actions.
+<<522>>
+Field එකකට කරන හැම read සහ write එකක්ම කෙළින්ම main memory එකට යන විදිහට mark කරනවා: සිදුවන වෙනස්කම් එකවර සියලුම threads වලට පේනවා. හැබැයි මේකෙන් «count++» atomic වෙන්නේ **නැහැ**.
+<<523>>
+Lock එකක් නැතුව «incrementAndGet()» වැනි operations atomic විදිහට සිදුවන thread-safe int එකක් (ඒවා compare-and-swap පාවිච්චි කරනවා).
+<<524>>
+සම්බන්ධයක් නැති operations එකිනෙකා වෙනුවෙන් wait නොකර ඉන්න, එක ලොකු lock එකක් වෙනුවට ස්වාධීන data සඳහා වෙන වෙනම කුඩා locks කිහිපයක් පාවිච්චි කිරීම.
+<<525>>
+Lock එකක් සහ waiting room එකක එකතුවක්. Java වල සෑම object එකක්ම monitor එකක්: «synchronized» මඟින් එහි lock එක පාවිච්චි කරන අතර, «wait()»/«notify()» මඟින් එහි wait set එක පාවිච්චි කරනවා.
+<<526>>
+Object එකක් මත «wait()» call කරලා, notify කරන තුරු WAITING තත්වයේ ඉන්න threads.
+<<527>>
+කිසිවෙකු notify නොකළත් thread එකක් «wait()» එකෙන් ආපසු පැමිණීම (spurious wakeup). «while» loop එකක් ඇතුළේ condition එක හැමතිස්සෙම ආයෙත් check කරන්න හේතුව මේකයි.
+<<528>>
+Producer threads මඟින් shared buffer එකකට items දමන සහ consumer threads මඟින් ඒවා පිටතට ගන්නා pattern එකක්; buffer එක පිරී ඇති විට producers ලත්, එය හිස් වූ විට consumers ලත් wait කරනවා.
+<<529>>
+නියමිත ධාරිතාවක් (fixed capacity) සහිත shared buffer එකක්. එහි ප්‍රමාණයේ සීමාව නිසා වේගවත් producers ලාගේ වේගය පාලනය වෙනවා (backpressure).
+<<530>>
+Consumer ට "තවත් වැඩ නැත, නවතින්න" කියලා දැනුම් දෙන්න queue එකට දමන විශේෂ item එකක්.
+<<531>>
+«java.util.concurrent.locks» වලින් ලැබෙන explicit lock object එකක්. «synchronized» වගේමයි, නමුත් «tryLock()», timeouts, fairness සහ Conditions අඩංගු වෙනවා. අනිවාර්යයෙන්ම «finally» block එකක් තුළ unlock කළ යුතුයි.
+<<532>>
+ReentrantLock එකකට සම්බන්ධ වෙනම waiting room එකක්. «await()» මඟින් wait කරන අතර, «signal()»/«signalAll()» මඟින් ඒ අදාළ condition එක මත wait කරන threads පමණක් wake කරනවා.
+<<533>>
+කිසිවෙකුට starvation ඇති නොවීමට, පැමිණි පිළිවෙළට (FIFO) waiting threads වෙත තමන්ව ලබා දෙන lock (හෝ semaphore) එකක්.
+<<534>>
+Queue එක පිරී ඇති විට «put()» මඟින්ද, හිස්ව ඇති විට «take()» මඟින්ද wait කරවන thread-safe queue එකක්. තමන්ගේම locks නොලියාම producer-consumer ක්‍රියාත්මක කළ හැකියි.
+<<535>>
+Locks යුගලයක්: readers ලා කිහිප දෙනෙකුට එකට තබාගත හැකි shared read lock එකක්, සහ එක් writer කෙනෙකුට පමණක් හිමි exclusive write lock එකක්.
+<<536>>
+Permits ගණන් කරන counter එකක්. «acquire()» මඟින් එකක් ගන්නවා (කිසිවක් නැති විට wait කරනවා), «release()» මඟින් එකක් ආපසු දෙනවා. එකවර threads කීයකට යමක් පාවිච්චි කළ හැකිද යන්න සීමා කරනවා.
+<<537>>
+ඕනෑම permits සංඛ්‍යාවක් සහිත, එක හා සමාන resources සමූහයක් (pool of identical resources) ආරක්ෂා කරන semaphore එකක්.
+<<538>>
+එක් permit එකක් පමණක් (0 හෝ 1) ඇති, lock එකක් විදිහට හෝ signal එකක් විදිහට පාවිච්චි කරන semaphore එකක්.
+<<539>>
+Mutual-exclusion lock යන්නෙහි කෙටි නම: එක වරකට එක හිමිකරුවෙකුට පමණක් හිමි වන අතර, එය unlock කළ හැක්කේ එම හිමිකරුට පමණි («synchronized», «ReentrantLock»).
+<<540>>
+Semaphore එකක් සතුව ඇති එක් "ticket" එකක්. «acquire()» පසුකර යෑමට thread එකකට මෙයින් එකක් අවශ්‍ය වේ.
+<<541>>
+දැනටමත් wait කරමින් සිටින threads පසුකරමින්, අලුතින් පැමිණි thread එකකට නිදහස් වූ permit එකක් ලබාගැනීමට ඉඩ සලසන unfair lock හෝ semaphore එකක්.
+<<542>>
+සෑම thread එකක්ම පිළිවෙළින් පසුකර යන binary semaphore එකක් (පළමුව acquire, පසුව release). එහි wait කරන writer කෙනෙකු නිසා නව readers ලාට ඔහු පසුකර යෑමට නොහැකි වේ: මේක තමයි fair readers-writers trick එක.
+<<543>>
+එකිනෙකා ළඟ තබාගෙන සිටින resource එකක් ලැබෙන තුරු බලා සිටිමින්, සදහටම blocked වී ඇති threads (deadlock).
+<<544>>
+කොරිඩෝවකදී දෙදෙනෙකු එකිනෙකාට ඉඩදීමට සදහටම දෙපැත්තට මාරුවෙන්නාක් මෙන්, threads එකිනෙකාට react වෙමින් state එක වෙනස් කරගත්තද කිසිදු ප්‍රගතියක් (progress) නොලබන තත්වයකි.
+<<545>>
+ක්‍රියාත්මක වීමට සූදානම්ව (ready) තිබුණද, අනෙක් ඒවා දිගින් දිගටම දිනන නිසා resource එක හෝ CPU එක කිසිසේත්ම නොලැබෙන තරම් වන thread එකක් (starvation).
+<<546>>
+T1 විසින් T2 එනතුරුද, T2 විසින් T3 එනතුරුද, … අවසාන එක T1 එනතුරුද wait කරන තත්වය. Deadlock ඇතිවීමට බලපාන කොන්දේසි හතරෙන් එකක්; lock ordering මඟින් මෙය විසඳිය හැක.
+<<547>>
+සෑම task එකක් සඳහාම අලුත් thread එකක් හදනවා වෙනුවට, queue එකකින් tasks ලබාගෙන ක්‍රියාත්මක වන නැවත නැවත භාවිත කළ හැකි worker threads එකතුවක්.
+<<548>>
+සරලම task runner interface එක: «execute(Runnable)».
+<<549>>
+Callables භාරදිය හැකි (submit) සහ shut down කළ හැකි Executor කෙනෙක්: «submit», «invokeAll», «invokeAny», «shutdown», «awaitTermination».
+<<550>>
+අවශ්‍ය පරිදි වෙනස්කම් කළ හැකි (configurable) thread pool class එක: core size, max size, keep-alive time, work queue, thread factory, rejection policy.
+<<551>>
+ThreadPoolExecutor එකක් කිසිදු කාර්යයක් නොමැතිව (idle) තිබුණත් තබාගන්නා threads ගණන. මේ ගණන ලැබෙන තුරු අලුත් tasks මඟින් threads නිර්මාණය කරනු ලැබේ.
+<<552>>
+Queue එක පිරී උපරිම threads (max threads) සියල්ල busy වී ඇති විට pool එකක් task එකක් සම්බන්ධයෙන් ගන්නා ක්‍රියාමාර්ගය: Abort, CallerRuns, Discard හෝ DiscardOldest.
+<<553>>
+Threads වල නම්, priority හෝ daemon flag තෝරාගැනීමට හැකි වන සේ, threads නිර්මාණය කිරීමට pool එක මඟින් call කරන object එකක්.
+<<554>>
+අගයක් return කරන සහ exception එකක් throw කළ හැකි task එකක්: «V call() throws Exception».
+<<555>>
+පසුව ලැබෙන ප්‍රතිඵලයක් සඳහා වන handle එකක්. «get()» මඟින් ඒ සඳහා wait කරන අතර; «isDone()», «cancel()» සහ «isCancelled()» මඟින් එය පරීක්ෂා කිරීම හෝ නැවැත්වීම සිදු කරයි.
+<<556>>
+Consumer ට වේගය පවත්වා ගත නොහැකි වූ විට producer ගේ වේගය අඩු කිරීම, උදාහරණයක් ලෙස bounded queue එකක් පිරී ඇති විට «put()» wait කරවීම.
+<<557>>
+Operating-system thread එකක් වටා 1:1 ලෙස සකසන ලද (wrapped) සම්ප්‍රදායික Java thread එකක්.
+<<558>>
+JVM එක මඟින් කළමනාකරණය කරන සැහැල්ලු thread එකක් (Java 21). බොහෝ virtual threads සුළු carrier threads ගණනක් share කරගනී; block වන threads පසෙකට වේ.

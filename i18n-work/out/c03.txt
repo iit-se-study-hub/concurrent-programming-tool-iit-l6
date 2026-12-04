@@ -1,0 +1,74 @@
+<<110>>
+threads අතර data share වෙනකොට, අඩුම තරමේ එක thread එකක් හරි ඒකට write කරනකොට, සහ අවසාන ප්‍රතිඵලය timing මත රඳා පවතිනකොට [[race condition]] එකක් ඇතිවෙනවා. හරියට දෙන්නෙක් එකම මොහොතේ අන්තිම concert ticket එක book කරන්න උත්සාහ කරනවා වගේ වැඩක්.
+<<111>>
+«this.count += value» කියන්නේ ඇත්තටම: 1. «count» read කිරීම · 2. add කිරීම · 3. write back කිරීම. A විසින් 0 read කරනවා, B විසිනුත් 0 read කරනවා, A විසින් 1 write කරනවා, B විසිනුත් 1 write කරනවා. Increment දෙකක් වුණත්, අවසාන අගය 1 යි: මේක **lost update එකක්**.
+<<112>>
+«synchronized» එකතු කළාම මුළු method එකම [[atomic]] වෙනවා: «public synchronized void add(int value) { count += value; }». [[critical section]] එක ඇතුළේ එක වෙලාවකට ඉන්න පුළුවන් එක thread එකකට විතරයි.
+<<113>>
+ආකාර හතර: · **instance method**: «this» lock කරනවා · **static method**: «ClassName.class» lock කරනවා · **instance block** «synchronized (obj) {…}»: ඔයා තෝරාගන්න ඕනෑම object එකක් lock කරනවා · **static block** «synchronized (ClassName.class) {…}»: class එක lock කරනවා.
+<<114>>
+lock එක අයිති වෙන්නේ **object** එකට මිසක් method එකට නෙවෙයි. Thread A ඉන්නේ «add()» ඇතුළේ නම්, Thread B ට **එකම** object එකේ «subtract()» හෝ «getCount()» වලට ඇතුළු වෙන්න බැහැ. Counter object තුනකට වෙන වෙනම lock තුනක් තියෙනවා, ඒ නිසා වෙනස් object පාවිච්චි කරන threads එකිනෙකා block කරගන්නේ නැහැ.
+<<115>>
+Static synchronized methods මගින් lock කරන්නේ තනි «Class» object එකයි. Instance 100ක් තිබුණත්, එක වෙලාවකට එක thread එකකට විතරයි ඒ class එකේ ඕනෑම static synchronized method එකක් run කරන්න පුළුවන්.
+<<116>>
+Shared data modify කරන කොටස විතරක් lock කරන්න [[synchronized block]] එකකට පුළුවන් («synchronized (this) { count += value; }»), ඒ අතරේ ඊට කලින් සහ පස්සේ තියෙන printing කොටස් නිදහසේ run වෙනවා. කුඩා critical sections = අඩු බලාසිටීමේ කාලයක්.
+<<117>>
+Threads දෙකකින් එකිනෙක «increment()» 10,000 වතාවක් call කරනවා. «synchronized» නැතුව මුළු එකතුව සාමාන්‍යයෙන් **20,000 ට වඩා අඩුයි**; ඒක තිබුණොත්, හැමවෙලේම හරියටම 20,000 යි.
+<<118>>
+Reads ඇතුළුව **සෑම** access එකක්ම synchronize කරන්න. Unsynchronized getter එකක් එක්ක synchronized setter එකක් තිබුණොත්, reader කෙනෙකුට පරණ හෝ බාගෙට update වුණු අගයක් පේන්න පුළුවන්.
+<<119>>
+Tutorial 1 Q6: එක ticket එකයි ඉතිරි වෙලා තියෙන්නේ; Thread A සහ Thread B දෙකම "check available tickets → book 1" කරනවා. මෙතනදී වෙන්න පුළුවන් වැරැද්ද මොකක්ද, ඒකට විසඳුම මොකක්ද?
+<<120>>
+දෙන්නගෙන් කිසිවෙක් book කරන්න කලින් දෙන්නටම «available == 1» විදිහට පේන්න පුළුවන්, ඒ නිසා දෙන්නම book කරලා count එක −1 වෙනවා (shared resource එක තමයි ticket count එක). **check-and-book** එක atomic පියවරක් කරන්න: ඒ දෙකම එක «synchronized» method එකක් හෝ block එකක් ඇතුළට දාන්න.
+<<121>>
+«synchronized» වල ආකාර හතරෙන් එකිනෙක භාවිත කරන lock object නම් කරන්න.
+<<122>>
+Instance method → «this». Static method → «ClassName.class». Instance block → වරහන් ඇතුළේ තියෙන object එක (බොහෝවිට «this» හෝ private lock object එකක්). Static block → «ClassName.class».
+<<123>>
+Reentrancy, visibility සහ volatile
+<<124>>
+Synchronization නැතුව හැම thread එකක්ම තමන්ගේම පරණ copy එකක් read කරන්න ඉඩ තියෙනවා, හරියට shared whiteboard එක බලන්නේ නැතුව ඊයේ ලියාගත්ත සටහන් කියවන colleague කෙනෙක් වගේ.
+<<125>>
+«synchronized» මගින් **mutual exclusion + visibility** ලබා දෙනවා. «volatile» මගින් ලබා දෙන්නේ **visibility පමණයි**: stop flag එකකට හොඳ වුණාට, «count++» සඳහා වැරදියි.
+<<126>>
+reentrant = lock counter
+<<127>>
+[[reentrant]]: දැනටමත් lock එකක් තියාගෙන ඉන්න thread එකකට, තමන්ම block නොවී, ඒ **එකම** lock එකෙන් ආරක්ෂා කරලා තියෙන තවත් block එකකට ඇතුළු වෙන්න පුළුවන්. හරියට master key එකක් අතේ තියාගෙන ඉන්නවා වගේ: ඔයා දැනටමත් unlock කරපු දොරකින් ආයෙත් ඇතුළට යන්න පුළුවන්.
+<<128>>
+Java මගින් **lock counter** එකක් පවත්වා ගන්නවා. නැවත ඇතුළු වන සෑම අවස්ථාවකදීම 1ක් එකතු වෙනවා, පිටවන සෑම අවස්ථාවකදීම 1ක් අඩු වෙනවා, සහ lock එක නිදහස් වෙන්නේ 0 දී විතරයි. ඒ නිසා synchronized «outerMethod()» එකකට synchronized «innerMethod()» එකක් call කරන්න පුළුවන්, ඒ වගේම synchronized recursive method එකක් වුණත් වැඩ කරනවා. Reentrancy නැත්නම් thread එක තමන් විසින්ම deadlock කරගන්නවා.
+<<129>>
+සෑම core එකක්ම values cache කරගන්න ඉඩ තියෙනවා. Thread A තමන්ගේ cache එකට «count = 1» කියලා write කරනවා; Thread B තාමත් තමන්ගේ cache එකෙන් 0 read කරනවා. ඒක race problem එකෙන් වෙනස් වුණු **visibility** ගැටලුවක්.
+<<130>>
+නීති: Synchronized block එකකින් **පිටවීම** මගින් වෙනස්කම් main memory එකට flush කරනවා; එකකට **ඇතුළුවීම** මගින් main memory එකෙන් refresh කරගන්නවා. ඒ නිසා A ගේ unlock එක B පසුව සිදු කරන එකම object එකේ lock එකට පෙර [[happens-before]] වෙනවා, ඒ වගේම A write කරපු හැමදේම B ට පේනවා.
+<<131>>
+[[volatile]] මගින් එක් variable එකක සියලු read සහ write කෙලින්ම main memory එකට යවනවා, ඒ නිසා වෙනස්කම වහාම පේනවා. ඒකෙන් කිසිම දෙයක් lock වෙන්නේ **නැහැ**: stop flag එකකට «private volatile boolean stopRequested» ප්‍රමාණවත්, නමුත් «volatile int count; count++» කියන්නේ තාමත් race එකක්.
+<<132>>
+තෝරාගැනීම: · සරල flag/status එකක් → «volatile» · counter එකක් → «synchronized» හෝ [[AtomicInteger|atomicinteger]] («count.incrementAndGet()», lock-free) · එකට වෙනස් විය යුතු fields කිහිපයක් → «synchronized» · read-heavy data → «ReentrantReadWriteLock».
+<<133>>
+Double-checked locking Singleton: «private static volatile Singleton instance;» ඊටපස්සේ «null» ද කියලා check කරනවා, «Singleton.class» lock කරනවා, ආයෙත් «null» ද කියලා check කරනවා, create කරනවා. «volatile» නැතුව තවත් thread එකකට **අසම්පූර්ණව නිර්මාණය වූ** object එකක reference එකක් පේන්න ඉඩ තියෙනවා.
+<<134>>
+ඔයාලගේ Week 2 «VolatileVariable» program එක: thread එකක් «while (running)» loop වෙනවා, main thread එක 1 s sleep වෙලා ඊටපස්සේ «running = false» කරනවා. «running» කියන්නේ «volatile» නිසා, loop එක ඒ වෙනස දැකලා stop වෙනවා.
+<<135>>
+«private volatile int count; void inc() { count++; }» තාමත් unsafe වෙන්නේ ඇයි?
+<<136>>
+«volatile» මගින් කරන්නේ සෑම read සහ write එකක්ම visible කිරීම විතරයි. «count++» කියන්නේ read, add, write: threads දෙකකට තාමත් එකම අගය read කරලා update එකක් නැති කරගන්න (lost update) පුළුවන්. ඒ නිසා «synchronized» හෝ «AtomicInteger» භාවිත කරන්න.
+<<137>>
+Happens-before නීති තුනක් දක්වන්න.
+<<138>>
+**Program order**: thread එකක කලින් තියෙන statements, පසුව එන ඒවාට happen-before වෙනවා. **Monitor lock**: unlock එකක්, එකම monitor එකේ පසුව සිදුවන සෑම lock එකකටම happen-before වෙනවා. **Volatile**: volatile variable එකකට සිදුකරන write එකක්, පසුව සිදුවන එහි සෑම read එකකටම happen-before වෙනවා. (තවද: «start()» එක අලුත් thread එකේ ක්‍රියාවන්ට happen-before වෙනවා; thread එකක ක්‍රියා, තවත් thread එකක «join()» return වීමට happen-before වෙනවා.)
+<<139>>
+Locks නිවැරදිව තෝරාගැනීම, සහ synchronized වල සීමාවන්
+<<140>>
+Lock එකක් කියන්නේ tollbooth එකක් වගේ. හැම වාහනයක්ම නතර වෙලා ඉන්න වෙලාව වැඩි වෙන තරමට queue එක දිග වෙනවා, ඒ නිසා booth එක ළඟදී මුදල් ගෙවීම විතරක් කරන්න.
+<<141>>
+**private final** object එකක් මත lock කරන්න, critical sections කෙටිව තබාගන්න, සහ «synchronized» මගින් කාර්යය කරගන්න බැරි වූ විට ReadWriteLock, fair ReentrantLock, «tryLock(timeout)» හෝ Semaphore(N) වෙත යොමු වන්න.
+<<142>>
+String/Integer මත කිසිවිටෙකත් lock කරන්න එපා
+<<143>>
+fine-grained locks
+<<144>>
+**String literals** මත lock කරන්න එපා: «"Alice"» කියන්නේ interned එකක්, ඒ නිසා ඒ text එකම lock කරන කිසිම සම්බන්ධයක් නැති වෙනත් code එකකට වුණත් ඔයාව block කරන්න පුළුවන්. **boxed numbers** මත lock කරන්න එපා: «Integer» −128…127 cached සහ shared වෙනවා, ඊට වඩා විශාල ඒවා එහෙම වෙන්නේ නැහැ, ඒ නිසා හැසිරීම එකිනෙකට වෙනස් වෙනවා.
+<<145>>
+**public** object එකක් මත lock කරන්න එපා: පිටත code එකකට ඒක grab කරගෙන («synchronized (example.lock) { sleep 60 s }») ඔයාගේ class එක freeze කරන්න පුළුවන්.
+<<146>>
+ආරක්ෂිත තේරීම්: «this» (ඔයාගේ පාලනයේ තියෙන classes සඳහා), static data සඳහා «ClassName.class», හෝ වඩාත්ම හොඳම ක්‍රමය: වෙන කාටවත් පේන්නේ නැති «private final Object lock = new Object();».

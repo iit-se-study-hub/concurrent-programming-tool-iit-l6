@@ -1,0 +1,38 @@
+<<563>>
+**නැහැ.** එක call එකක් තනියම ගත්තම thread-safe තමයි, හැබැයි get කරලා ඊටපස්සේ put කරන එක calls දෙකක් නිසා updates මඟහැරෙන්න පුළුවන්. ඒකට «map.merge("hits", 1, Integer::sum)» පාවිච්චි කරන්න.
+<<564>>
+ඇයි CAS වලට "optimistic" locking කියන්නේ?
+<<565>>
+ඒකෙන් හිතන්නේ කිසිම conflict එකක් වෙන්නේ නැහැ කියලා: පරණ value එක කියවනවා, අලුත් එක ගණන් හදනවා, ඊටපස්සේ තාමත් තියෙන්නේ පරණ value එකම නම් විතරක් swap කරනවා. වෙන thread එකක් ඒක වෙනස් කරලා නම්, ආයෙත් try කරනවා. කිසිම thread එකක් lock එකක් අල්ලගෙන block වෙලා ඉන්නේ නැහැ.
+<<566>>
+ArrayBlockingQueue vs ConcurrentLinkedQueue
+<<567>>
+වම් පැත්තේ: slots දහයක් තියෙන order rail එකක්; ඒක පිරුණම cashier බලාගෙන ඉන්නවා. දකුණු පැත්තේ: කාවවත් නවත්තන්නේ නැති, දිගටම දික් වෙවී යන ඉවරයක් නැති conveyor belt එකක්.
+<<568>>
+[[ArrayBlockingQueue|arrayblockingqueue]]: සීමාවක් තියෙනවා (bounded), එක lock එකයි, «put»/«take» **block** වෙනවා → ස්වභාවික backpressure එකක් හැදෙනවා. [[ConcurrentLinkedQueue|concurrentlinkedqueue]]: සීමාවක් නැහැ (unbounded), [[lock-free]], **කවදාවත් block වෙන්නේ නැහැ** → උපරිම throughput එකක් ලැබෙනවා, limit එකක් නැහැ.
+<<569>>
+put/take block වෙනවා
+<<570>>
+offer/poll එහෙම වෙන්නේ නැහැ
+<<571>>
+lock-free CAS queue එක
+<<572>>
+Coffee shop එකක් හිතන්න: baristas ලට හදන්න පුළුවන් වේගෙට වඩා වේගෙන් orders එනවා. සීමාවක් නැති queue එකක් වුණොත් memory එක පිරෙනවා; **bounded** queue එකක නම් rail එක පිරුණම cashier ට බලාගෙන ඉන්න වෙනවා. අන්න ඒ වේගය අඩු කරන එකට තමයි [[backpressure]] කියන්නේ.
+<<573>>
+ArrayBlockingQueue එක ඇතුළේ: fixed-size **circular array** එකක්, **එක** ReentrantLock එකක්, සහ Conditions දෙකක් තියෙනවා, «notEmpty» (consumers ලා මේක උඩ බලාගෙන ඉන්නවා) සහ «notFull» (producers ලා මේක උඩ බලාගෙන ඉන්නවා). මේක Week 3 එකේ තිබුණ Lock + Condition buffer එකම ready-made හදලා තියෙන එකක්. FIFO විදිහට වැඩ කරන්නේ, කැමති නම් fairness flag එකකුත් දාන්න පුළුවන්.
+<<574>>
+Add කරද්දී: full නම් «put(e)» block වෙනවා · «offer(e)» false return කරනවා · «offer(e, 1, SECONDS)» ටික වෙලාවක් බලාගෙන ඉන්නවා. Remove කරද්දී: empty නම් «take()» block වෙනවා · «poll()» null return කරනවා · «poll(1, SECONDS)». ඊට අමතරව «peek()», «remainingCapacity()», «drainTo(list, 50)» වගේ ඒවත් තියෙනවා.
+<<575>>
+ConcurrentLinkedQueue කියන්නේ කිසිම lock එකක් නැති linked list එකක්: «offer» කරද්දී tail එකට [[CAS|cas]] එකක් දාලා node එකක් link කරනවා, «poll» කරද්දී head එකට CAS කරනවා, conflict එකක් ආවොත් ආයෙත් try කරනවා. අඩුම තරමේ එක thread එකක් හරි හැමතිස්සෙම ඉස්සරහට වැඩේ කරගෙන යන නිසා cores ගාණත් එක්ක හොඳට scale වෙනවා.
+<<576>>
+මේකේ තියෙන අවාසි: **unbounded** (OutOfMemoryError එකක් එනකම්ම ලොකු වෙන්න පුළුවන්), **backpressure එකක් නැහැ**, ඒ වගේම «size()» එකෙන් මුළු list එක දිගේම යනවා (O(n)) වගේම ඒක ආසන්න අගයක් විතරයි. මේකේ «take()» නැහැ: empty වුණාම «poll()» එකෙන් null return කරන නිසා, consumer ට loop එකක් දාලා sleep කරන්න වෙනවා (C10-12).
+<<577>>
+ඕනෑම queue එකක තියෙන method pairs: «offer» / «add» (bounded queue එකක් full වුණාම add එකෙන් exception එකක් throw කරනවා) · «poll» / «remove» (empty වුණාම remove එකෙන් throw කරනවා) · «peek» / «element» (empty වුණාම element එකෙන් throw කරනවා).
+<<578>>
+ArrayBlockingQueue සහ ConcurrentLinkedQueue සංසන්දනය කරොත්: · size එක: ABQ bounded; CLQ වලට limit එකක් නැහැ · full හෝ empty වුණාම: ABQ එකෙන් threads වලට wait කරන්න වෙනවා; CLQ කවදාවත් wait කරන්නේ නැහැ · ඇතුළත සැකැස්ම: ABQ කියන්නේ lock එකක් එක්ක තියෙන array එකක්; CLQ කියන්නේ lock එකක් නැති linked nodes · [[backpressure]]: ABQ වලින් ඒක ලැබෙනවා; CLQ වල නැහැ · වඩාත්ම ගැළපෙන්නේ: rate එක limit කරන්න ඕන නම් ABQ; උපරිම throughput එකක් ඕන නම් CLQ.
+<<579>>
+Notes වල තියෙන «PizzaDelivery» උදාහරණයේ: phone operator threads වලින් pizza orders ගන්නවා, එක kitchen thread එකක් ඒවා උයනවා. මේගොල්ලෝ «ArrayBlockingQueue<>(20)» එකක් share කරගන්න නිසා උපරිම orders 20 කට විතරයි queue එකේ බලාගෙන ඉන්න පුළුවන්.
+<<580>>
+Operators ලා හැම order එකක්ම «put()» කරනවා, දැනටමත් orders 20 ක් queue වෙලා නම් ඒක wait වෙනවා. Kitchen එක දුවන්නේ **virtual thread** එකක «take()» loop එකකින්, orders මුකුත් නැති වෙලාවට ඒක බලාගෙන ඉන්නවා. Virtual thread එකකදී «take()» එකේ wait වෙන එක හරිම ලාභයි (cheap): order එකක් එනකම් ඒක [[unmounts|unmount]] වෙලා එයාගේ carrier එක නිදහස් කරනවා.
+<<581>>
+Week 8 එකත් එක්ක සම්බන්ධය: ඔයා ThreadPoolExecutor එකකට දෙන work queue එකෙන් තමයි අමතර threads හැදෙන්නේ කොයි වෙලාවටද කියලා තීරණය වෙන්නේ. Bounded «ArrayBlockingQueue» එකක් පිරුණම, pool එක max වෙනකම් ලොකු වෙලා ඊටපස්සේ එන ඒවා reject කරනවා; unbounded «LinkedBlockingQueue» එකක් කවදාවත් පිරෙන්නේ නැති නිසා, max කියන එක කවදාවත් පාවිච්චි වෙන්නේ නැහැ.

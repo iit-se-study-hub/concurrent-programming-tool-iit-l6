@@ -1,0 +1,40 @@
+<<466>>
+A [[CyclicBarrier|cyclicbarrier]] is a meeting point. Each thread does its part, then waits at the barrier until **all** parties have arrived. Then everyone goes on, and the same barrier is ready for the next meeting.
+<<467>>
+Why: a simulation in rounds. Round 2 uses everyone's Round 1 results, so no worker may start Round 2 while another is still finishing Round 1.
+<<468>>
+«new CyclicBarrier(3)» or «new CyclicBarrier(3, () -> System.out.println("round done"))». The [[barrier action]] runs **once per trip**, executed by the **last** thread to arrive, before the others are released.
+<<469>>
+«int i = barrier.await();» returns the arrival index: the first to arrive gets «parties - 1», the last gets **0**. Also: «await(5, SECONDS)» (throws «TimeoutException») · «getParties()» · «getNumberWaiting()» · «isBroken()» · «reset()».
+<<470>>
+**Cyclic** means reusable. After each "trip" (everyone arrived and released) the barrier resets by itself, so a loop of 3 rounds can use one barrier three times. Example: the Week 9 «LapRacer» code has 3 racer threads sharing one «CyclicBarrier(3)». They use it four times: once to line up at the start, then once at the end of each of the three laps.
+<<471>>
+A barrier **breaks** if a waiting thread is interrupted or times out, if «reset()» is called while threads wait, or if the barrier action throws. Every waiting thread then gets [[BrokenBarrierException|brokenbarrierexception]], so nobody carries on with half a round's data.
+<<472>>
+Parties must equal the threads that call «await()»: «new CyclicBarrier(5)» with 4 threads waits forever. «await()» throws two **checked** exceptions, «InterruptedException» and «BrokenBarrierException», so both must be caught or declared.
+<<473>>
+The barrier doesn't make threads run at exactly the same instant. It only guarantees nobody gets **past** that point until all parties have reached it.
+<<474>>
+Memory guarantee: everything a thread did before «await()» [[happens-before]] the barrier action and before the code after «await()» in the other threads. So results written in Round 1 are visible to everyone in Round 2.
+<<475>>
+Latch vs barrier. Latch: workers count down and carry on; **other** threads wait; one-shot. Barrier: the **same** threads wait for each other; reusable; can run an action each round.
+<<476>>
+Three workers share «new CyclicBarrier(3, action)» and each does 3 rounds with «await()» at the end of each. How many times does the action run, and which thread runs it?
+<<477>>
+**3 times**, once per round. Each time it runs on whichever worker arrived **last** in that round, before the barrier releases them.
+<<478>>
+Workers 1 and 2 are waiting at a barrier of 3 when Worker 3 is interrupted while waiting. What happens to 1 and 2?
+<<479>>
+The barrier breaks: 1 and 2 are released with «BrokenBarrierException» (3 gets «InterruptedException»). It stays broken until someone calls «reset()».
+<<480>>
+Phaser: a reusable barrier where threads can join and leave
+<<481>>
+A charity run with checkpoints: everyone regroups at each one, some runners drop out, and late runners can join the next stage.
+<<482>>
+A [[Phaser|phaser]] moves through phases 0, 1, 2… When every **registered** party has arrived, the phase advances. Parties can «register()» and «arriveAndDeregister()» at any time; «onAdvance()» decides when it terminates.
+<<483>>
+register / deregister any time
+<<484>>
+onAdvance() ends it
+<<485>>
+deregister when done

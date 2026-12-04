@@ -1,0 +1,46 @@
+<<30021>>
+Multi-slot (bounded) buffer එකක් කියන්නේ එක item එකක් විතරක් නෙවෙයි, items කිහිපයක් තියාගන්න පුළුවන් එක shared buffer එකක්. Capacity එක 3 නම්: «[1][2][ ]» තාම ඉඩ තියෙනවා, ඒ නිසා producer කෙනෙකුට දාන්න පුළුවන්; «[1][2][3]» ඒක පිරිලා, ඒ නිසා producer බලාගෙන ඉන්න ඕන; «[ ][ ][ ]» ඒක හිස්, ඒ නිසා consumer බලාගෙන ඉන්න ඕන.
+<<30022>>
+සාමාන්‍යයෙන් buffer එක කියන්නේ රවුමක් වගේ පාවිච්චි කරන array එකක්. ඊළඟ හිස් slot එකට එක index එකකුත්, ඊළඟට ගන්න ඕන item එකට තව index එකකුත් තියෙනවා. දාන එක: «buffer[putIndex] = v; putIndex = (putIndex + 1) % buffer.length; count++;». ගන්න එක «takeIndex» සහ «count--» එක්ක ඒකේ කණ්ණාඩි රූපය. «%» නිසා index එක අන්තිම slot එකෙන් ආපහු 0 ට කැරකිලා එනවා.
+<<30023>>
+[[poison pill]] එකක් (විශේෂ "stop" item එකක්) නැතුව consumers ලට නවතින්න වෙලාව දැනගන්න පුළුවන් කොහොමද: buffer එක «activeProducers» ගණන් කරනවා. හැම producer කෙනෙක්ම වැඩේ ඉවර වුණාම «producerDone()» call කරනවා. ඒකෙන් එකක් අඩු කරලා «signalAll()» call කරනවා, එතකොට නිදාගෙන ඉන්න consumers ආයෙත් check කරනවා. «activeProducers == 0» වෙලා buffer එකත් හිස් වුණාම «take()» එක «null» return කරනවා, consumer «null» ලැබුණාම එළියට යනවා.
+<<30024>>
+Bounded buffer එකකින් **backpressure** ලැබෙනවා: වේගවත් producer කෙනෙකුට slow consumer කෙනෙක්ව වැඩ යට වළලන්න බැහැ, මොකද buffer එක පිරිලා තියෙන හැම වෙලාවකම ඒකට බලාගෙන ඉන්න වෙනවා. (Lecture එකේ උදාහරණය තමයි slow consumer අල්ලගන්නකම් නවතින්න වෙන වේගවත් producer කෙනෙක්.)
+<<30025>>
+Java දෙන උත්තරේ තමයි [[ReadWriteLock|readwritelock]] එකක්: එකිනෙකට සම්බන්ධ locks දෙකක් තියාගන්න එක object එකක්, shared read lock එකක් සහ exclusive write lock එකක්. «ReadWriteLock rw = new ReentrantReadWriteLock(true);» කියලා ඒක හදන්න. Reader කෙනෙක් කරන්නේ «rw.readLock().lock(); try { return value; } finally { rw.readLock().unlock(); }». Writer කෙනෙක් «writeLock()» එක්ක ඒකම කරනවා.
+<<30026>>
+මොකක් කවදද පාවිච්චි කරන්නේ. Data write කරනවට වඩා ගොඩක් වැඩියෙන් read කරනවා නම් (80% හෝ ඊට වැඩි reads) **සහ** හැම read එකකටම සැලකිය යුතු වෙලාවක් යනවා නම් ReadWriteLock එකක් පාවිච්චි කරන්න, මොකද readers ලට එකට වැඩ කරන්න දෙන එකෙන් ඇත්තටම වෙලාව ඉතුරු වෙනවා. Writes නිතර වෙනවා නම්, හැම operation එකක්ම ගොඩක් කෙටි නම්, නැත්නම් code එක සරලව තියාගන්න එක තමයි වැදගත්ම නම් සාමාන්‍ය «synchronized» පාවිච්චි කරන්න.
+<<30027>>
+[[semaphore]] එකක් කියන්නේ shared resource එකකට passes N ක් අතේ තියාගෙන ඉන්න දොරටුපාලයෙක් වගේ. එනකොට: pass එකක් ඉතුරු නම්, ඒක අරන් ඇතුළට යන්න. එකක්වත් නැත්නම්: පෝලිමට එකතු වෙලා නිදාගන්න (නිතර නිතර අහන්නේ නැහැ). යනකොට: pass එක ආපහු දෙන්න, බලාගෙන ඉන්න පළවෙනි කෙනාට ඒක ලැබෙනවා.
+<<30028>>
+එකම වෙලාවේ යමක් පාවිච්චි කරන්න පුළුවන් threads ගණන ඒකෙන් සීමා කරනවා (database connections N ක්, parking spaces N ක්). සාමාන්‍ය lock එකකට (හැමවෙලේම හරියටම එකයි) ඒක කරන්න බැහැ.
+<<30029>>
+Edsger Dijkstra 1965 දී ඒක හොයාගත්තේ කවදාවත් බිංදුවට වඩා අඩු නොවෙන, [[atomic]] (එක පාරටම වෙන) operations දෙකකින් විතරක් වෙනස් වෙන S කියන counter එකක් විදිහට. **P(S)**: S 0 නම් බලාගෙන ඉඳලා, ඊට පස්සේ එකක් අඩු කරනවා. **V(S)**: එකක් ආපහු එකතු කරලා, බලාගෙන ඉන්න thread එකක් ඉන්නවා නම් ඒක අවදි කරනවා.
+<<30030>>
+මේ අකුරු එන්නේ ලන්දේසි භාෂාවෙන්: P = Proberen ("test කරන්න"), V = Verhogen ("වැඩි කරන්න"). පොත් වල ඒවට down/up හරි wait/signal හරි කියලත් කියනවා. Java වල P කියන්නේ «acquire()», V කියන්නේ «release()»: එකම operations දෙකට නම් හතරක්.
+<<30031>>
+Java class එක «java.util.concurrent.Semaphore», permits 3ක් එක්ක «new Semaphore(3)» කියලා හදනවා. ඒකේ methods: · «acquire()» permit එකක් ගන්නවා, එකක්වත් free නැත්නම් බලාගෙන ඉන්නවා · «acquire(n)» එක පාරටම n ක් ගන්නවා · «tryAcquire()» කවදාවත් බලාගෙන ඉන්නේ නැහැ: එකක් ලැබුණොත් true, නැත්නම් false · «tryAcquire(2, TimeUnit.SECONDS)» උපරිම තත්පර 2ක් බලාගෙන ඉන්නවා · «release()» / «release(n)» permits ආපහු දෙනවා, කවදාවත් බලාගෙන ඉන්නේ නැහැ · «availablePermits()», «getQueueLength()», «hasQueuedThreads()» මඟින් ඒකේ තත්ත්වය බලන්න පුළුවන්.
+<<30032>>
+හැමවෙලේම මේ හැඩේට ලියන්න: «sem.acquire(); try { useResource(); } finally { sem.release(); }». «useResource()» exception එකක් throw කළත් «finally» block එක run වෙනවා, ඒ නිසා permit එක හැමවෙලේම ආපහු යනවා.
+<<30033>>
+කවදාවත් ආපහු නොදෙන permit එකක් සදහටම නැති වෙනවා. ඇති තරම් ඒවා නැති වුණොත් හැම thread එකක්ම සදහටම බලාගෙන ඉන්නවා.
+<<30034>>
+Semaphore වල නිතර එන bugs හතරක්: · «release()» වලට කලින් return වෙන එක (හරි throw වෙන එක): permit එක **leak** වෙලා count එක සදහටම අඩු වෙනවා, අන්තිමට හැමෝම බලාගෙන ඉන්නවා · කලින් «acquire()» එකක් නැතුව «release()» call කරන එක: count එක N ට වඩා වැඩි වෙනවා, ඒ නිසා threads N ට වඩා ඇතුළට එනවා · «acquire(3)» එක්ක «release(1)» පාවිච්චි කරන එක: හැම පාරම permits දෙකක් leak වෙනවා · «InterruptedException» catch කරලා print කරන එක විතරක් කරන එක: interrupt ඉල්ලීම නැති වෙනවා.
+<<30035>>
+පටන් ගන්න count එක අනුව වර්ග දෙකක්. [[counting semaphore]] එකක් පටන් ගන්නේ N වලින්: database connections 10ක් තියෙනවා නම්, threads 10කට වැඩ කරන්න පුළුවන්, 11 වෙනි එක බලාගෙන ඉන්නවා. [[binary semaphore]] එකක් පටන් ගන්නේ 1 න්, ඒ නිසා count එක කවදාවත් 0 හරි 1 හරි විතරයි, ඒක lock එකක් වගේ වැඩ කරනවා (එක වෙලාවකට ඇතුළේ ඉන්නේ එක thread එකයි).
+<<30036>>
+Week 5 lecture activity: **spaces 5ක්** තියෙන car park එකක්, spaces වලට වඩා car threads වැඩියි. හැම car එකක්ම ටික වෙලාවක් park කරලා, ඊට පස්සේ යනවා.
+<<30037>>
+Car park එක තමයි «Semaphore spaces = new Semaphore(5)». හැම car thread එකක්ම park කරන්න «spaces.acquire()» call කරලා, park කරලා ඉන්න වෙලාවේ sleep වෙලා, යනකොට «finally» block එකක් ඇතුළේ «spaces.release()» call කරනවා. 6 වෙනි car එක වෙන car එකක් ගිහින් space එකක් free වෙනකම් «acquire()» ඇතුළේ බලාගෙන ඉන්නවා.
+<<30038>>
+මුල් දෙකට permits ලැබිලා (count එක 2 → 1 → 0 වෙනවා) ඉස්සරහට යනවා. තුන්වෙනි එක මුල් දෙකෙන් එකක් «release()» call කරනකම් «acquire()» ඇතුළේ බලාගෙන ඉන්නවා.
+<<30039>>
+«tryAcquire()» කවදාවත් බලාගෙන ඉන්නේ නැහැ: ඒ මොහොතේ permit එකක් free නම් true return කරනවා, නැත්නම් false. Timed version එක permit එකක් සඳහා තත්පර 2ක් වෙනකම් බලාගෙන ඉඳලා, ඒ කාලය ඇතුළත එකක්වත් free නොවුණොත් විතරක් false return කරනවා.
+<<30040>>
+Lecture එකේ starvation demo එක: worker threads දෙකක් එක **unfair** «Semaphore(1)» එකක් share කරනවා. වේගවත් worker release කරලා එකපාරටම ආයෙත් ඉල්ලනවා; slow worker වාර අතරේ ටිකක් බලාගෙන ඉන්නවා. ඒක තත්පර 5ක් run වෙනවා.
+<<30041>>
+ප්‍රතිඵලය: වේගවත් worker ට වාර 400+ ලැබෙනවා, slow එකට ලැබෙන්නේ 40–50 ක් විතරයි. Semaphore එක unfair නිසා, permit එක release කරපු ගමන්ම, slow worker ගේ වාරය එන්න කලින්, වේගවත් worker ඒක ආයෙත් අල්ලගන්නවා.
+<<30042>>
+සම්භාව්‍ය producer-consumer විසඳුම එක bounded buffer එකක් වටේ semaphores තුනක් පාවිච්චි කරනවා: · «empty» හිස් slots ගණන් කරනවා; ඒක පටන් ගන්නේ buffer එකේ capacity එකෙන්, producers ඒකෙන් ගන්නවා, consumers ආපහු දෙනවා · «full» පිරුණු slots ගණන් කරනවා; ඒක පටන් ගන්නේ 0 න්, producers ඒකට දෙනවා, consumers ගන්නවා · «mutex» කියන්නේ 1 න් පටන් ගන්න [[binary semaphore]] එකක්, ඒකෙන් එක වෙලාවකට buffer එක අල්ලන්න ඉඩ දෙන්නේ එක thread එකකට විතරයි.
+<<30043>>
+Producer හිස් slot එකක් එනකම් බලාගෙන ඉඳලා, buffer එක lock කරලා, දාලා, unlock කරලා, ඊට පස්සේ අලුත් item එකක් ගැන දැනුම් දෙනවා: «empty.acquire(); mutex.acquire(); add(item); mutex.release(); full.release();». Consumer ඒකේ කණ්ණාඩි රූපය: item එකක් එනකම් බලාගෙන ඉඳලා, lock කරලා, අයින් කරලා, unlock කරලා, හිස් slot එකක් ගැන දැනුම් දෙනවා: «full.acquire(); mutex.acquire(); item = remove(); mutex.release(); empty.release();».

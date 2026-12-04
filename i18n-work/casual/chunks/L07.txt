@@ -1,0 +1,60 @@
+<<208>>
+«tryAcquire()» never waits: it returns true if a permit was free right now, otherwise false. The timed version waits up to 2 seconds for a permit and returns false only if none came free in that time.
+<<209>>
+Semaphore patterns: pools, signals, mutex and fairness
+<<210>>
+A railway semaphore arm: one side raises the signal, the train on the other side waits for it, and the signal stays up even if the train arrives later.
+<<211>>
+Counting semaphore = resource pool. Semaphore(0) = a signal that isn't lost. Binary semaphore ≈ mutex, but has **no owner** and isn't reentrant. Fair = FIFO, unfair = faster but can starve.
+<<212>>
+Semaphore(0) signalling
+<<213>>
+not reentrant
+<<214>>
+fair (true) vs barging
+<<215>>
+**Resource pool**: «new Semaphore(maxConnections, true)». Each request acquires a permit before using a connection and releases it after, so never more than max connections are in use (HTTP pool, DB pool, lab computers, washing machines).
+<<216>>
+**Signalling**: start at 0 permits. The waiter calls «acquire()» and blocks; the signaller calls «release()» when the event happens. Unlike «notify()», the signal is **remembered**: if «release()» comes first, the later «acquire()» passes straight through. No "missed signal".
+<<217>>
+**Lock**: «new Semaphore(1)» is a [[binary semaphore]] guarding a critical section. «new Semaphore(3)» is a "counting lock" letting exactly 3 threads in.
+<<218>>
+Binary semaphore vs [[mutex]]: · a mutex (synchronized / ReentrantLock) has an **owner**, only it can unlock · any thread can «release()» a semaphore · ReentrantLock is **reentrant**, a semaphore is not (acquiring twice with one permit blocks yourself) · semaphores have fairness and «tryAcquire(timeout)» built in.
+<<219>>
+**Fair** («new Semaphore(n, true)»): waiting threads get permits in arrival order (FIFO); nobody starves; ~10–20% slower. **Unfair** (default): a newcomer can "[[barge|barging]]" ahead of the queue; faster and better cache use, but a slow thread can [[starve|starvation]].
+<<220>>
+The lecture's starvation demo: two worker threads share one **unfair** «Semaphore(1)». The fast worker releases and immediately asks again; the slow worker waits a little between turns. It runs for 5 seconds.
+<<221>>
+Result: the fast worker gets 400+ turns and the slow one only 40–50. Because the semaphore is unfair, the fast worker keeps grabbing the permit back the instant it is released, before the slow worker's turn comes round.
+<<222>>
+Rule of thumb: start unfair for throughput; choose fair where users expect turn-taking (ticket booking, connection pools, downloads) or once starvation is seen.
+<<223>>
+Why is «new Semaphore(0)» better than «wait()»/«notify()» for "tell me when the data is ready"?
+<<224>>
+A semaphore remembers the release. If the producer calls «release()» before the consumer reaches «acquire()», the consumer still passes. With «notify()», a notification sent before anyone waits is lost and the waiter may sleep forever.
+<<225>>
+Give two differences between a binary semaphore and a mutex lock.
+<<226>>
+Any two: a mutex has an owner and only it may unlock, a semaphore can be released by any thread; ReentrantLock is reentrant, a semaphore isn't; a semaphore offers configurable fairness and timed «tryAcquire»; a semaphore can be used to signal between threads.
+<<227>>
+Producer-consumer and readers-writers with semaphores
+<<228>>
+Three counters at the warehouse door: empty shelves, full shelves, and one key to the stockroom.
+<<229>>
+Three semaphores: «empty» (starts at capacity), «full» (starts at 0), «mutex» (starts at 1). Producer: empty↓ mutex↓ add mutex↑ full↑. Consumer: full↓ mutex↓ remove mutex↑ empty↑.
+<<230>>
+wait for a slot before the mutex
+<<231>>
+first reader locks the room
+<<232>>
+The classic producer-consumer solution uses three semaphores around one bounded buffer: · «empty» counts the free slots; it starts at the buffer's capacity, producers take from it and consumers give back · «full» counts the filled slots; it starts at 0, producers give to it and consumers take · «mutex» is a [[binary semaphore]] starting at 1 that lets only one thread touch the buffer at a time.
+<<233>>
+The producer waits for a free slot, locks the buffer, adds, unlocks, then announces a new item: «empty.acquire(); mutex.acquire(); add(item); mutex.release(); full.release();». The consumer is the mirror: wait for an item, lock, remove, unlock, announce a free slot: «full.acquire(); mutex.acquire(); item = remove(); mutex.release(); empty.release();».
+<<234>>
+Order matters. If a producer took «mutex» **before** «empty» and the buffer were full, it would sleep holding the mutex; no consumer could get in to make space: **deadlock**. Always wait for a slot/item first, then take the mutex.
+<<235>>
+Readers-writers can be made fair with semaphores too, using the [[turnstile]] pattern. It needs: · «turnstile» (1 permit, fair): a gate every thread passes through, which a waiting writer can hold shut · «roomEmpty» (1 permit): held while anyone is reading or writing · «readerMutex» (1 permit): protects the reader count · «activeReaders»: how many readers are inside right now.
+<<236>>
+A reader first walks through the turnstile (acquire, then release straight away), so it can't get past a writer who is waiting there. Then, holding «readerMutex», it does «activeReaders++», and the **first** reader in also does «roomEmpty.acquire()» to lock writers out. On the way out it does «activeReaders--», and the **last** reader out does «roomEmpty.release()» to let writers in.
+<<237>>
+A writer does «turnstile.acquire(); roomEmpty.acquire();», writes, then «roomEmpty.release(); turnstile.release();». While a writer is waiting it holds the turnstile, so newly arriving readers queue behind it instead of slipping in ahead. That is what stops writer starvation.

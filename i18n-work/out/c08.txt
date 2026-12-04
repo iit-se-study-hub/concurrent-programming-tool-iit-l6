@@ -1,0 +1,86 @@
+<<318>>
+Core chefsලා හැමදාම වැඩ කරනවා; rush hour එකේදී order counter එක පිරෙනවා, ඊටපස්සේ temporary chefsලව ගෙන්නනවා; එයාලත් busy වුණාම අලුත් orders භාරගන්නේ නැතුව හරවලා යවනවා.
+<<319>>
+අලුත් task එකක්: **core** threads වලට වඩා අඩුයි නම් → අලුත් thread එකක්. නැත්නම් → **queue** එකට. Queue එක full නම් → **max** වෙනකල් extra threads. ඔක්කොම full නම් → **rejection policy** එක.
+<<320>>
+bounded queue = backpressure
+<<321>>
+«new ThreadPoolExecutor(core, max, keepAlive, unit, workQueue)» සහ optional «ThreadFactory» හා «RejectedExecutionHandler». · **core**: දිගටම තියාගන්නා threads ගණන · **max**: උපරිම සීමාව · **keepAlive**: idle වෙලා තියෙන extra thread එකක් කොච්චර වෙලාවක් තියාගන්නවද කියන එක · **workQueue**: tasks පෝලිමේ ඉන්න තැන.
+<<322>>
+පිළිවෙළ ගොඩක් වැදගත්: මුලින්ම core threads, ඊළඟට **queue** එක, queue එක full වුණාම විතරයි extra threads (max වෙනකල්) create කරන්නේ. Unbounded queue එකක් එක්ක thread pool එක කවදාවත් core එක පහු කරලා වැඩි වෙන්නේ නැහැ.
+<<323>>
+Queues: «LinkedBlockingQueue()» unbounded (අවදානම: memory) · «ArrayBlockingQueue(100)» bounded, **backpressure** එකක් ලබා දෙනවා · «SynchronousQueue» zero capacity, direct hand-off (cached pool එක පාවිච්චි කරන්නේ මේක).
+<<324>>
+Core = max = 3 සමඟ ArrayBlockingQueue(100) එකක් සහ tasks 200ක්: tasks 1–3 run වෙනවා, 4–103 queue එකේ wait කරනවා, 104–200 **rejected** වෙනවා.
+<<325>>
+Rejection policies (queue එක full **සහ** max threads busy නම්): · «AbortPolicy» (default): «RejectedExecutionException» throw කරනවා · «CallerRunsPolicy»: task එක submit කරපු thread එකෙන්ම ඒක run කරනවා, ඒකෙන් submission එක slow වෙනවා (throttling) · «DiscardPolicy»: කිසිම සද්දයක් නැතුව drop කරලා දානවා · «DiscardOldestPolicy»: queue එකේ තියෙන පරණම task එක drop කරලා ආයේ retry කරනවා.
+<<326>>
+Custom [[ThreadFactory|threadfactory]] එකකින් තීරණය කරනවා pool එකේ threads හදන්නේ කොහොමද කියලා: name, priority, daemon flag. ඔයාලගේ Week 7 «CustomThreadFactory» එකෙන් හැම thread එකකටම MAX_PRIORITY එක්ක "Worker Thread" කියලා නම දෙනවා.
+<<327>>
+«prestartAllCoreThreads()» මඟින් පළමු tasks එනකල් ඉන්නේ නැතුව core threads ටික එකපාරටම create කරනවා. Tasks කෙලින්ම queue එකට දාන වෙලාවට මේක ගොඩක් ප්‍රයෝජනවත් (Tutorial 8).
+<<328>>
+Week 7 «CustomThreadPool»: core 2, max 4, queue 5, «DiscardOldestPolicy», orders 15ක්. එකවර තියාගන්න පුළුවන් උපරිම ගණන 2 + 5 + 2 = 9යි; අලුත් orders වලට ඉඩ හදන්න queue එකේ තියෙන පරණම orders drop කරනවා.
+<<329>>
+core 2, max 3, ArrayBlockingQueue(3). Slow tasks පහක් ඉක්මනින් submit කරනවා. ඒ එක එක task එක තියෙන්නේ කොහෙද?
+<<330>>
+Tasks 1–2 core threads 2 තුළ run වෙන්න පටන් ගන්නවා. Tasks 3–5 වලින් queue එක පිරෙනවා (slots 3ක්). තවම extra thread එකක් අවශ්‍ය වෙන්නේ නැහැ. 6 වැනි task එකක් ආවොත් 3rd thread එක create වෙනවා; 7 වැනි task එකක් ආවොත් ඒක reject වෙනවා.
+<<331>>
+වැඩ lose කරන්නේ නැතුව producer ව slow down කරන්නේ මොන rejection policy එකෙන්ද?
+<<332>>
+«CallerRunsPolicy»: «execute/submit» call කරපු thread එකෙන්ම task එක run කරනවා, ඒ නිසා ඒක ඉවර වෙනකල් තවත් tasks submit කරන්න බැහැ.
+<<333>>
+Callable, Future, invokeAll සහ invokeAny
+<<334>>
+Future එකක් කියන්නේ busy café එකකින් ඔයාට ලැබෙන order ticket එක වගේ: ඔයාට වෙන වැඩක් කරන්න පුළුවන්, ඒක ready ද කියලා බලන්න පුළුවන්, නැත්නම් counter එක ළඟ wait කරන්න පුළුවන්.
+<<335>>
+«Callable<V>.call()» එකෙන් value එකක් return කරනවා වගේම exception එකක් throw වෙන්නත් පුළුවන්. «submit()» එකෙන් «Future<V>» එකක් ලැබෙනවා; «get()» එකෙන් result එක එනකල් wait කරනවා. «invokeAll» ඔක්කොම ඉවර වෙනකල් wait කරනවා, «invokeAny» පළමු සාර්ථක result එක return කරනවා.
+<<336>>
+call() මඟින් V return කරයි
+<<337>>
+get() block වෙනවා
+<<338>>
+ExecutionException මඟින් errors wrap කරයි
+<<339>>
+«Runnable»: «void run()», result එකක් නැහැ, checked exceptions throw කරන්න බැහැ. [[Callable|callable]]«<V>»: «V call() throws Exception», value එකක් return කරනවා. ඔයාට result එකක් අවශ්‍ය නම් හෝ errors report කරගන්න ඕන නම් Callable පාවිච්චි කරන්න.
+<<340>>
+[[Future|future]] එකක් කියන්නේ තවම ready නැති result එකක් අල්ලගන්න තියෙන handle එකක්: «get()» වැඩේ ඉවර වෙනකල් block වෙනවා · «get(5, SECONDS)» උපරිම තත්පර 5ක් wait කරලා «TimeoutException» එකක් throw කරනවා · «isDone()» · «cancel(true)» run වෙනවා නම් interrupt කරනවා · «isCancelled()».
+<<341>>
+«get()» එකෙන් කරන්නේ: success නම් → value එක return කරනවා · task එකෙන් error එකක් throw වුණා නම් → «ExecutionException» (නියම error එක «getCause()») · cancel වුණා නම් → «CancellationException» · තවමත් run වෙනවා නම් → wait කරනවා.
+<<342>>
+«submit()» කරපු ගමන්ම «get()» call කළොත් ඒකෙන් තියෙන වාසිය නැති වෙනවා: main thread එක නිකන්ම wait කරනවා. මුලින්ම tasks ඔක්කොම submit කරන්න, වෙනත් වැඩක් කරන්න, ඊටපස්සේ results එකතු කරගන්න.
+<<343>>
+«invokeAll(tasks)»: මුළු list එකම run කරන අතර **හැම task එකක්ම ඉවර වෙනකල් block වෙනවා**, tasks දීපු පිළිවෙළටම «List<Future<V>>» return කරනවා. Batches සඳහා ගොඩක් හොඳයි (උදා: සියලුම සිසුන්ගේ එකතුවන්).
+<<344>>
+«invokeAny(tasks)»: **සාර්ථකව අවසන් වන පළමු task එකේ** result එක return කරලා අනිත් ඒවා cancel කරනවා. "කණ්නාඩි තුනකින් අහලා, මුලින්ම උත්තර දෙන එක පාවිච්චි කරන්න" වගේ වැඩ වලට හොඳයි.
+<<345>>
+Data-search උදාහරණය: Database (තත්පර 3, fail වෙනවා), Cache (තත්පර 1, succeed වෙනවා), WebService (තත්පර 2). «invokeAny» මඟින් තත්පර 1කට පමණ පසු "Data found in Cache" return කරලා WebService search එක cancel කරලා දානවා.
+<<346>>
+ඔයාලගේ Week 7 «CallableMain» එකෙන් «SumCalculation» (0–9 දක්වා එකතුව) single-thread executor එකකට submit කරලා «future.get()» මඟින් «Sum 45.0» print කරනවා.
+<<347>>
+Runnable සහ Callable අතර වෙනස්කම් දෙකක් දක්වන්න.
+<<348>>
+Callable හි «call()» මඟින් value එකක් return කරන අතර (Runnable හි «run()» void වේ), «call()» වලට checked exceptions throw කළ හැකියි (run() වලට බැහැ). Callable හි results ලැබෙන්නේ Future එකක් හරහායි.
+<<349>>
+Tasks හරහා loop එකක් දාලා ඒ එක එකකට «submit()» call කරන එකට වඩා «invokeAll()» වෙනස් වෙන්නේ කොහොමද?
+<<350>>
+«invokeAll» මඟින් මුළු collection එකම submit කර සියල්ල අවසන් වන තෙක් block වන අතර, පසුව task පිළිවෙළට Futures return කරයි. Loop එකක් තුළ «submit» කළ විට, සෑම call එකක්ම වහාම return වේ; ඔබ Futures තබාගෙන «get()» call කරගත යුතු අතර, කලින් ලැබෙන results මත වහාම ක්‍රියාත්මක විය හැක.
+<<351>>
+Virtual threads
+<<352>>
+Baristasලා (carrier threads) සුළු පිරිසක් orders (virtual threads) සිය ගණනකට සේවය සපයනවා: මැෂින් එකෙන් brew වෙන අතරතුර, barista ඊළඟ customerට උදව් කරනවා.
+<<353>>
+Virtual threads කියන්නේ JVM එකෙන් manage කරන වියදම අඩු (cheap) threads (Java 21). එකක් I/O නිසා block වුණාම ඒක carrier thread එකෙන් **unmount** වෙනවා, ඒ නිසා OS threads කිහිපයකට tasks මිලියන ගණනක් serve කරන්න පුළුවන්. මේකෙන් ලැබෙන්නේ scale එක මිසක් speed එක නෙවෙයි.
+<<354>>
+carrier threads
+<<355>>
+I/O සඳහායි, CPU සඳහා නොවේ
+<<356>>
+මේවා pool කරන්න එපා
+<<357>>
+[[virtual thread]] එකක් කියන්නෙත් තවමත් «java.lang.Thread» එකක් තමයි, හැබැයි ඒක එක OS thread එකකට බැඳිලා නැහැ. Virtual memory මඟින් ලොකු address space එකක් පොඩි RAM එකකට map කරනවා වගේ, JVM එකෙන් virtual threads විශාල ප්‍රමාණයක් OS threads කිහිපයකට map කරනවා.
+<<358>>
+Platform threads: OS threads සමඟ 1:1, විශාල stack එකක් (~1–2 MB), සිය ගණනක සිට දහස් ගණනක් දක්වා. Virtual threads: many-to-few, ඉතා කුඩායි (පටන් ගන්නකොට bytes සිය ගණනක්), **මිලියන ගණනක්** වුණත් පුළුවන්.
+<<359>>
+Virtual thread එකක් run වෙන්නේ [[carrier thread]] එකක් මත **mounted** වෙලයි. ඒක block වුණාම («sleep», I/O, BlockingQueue එකක්), JVM එකෙන් ඒක **unmount** කරලා carrier එකෙන් වෙනත් එකකට සේවය දෙනවා. Ready වුණාම, ඒක ආයේ remount වෙනවා, සමහර විට වෙනත් carrier එකක් මත වෙන්නත් පුළුවන්.
+<<360>>
+ඒවා create කරන්නේ: «Thread.ofVirtual().start(task)» · «Thread.ofVirtual().name("worker-", 0).start(task)» · «Thread.startVirtualThread(task)» · «Executors.newVirtualThreadPerTaskExecutor()» (එක් task එකකට අලුත් virtual thread එක බැගින්).

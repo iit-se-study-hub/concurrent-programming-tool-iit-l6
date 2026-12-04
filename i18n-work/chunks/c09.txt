@@ -1,0 +1,90 @@
+<<361>>
+«try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) { … }»: try-with-resources shuts it down and waits for the tasks at the end of the block.
+<<362>>
+Virtual threads don't run code **faster**. They help when tasks spend most time **waiting** (HTTP calls, DB queries, files). For CPU-heavy work, use platform threads / a fixed pool.
+<<363>>
+[[pinning]]: inside «synchronized» (or native code) a blocked virtual thread **can't** unmount, so it holds its carrier. Prefer «ReentrantLock» around long blocking work.
+<<364>>
+Don't pool virtual threads (they're cheap; make one per task), go easy on ThreadLocals, and watch for pinning in production.
+<<365>>
+«join()» still matters: «vt.start(); vt.join();» makes main wait for the virtual thread before printing results. Virtual threads are always daemon threads.
+<<366>>
+A program computes prime numbers flat out on 8 cores. Will switching to virtual threads make it faster?
+<<367>>
+No. The work is CPU-bound; virtual threads add scale for tasks that block, not speed. A fixed pool of about 8 platform threads suits it.
+<<368>>
+What does "unmounting" mean, and when can't it happen?
+<<369>>
+A blocked virtual thread is taken off its carrier so the carrier can run another virtual thread. It can't happen while the virtual thread is **pinned**: inside a «synchronized» block/method or a native call.
+<<370>>
+Tutorial 1 Q1 (b) and (d).
+
+(b) Two CPU cores execute two threads at exactly the same time.
+(d) A student listens to music while typing an assignment.
+
+Concurrency, parallelism or both?
+<<371>>
+(b) **Parallelism** (and so also concurrency): two instruction streams run at the same instant on two cores. (d) **Concurrency**: the two activities are in progress together; on a multi-core machine the music player and editor may also run in parallel, so "both" is acceptable if you explain it.
+<<372>>
+Why are threads called "lightweight" compared with processes?
+<<373>>
+Threads in one process share its memory (heap, code, open files); each only needs its own stack and program counter. So creating a thread and switching between threads is much cheaper than creating or switching processes, which need separate memory spaces and resources.
+<<374>>
+Tutorial 1 Q2–3: write «NumberThread» that prints 1 to 10, first by extending «Thread», then with a lambda «Runnable».
+<<375>>
+«class NumberThread extends Thread { public void run() { for (int i = 1; i <= 10; i++) System.out.println(i); } }» then «new NumberThread().start();». Lambda: «new Thread(() -> { for (int i = 1; i <= 10; i++) System.out.println(i); }).start();».
+<<376>>
+Revision A2: explain the critical difference between calling «start()» and «run()» on a Thread.
+<<377>>
+«start()» asks the JVM for a new thread (NEW → RUNNABLE) which then calls «run()» concurrently. Calling «run()» is a normal method call on the current thread: sequential, no new thread. «start()» may be called only once; «run()» can be called repeatedly but never creates threads.
+<<378>>
+Revision D1: what is wrong here?
+
+«BrokenThread t1 = new BrokenThread();»
+«BrokenThread t2 = new BrokenThread();»
+«t1.run(); t2.run();»
+«t1.start(); t2.start();»
+«t1.start();»
+<<379>>
+1. «t1.run(); t2.run();» run on main, one after the other: no concurrency. 2. The second «t1.start()» throws «IllegalThreadStateException»: a Thread can be started only once. 3. A finished thread can't be restarted; make a new Thread object to run the job again.
+<<380>>
+Give three reasons to prefer implementing «Runnable» over extending «Thread».
+<<381>>
+Java has single inheritance, so the class can still extend something else; the task is separated from the thread that runs it; the same Runnable can be given to several threads or to an ExecutorService / thread pool.
+<<382>>
+Why should you never call «thread.stop()», and what do you do instead?
+<<383>>
+«stop()» kills the thread wherever it is, possibly in the middle of updating shared data, leaving it corrupt (and it is deprecated / unsupported). Stop cooperatively: a «volatile boolean running» flag (or the interrupt status) that the worker checks in its loop and then exits cleanly.
+<<384>>
+What happens here?
+
+«Thread t = new Thread(task);»
+«t.start();»
+«t.setDaemon(true);»
+<<385>>
+«setDaemon» after «start()» throws «IllegalThreadStateException». The daemon flag must be set before the thread starts.
+<<386>>
+In a «catch (InterruptedException e)» block around «sleep()», what should you do instead of just printing the stack trace?
+<<387>>
+Restore the interrupt with «Thread.currentThread().interrupt();» (and usually stop or return), so code further up can see that the thread was asked to stop.
+<<388>>
+True or false:
+(a) A thread with priority 10 always finishes before a thread with priority 5.
+(b) The default priority is 5.
+(c) Priorities are 0 to 10.
+<<389>>
+(a) **False**: priority is only a hint to the scheduler. (b) **True** («NORM_PRIORITY»). (c) **False**: 1 to 10 («MIN_PRIORITY» = 1, «MAX_PRIORITY» = 10).
+<<390>>
+Show how two threads that each run «count++» once on «count = 0» can end with «count == 1».
+<<391>>
+«count++» = read, add, write. A reads 0 · B reads 0 · A adds → 1 · B adds → 1 · A writes 1 · B writes 1. Both increments happened but one update was lost.
+<<392>>
+Tutorial 1 Q7: write a thread-safe «Counter» with «increment()», used by threads "Data Processor" and "Report Generator" 5 times each, printing the thread name and new value, sleeping 100 ms between increments, then printing the final count.
+<<393>>
+«class Counter { private int count = 0; public synchronized int increment() { return ++count; } public synchronized int get() { return count; } }». Each thread: «for (5×) { int v = c.increment(); print(Thread.currentThread().getName() + " incremented counter to: " + v); Thread.sleep(100); }» with a try/catch that restores the interrupt. Main: create the two threads with names, «start()» both, «join()» both, then print «c.get()» → **10**.
+<<394>>
+Two different «Counter» objects c1 and c2 have a synchronized «add()». Thread A calls «c1.add()» while thread B calls «c2.add()». Does B wait?
+<<395>>
+No. An instance-synchronized method locks «this», and c1 and c2 are different objects with different locks, so both run at once.
+<<396>>
+A class has «static synchronized void a()» and «synchronized void b()». Thread 1 is inside «a()». Can Thread 2 enter «b()» on some instance?

@@ -1,0 +1,55 @@
+#### U2 = W2 Lecture Notes + Week Codes/Tutorial2CP.pdf (2 pages)
+
+=== U2-01 ===
+Question: Message Producer–Consumer
+You are developing a multithreaded messaging system with two threads:
+
+A Producer thread generates messages.
+
+A Consumer thread processes messages.
+
+The system has a single-slot message buffer, meaning only one message can be 
+stored at a time.
+The following rules must be followed:
+1. The Producer should produce a message only when the buffer is empty.
+2. If the buffer already contains a message, the Producer must wait.
+3. The Consumer should consume a message only when the buffer contains a message.
+4. If the buffer is empty, the Consumer must wait.
+5. After the Producer places a message into the buffer, it should notify the Consumer.
+6. After the Consumer removes a message from the buffer, it should notify the Producer.
+7. Access to the shared buffer must be properly synchronized.
+The Producer should generate the following messages:
+Message 1
+Message 2
+Message 3
+Message 4
+Message 5
+Tasks
+a) Create a MessageBuffer class containing:
+
+A variable to store the message.
+
+A variable to indicate whether the buffer contains a message.
+
+A synchronized putMessage() method.
+
+A synchronized getMessage() method.
+b) Implement the Producer and Consumer using Java Threads.
+c) Use:
+wait();
+notifyAll();
+to coordinate the Producer and Consumer.
+d) Use while rather than if when checking whether the Producer or Consumer should wait.
+e) The expected behavior is:
+
+=== U2-02 ===
+Producer: Message 1 produced
+Consumer: Message 1 consumed
+Producer: Message 2 produced
+Consumer: Message 2 consumed
+...
+The exact order of the printed messages may vary depending on thread scheduling, but the 
+Producer must never overwrite a message that has not yet been consumed, and the Consumer 
+must never consume an empty buffer.
+f) Explain why synchronized alone is not sufficient for solving this problem and why 
+wait() and notifyAll() are required.

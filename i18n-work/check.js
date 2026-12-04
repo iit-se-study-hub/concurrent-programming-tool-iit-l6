@@ -1,0 +1,17 @@
+const fs = require("fs"), vm = require("vm"), path = require("path");
+const dir = path.join(__dirname, "..");
+const ctx = {}; vm.createContext(ctx);
+const src = ["data-lessons.js","data-lessons-2.js","data-drill.js","data-words.js","data-basics.js","data-code.js","data-exam.js","data-w9-10.js"].map(f => fs.readFileSync(path.join(dir, f), "utf8")).join("\n") + "\nthis.__D = {WEEKS, DECKS, FLAGS, LESSONS, DRILL, WORDS, CODE, EXAM};";
+vm.runInContext(src, ctx); const D = ctx.__D; const bad = [];
+const ref = (r, where) => { const i = r.lastIndexOf("-"), d = r.slice(0, i), p = +r.slice(i + 1); if (!D.DECKS[d] || !(p >= 1 && p <= D.DECKS[d].n)) bad.push(where + ": bad ref " + r); else if (!fs.existsSync(path.join(dir, "slides", d + "-" + String(p).padStart(2, "0") + ".webp"))) bad.push(where + ": missing slide " + r); };
+const refs = (s, w) => (s || "").split(/\s+/).filter(Boolean).forEach(r => ref(r, w));
+const ids = new Set(D.LESSONS.map(L => L.id));
+D.LESSONS.forEach(L => { refs(L.slides, L.id + ".slides"); L.pts.forEach((p, i) => refs(p.src, L.id + ".pts." + i)); if (!D.WEEKS[L.wk]) bad.push(L.id + " week"); });
+D.DRILL.forEach((q, i) => { if (!ids.has(q.topic)) bad.push("DRILL." + i + " topic " + q.topic); refs(q.src, "DRILL." + i); refs(q.see, "DRILL." + i + ".see"); });
+D.CODE.forEach(c => { refs(c.src, c.id); c.chunks.forEach((k, i) => refs(k.src, c.id + "." + i)); });
+D.EXAM.forEach(x => { if (!ids.has(x.topic)) bad.push(x.id + " topic"); refs(x.src, x.id); });
+Object.entries(D.WORDS).forEach(([k, w]) => refs(w.src, "WORDS." + k));
+Object.keys(D.FLAGS).forEach(k => ref(k, "FLAGS"));
+const all = JSON.stringify(D); (all.match(/\[\[[^\]]+\]\]/g) || []).forEach(m => { const g = m.slice(2, -2).split("|"); const k = (g[1] || g[0]).toLowerCase(); if (!D.WORDS[k]) bad.push("missing word " + k); });
+console.log("lessons", D.LESSONS.length, "points", D.LESSONS.reduce((a, L) => a + L.pts.length, 0), "drill", D.DRILL.length, "code", D.CODE.length, "exam", D.EXAM.length, "words", Object.keys(D.WORDS).length);
+console.log(bad.length ? bad.join("\n") : "all references OK");

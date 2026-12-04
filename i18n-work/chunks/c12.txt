@@ -1,0 +1,78 @@
+<<467>>
+A thread is ready but rarely or never gets the resource, so it makes little or no progress. Causes: unfair locks/semaphores where others keep winning; a stream of readers starving a writer; low priority. Fix: fair locks (FIFO), e.g. «new ReentrantLock(true)» or «new Semaphore(n, true)»; ageing.
+<<468>>
+Executors theory: why is "one new thread per task" a bad design for a busy server?
+<<469>>
+Each thread costs memory (≈1 MB stack), creation/destruction time and scheduling. Thousands of short tasks mean more time managing threads than working, constant context switches and possibly OutOfMemoryError. A thread pool reuses a bounded number of threads.
+<<470>>
+Practical Q1: choose a pool type for each: (a) a nightly backup at 02:00; (b) logging events that must stay in order; (c) a steady 50 requests/s web service; (d) unpredictable bursts of tiny tasks.
+<<471>>
+(a) «newScheduledThreadPool» (schedule / scheduleAtFixedRate). (b) «newSingleThreadExecutor». (c) «newFixedThreadPool(n)». (d) «newCachedThreadPool»: grows for bursts and idle threads die after 60 s.
+<<472>>
+What is the difference between «shutdown()» and «shutdownNow()»?
+<<473>>
+«shutdown()»: no new tasks accepted; already queued and running tasks finish. «shutdownNow()»: interrupts running tasks, removes queued ones and returns them as a list. Neither waits; use «awaitTermination» to wait.
+<<474>>
+«scheduleAtFixedRate(task, 0, 10, SECONDS)» vs «scheduleWithFixedDelay(task, 0, 10, SECONDS)» for a task that takes 3 s?
+<<475>>
+Fixed rate: starts every 10 s (start-to-start), so 7 s of gap after each run. Fixed delay: waits 10 s after each run ends, so a new start every 13 s.
+<<476>>
+Explain the five ThreadPoolExecutor constructor parameters.
+<<477>>
+«corePoolSize»: threads kept even when idle. «maximumPoolSize»: upper limit of threads. «keepAliveTime» + «unit»: how long extra (non-core) threads may sit idle before dying. «workQueue»: BlockingQueue where tasks wait. (Optional: «ThreadFactory» to create threads, «RejectedExecutionHandler» for overflow.)
+<<478>>
+core 2, max 4, «ArrayBlockingQueue(2)», «AbortPolicy». Ten long tasks are submitted at once. What happens to each?
+<<479>>
+Tasks 1–2 → new core threads. 3–4 → queue (now full). 5–6 → extra threads 3 and 4 (max reached). 7–10 → rejected with «RejectedExecutionException». So 6 accepted, 4 rejected.
+<<480>>
+Tutorial 8 uses «CallerRunsPolicy» with a queue of 3. Who runs a task that is rejected, and what is the effect on the producer?
+<<481>>
+The thread that called «execute/submit» (the producer) runs it itself. While it is busy running that task it can't submit more, which throttles the producer instead of losing work.
+<<482>>
+Tutorial 8 Q1 asks why a bounded «ArrayBlockingQueue» beats «Executors.newFixedThreadPool()» here. Answer it.
+<<483>>
+«newFixedThreadPool» uses an unbounded LinkedBlockingQueue: if orders arrive faster than they're processed the queue grows until memory runs out, and the pool never adds threads. A bounded queue caps memory, lets the pool grow from core to max under load, and applies backpressure or a rejection policy when overloaded.
+<<484>>
+Compare Runnable and Callable, and list the Future methods.
+<<485>>
+Runnable: «void run()», no result, no checked exceptions; «execute» or «submit». Callable<V>: «V call() throws Exception»; «submit» returns «Future<V>». Future: «get()» (blocks), «get(timeout, unit)» («TimeoutException»), «isDone()», «cancel(mayInterruptIfRunning)», «isCancelled()».
+<<486>>
+A Callable throws «IllegalStateException("bad mark")». What does «future.get()» do, and how do you read the original error?
+<<487>>
+«get()» throws «ExecutionException» wrapping it. «e.getCause()» returns the original «IllegalStateException».
+<<488>>
+Tutorial 7 Q1: each student's total is computed by a Callable in a fixed pool of 3. Sketch main.
+<<489>>
+«ExecutorService ex = Executors.newFixedThreadPool(3); List<Future<Integer>> fs = new ArrayList<>(); for (Student s : students) fs.add(ex.submit(new StudentTotalCalculator(s))); for (int i = 0; i < fs.size(); i++) print(students.get(i).name + ": " + fs.get(i).get()); ex.shutdown();» (catch InterruptedException / ExecutionException).
+<<490>>
+«invokeAny» with three tasks: A fails after 1 s, B succeeds after 2 s, C succeeds after 3 s. What is returned, and when?
+<<491>>
+B's result, after about 2 s. «invokeAny» returns the first **successful** result (a failure doesn't count) and cancels C. If all three failed, it would throw «ExecutionException».
+<<492>>
+Compare platform threads and virtual threads (creation cost, memory, scheduling, best use).
+<<493>>
+Platform: wrapper over an OS thread (1:1), expensive to create, large stack, scheduled by the OS, hundreds to thousands; good for CPU-bound work. Virtual: managed by the JVM, many mapped onto few carrier threads, very cheap, tiny memory, millions possible; best for I/O-bound tasks that block a lot.
+<<494>>
+Fill the blanks (W8 exercise): «try (ExecutorService ex = Executors.________()) { Future<String> f = ex.______(() -> download("a.pdf")); System.out.println(f.____()); }»
+<<495>>
+«newVirtualThreadPerTaskExecutor», «submit», «get».
+<<496>>
+A virtual thread does a slow database call inside a «synchronized» block. Why is that a problem, and what is the fix?
+<<497>>
+Inside «synchronized» the virtual thread is **pinned**: it can't unmount while blocked, so it ties up its carrier thread and reduces scalability. Use a «ReentrantLock» around the call instead.
+<<498>>
+Should you make a fixed pool of 100 virtual threads to "save" resources?
+<<499>>
+No. Virtual threads are cheap; pooling them is an anti-pattern. Create one per task («newVirtualThreadPerTaskExecutor»). If you need to limit access to something (e.g. 10 DB connections), use a Semaphore.
+<<500>>
+One path of execution inside a program: a worker that runs code. A program can have many threads doing different jobs at the same time.
+<<501>>
+A running program with its own memory and resources. Threads live inside a process and share its memory.
+<<502>>
+Several tasks in progress during the same period, taking turns (possibly on one core).
+<<503>>
+Several tasks running at exactly the same instant on different CPU cores.
+<<504>>
+The CPU saving one thread's registers and loading another's so the other can run. Cheaper between threads than between processes.
+<<505>>
+The short period (quantum) a thread runs before the scheduler may switch to another one.

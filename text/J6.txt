@@ -1,0 +1,299 @@
+#### J6 = W6 Lecture Notes + Week Codes/Java Executors and Thread Pools.pdf (8 pages)
+
+=== J6-01 ===
+Java Executors and Thread Pools - Exam 
+Questions
+THEORY QUESTIONS
+Theory Question 1: Thread Pool Fundamentals
+Topic: Introduction to Concurrency and Thread Pool Architecture
+10 Marks Version (20 points @ 0.5 each): Explain the concept of Thread Pools in Java 
+and justify their necessity in concurrent programming.
+Answer Points:
+1. Definition: Pre-created fixed/variable number of reusable threads
+2. Threads execute multiple tasks without recreation
+3. Problem 1 - High Overhead: Creating/destroying threads repeatedly is expensive
+4. Problem 2 - Poor Scalability: Too many threads consume excessive CPU/memory
+5. Problem 3 - Uncontrolled Growth: Threads multiply uncontrollably under load
+6. Problem 4 - Complex Synchronization: Manual lock management causes race 
+conditions/deadlocks
+7. Advantage 1 - Thread Reuse: Avoids creation overhead
+8. Advantage 2 - Resource Control: Fixed upper limit on concurrent threads
+9. Advantage 3 - Task Queuing: Excess tasks wait in queue
+10. Advantage 4 - Improved Throughput: Steady CPU utilization
+11. Advantage 5 - Simplified Error Handling: Centralized lifecycle control
+12. Separates task submission from execution
+13. Developers focus on "what to run" not "how to run"
+14. Introduced in Java 5 as part of java.util.concurrent
+15. Restaurant kitchen analogy: Fixed chefs serve queued orders
+16. Chefs reuse stations instead of hiring/firing per order
+17. Prevents resource exhaustion under heavy load
+18. Enables better application scalability
+19. Provides framework for asynchronous task execution
+20. Supports various queuing and rejection strategies
+15 Marks Version (30 points @ 0.5 each): Same question with expanded answer including:
+
+All 20 points above, plus:
+21. Historical context: Manual thread management challenges
+22. Comparison with traditional thread-per-task model
+23. Impact on application performance metrics
+24. Memory consumption comparison
+25. Context switching overhead reduction
+26. Thread lifecycle state management complexity
+27. Connection to Executor Framework hierarchy
+
+=== J6-02 ===
+28. Role in modern reactive programming patterns
+29. Integration with Java concurrency utilities
+30. Enterprise application scalability benefits
+Theory Question 2: Executor Framework Architecture
+Topic: Core Interfaces and Classes
+10 Marks Version (20 points @ 0.5 each): Describe the hierarchy of the Java Executor 
+Framework and explain the role of each key interface/class.
+Answer Points:
+1. Executor Interface: Basic interface for executing tasks
+2. Executor method: void execute(Runnable command)
+3. Simplest abstraction for task submission
+4. ExecutorService Interface: Extends Executor
+5. Adds lifecycle management methods
+6. Adds Future support for asynchronous results
+7. Method: submit() - accepts Runnable/Callable, returns Future
+8. Method: shutdown() - initiates orderly shutdown
+9. Method: shutdownNow() - stops all executing tasks immediately
+10. Method: awaitTermination() - waits for termination with timeout
+11. ThreadPoolExecutor Class: Core implementation
+12. Most powerful and configurable implementation
+13. Manages thread pool and task queues
+14. ScheduledExecutorService Interface: Extends ExecutorService
+15. Supports delayed task execution
+16. Supports periodic task execution
+17. Executors Class: Factory class with static methods
+18. Provides convenient methods for creating thread pools
+19. Framework introduced in Java 5
+20. Separates task submission from execution mechanism
+15 Marks Version (30 points @ 0.5 each): Same question with detailed parameter 
+explanations:
+
+All 20 points above, plus:
+21. ThreadPoolExecutor parameter: corePoolSize (minimum threads)
+22. ThreadPoolExecutor parameter: maximumPoolSize (maximum threads)
+23. ThreadPoolExecutor parameter: keepAliveTime (idle thread timeout)
+24. ThreadPoolExecutor parameter: workQueue (BlockingQueue for tasks)
+25. ThreadPoolExecutor parameter: threadFactory (thread customization)
+26. ThreadPoolExecutor parameter: handler (rejection policy)
+27. ScheduledExecutorService method: schedule() with delay
+28. ScheduledExecutorService method: scheduleAtFixedRate()
+29. ScheduledExecutorService method: scheduleWithFixedDelay()
+
+=== J6-03 ===
+30. Relationship between interfaces (inheritance hierarchy)
+Theory Question 3: BlockingQueues and Rejection Policies
+Topic: Task Queuing Mechanisms
+10 Marks Version (20 points @ 0.5 each): Explain different types of BlockingQueues 
+used in thread pools and describe the four rejection policies.
+Answer Points:
+1. LinkedBlockingQueue: Unbounded or optionally bounded
+2. LinkedBlockingQueue: Tasks queue indefinitely if unbounded
+3. LinkedBlockingQueue: Used by Fixed Thread Pool
+4. LinkedBlockingQueue Risk: Memory overflow (OutOfMemoryError)
+5. SynchronousQueue: No storage capacity
+6. SynchronousQueue: Direct handoff mechanism
+7. SynchronousQueue: Used by Cached Thread Pool
+8. SynchronousQueue: Creates new threads on demand
+9. ArrayBlockingQueue: Bounded with fixed capacity
+10. ArrayBlockingQueue: Blocks when full (backpressure)
+11. ArrayBlockingQueue: Prevents memory leaks
+12. PriorityBlockingQueue: Tasks ordered by priority
+13. PriorityBlockingQueue: Uses Comparable or Comparator
+14. AbortPolicy: Throws RejectedExecutionException (default)
+15. CallerRunsPolicy: Executes task in calling thread
+16. CallerRunsPolicy effect: Slows down task submission
+17. DiscardPolicy: Silently discards the task
+18. DiscardOldestPolicy: Discards oldest unprocessed task
+19. Rejection occurs when queue full and max threads reached
+20. Queue choice significantly affects pool behavior
+15 Marks Version (30 points @ 0.5 each): Same question with use case analysis:
+
+All 20 points above, plus:
+21. LinkedBlockingQueue best for steady workloads
+22. SynchronousQueue best for immediate execution needs
+23. ArrayBlockingQueue best for memory-constrained systems
+24. PriorityBlockingQueue best for task prioritization systems
+25. AbortPolicy appropriate when tasks cannot be lost
+26. CallerRunsPolicy provides throttling mechanism
+27. DiscardPolicy acceptable for non-critical tasks
+28. DiscardOldestPolicy useful for time-sensitive data
+29. Trade-offs between queue capacity and memory
+30. Impact of queue selection on system throughput
+
+=== J6-04 ===
+Theory Question 4: Callable vs Runnable and Future Interface
+Topic: Asynchronous Task Handling
+10 Marks Version (20 points @ 0.5 each): Compare Runnable and Callable interfaces, 
+and explain the Future interface for handling asynchronous results.
+Answer Points:
+1. Runnable: Return type is void (no return value)
+2. Runnable: Cannot throw checked exceptions
+3. Runnable: Method signature - void run()
+4. Runnable: Use case - Fire-and-forget tasks
+5. Callable: Generic return type <V>
+6. Callable: Can throw checked exceptions
+7. Callable: Method signature - V call() throws Exception
+8. Callable: Use case - Tasks needing results/exception handling
+9. Future Interface: Represents result of asynchronous computation
+10. Future method: get() - blocks until result available
+11. Future method: get(timeout, unit) - waits with timeout
+12. Future throws TimeoutException if timeout exceeded
+13. Future method: isDone() - returns true if task completed
+14. Future method: cancel(mayInterrupt) - attempts to cancel task
+15. Future method: isCancelled() - returns true if cancelled
+16. ExecutorService.submit() returns Future object
+17. invokeAll(): Executes all tasks, returns list of Futures
+18. invokeAll() waits for all tasks to complete
+19. invokeAny(): Returns result of first successful task
+20. invokeAny() cancels remaining tasks
+15 Marks Version (30 points @ 0.5 each): Same question with practical implications:
+
+All 20 points above, plus:
+21. Future enables checking task completion status
+22. Future allows retrieving results asynchronously
+23. get() blocking behavior and thread management
+24. Timeout handling prevents indefinite waiting
+25. Cancel operation may not guarantee immediate stop
+26. mayInterrupt parameter controls thread interruption
+27. Exception propagation through Future.get()
+28. invokeAll() use case: Parallel batch processing
+29. invokeAny() use case: Racing multiple approaches
+30. CompletableFuture as modern alternative
+
+=== J6-05 ===
+PRACTICAL QUESTIONS
+Practical Question 1: Thread Pool Type Selection
+Topic: Built-in Thread Pool Types
+10 Marks Version (20 points @ 0.5 each): For each scenario below, identify the most 
+appropriate Executor type and justify your choice: a) Bank transaction processing 
+system b) Web server handling HTTP requests c) Photo upload service with varying 
+load d) Scheduled report generation system
+Answer Points:
+Scenario A - Bank Transactions:
+1. Use: newSingleThreadExecutor()
+2. Reason: Only one thread executes all tasks
+3. Ensures sequential execution order (FIFO)
+4. Guarantees thread-safety for shared resources
+5. Prevents concurrent access to account balance
+Scenario B - Web Server: 6. Use: newFixedThreadPool(n) 7. Reason: Fixed number of 
+threads for predictable load 8. Tasks queued in LinkedBlockingQueue when busy 9. Ideal for 
+steady, predictable workloads 10. n should be based on CPU cores and I/O ratio
+Scenario C - Photo Upload: 11. Use: newCachedThreadPool() 12. Reason: Creates threads 
+as needed for bursty load 13. Reuses idle threads efficiently 14. Idle threads terminated after 
+60 seconds 15. Uses SynchronousQueue for immediate handoff
+Scenario D - Scheduled Reports: 16. Use: newScheduledThreadPool(n) 17. Reason: 
+Executes tasks after delay or periodically 18. Supports schedule() for one-time delayed 
+execution 19. Supports scheduleAtFixedRate() for periodic execution 20. Common for 
+monitoring, backups, automated reports
+15 Marks Version (30 points @ 0.5 each): Same scenarios with configuration details:
+
+All 20 points above, plus:
+21. Bank system: Prevents race conditions on shared data
+22. Bank system: LinkedBlockingQueue for transaction ordering
+23. Web server: Pool size calculation (CPU-bound vs I/O-bound)
+24. Web server: Thread pool prevents resource exhaustion
+25. Web server: Bounded queue recommendation
+26. Photo upload: Dynamic scaling for traffic spikes
+27. Photo upload: Cost of thread creation amortized
+28. Photo upload: Risk of excessive thread creation
+29. Scheduled reports: Fixed delay vs fixed rate difference
+30. Scheduled reports: Initial delay parameter usage
+
+=== J6-06 ===
+Practical Question 2: Custom ThreadPoolExecutor Configuration
+Topic: ThreadPoolExecutor Implementation
+10 Marks Version (20 points @ 0.5 each): Write code to create a custom 
+ThreadPoolExecutor with the following requirements:
+
+Core pool size: 5 threads
+
+Maximum pool size: 10 threads
+
+Keep-alive time: 60 seconds
+
+Bounded queue with capacity 100
+
+Custom thread naming
+
+CallerRunsPolicy for rejection
+Explain each configuration choice.
+Answer Points:
+1. Import: java.util.concurrent.*
+2. Create ArrayBlockingQueue with capacity 100
+3. Code: BlockingQueue<Runnable> queue = new ArrayBlockingQueue<>(100)
+4. Reason: Bounded queue prevents memory leaks
+5. Create custom ThreadFactory for naming
+6. Code: ThreadFactory factory = r -> new Thread(r, "Worker-" + counter+
++)
+7. Reason: Named threads aid debugging
+8. Create CallerRunsPolicy rejection handler
+9. Code: RejectedExecutionHandler policy = new CallerRunsPolicy()
+10. Reason: Provides backpressure/throttling
+11. Create ThreadPoolExecutor with all parameters
+12. Parameter 1: corePoolSize = 5 (minimum active threads)
+13. Parameter 2: maximumPoolSize = 10 (maximum threads under load)
+14. Parameter 3: keepAliveTime = 60 (idle thread timeout)
+15. Parameter 4: TimeUnit.SECONDS (time unit specification)
+16. Parameter 5: workQueue (task queue reference)
+17. Parameter 6: threadFactory (custom factory reference)
+18. Parameter 7: handler (rejection policy reference)
+19. CallerRunsPolicy slows submission when overloaded
+20. Configuration provides controlled resource usage
+15 Marks Version (30 points @ 0.5 each): Same question with complete implementation:
+
+All 20 points above, plus:
+21. Complete constructor invocation syntax
+22. Thread lifecycle: core threads always alive
+23. Thread lifecycle: extra threads die after keepAliveTime
+24. Queue behavior when threads < corePoolSize
+
+=== J6-07 ===
+25. Queue behavior when threads = corePoolSize
+26. New thread creation when queue is full
+27. Maximum threads reached only when queue full
+28. Alternative: Custom ThreadFactory class implementation
+29. Alternative rejection policies comparison
+30. Shutdown procedure: executor.shutdown() call required
+Practical Question 3: Future and Callable Implementation
+Topic: Asynchronous Result Handling
+10 Marks Version (20 points @ 0.5 each): Write code demonstrating: a) Creating a 
+Callable task that performs a calculation b) Submitting it to an ExecutorService c) 
+Retrieving the result using Future d) Handling timeout scenarios
+Answer Points:
+Part A - Callable Creation:
+1. Create ExecutorService: ExecutorService executor = 
+Executors.newFixedThreadPool(2)
+2. Define Callable with generic type: Callable<Integer>
+3. Lambda syntax: () -> { ... }
+4. Simulate work: Thread.sleep(2000)
+5. Return statement: return 42 (or calculation result)
+Part B - Task Submission: 6. Submit task: Future<Integer> future = 
+executor.submit(task) 7. Method returns Future immediately (non-blocking) 8. Task 
+executes asynchronously in thread pool 9. Future reference used to track completion 10. Can 
+submit multiple tasks concurrently
+Part C - Result Retrieval: 11. Call get() method: Integer result = future.get() 12. 
+get() blocks current thread until result ready 13. Returns the computed value 14. Propagates 
+exceptions thrown by Callable 15. Check completion: if (future.isDone()) { ... }
+Part D - Timeout Handling: 16. Use get() with timeout: future.get(5, 
+TimeUnit.SECONDS) 17. Throws TimeoutException if exceeded 18. Wrap in try-catch block 
+19. Handle TimeoutException appropriately 20. Shutdown executor: executor.shutdown()
+15 Marks Version (30 points @ 0.5 each): Same question with error handling:
+
+All 20 points above, plus:
+21. Complete try-catch-finally structure
+22. Catch ExecutionException for task exceptions
+23. Catch InterruptedException for thread interruption
+24. Catch TimeoutException for deadline exceeded
+25. Cancel task on timeout: future.cancel(true)
+
+=== J6-08 ===
+26. Check cancellation: future.isCancelled()
+27. Proper exception logging/reporting
+28. Alternative: invokeAll() for multiple tasks
+29. Alternative: invokeAny() for racing tasks
+30. Resource cleanup in finally block

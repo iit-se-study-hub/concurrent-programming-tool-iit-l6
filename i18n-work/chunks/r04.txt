@@ -1,0 +1,116 @@
+<<30066>>
+«invokeAny» returns "Data found in Cache" after about 1 second, because Cache is the first task to **succeed**, and it cancels the WebService search that is still running.
+<<30067>>
+The part of the operating system (and JVM) that decides which runnable thread gets a CPU core next and for how long. You can't control it, so thread order is unpredictable.
+<<30068>>
+Threads taking turns in tiny steps, so their instructions are mixed together: A runs a bit, then B, then A again. Which mix you get changes from run to run.
+<<30069>>
+Gives correct results even when many threads use it at the same time, with no extra locking by the caller. «ConcurrentHashMap» is thread-safe; «HashMap» is not.
+<<30070>>
+The checked exception thrown when a thread is interrupted while it waits in «sleep()», «wait()», «join()», «acquire()», «take()» and similar calls. Java makes you catch it so you decide what to do: usually stop, or restore the flag with «Thread.currentThread().interrupt()».
+<<30071>>
+Waking up a thread that is waiting for something to change. With a monitor it is «notify()»/«notifyAll()»; with a lock's Condition it is «signal()»/«signalAll()»; with a semaphore it is «release()».
+<<30072>>
+Whether waiting threads are served in arrival order (first come, first served). A **fair** lock or semaphore does this and prevents starvation; an unfair one lets a newly arrived thread jump the queue, which is faster.
+<<30073>>
+A meeting point: each thread that reaches it waits until all the others have arrived, then they all continue together. «CyclicBarrier» and «Phaser» are barriers.
+<<30074>>
+A small, fast memory inside each CPU core holding copies of recently used values. A thread on one core may read its own stale copy instead of another thread's new value, which is the visibility problem «volatile» and locks solve.
+<<30075>>
+A queue with no size limit, such as «new LinkedBlockingQueue<>()». «put()» never waits, so if producers are faster than consumers it keeps growing until memory runs out.
+<<30076>>
+The queue inside a thread pool where submitted tasks wait until a pool thread is free to run them.
+<<30077>>
+How much work gets done per second (for example requests handled per second). More threads can raise throughput, until they start fighting over locks or cores.
+<<30078>>
+A task that spends its time calculating, so it keeps a CPU core busy the whole time (e.g. image processing). More threads than cores don't help it.
+<<30079>>
+A task that spends most of its time waiting for input/output (network, disk, database), not calculating. Ideal for many threads, and especially virtual threads.
+<<30080>>
+A program's ability to keep making progress. Deadlock, livelock and starvation are liveness failures: nothing crashes, but work stops moving.
+<<30081>>
+A blocking call makes the calling thread stop and wait until something happens: «take()» waits for an item, «acquire()» for a permit, «join()» for a thread to finish. Non-blocking calls return straight away (often with false or null) instead.
+<<30082>>
+A limit on how long a call may wait. «tryAcquire(2, TimeUnit.SECONDS)» or «offer(x, 1, SECONDS)» give up after the time and return false, so a thread never waits forever.
+<<30083>>
+A frozen copy of a collection as it was at one moment. An iterator over a snapshot never sees later changes and never throws «ConcurrentModificationException» (this is how «CopyOnWriteArrayList» iterates).
+<<30084>>
+A queue with no room at all: each «put()» waits until another thread «take()»s that item, a direct hand-over. «newCachedThreadPool()» uses one, so every task needs a free or new thread.
+<<30085>>
+Extra cost that does no useful work, such as the time to create a thread, switch between threads, or take and release a lock.
+<<30086>>
+How well performance holds up as you add more threads, cores or users. A single shared lock scales badly: threads queue for it, so extra cores sit idle.
+<<30087>>
+Still in Java but officially discouraged, usually because it is unsafe, and may be removed later. «Thread.stop()», «suspend()» and «resume()» are deprecated.
+<<30088>>
+Main hands three jobs to three night-shift helpers and walks out. Daemon helpers stop the moment the last user thread goes home, finished or not.
+<<30089>>
+One ticket window, one customer at a time: checking "any left?" and taking the ticket happen at the same closed window, so two buyers can't both get the last one.
+<<30090>>
+One big shared switch on the wall: when main flips it off, the worker sees it on the next glance and stops. «volatile» means nobody keeps an old private copy of the switch.
+<<30091>>
+A kitchen hatch with room for one plate: the waiter waits while a plate is sitting there, the cook waits while it's empty, and the bell («signalAll()») wakes whoever is waiting.
+<<30092>>
+Many customers can read the balance board together. When a teller updates it, the board is covered until the update is done: shared reads, exclusive writes.
+<<30093>>
+A one-space car park with a single key on a hook: take the key to park, hang it back when you leave. No key on the hook means wait at the barrier.
+<<30094>>
+A five-slot shelf between bakers and shop staff, with a counter for empty slots, a counter for full slots and one door. The buggy consumer grabs from an empty shelf and still adds to the "empty" count.
+<<30095>>
+Two regular staff, up to two temps when it gets busy, an in-tray that holds five orders, and an overflow rule: throw out the oldest order in the tray.
+<<30096>>
+Hand in the job and get a claim ticket (the Future) straight away. Swap the ticket for the result later; «get()» waits at the counter if it isn't ready yet.
+<<30097>>
+drawn in code
+<<30098>>
+Show cheat sheet
+<<30099>>
+Hide
+<<30100>>
+Scroll inside the sheet, or tap it to zoom.
+<<30101>>
+All cheat sheets
+<<30102>>
+Previous
+<<30103>>
+Next
+<<30104>>
+The situation
+<<30105>>
+Why it matters
+<<30106>>
+Enlarge picture: 
+<<30107>>
+AI picture, labels checked against the slide
+<<30108>>
+Question
+<<30109>>
+Correct!
+<<30110>>
+Got it first try
+<<30111>>
+Not quite. Try another one.
+<<30112>>
+AI illustration (analogy only, not from the slides)
+<<30113>>
+VT in use
+<<30114>>
+Latch
+<<30115>>
+Barrier
+<<30116>>
+Phaser
+<<30117>>
+Exchanger
+<<30118>>
+Pick one
+<<30119>>
+CHMap
+<<30120>>
+Queues
+<<30121>>
+COW list
+<<30122>>
+6SENG006C Concurrent Programming · Java basics + Weeks 1–10 · every point links to its page
+<<30123>>
+Cheat sheets

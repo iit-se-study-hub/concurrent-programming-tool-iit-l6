@@ -1,0 +1,66 @@
+<<529>>
+phaser = changing group
+<<530>>
+exchanger = pair swap
+<<531>>
+Ask "what am I waiting for?". A thread to **end**: «join()». A number of **signals**: CountDownLatch. Each other, **every round**: CyclicBarrier. Each other, but the **group changes**: Phaser. **One partner** to swap with: Exchanger.
+<<532>>
+Two more from earlier weeks complete the set: "no more than k at a time" is a [[Semaphore|semaphore]], and "pass items from producers to consumers" is a [[BlockingQueue|blockingqueue]].
+<<533>>
+The four synchronizers side by side: · main call: a latch uses «countDown()» and «await()», a barrier «await()», a phaser «arrive…()», an exchanger «exchange()» · reusable: a latch **no**; a barrier yes; a phaser yes, until it terminates; an exchanger yes · can the group size change: **only a Phaser** · does it pass data: **only an Exchanger**.
+<<534>>
+Who signals? Latch: **any** thread can count down. Barrier: only the waiting threads themselves (arriving is the signal). Semaphore: any thread can release.
+<<535>>
+All of them live in «java.util.concurrent»: latch, barrier and exchanger since Java 5, Phaser since Java 7. Under the hood the latch is built on the same waiting-queue framework as ReentrantLock (called AQS, AbstractQueuedSynchronizer), and the barrier simply uses a ReentrantLock with a Condition.
+<<536>>
+They all fail the same way: a count that never reaches its target (wrong count, a missed «countDown»/«arrive», a partner that never comes) means waiting **forever**. Cure: signal in «finally», match the counts, prefer timed waits in real code.
+<<537>>
+The web server must start only after the database, cache and message queue threads have each finished starting up.
+<<538>>
+«CountDownLatch(3)»: each service counts down in «finally»; the server thread «await()»s. It happens once, and the services don't need to wait for each other.
+<<539>>
+Four fixed workers compute one matrix in 10 iterations; nobody may start iteration k+1 until all finished iteration k.
+<<540>>
+«CyclicBarrier(4)» (optionally with an action that merges the results). Same group, repeated rounds, and it resets automatically.
+<<541>>
+A building job: 2 foundation workers leave after phase 0; 3 wall workers join from phase 1; a foreman coordinates all phases.
+<<542>>
+**Phaser**: the set of parties changes between phases («register()» to join, «arriveAndDeregister()» to leave).
+<<543>>
+A renderer fills one image buffer while a display thread shows the other; then they trade.
+<<544>>
+**Exchanger**: exactly two threads swapping buffer references (double buffering).
+<<545>>
+ConcurrentHashMap: a map many threads can share
+<<546>>
+A sorting office with many pigeonholes: clerks work at different holes at the same time, and only two clerks reaching for the same hole take turns.
+<<547>>
+HashMap breaks under threads (lost updates, corruption). [[ConcurrentHashMap|concurrenthashmap]] reads without locks and locks only one bucket per write. Use **single atomic calls** («merge», «compute», «putIfAbsent»), never get-then-put.
+<<548>>
+HashMap isn't thread-safe
+<<549>>
+lock-free reads
+<<550>>
+locks one bucket, CAS
+<<551>>
+no null keys/values
+<<552>>
+«ArrayList», «HashMap» and «LinkedList» are not thread-safe. Shared between threads they can lose updates, corrupt their insides (old HashMaps could even loop forever while resizing), or throw [[ConcurrentModificationException|concurrentmodificationexception]] while you iterate.
+<<553>>
+The classic bug: «if (!map.containsKey("count")) map.put("count", 0); map.put("count", map.get("count") + 1);». Two threads both read 5 and both write 6: a lost update. This is [[check-then-act|race condition]], and it is still wrong on a ConcurrentHashMap, because the calls are separate.
+<<554>>
+Make each update **one** atomic call: «map.merge("count", 1, Integer::sum)» (best for counters) · «map.putIfAbsent(k, v)» returns the old value or null · «map.compute(k, (key, v) -> v == null ? 1 : v + 1)» · «map.computeIfPresent(k, (key, v) -> v + 1)».
+<<555>>
+How ConcurrentHashMap is built (Java 8+): the map is an array of buckets, and each key goes into one bucket. **Reads** take no lock at all. A write into an empty bucket uses [[CAS|cas]] (a single "set it if nobody changed it" CPU instruction). A write into a bucket that already has entries locks **only that one bucket**. Very long buckets (8+ entries) are turned into small trees, and when the map grows, other threads help copy the buckets.
+<<556>>
+Why not «Collections.synchronizedMap» or «Hashtable»? They use **one lock for the whole map**, so every reader and writer queues up. ConcurrentHashMap lets many threads work on different buckets at once ([[fine-grained locking]]).
+<<557>>
+The notes' session cache: a «ConcurrentHashMap<String, UserSession> sessions» maps a user id to that user's login session, and many request threads use it at once.
+<<558>>
+To log in, «UserSession old = sessions.putIfAbsent(userId, s); if (old != null) throw …» adds the session only if none exists, and tells you atomically when there was already one (a duplicate login). To update one session, «sessions.computeIfPresent(userId, (id, s) -> { s.touch(); return s; })» changes that entry while no other thread can change it.
+<<559>>
+No «null» keys or values (it throws «NullPointerException»): «get()» returning null must mean "absent". And «size()» is only an estimate while other threads are writing.
+<<560>>
+«map.compute("count", (k, v) -> v + 1)» throws a «NullPointerException» the first time, because the key isn't in the map yet so v is null. That's why the notes' example calls «putIfAbsent("count", 0)» first, and why «merge("count", 1, Integer::sum)» is simpler: it handles the missing key for you.
+<<561>>
+Iteration and «forEach» are [[weakly consistent]]: they never throw ConcurrentModificationException, but may or may not show changes made during the loop.

@@ -1,0 +1,72 @@
+<<140>>
+Why must you use «while» instead of «if» around «wait()»?
+<<141>>
+Because the condition may still be false when the thread wakes: spurious wakeups happen, and with several consumers another one may have taken the item first. «while» re-checks after every wakeup.
+<<142>>
+Thread A calls «lock.notify()» while still inside «synchronized (lock)». What state is the woken thread in until A leaves the block?
+<<143>>
+BLOCKED. It has left the wait set but must re-acquire the lock, which A still holds (Java's signal-and-continue).
+<<144>>
+ReentrantLock, Conditions and BlockingQueue
+<<145>>
+Two waiting rooms instead of one: producers wait in "not full", consumers in "not empty", so each signal wakes the right people.
+<<146>>
+«lock.lock(); try { … } finally { lock.unlock(); }». Conditions («await»/«signal») give separate wait queues; «BlockingQueue.put/take» does all of it for you.
+<<147>>
+fair = new ReentrantLock(true)
+<<148>>
+put/take block · offer/poll don't
+<<149>>
+[[ReentrantLock|reentrantlock]] does what «synchronized» does, plus: multiple [[condition]] objects, optional fairness, «tryLock()» (with or without timeout) and interruptible waiting.
+<<150>>
+An explicit lock is **not** released for you. Always «lock.lock(); try { work(); } finally { lock.unlock(); }», otherwise an exception leaves it locked forever.
+<<151>>
+A [[condition]] is a separate waiting room attached to a lock, so producers and consumers can wait in different rooms. Make one with «Condition notFull = lock.newCondition();». Then «notFull.await()» works like «wait()», and «notEmpty.signalAll()» works like «notifyAll()» but wakes only the threads waiting on **that** condition.
+<<152>>
+The one-slot mailbox rebuilt with a ReentrantLock and two Conditions: «put» waits on «notFull» while the mailbox is full, stores the value, then signals «notEmpty» (to wake a consumer). «get» waits on «notEmpty» while it is empty, takes the value, then signals «notFull» (to wake a producer). The «while»-loop rule around waiting still applies.
+<<153>>
+[[BlockingQueue|blockingqueue]] is the production answer: no manual locking. «ArrayBlockingQueue» (fixed size), «LinkedBlockingQueue» (optionally bounded), «PriorityBlockingQueue» (unbounded, ordered), «SynchronousQueue» (zero capacity, direct hand-off).
+<<154>>
+Its methods: · «put(x)» / «take()» **block** when full / empty · «offer(x)» / «poll()» return «false» / «null» at once · «offer(x, 5, SECONDS)» / «poll(5, SECONDS)» wait up to a time limit.
+<<155>>
+«synchronized» compared with «ReentrantLock»: · syntax: synchronized is shorter; ReentrantLock needs lock/try/finally · unlocking: automatic vs you must call «unlock()» · fairness: none vs optional · waiting rooms: one wait set vs as many Conditions as you like · giving up: impossible vs «tryLock()» or «tryLock(timeout)».
+<<156>>
+Your Week 3 «SingleSlotReentrant» uses **one** Condition for both sides with «signalAll()». It works, but two Conditions («notFull», «notEmpty») would wake only the side that can actually proceed.
+<<157>>
+What is the difference between «queue.put(x)» and «queue.offer(x)» on a full ArrayBlockingQueue?
+<<158>>
+«put» blocks (the thread goes WAITING) until there is space. «offer» returns «false» immediately and adds nothing.
+<<159>>
+Give two things ReentrantLock can do that synchronized cannot.
+<<160>>
+Any two of: «tryLock()» without blocking, «tryLock(timeout)», a fair FIFO mode («new ReentrantLock(true)»), several Condition objects, interruptible lock waiting («lockInterruptibly()»).
+<<161>>
+Bounded buffers: many producers, many consumers
+<<162>>
+The coffee-shop order rail: customers pin orders, baristas take them. When the rail is full customers wait; when it's empty baristas wait.
+<<163>>
+A circular buffer of N slots: producers wait while «count == N», consumers wait while «count == 0». Stop consumers cleanly with a "producers done" counter or a poison pill.
+<<164>>
+natural termination
+<<165>>
+buffer size matters
+<<166>>
+A multi-slot (bounded) buffer is one shared buffer that holds several items, not just one. With capacity 3: «[1][2][ ]» there is still room, so a producer can add; «[1][2][3]» it is full, so a producer must wait; «[ ][ ][ ]» it is empty, so a consumer must wait.
+<<167>>
+The buffer is usually an array used in a circle, with one index for the next free slot and one for the next item to take. Putting: «buffer[putIndex] = v; putIndex = (putIndex + 1) % buffer.length; count++;». Taking is the mirror with «takeIndex» and «count--». The «%» makes the index wrap from the last slot back to 0.
+<<168>>
+How consumers know to stop without a [[poison pill]] (a special "stop" item): the buffer counts «activeProducers». Each producer calls «producerDone()» when it has finished, which subtracts one and calls «signalAll()» so sleeping consumers re-check. «take()» returns «null» once «activeProducers == 0» and the buffer is empty, and the consumer exits on «null».
+<<169>>
+A bounded buffer gives **backpressure**: a fast producer can't bury a slow consumer under work, because it has to wait whenever the buffer is full. (The lecture's example is a fast producer who has to pause until the slow consumer catches up.)
+<<170>>
+Buffer size matters: capacity 1 with 5 producers is a bottleneck; 10,000 wastes memory and hides problems; around the number of threads is a sensible balance.
+<<171>>
+In a bounded buffer, when must the producer wait and when must the consumer wait?
+<<172>>
+Producer waits while the buffer is **full** («count == capacity»). Consumer waits while it is **empty** («count == 0»).
+<<173>>
+How can consumers know when to stop, without a special "poison" item?
+<<174>>
+Count active producers. Each producer calls «producerDone()» at the end (decrement + «signalAll()»). A consumer that finds the queue empty and «activeProducers == 0» returns «null» and exits.
+<<175>>
+The readers-writers problem

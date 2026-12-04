@@ -1,0 +1,118 @@
+#### T1 = W1 Lecture Notes + Week Codes/Tutorial 1 - Tagged.pdf (4 pages)
+
+=== T1-01 ===
+Tutorial 1- Introduction to Concurrency and Thread Creation
+Question 1- Concurrency or Parallelism?
+For each scenario, state whether it represents concurrency, parallelism, or both. Give a 
+brief reason.
+a) A single-core CPU switches between three runnable threads.
+b) Two CPU cores execute two threads at exactly the same time.
+c) A four-core computer runs eight threads. Some threads are waiting while others are 
+executing.
+d) A student is listening to music while typing an assignment on a computer.
+Question 2- Extending Thread
+
+Write a Java class called NumberThread that extends Thread.
+
+The thread should print numbers from 1 to 10.
+
+Create an object of the class and start the thread.
+Question 3- Implementing Runnable and Lambda Function
+Rewrite Question 2 using the Runnable interface, Lambda Function, and Anonymous 
+instead of extending Thread.
+Your program should produce the same output.
+Question 4- start() vs run()
+Consider the following program:
+class MyThread extends Thread {
+    @Override
+    public void run() {
+        System.out.println(Thread.currentThread().getName());
+    }
+}
+public class Test {
+    public static void main(String[] args) {
+        MyThread t1 = new MyThread();
+        t1.start();
+    }
+}
+
+=== T1-02 ===
+a) Does run() execute?
+b) Does run() execute on the main thread or a new thread?
+c) What happens if we replace:
+t1.start();
+with:
+t1.run();
+d) Explain the difference between the two cases.
+Question 5- Thread Scheduling
+Consider:
+public class Test {
+    public static void main(String[] args) {
+        Thread t1 = new Thread(() -> {
+            for (int i = 1; i <= 5; i++) {
+                System.out.println("A: " + i);
+            }
+        });
+        Thread t2 = new Thread(() -> {
+            for (int i = 1; i <= 5; i++) {
+                System.out.println("B: " + i);
+            }
+        });
+        t1.start();
+        t2.start();
+    }
+}
+a) What output do you expect?
+b) Will the output always be:
+A: 1
+A: 2
+A: 3
+A: 4
+A: 5
+B: 1
+B: 2
+B: 3
+B: 4
+B: 5
+Explain your answer.
+c) Give one possible alternative output.
+
+=== T1-03 ===
+Question 6- Identify the Shared Resource
+Consider an online concert ticket system:
+Available Tickets = 1
+Two users try to book the last ticket at almost the same time:
+Thread A → Check available tickets → Book 1 ticket
+Thread B → Check available tickets → Book 1 ticket
+a) What is the shared resource?
+b) Why can this situation create a race condition?
+c) What could happen if both threads check the number of available tickets at nearly the same 
+time?
+d) What should the system do to ensure that only one thread can successfully book the last 
+ticket?
+Question 7- Thread-Safe Counter
+Consider a system where multiple worker threads need to update a shared counter. The 
+counter must be protected to prevent multiple threads from updating it simultaneously.
+Tasks
+a) Implement a Java class called Counter with a private integer variable:
+private int count = 0;
+Provide a method called increment() that safely increases the counter by one.
+b) Make the increment() method thread-safe using the synchronized keyword.
+c) Create two threads with meaningful names:
+
+Data Processor
+
+Report Generator
+Each thread should increment the counter 5 times.
+d) Inside the loop, print the following information:
+Data Processor incremented counter to: 1
+Report Generator incremented counter to: 2
+Use:
+Thread.currentThread().getName() to obtain the name of the currently executing thread.
+e) After each increment, make the thread sleep for 100 milliseconds using:
+Thread.sleep(100);
+Handle the InterruptedException appropriately.
+
+=== T1-04 ===
+f) Start both threads concurrently.
+g) After both threads have completed, print the final value of the counter.

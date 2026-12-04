@@ -1,0 +1,106 @@
+<<506>>
+Not predictable in advance: the same program can give a different thread order each run, because the scheduler decides.
+<<507>>
+Two meanings. The **interface** «Runnable» with one method «void run()», the job a thread performs. And the thread **state** RUNNABLE: started and ready to run or running.
+<<508>>
+A polite request to a thread to stop what it is doing. «t.interrupt()» sets a flag; a thread in «sleep()», «wait()» or «join()» wakes with «InterruptedException».
+<<509>>
+A background helper thread. The JVM does not wait for it: when all normal (user) threads finish, the JVM exits and daemon threads are stopped.
+<<510>>
+A normal, non-daemon thread. The JVM keeps running while at least one is alive. «main» is a user thread.
+<<511>>
+«t.join()» makes the calling thread wait until «t» has finished. «t.join(ms)» waits at most that long.
+<<512>>
+The scheduler can take the CPU away from a running thread at any moment and give it to another.
+<<513>>
+A bug where the result depends on the timing of threads that share data and at least one of them writes.
+<<514>>
+The part of code that touches shared data and must be run by only one thread at a time.
+<<515>>
+Happens as one indivisible step: other threads see it either not started or fully done, never half-way.
+<<516>>
+Only one thread at a time may be in the critical section.
+<<517>>
+The built-in lock every Java object has, used by «synchronized». Also called the monitor lock.
+<<518>>
+«synchronized (obj) { … }»: only the code inside is locked, using the lock of «obj».
+<<519>>
+A thread that already holds a lock may take it again without blocking itself. Java counts the entries and frees the lock when the count reaches zero.
+<<520>>
+Whether one thread can see the latest value another thread wrote. Without synchronization a thread may keep reading an old cached value.
+<<521>>
+A Java Memory Model guarantee: if action A happens-before B, everything A wrote is visible to B. Unlock → later lock, volatile write → later read, «start()» → thread's actions.
+<<522>>
+Marks a field so every read and write goes to main memory: changes are visible to all threads at once. It does **not** make «count++» atomic.
+<<523>>
+A thread-safe int whose operations like «incrementAndGet()» are atomic without a lock (they use compare-and-swap).
+<<524>>
+Using several small locks for independent data instead of one big lock, so unrelated operations don't wait for each other.
+<<525>>
+A lock plus a waiting room. In Java every object is a monitor: «synchronized» uses its lock, «wait()»/«notify()» use its wait set.
+<<526>>
+The threads that called «wait()» on an object and are WAITING to be notified.
+<<527>>
+A thread returning from «wait()» even though nobody notified it. The reason to always re-check the condition in a «while» loop.
+<<528>>
+A pattern where producer threads put items into a shared buffer and consumer threads take them out; producers wait when it's full, consumers when it's empty.
+<<529>>
+A shared buffer with a fixed capacity. Its size limit makes fast producers slow down (backpressure).
+<<530>>
+A special item put in the queue to tell a consumer "no more work, stop".
+<<531>>
+An explicit lock object from «java.util.concurrent.locks». Like «synchronized» but with «tryLock()», timeouts, fairness and Conditions. Must be unlocked in «finally».
+<<532>>
+A separate waiting room tied to a ReentrantLock. «await()» waits, «signal()»/«signalAll()» wake threads waiting on that condition only.
+<<533>>
+A lock (or semaphore) that hands itself to waiting threads in arrival order (FIFO), so nobody starves.
+<<534>>
+A thread-safe queue where «put()» waits while it's full and «take()» waits while it's empty. Producer-consumer without writing your own locks.
+<<535>>
+A pair of locks: a shared read lock many readers can hold together, and an exclusive write lock for one writer.
+<<536>>
+A counter of permits. «acquire()» takes one (waits when there are none), «release()» gives one back. Limits how many threads use something at once.
+<<537>>
+A semaphore with any number of permits, guarding a pool of identical resources.
+<<538>>
+A semaphore with one permit (0 or 1), used like a lock or as a signal.
+<<539>>
+Short for mutual-exclusion lock: only one holder at a time, and only the holder may unlock it («synchronized», «ReentrantLock»).
+<<540>>
+One "ticket" held by a semaphore. A thread needs one to pass «acquire()».
+<<541>>
+An unfair lock or semaphore letting a newly arrived thread grab a free permit ahead of threads already waiting.
+<<542>>
+A binary semaphore every thread passes through in order (acquire, then release). A writer waiting at it stops new readers overtaking: the fair readers-writers trick.
+<<543>>
+Threads blocked forever, each waiting for a resource another one holds.
+<<544>>
+Threads keep reacting to each other and changing state but make no progress, like two people stepping aside in a corridor forever.
+<<545>>
+A thread that is ready but almost never gets the resource or CPU because others keep winning.
+<<546>>
+T1 waits for T2, T2 waits for T3, … and the last waits for T1. One of the four deadlock conditions; lock ordering breaks it.
+<<547>>
+A set of reusable worker threads that take tasks from a queue, instead of creating a new thread for every task.
+<<548>>
+The simplest task runner interface: «execute(Runnable)».
+<<549>>
+An Executor you can submit Callables to and shut down: «submit», «invokeAll», «invokeAny», «shutdown», «awaitTermination».
+<<550>>
+The configurable thread pool class: core size, max size, keep-alive time, work queue, thread factory, rejection policy.
+<<551>>
+How many threads a ThreadPoolExecutor keeps even when idle. New tasks create threads until this is reached.
+<<552>>
+What a pool does with a task when its queue is full and all max threads are busy: Abort, CallerRuns, Discard or DiscardOldest.
+<<553>>
+An object the pool calls to create its threads, so you can choose their names, priority or daemon flag.
+<<554>>
+A task that returns a value and may throw: «V call() throws Exception».
+<<555>>
+A handle for a result that will exist later. «get()» waits for it; «isDone()», «cancel()» and «isCancelled()» check or stop it.
+<<556>>
+Slowing the producer down when the consumer can't keep up, e.g. a full bounded queue making «put()» wait.
+<<557>>
+A classic Java thread wrapped 1:1 around an operating-system thread.
+<<558>>
+A lightweight thread managed by the JVM (Java 21). Many virtual threads share a few carrier threads; blocking ones step aside.

@@ -1,0 +1,58 @@
+<<76>>
+Tutorial 1 Q6: there is one ticket left. Thread A and Thread B both run "check that a ticket is available, then book it". What can go wrong, and what is the fix?
+<<77>>
+Both can see «available == 1» before either has booked, so both book and the count goes to −1 (the shared resource is the ticket count). Make **check-and-book** one atomic step: put both inside one «synchronized» method or block.
+<<78>>
+Name the lock object used by each of the four forms of «synchronized».
+<<79>>
+A synchronized **instance method** locks «this» (the object it was called on). A **static method** locks «ClassName.class». An **instance block** «synchronized (x) {…}» locks whatever object x you put in the brackets (often «this» or a private lock object). A **static block** locks «ClassName.class».
+<<80>>
+Reentrancy, visibility and volatile
+<<81>>
+Without synchronization each thread may read its own old copy, like a colleague reading yesterday's notes instead of the shared whiteboard.
+<<82>>
+«synchronized» gives **mutual exclusion + visibility**. «volatile» gives **visibility only**: fine for a stop flag, wrong for «count++».
+<<83>>
+reentrant = lock counter
+<<84>>
+[[reentrant]]: a thread that already holds a lock can enter another block guarded by the **same** lock without blocking itself. Like holding a master key: you can go back through a door you've already unlocked.
+<<85>>
+Java keeps a **lock counter**. Each re-entry adds 1, each exit takes 1 away, and the lock is released only at 0. So a synchronized «outerMethod()» can call synchronized «innerMethod()», and a synchronized recursive method works. Without reentrancy the thread would deadlock itself.
+<<86>>
+A second, separate problem: each CPU core keeps its own fast copy (a cache) of values it uses. Thread A on core 1 writes «count = 1» into its cache; Thread B on core 2 still reads 0 from its own cache. B is not racing A, it just can't **see** A's write yet. That is a **visibility** problem.
+<<87>>
+How «synchronized» fixes visibility: **leaving** a synchronized block writes the thread's changes out to main memory; **entering** one re-reads from main memory. So when A unlocks and B later locks the same object, A's unlock [[happens-before]] B's lock, and B is guaranteed to see everything A wrote.
+<<88>>
+[[volatile]] makes every read and write of one variable go to main memory, so a change is visible at once. It does **not** lock anything: «private volatile boolean stopRequested» is enough for a stop flag, but «volatile int count; count++» is still a race.
+<<89>>
+Which tool for which job: · a simple on/off flag or status that one thread sets and others read: «volatile» · a counter several threads add to: «synchronized», or [[AtomicInteger|atomicinteger]] with «count.incrementAndGet()» (no lock needed) · several fields that must change together: «synchronized» · data read far more often than written: «ReentrantReadWriteLock».
+<<90>>
+The double-checked locking Singleton creates one shared object only when it is first needed, and does it safely. Declare «private static volatile Singleton instance;». In «getInstance()»: if «instance» is null, lock «Singleton.class», check null **again** (another thread may have created it while you waited), then create it. Without «volatile», another thread could get a reference to an object whose constructor hasn't finished (a **partially constructed** object).
+<<91>>
+Your Week 2 «VolatileVariable» program: a thread loops «while (running)», main sleeps 1 s then sets «running = false». Because «running» is «volatile», the loop sees the change and stops.
+<<92>>
+Why is «private volatile int count; void inc() { count++; }» still unsafe?
+<<93>>
+«volatile» only makes each read and write visible. «count++» is read, add, write: two threads can still read the same value and lose an update. Use «synchronized» or «AtomicInteger».
+<<94>>
+Give three happens-before rules.
+<<95>>
+**Program order**: earlier statements in a thread happen-before later ones. **Monitor lock**: an unlock happens-before every later lock of the same monitor. **Volatile**: a write to a volatile variable happens-before every later read of it. (Also: «start()» happens-before the new thread's actions; a thread's actions happen-before another thread's «join()» returns.)
+<<96>>
+Choosing locks well, and the limits of synchronized
+<<97>>
+A lock is a tollbooth. The longer each car stops, the longer the queue, so do only the paying at the booth.
+<<98>>
+Lock on a **private final** object, keep critical sections short, and when «synchronized» can't do the job reach for ReadWriteLock, fair ReentrantLock, «tryLock(timeout)» or Semaphore(N).
+<<99>>
+never lock on String/Integer
+<<100>>
+fine-grained locks
+<<101>>
+Don't lock on **String literals**: Java keeps one shared copy of each literal text (it is "interned"), so «"Alice"» in your code and «"Alice"» in unrelated code are the same object, and you end up sharing a lock with strangers. Don't lock on **boxed numbers** either: «Integer» values from −128 to 127 are cached and shared, larger ones aren't, so the behaviour changes with the number.
+<<102>>
+Don't lock on a **public** object. Any outside code can lock it too, for example «synchronized (example.lock) { Thread.sleep(60000); }», and then your class's own methods are frozen for a minute waiting for that lock.
+<<103>>
+Safe choices: «this» (for classes you control), «ClassName.class» for static data, or best: «private final Object lock = new Object();» that nobody else can see.
+<<104>>
+[[fine-grained locking]]: give independent data its own lock, e.g. «balanceLock» and «nameLock» in a bank account. Deposits no longer wait for a name change.

@@ -1,0 +1,13 @@
+Explain this to me in a highly casual, conversational Sinhala style—like a friend explaining it to a friend.
+
+Do that for each numbered block below: rewrite its meaning in casual spoken Sinhala, keeping every detail (no facts dropped, none added, no extra questions or commentary). A short heading stays a short heading.
+
+Strict rules (an app parses this):
+1. Keep every <<n>> marker line exactly, on its own line, same order, one output block per input block. Never merge, split, skip or add blocks.
+2. Copy anything inside « » character for character, including the « » marks.
+3. Copy every [[...]] exactly; you may move it to fit Sinhala word order.
+4. Keep **bold** markers around the matching Sinhala words.
+5. Keep technical words in English letters (thread, lock, deadlock, semaphore, monitor, CPU, core, JVM, Java class/method names, state names). Sinhala grammar goes around them ("thread එකක්").
+6. Keep numbers, symbols, " · " separators, {0} placeholders, HTML tags and line breaks inside a block.
+
+Reply with ONLY one ```text code block holding all the blocks.

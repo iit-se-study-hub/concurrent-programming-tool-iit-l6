@@ -1,0 +1,66 @@
+<<43>>
+Don't swallow the interrupt. When you catch «InterruptedException», Java has already cleared the thread's "interrupted" flag. So in the catch block either stop the thread, or call «Thread.currentThread().interrupt()» to set the flag again, so the methods that called yours can still see that someone asked the thread to stop.
+<<44>>
+«t.join()» makes the **calling** thread wait until «t» finishes. «t.join(2000)» waits at most 2 seconds. Use it when main must print a final result after workers are done.
+<<45>>
+Never use «Thread.stop()» (or «suspend()»/«resume()»): it kills a thread mid-work and can leave shared data half-updated. Stop **cooperatively**: the worker checks a flag (or its interrupt status) and exits on its own.
+<<46>>
+A cooperative stop flag must be visible across threads: «private volatile boolean running = true;» with «while (running) {…}» in the worker and «running = false» in «shutdown()». The Week 1 example uses «synchronized» getters and setters for the same reason.
+<<47>>
+A [[daemon thread]] is a background helper (monitoring, cleanup, logging). The JVM keeps running while **any non-daemon (user) thread** is alive, but it does **not** wait for daemon threads; they are cut off when the JVM exits.
+<<48>>
+«t.setDaemon(true)» must be called **before** «t.start()», otherwise it throws «IllegalThreadStateException». Check with «isDaemon()». Never use a daemon for work that must finish, like saving data or a payment.
+<<49>>
+In your Week 1 «CreateConcurrency» program all three task threads are daemons. «main» starts them and ends straight away, so the JVM may exit before they print anything.
+<<50>>
+Main starts one normal thread that runs 5 seconds and one daemon that loops forever, then main returns. When does the program end?
+<<51>>
+After about 5 seconds, when the normal thread finishes. The JVM waits for the live **non-daemon** thread, then exits and the daemon is stopped mid-loop.
+<<52>>
+Thread priority and scheduling
+<<53>>
+Priority is a polite request to the scheduler, like a "priority" sticker on a parcel: it may move faster, but nothing is promised.
+<<54>>
+Priorities run from 1 to 10 (default 5). A higher priority **may** get more CPU time, but it never guarantees order, who runs first or who finishes first.
+<<55>>
+preemptive + round robin
+<<56>>
+Set it with «t.setPriority(n)» where n is 1–10. Constants: «Thread.MIN_PRIORITY» = 1, «Thread.NORM_PRIORITY» = 5, «Thread.MAX_PRIORITY» = 10. A new thread starts with its creator's priority (5 for threads made by main).
+<<57>>
+When several threads are [[runnable]], the scheduler **may** prefer higher-priority ones. How much depends on the JVM and the operating system; Java promises no percentage of CPU time.
+<<58>>
+A high-priority thread does not necessarily run first or finish first, and lower-priority threads can run before or between it. Never use priority to make a program correct; use synchronization.
+<<59>>
+[[Preemptive scheduling|preemptive scheduling]]: the scheduler can interrupt a running thread to give the CPU to another (e.g. higher-priority) thread. **Round robin**: runnable threads take turns, each for a fixed [[time slice]].
+<<60>>
+The ThreadPriority demo starts 10 threads with priorities 1–10. Run it twice: the output order changes, and the priority-10 thread is not reliably first.
+<<61>>
+Thread A has priority 10 and thread B has priority 1. Both are started at the same time. Is A guaranteed to finish first?
+<<62>>
+No. A may get more scheduling preference, but the OS can still run B first or interleave them. Priority is only a hint.
+<<63>>
+Race conditions and synchronized
+<<64>>
+One bathroom, one key. Whoever holds the key goes in; everyone else waits outside until it is handed back.
+<<65>>
+«count++» is three steps (read, add, write), so two threads can lose an update. «synchronized» makes the steps one indivisible unit by letting only one thread hold the object's lock.
+<<66>>
+lost update
+<<67>>
+A [[race condition]] happens when threads share data, at least one writes to it, and the result depends on the timing. Like two people booking the last concert ticket at the same moment.
+<<68>>
+Why two threads lose updates: «this.count += value» looks like one step but the CPU does three: 1. read «count» · 2. add «value» · 3. write the result back. Now let threads A and B both add 1 when «count» is 0: A reads 0, B reads 0, A writes 1, B writes 1. Two increments ran, but the final value is 1, not 2. This is a **lost update**.
+<<69>>
+Add «synchronized» and the whole method becomes [[atomic]]: «public synchronized void add(int value) { count += value; }». The [[critical section]] can only be inside one thread at a time.
+<<70>>
+The four forms: · **instance method**: locks «this» · **static method**: locks «ClassName.class» · **instance block** «synchronized (obj) {…}»: locks any object you choose · **static block** «synchronized (ClassName.class) {…}»: locks the class.
+<<71>>
+The lock belongs to the **object**, not the method. If Thread A is inside «add()», Thread B cannot enter «subtract()» or «getCount()» on the **same** object. Three Counter objects have three separate locks, so threads using different objects don't block each other.
+<<72>>
+Static synchronized methods lock the one «Class» object. Even with 100 instances, only one thread at a time can run any static synchronized method of that class.
+<<73>>
+A [[synchronized block]] can lock just the part that touches shared data («synchronized (this) { count += value; }») while the printing before and after runs freely. Smaller critical sections = less waiting.
+<<74>>
+Two threads each call «increment()» 10,000 times. Without «synchronized» the total is usually **less than 20,000**; with it, always exactly 20,000.
+<<75>>
+Synchronize **every** access, reads too. A synchronized setter with an unsynchronized getter can let a reader see a stale or half-updated value.

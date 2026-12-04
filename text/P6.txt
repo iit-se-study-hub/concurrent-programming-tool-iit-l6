@@ -1,0 +1,333 @@
+#### P6 = W6 Lecture Notes + Week Codes/Concurrent Programming - wednesday Programs - Tagged.pdf (9 pages)
+
+=== P6-01 ===
+1
+Concurrent Programming – Tutorial Week 6
+Reader-Writer Pattern
+1
+Bank account program:
+import java.math.BigDecimal;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+public class BankAccount {
+    private String accNO;
+    private BigDecimal balance;
+private ReadWriteLock rwLock= new ReentrantReadWriteLock(true);
+private Lock readerLock= rwLock.readLock();
+private Lock writerLock=rwLock.writeLock();
+    public BankAccount(BigDecimal balance, String accNO) {
+        this.balance = balance;
+        this.accNO = accNO;
+    }
+    public BigDecimal getBalance(){
+        try {
+            System.out.println(Thread.currentThread().getName()+"" +
+                    "starting  reading");
+            readerLock.lock();
+            System.out.println(Thread.currentThread().getName()+"" +
+                    "ending reading");
+            return balance;
+        }finally{
+            readerLock.unlock();
+        }
+    }
+    public void deposit(BigDecimal amount){
+        try {
+            if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+                System.out.println("Negative value . ");
+
+=== P6-02 ===
+2
+            }
+            this.balance = balance.add(amount);
+            System.out.println(Thread.currentThread().getName() + "" +
+                    "" + "Deposited");
+        }finally{
+            writerLock.unlock();
+        }
+    }
+    public void withdraw(BigDecimal value){
+        try {
+            if (value.compareTo(BigDecimal.ZERO) <= 0) {
+                System.out.println("Negative value . ");
+            }
+            if (balance.compareTo(value) <= 0) {
+                System.out.println(Thread.currentThread().getName() + "" +
+                        " trying to withdraw" + value);
+            } else {
+                this.balance = balance.subtract(value);
+            }
+        }finally{
+            writerLock.unlock();
+        }
+    }
+}
+Driver program:
+import Week5.Ex1.day2Practice.Ex4.BankAccount;
+import java.math.BigDecimal;
+public class DriverProgramRW {
+    public static void main(String[] args) {
+        BankAccount bankAccount= new BankAccount("acc1",new 
+BigDecimal(10000));
+        Thread[] readers= new Thread[10];
+        for(int i=0;i<readers.length;i++) {
+
+=== P6-03 ===
+3
+            String threadName="Reader"+(i+1);
+            readers[i]=new Thread(threadName){
+                @Override
+                public void run(){
+                    bankAccount.getBalance();
+                }
+            };
+        }
+        Thread[] depositers=new Thread[10];
+        for(int i=0;i<depositers.length;i++){
+            depositers[i]=new Thread(()->{
+                bankAccount.deposit(new BigDecimal(1000));
+            },"Depositors");
+        }
+        Thread[] withdrawers=new Thread[10];
+        for(int i=0;i<depositers.length;i++){
+            withdrawers[i]=new Thread(()->{
+                bankAccount.deposit(new BigDecimal(1000));
+            },"withdrawers");
+        }
+        for(Thread r:readers){
+            r.start();
+        }
+        for(Thread d:depositers){
+            d.start();
+        }
+        for(Thread w:withdrawers){
+            w.start();
+        }
+        for(Thread r:readers){
+            try {
+                r.join();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        for(Thread d:depositers){
+            try {
+                d.join();
+            } catch (InterruptedException e) {
+
+=== P6-04 ===
+4
+                throw new RuntimeException(e);
+            }
+        }
+        for(Thread w:withdrawers){
+            try {
+                w.join();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        System.out.println("Final Balance "+bankAccount.getBalance());
+    }
+}
+Semaphore – Binary Semaphore
+2:
+Food manager
+import java.util.concurrent.Semaphore;
+public class FoodManager {
+    private String slot;
+    Semaphore spaceAvailable= new Semaphore(1,true);
+    Semaphore foodAvailable= new Semaphore(0,true);
+    public void put(String food)throws InterruptedException{
+        spaceAvailable.acquire();
+        try {
+            this.slot = food;
+            System.out.println(Thread.currentThread().getName()+"" +
+                    " cooked "+food);
+        }finally{
+            foodAvailable.release();
+        }
+    }
+    public String get()throws InterruptedException{
+        foodAvailable.acquire();
+
+=== P6-05 ===
+5
+        String collectedFood=null;
+        try {
+            collectedFood = slot;
+            System.out.println(Thread.currentThread().getName()+"" +
+                    " consumed "+ collectedFood);
+        }finally{
+            spaceAvailable.release();
+        }
+        return collectedFood;
+    }
+}
+Producer Class
+public class Producer implements Runnable {
+   FoodManager foodManager = new FoodManager();
+    public Producer(FoodManager foodManager) {
+        this.foodManager = foodManager;
+    }
+    @Override
+    public void run() {
+        for (int i = 1; i <= 10; i++) {
+            try {
+               // System.out.println(Thread.currentThread().getName()+"" +
+                //        " Produced");
+                foodManager.put("Food" + i);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+}
+Consumer Class
+public class Consumer implements Runnable {
+    FoodManager foodManager = new FoodManager();
+
+=== P6-06 ===
+6
+    public Consumer(FoodManager foodManager) {
+        this.foodManager = foodManager;
+    }
+    @Override
+    public void run() {
+        for (int i = 1; i <= 10; i++) {
+            try {
+               // System.out.println(Thread.currentThread().getName() + "" +
+               //         " cooked");
+                foodManager.get();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+}
+Driver Program
+import java.util.concurrent.Semaphore;
+public class DriverProgam {
+    public static void main(String[] args) {
+        FoodManager foodManager=new FoodManager();
+        Producer producer=new Producer(foodManager);
+        Consumer consumer = new Consumer(foodManager);
+        Thread t1=new Thread(producer,"Producer");
+        Thread t2=new Thread(consumer,"Consumer");
+        t1.start();
+        t2.start();
+        try {
+            t1.join();
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            t2.join();
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+
+=== P6-07 ===
+7
+        }
+    }
+}
+Semaphore – Counting Semaphore with mutex
+3:
+Food manager class
+import java.util.LinkedList;
+import java.util.Queue;
+import java.util.concurrent.Semaphore;
+public class FoodManager {
+    private int capacity;
+    private Queue<String> order;
+Semaphore placeAvailable;
+Semaphore foodAvailable;
+Semaphore mutex;
+public FoodManager(int capacity) {
+        this.capacity = capacity;
+        this.order=new LinkedList<>();
+        this.placeAvailable=new Semaphore(capacity,true);
+        this.foodAvailable=new Semaphore(0,true);
+        this.mutex=new Semaphore(1,true);
+    }
+    public void put(String food)throws InterruptedException{
+    placeAvailable.acquire();
+    mutex.acquire();
+    try {
+        order.add(food);
+    }finally{
+        mutex.release();
+    }
+     foodAvailable.release();
+    }
+    public String get()throws InterruptedException{
+        String collectedFood = null;
+    foodAvailable.acquire();
+    mutex.acquire();
+
+=== P6-08 ===
+8
+    try {
+         collectedFood = null;
+        collectedFood = order.remove();
+    }finally{
+        mutex.release();
+    }
+    placeAvailable.release();
+    return collectedFood;
+    }
+    public void stats(){
+        System.out.println("====Statistics===");
+        System.out.println("place Availability 
+permits"+placeAvailable.availablePermits());
+        System.out.println("food Availability 
+permits"+foodAvailable.availablePermits());
+    }
+}
+Driver Program
+public class DriverManger {
+    public static void main(String[] args) {
+        FoodManager foodManager=new FoodManager(4);
+        foodManager.stats();
+        Thread producer=new Thread(()->{
+            for(int i=1;i<=10;i++){
+                try {
+                    foodManager.put("Food "+i);
+                    System.out.println(Thread.currentThread().getName()+"" +
+                            "Produce "+i);
+                } catch (InterruptedException e) {
+
+=== P6-09 ===
+9
+                    throw new RuntimeException(e);
+                }
+            }
+        },"Producer ");
+        Thread consumer= new Thread(()->{
+            for(int i=1;i<=10;i++){
+                try {
+                    String collectedFood= foodManager.get();
+                    System.out.println(Thread.currentThread().getName()+"" +
+                            " Consumed "+collectedFood);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        },"Consumer");
+        producer.start();
+        consumer.start();
+        foodManager.stats();
+        try {
+            producer.join();
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            consumer.join();
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+        foodManager.stats();
+    }
+}

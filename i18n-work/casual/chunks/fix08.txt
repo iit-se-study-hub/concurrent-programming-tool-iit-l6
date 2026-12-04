@@ -1,0 +1,38 @@
+<<563>>
+**No.** Each call is thread-safe on its own, but get-then-put is two calls, so updates can be lost. Use «map.merge("hits", 1, Integer::sum)».
+<<564>>
+Why is CAS called "optimistic" locking?
+<<565>>
+It assumes there is no conflict: read the old value, compute the new one, then swap only if the value is still the old one. If another thread changed it, retry. No thread ever blocks holding a lock.
+<<566>>
+ArrayBlockingQueue vs ConcurrentLinkedQueue
+<<567>>
+Left: an order rail with ten slots; when it's full, the cashier waits. Right: an endless conveyor belt that never stops anyone and just keeps getting longer.
+<<568>>
+[[ArrayBlockingQueue|arrayblockingqueue]]: bounded, one lock, «put»/«take» **block** → natural backpressure. [[ConcurrentLinkedQueue|concurrentlinkedqueue]]: unbounded, [[lock-free]], **never blocks** → maximum throughput, no limit.
+<<569>>
+put/take block
+<<570>>
+offer/poll don't
+<<571>>
+lock-free CAS queue
+<<572>>
+Coffee shop: orders arrive faster than baristas can make them. An unlimited queue fills memory; a **bounded** queue makes the cashier wait when the rail is full. That slowing-down is [[backpressure]].
+<<573>>
+ArrayBlockingQueue inside: a fixed-size **circular array**, **one** ReentrantLock, and two Conditions, «notEmpty» (consumers wait on it) and «notFull» (producers wait on it). It is the Week 3 Lock + Condition buffer, ready-made. FIFO, with an optional fairness flag.
+<<574>>
+Adding: «put(e)» blocks if full · «offer(e)» returns false · «offer(e, 1, SECONDS)» waits a while. Removing: «take()» blocks if empty · «poll()» returns null · «poll(1, SECONDS)». Also «peek()», «remainingCapacity()», «drainTo(list, 50)».
+<<575>>
+ConcurrentLinkedQueue is a linked list with no lock at all: «offer» links a node with a [[CAS|cas]] on the tail and «poll» CASes the head, retrying on conflict. At least one thread always makes progress, so it scales with cores.
+<<576>>
+Its costs: **unbounded** (can grow until OutOfMemoryError), **no backpressure**, and «size()» walks the list (O(n)) and is only approximate. There is no «take()»: «poll()» returns null on empty, so a consumer has to loop and sleep (C10-12).
+<<577>>
+Method pairs on any queue: «offer» / «add» (add throws when a bounded queue is full) · «poll» / «remove» (remove throws when empty) · «peek» / «element» (element throws when empty).
+<<578>>
+ArrayBlockingQueue compared with ConcurrentLinkedQueue: · size: ABQ is bounded; CLQ has no limit · when full or empty: ABQ makes threads wait; CLQ never waits · inside: ABQ is an array with a lock; CLQ is linked nodes with no lock · [[backpressure]]: ABQ gives it; CLQ doesn't · best for: ABQ when you need to limit the rate; CLQ for the highest throughput.
+<<579>>
+The notes' «PizzaDelivery»: phone operator threads take pizza orders, and one kitchen thread cooks them. They share an «ArrayBlockingQueue<>(20)», so at most 20 orders can wait.
+<<580>>
+The operators «put()» each order, which waits if 20 orders are already queued. The kitchen runs on a **virtual thread** in a loop of «take()», which waits while there are no orders. Waiting in «take()» is cheap on a virtual thread: it [[unmounts|unmount]] and frees its carrier until an order arrives.
+<<581>>
+Link to Week 8: the work queue you hand a ThreadPoolExecutor decides when extra threads appear. A bounded «ArrayBlockingQueue» fills up, so the pool grows to max and then rejects; an unbounded «LinkedBlockingQueue» never fills, so max is never used.

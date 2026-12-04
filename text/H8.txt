@@ -1,0 +1,803 @@
+#### H8 = W8 Lecture Notes + Week Codes/Week 8 Virtual Threads.pdf (29 pages)
+
+=== H8-01 ===
+Week 8 Virtual Threads
+Java Version- Java 21 or later recommended
+Learning Outcome
+By the end of this lesson, students should be able to:
+1. Create a custom thread pool using the ThreadPoolExecutor class.
+2. Understand core pool size, maximum pool size, keep-alive time and work queues.
+3. Explain and implement thread pool rejection policies.
+4. Create threads using the Callable interface.
+5. Differentiate between Callable and Runnable.
+6. Understand the Future interface and its methods.
+7. Explain and implement important ExecutorService methods.
+8. Understand the concept of Virtual Threads.
+9. Create and execute Virtual Threads using Java 21.
+PART 1 – RECAP ON LAST WEEK
+Custom Thread Pool Creation
+1. What is a Thread Pool?
+A Thread Pool is a collection of reusable threads that execute multiple tasks.
+Instead of creating a new thread every time we need to execute a task, we create a pool of threads 
+and submit tasks to that pool.
+
+=== H8-02 ===
+2. Why do we need a Thread Pool?
+Imagine an application that needs to process 100 tasks.
+Without a thread pool:
+
+We may create 100 separate threads.
+
+Creating and destroying threads repeatedly consumes resources.
+
+Too many threads can affect application performance.
+
+Managing a large number of threads becomes difficult.
+With a thread pool:
+
+We create a specific number of threads.
+
+Tasks are submitted to the pool.
+
+Available threads execute the tasks.
+
+Threads are reused after completing their current tasks.
+1.3 What is ThreadPoolExecutor?
+ThreadPoolExecutor is a class available in the java.util.concurrent package.
+It provides the functionality to create and manage a custom thread pool.
+Unlike predefined thread pools created through the Executors utility class, we can directly 
+instantiate ThreadPoolExecutor and configure its behaviour.
+We can customize:
+1. Core pool size.
+2. Maximum pool size.
+3. Keep-alive time.
+4. Time unit.
+5. Work queue.
+6. Thread factory.
+
+=== H8-03 ===
+7. Rejection policy.
+1.3 ThreadPoolExecutor Constructor
+One of the commonly used constructors is:
+ThreadPoolExecutor(
+    int corePoolSize,
+    int maximumPoolSize,
+    long keepAliveTime,
+    TimeUnit unit,
+    BlockingQueue<Runnable> workQueue,
+    RejectedExecutionHandler handler
+);
+Let's understand each parameter.
+Parameter
+Description
+corePoolSize
+Number of core worker threads maintained by the pool by default.
+maximumPoolSize Maximum number of worker threads allowed.
+keepAliveTime
+How long excess idle threads wait before termination.
+unit
+Time unit for the keep-alive time.
+workQueue
+Queue that holds waiting tasks.
+handler
+Defines how rejected tasks are handled.
+1.4 Understanding Core Pool Size and Maximum Pool Size
+
+=== H8-04 ===
+Consider the following configuration:
+ThreadPoolExecutor executor =
+ 
+   new ThreadPoolExecutor(  2, 5, 10,   TimeUnit.SECONDS, new 
+ArrayBlockingQueue<>(3),
+        new ThreadPoolExecutor.AbortPolicy()  );
+Here:
+
+Core pool size = 2
+
+Maximum pool size = 5
+
+Keep-alive time = 10 seconds
+
+Queue capacity = 3
+
+Rejection policy = AbortPolicy
+How does task execution happen?
+ThreadPoolExecutor follows this order when a new task is submitted:
+1. If the number of running worker threads is less than the core pool size, create a new worker 
+thread.
+2. If the core threads are already created, try to add the task to the queue.
+3. If the queue is full, create additional worker threads up to the maximum pool size.
+4. If the maximum pool size is reached and the queue is full, apply the rejection policy.
+
+=== H8-05 ===
+Additional threads beyond core pool size are created only when the work queue becomes full
+1.5 Types of Work Queues
+ThreadPoolExecutor supports different types of blocking queues.
+Queue
+Description
+ArrayBlockingQueue
+Fixed-capacity bounded queue.
+LinkedBlockingQueue Optionally bounded queue; its default capacity is very large.
+SynchronousQueue
+Does not store tasks; it directly hands tasks to worker threads.
+PriorityBlockingQueue Orders waiting tasks according to priority.
+
+=== H8-06 ===
+Coding Example – Creating a Custom Thread Pool
+import java.util.concurrent.*;
+public class CustomThreadPoolExample {
+    public static void main(String[] args) {
+        ThreadPoolExecutor executor =
+            new ThreadPoolExecutor( 2, 4,  10,  TimeUnit.SECONDS, 
+ new ArrayBlockingQueue<>(2),  new ThreadPoolExecutor.AbortPolicy()     );
+        for (int i = 1; i <= 8; i++) {
+            int taskId = i;
+            try {
+                executor.execute(() -> {
+                    System.out.println(
+                        "Task " + taskId +
+                        " executed by " +
+                        Thread.currentThread().getName()
+                    );
+                    try {
+                        Thread.sleep(2000);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+            } catch (RejectedExecutionException e) {
+
+=== H8-07 ===
+                System.out.println(
+                    "Task " + taskId + " rejected"
+                );
+            }
+        }
+        executor.shutdown();
+    }
+}
+Assuming the workers are still busy:
+Task
+Action
+Task 1 Creates worker thread 1
+Task 2 Creates worker thread 2
+Task 3 Added to queue
+Task 4 Added to queue
+Task 5 Creates worker thread 3
+Task 6 Creates worker thread 4
+Task 7 Rejected if capacity remains exhausted
+Task 8 Rejected if capacity remains exhausted
+The exact task execution and rejection timing depends on thread scheduling.
+Custom Thread Pool vs Built-in Thread Pool
+Custom Thread Pool:
+We directly create an object of ThreadPoolExecutor and configure its parameters.
+
+=== H8-08 ===
+ThreadPoolExecutor executor =
+    new ThreadPoolExecutor( 2,   5, 10,
+        TimeUnit.SECONDS,
+        new ArrayBlockingQueue<>(5)
+    );
+Built-in Thread Pool:
+We use the factory methods provided by the Executors class.
+ExecutorService executor =
+    Executors.newFixedThreadPool(5);
+Custom Thread Pool
+Built-in Thread Pool
+Directly uses ThreadPoolExecutor Uses Executors factory methods
+Developer configures parameters
+Uses predefined configurations
+Custom queue selection
+Queue determined by factory method
+Custom rejection handler
+Factory method provides a default policy
+Greater configuration control
+Easier to create and use
+Note- Built-in thread pools are also backed by executor implementations, often 
+ThreadPoolExecutor. 
+Rejection Policy
+What is a Rejection Policy?
+A rejection policy defines what happens when a thread pool cannot accept a newly submitted task.
+Example
+All worker threads are busy
+The work queue is full
+
+=== H8-09 ===
+The maximum pool size has been reached.
+In these situations, the executor may reject a new task
+Types of Rejection Policies
+Java provides four built-in rejection policies.
+Policy
+Description
+AbortPolicy
+Throws RejectedExecutionException.
+CallerRunsPolicy
+Executes the rejected task in the thread that submitted it, if the executor is 
+not shut down.
+DiscardPolicy
+Silently discards the rejected task.
+DiscardOldestPolicy
+Removes the oldest waiting task and attempts to submit the new task again.
+PART 2 CALLABLE INTERFACE
+Thread Creation Using Callable
+What is Callable?
+Callable is a functional interface available in java.util.concurrent package.
+It represents a task that:
+1. Can be executed by another thread
+2. Can return a result
+3. Can throw checked exception
+public interface Callable<V> {
+    V call() throws Exception;
+}
+
+=== H8-10 ===
+Here, V represents the type of value returned by the task
+
+Callable<Integer> – Returns an integer.
+
+Callable<String> – Returns a string.
+
+ Callable<Double> – Returns a double.
+Why Do we need Callable?
+Consider a situation where we want to calculate the sum of two numbers using another thread.
+Execute the calculation in another thread
+Return the calculated results
+Retrieve that results in main thread
+import java.util.concurrent.*;
+public class CallableExample {
+    public static void main(String[] args)
+            throws Exception {
+        ExecutorService executor =
+                Executors.newSingleThreadExecutor();
+        Callable<Integer> task = () -> {
+            int a = 10;
+            int b = 20;
+            return a + b;
+        };
+        Future<Integer> future =
+                executor.submit(task);
+        Integer result = future.get();
+        System.out.println("Result: " + result);
+
+=== H8-11 ===
+        executor.shutdown();
+    }
+}
+1. We create an ExecutorService.
+2. We create a Callable<Integer> task.
+3. The call() method calculates the sum.
+4. We submit the task using submit().
+5. The submit() method returns a Future<Integer>.
+6. We use future.get() to retrieve the result.
+7. Finally, we shut down the executor.
+Important: submit() does not wait for the task to finish. However, get() waits until the result 
+becomes available.
+Difference Between Callable and Runnable
+Both Callable and Runnable are functional interfaces used to represent tasks that can be executed 
+by threads
+Runnable
+Characteristics:
+
+Does not return a value.
+
+The run() method has a void return type.
+
+Cannot declare checked exceptions in its method signature.
+
+Can throw unchecked exceptions.
+
+Can be executed using Thread or ExecutorService.
+
+=== H8-12 ===
+Callable
+Characteristics:
+
+Can return a value.
+
+The call() method returns a value of type V.
+
+Can throw checked exceptions.
+
+Usually submitted to an ExecutorService.
+
+Returns a Future when submitted through submit().
+Comparison Table
+Feature
+Runnable
+Callable
+Package
+java.lang
+java.util.concurrent
+Method
+run()
+call()
+Return type
+void
+Generic type V
+Returns result
+No
+Yes
+Checked exceptions Cannot declare them
+Can declare them
+Execution
+Thread / ExecutorService ExecutorService
+Result retrieval
+No direct result
+Using Future
+PART 3 FUTURE INTERFACE
+Future is an interface available in the java.util.concurrent package.
+It represents the result of an asynchronous computation.
+
+=== H8-13 ===
+In simple terms, when we submit a task to an executor, we do not always receive the result 
+immediately.
+Instead, we receive a Future object.
+This object acts as a reference to the result that will become available when the task completes.
+5.1 Why Do We Need Future?
+Consider a situation where we submit a task to calculate the square of a number.
+The calculation may take some time.
+Instead of waiting immediately, the main thread can continue executing other operations.
+Important concepts:
+
+A task is submitted to the executor.
+
+The executor executes the task in a separate thread.
+
+The executor returns a Future object.
+
+The Future represents the task's result.
+
+We can check whether the task has completed.
+
+We can retrieve the result when it is ready.
+import java.util.concurrent.*;
+public class FutureExample {
+    public static void main(String[] args)
+            throws Exception {
+        ExecutorService executor =
+                Executors.newSingleThreadExecutor();
+        Callable<Integer> task = () -> {
+            Thread.sleep(3000);
+
+=== H8-14 ===
+            return 100;
+        };
+        Future<Integer> future =
+                executor.submit(task);
+        System.out.println("Task submitted");
+        Integer result = future.get();
+        System.out.println("Result: " + result);
+        executor.shutdown();
+    }
+}
+Methods of Future Interface
+1. get()
+Purpose- Retrieves the result of asynchronous task
+Important points:
+
+Returns the result of the task.
+
+If the task is still running, the calling thread waits.
+
+If the task completes, the result is returned.
+
+If the task fails, an ExecutionException is thrown.
+2. get(long timeout, TimeUnit unit)
+Retrieves the result within specific time limit
+Unlike normal get(), this method does not wait indefinitely.
+If the task does not complete within the specified time, a TimeoutException is thrown.
+import java.util.concurrent.*;
+public class FutureTimeoutExample {
+
+=== H8-15 ===
+    public static void main(String[] args)
+            throws Exception {
+        ExecutorService executor =
+                Executors.newSingleThreadExecutor();
+        Callable<String> task = () -> {
+            Thread.sleep(5000);
+            return "Task Completed";
+        };
+        Future<String> future = executor.submit(task);
+        try {
+            String result =
+                    future.get(2, TimeUnit.SECONDS);
+            System.out.println(result);
+        } catch (TimeoutException e) {
+            System.out.println(
+                "Task did not finish within 2 seconds"
+            );
+        }
+        executor.shutdownNow();
+    }
+}
+
+The task requires approximately five seconds.
+
+We allow only two seconds to retrieve the result.
+
+=== H8-16 ===
+
+Since the result is not ready within two seconds, TimeoutException occurs.
+shutdownNow() requests interruption of running tasks.
+isDone()- Checks whether task has completed
+cancel()- Attempts to cancel submitted task
+isCancelled()- Checks whether the task was cancelled before it completed normally.
+Difference between execute() and submit()
+execute()
+submit()
+Accepts Runnable
+Accepts Runnable and Callable
+Returns void
+Returns Future
+Cannot directly retrieve a result
+Can retrieve a result from Callable
+No Future for tracking
+Future available for tracking
+InvokeAll() of ExecutorService
+Purpose: Executes a collection of Callable tasks and returns a list of Future objects representing 
+those tasks.
+This method is useful when we have multiple tasks that need to be executed.
+Important points:
+
+Accepts a collection of Callable tasks.
+
+Executes all submitted tasks.
+
+Waits until all tasks complete or are cancelled.
+
+Returns a list of Future objects.
+
+The Future objects are returned in the same order as the tasks in the collection.
+import java.util.*;
+
+=== H8-17 ===
+import java.util.concurrent.*;
+public class InvokeAllExample {
+    public static void main(String[] args)
+            throws Exception {
+        ExecutorService executor =
+                Executors.newFixedThreadPool(3);
+        List<Callable<Integer>> tasks =
+                new ArrayList<>();
+        tasks.add(() -> 10 + 20);
+        tasks.add(() -> 30 + 40);
+        tasks.add(() -> 50 + 60);
+        List<Future<Integer>> results =
+                executor.invokeAll(tasks);
+        for (Future<Integer> future : results) {
+            System.out.println(future.get());
+        }
+        executor.shutdown();
+    }
+}
+invokeAny() of ExecutorService
+Purpose: Executes multiple Callable tasks and returns the result of one successfully completed 
+task.
+Unlike invokeAll(), this method does not wait for every task to complete.
+It returns when one task completes successfully.
+
+=== H8-18 ===
+import java.util.*;
+import java.util.concurrent.*;
+public class InvokeAnyExample {
+    public static void main(String[] args)
+            throws Exception {
+        ExecutorService executor =
+                Executors.newFixedThreadPool(3);
+        List<Callable<String>> tasks =
+                new ArrayList<>();
+        tasks.add(() -> {
+            Thread.sleep(3000);
+            return "Task 1 Result";
+        });
+        tasks.add(() -> {
+            Thread.sleep(1000);
+            return "Task 2 Result";
+        });
+        tasks.add(() -> {
+            Thread.sleep(2000);
+            return "Task 3 Result";
+        });
+        String result = executor.invokeAny(tasks);
+        System.out.println(result);
+        executor.shutdownNow();
+
+=== H8-19 ===
+    }
+}
+Difference Between invokeAll() and invokeAny()
+invokeAll()
+invokeAny()
+Executes all tasks
+Executes multiple tasks
+Waits for all tasks to complete or be cancelled Returns after one task succeeds
+Returns List<Future<T>>
+Returns T
+Useful when all results are required
+Useful when one successful result is sufficient
+isTerminated()
+Purpose: Checks whether the executor has completely terminated.
+awaitTermination()
+Purpose: Waits for the executor service to terminate after shutdown has been initiated.
+import java.util.concurrent.*;
+public class AwaitTerminationExample {
+    public static void main(String[] args)
+            throws Exception {
+        ExecutorService executor =
+                Executors.newFixedThreadPool(2);
+        for (int i = 1; i <= 3; i++) {
+            final int taskId = i;
+            executor.execute(() -> {
+                System.out.println(
+                    "Task " + taskId + " Started"
+
+=== H8-20 ===
+                );
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                System.out.println(
+                    "Task " + taskId + " Completed"
+                );
+            });
+        }
+        executor.shutdown();
+        boolean completed =
+                executor.awaitTermination(
+                    10,
+                    TimeUnit.SECONDS
+                );
+        System.out.println(
+            "All tasks completed: " + completed
+        );
+    }
+}
+
+=== H8-21 ===
+PART 4 – INTRODUCTION TO VIRTUAL 
+THREADS
+What are Virtual Threads?
+Virtual Threads were introduced as a preview feature in Java 19 and became a permanent feature 
+in Java 21 through Project Loom.
+A Virtual Thread is a lightweight thread managed by the Java Virtual Machine (JVM).
+Traditional Java threads are often called Platform Threads.
+Platform Threads are generally mapped one-to-one to operating-system threads.
+Virtual Threads are different because the JVM schedules many virtual threads onto a smaller 
+number of platform threads.
+Why Do We Need Virtual Threads?
+Consider an application that needs to handle 10,000 user requests simultaneously.
+Using traditional platform threads
+Using traditional platform threads:
+
+Creating thousands of platform threads can consume significant memory.
+
+Operating-system threads have relatively high resource costs.
+
+Managing a very large number of threads can become difficult.
+
+Applications may struggle with high concurrency.
+Virtual Threads help solve this problem.
+They allow applications to create a very large number of lightweight threads without requiring one 
+operating-system thread for every task.
+
+=== H8-22 ===
+Platform Threads vs Virtual Threads
+Platform Threads
+
+Mapped to OS threads.
+
+Relatively expensive.
+
+=== H8-23 ===
+
+Limited by system resources.
+
+Suitable for CPU-bound work and general thread management.
+Virtual Threads
+
+Managed by JVM.
+
+Lightweight.
+
+Can support very high concurrency.
+
+Particularly useful for blocking I/O tasks.
+How Virtual Threads Work
+In virtual thread execution:
+
+A virtual thread is created by the JVM.
+
+It is scheduled onto a platform thread.
+
+The platform thread executing the virtual thread is called a carrier thread.
+
+When a virtual thread performs certain blocking operations, it can be suspended.
+
+Its carrier thread can then execute another virtual thread.
+
+When the suspended virtual thread is ready to continue, it can be scheduled again.
+With traditional threads, many threads may spend time waiting.
+With virtual threads, the JVM can suspend virtual threads during supported blocking operations 
+and use carrier threads to execute other work.
+This improves scalability for applications with many concurrent, blocking tasks.
+Creating Virtual Threads in Java
+Java provides multiple ways to create virtual threads.
+
+=== H8-24 ===
+Method 1- Using Thread.startVirtualThread()
+public class VirtualThreadExample {
+    public static void main(String[] args) {
+        Thread.startVirtualThread(() -> {
+            System.out.println(
+                "Running in Virtual Thread"
+            );
+            System.out.println(
+                Thread.currentThread()
+            );
+        });
+    }
+}
+Method 2 – Using Thread.ofVirtual()
+public class VirtualThreadBuilderExample {
+    public static void main(String[] args) {
+        Thread thread =
+            Thread.ofVirtual()
+                  .name("MyVirtualThread")
+                  .unstarted(() -> {
+                      System.out.println(
+                          "Virtual Thread Started"
+                      );
+                  });
+        thread.start();
+
+=== H8-25 ===
+    }
+}
+Explanation:
+
+Thread.ofVirtual() creates a virtual thread builder.
+
+name() assigns a name to the thread.
+
+unstarted() creates a thread without starting it.
+
+start() starts the virtual thread.
+Method 3- Using newVirtualThreadPerTaskExecutor
+Java provides a factory method to create an executor that starts a new virtual thread for each 
+submitted task.
+import java.util.concurrent.*;
+public class VirtualThreadExecutorExample {
+    public static void main(String[] args) {
+        try (ExecutorService executor =
+                Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 1; i <= 5; i++) {
+                int taskId = i;
+                executor.submit(() -> {
+                    System.out.println(
+                        "Task " + taskId +
+                        " executed by " +
+                        Thread.currentThread()
+                    );
+
+=== H8-26 ===
+                    try {
+                        Thread.sleep(2000);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+            }
+        }
+    }
+}
+Explanation:
+1. We create a virtual thread executor.
+2. We submit five tasks.
+3. Each task is executed using a new virtual thread.
+4. The Thread.currentThread() output can be used to identify the executing thread.
+5. When execution leaves the try block, close() shuts down the executor and waits for 
+submitted tasks.
+Advantages of Virtual Threads
+-
+Lightweight: Virtual threads require fewer resources than traditional platform threads.
+-
+High concurrency: Applications can handle a large number of concurrent tasks.
+-
+Simpler programming: Developers can write straightforward blocking code instead of 
+always using complex asynchronous programming techniques.
+
+=== H8-27 ===
+-
+Better scalability for I/O-bound applications: They are particularly useful when 
+applications spend time waiting for database queries, network calls or other blocking 
+operations.
+-
+JVM-managed scheduling: The JVM manages virtual thread scheduling onto carrier 
+threads.
+Limitations of Virtual Threads
+Virtual threads are not a solution for every performance problem.
+
+They do not make CPU-intensive calculations execute faster.
+
+They do not eliminate the need to manage database connections.
+
+They do not increase the processing capacity of the CPU.
+
+Applications must still manage shared data and synchronization.
+
+Certain blocking operations and situations involving pinning can limit the ability to 
+unmount a virtual thread from its carrier.
+Important: Virtual Threads are best suited to applications that have many concurrent tasks spending 
+significant time waiting for I/O.
+COMPARISON OF THREAD TYPES
+Platform Threads vs Virtual Threads vs Thread Pools
+Feature
+Platform Thread
+Virtual Thread Fixed Thread Pool
+Managed by
+OS/JVM
+JVM
+ExecutorService
+Resource cost
+Relatively high
+Low
+Depends on pool size
+Thread creation Relatively expensive
+Lightweight
+Threads reused
+Concurrency
+More limited
+Very high
+Limited by worker count
+Best suited for General and CPU work I/O-bound tasks Controlled task execution
+Important distinction:
+
+=== H8-28 ===
+A thread pool is a mechanism for managing and reusing threads. A virtual thread is a type of thread.
+We can use an ExecutorService to manage virtual threads, but virtual threads should generally be 
+created per task rather than placed in a small fixed-size pool for reuse.
+Practical Example – Platform Threads vs Virtual Threads
+Let's compare how we create 100 tasks using platform threads and virtual threads.
+A. Using a Fixed Thread Pool
+import java.util.concurrent.*;
+public class PlatformThreadDemo {
+    public static void main(String[] args) {
+        try (ExecutorService executor =
+                Executors.newFixedThreadPool(10)) {
+            for (int i = 1; i <= 100; i++) {
+                int id = i;
+                executor.submit(() -> {
+                    System.out.println(
+                        "Task " + id +
+                        " - " +
+                        Thread.currentThread()
+                    );
+                });
+            }
+        }
+    }
+}
+
+=== H8-29 ===
+B. Using Virtual Threads
+import java.util.concurrent.*;
+public class VirtualThreadDemo {
+    public static void main(String[] args) {
+        try (ExecutorService executor =
+                Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 1; i <= 100; i++) {
+                int id = i;
+                executor.submit(() -> {
+                    System.out.println(
+                        "Task " + id +
+                        " - " +
+                        Thread.currentThread()
+                    );
+                });
+            }
+        }
+    }
+}

@@ -1,0 +1,134 @@
+<<1>>
+Week 1 · Threads
+<<2>>
+Week 2 · Synchronization
+<<3>>
+Week 3 · Life cycle & monitors
+<<4>>
+Week 4–5 · Readers-writers & semaphores
+<<5>>
+Week 6–7 · Executors & Futures
+<<6>>
+Week 8 · Virtual threads
+<<7>>
+Week 1 · Introduction to Threads
+<<8>>
+Week 1 · Tutorial 1
+<<9>>
+Week 2 · Synchronization
+<<10>>
+Week 2 · Lecture 02: Thread Priority and Synchronization
+<<11>>
+Week 2 · Synchronisation revision Q&A
+<<12>>
+Week 2 · Tutorial (thread synchronization)
+<<13>>
+Week 2 · Tutorial 2 (message producer-consumer)
+<<14>>
+Week 3 · Lecture 03: Life-Cycle, Monitors & Patterns
+<<15>>
+Week 3 · Lecture 03 exam questions & marking
+<<16>>
+Week 3 · Thread Life Cycle notes
+<<17>>
+Week 3 · Tutorial
+<<18>>
+Week 4 · Semaphore notes
+<<19>>
+Week 4 · Lecture 04: Semaphore (V2)
+<<20>>
+Week 4 · Semaphore examination questions
+<<21>>
+Week 4 · Semaphore tutorial tasks
+<<22>>
+Week 4 · Tutorial 4
+<<23>>
+Week 4 · Wednesday programs
+<<24>>
+Week 4 · Lecture activity
+<<25>>
+Week 5 · Lecture activity (car park)
+<<26>>
+Week 5 · Tutorial (readers-writers & semaphores)
+<<27>>
+Week 5–6 · Java Executors and Thread Pools notes
+<<28>>
+Week 6 · Executors and Thread Pools
+<<29>>
+Week 6 · Executors exam questions
+<<30>>
+Week 6 · Wednesday programs
+<<31>>
+Week 6 · Tutorial (semaphores)
+<<32>>
+Week 7 · Callable and Future in Java
+<<33>>
+Week 7 · Executor Framework and Callable Future
+<<34>>
+Week 7 · Tutorial 7 (Executors)
+<<35>>
+Week 8 · Java Virtual Threads
+<<36>>
+Week 8 · ThreadPoolExecutors and Virtual Threads
+<<37>>
+Week 8 · Tutorial
+<<38>>
+The table says a WAITING thread leaves only through «notify()»/«notifyAll()». A thread waiting in «join()» leaves when the other thread **finishes**, and any waiting thread also leaves if it is **interrupted**. TIMED_WAITING ends when the time runs out **or** earlier on notify, interrupt or the joined thread finishing.
+<<39>>
+The WAITING and TIMED_WAITING paragraphs start with a sentence copied from RUNNABLE ("A thread moves from NEW to RUNNABLE…"). Ignore that sentence. TIMED_WAITING comes from the **timed** versions only: «sleep(ms)», «wait(ms)», «join(ms)». Plain «wait()» and «join()» give WAITING.
+<<40>>
+It says a thread becomes TERMINATED "when stop() is called". «stop()» is deprecated and on Java 20+ it just throws «UnsupportedOperationException». A thread terminates when «run()» returns or throws an uncaught exception.
+<<41>>
+The paragraph has the direction backwards: it says a thread "sends" a signal with «acquire()» and "receives" it with «release()». It is the other way round, as the code below it shows: the sender calls «release()» (permits go up) and the receiver calls «acquire()» (waits for a permit).
+<<42>>
+It says a fixed pool's threads are "created at startup". A «ThreadPoolExecutor» creates core threads **lazily**, one per submitted task, until it reaches the core size. Call «prestartAllCoreThreads()» (used in Tutorial 8) to create them up front.
+<<43>>
+«Thread.builder().virtual()» does not exist in Java. Use «Thread.ofVirtual().name("VT-1").start(task)», «Thread.ofVirtual().unstarted(task)» or «Thread.startVirtualThread(task)» (see the W8 Virtual Threads notes, page 3).
+<<44>>
+Concurrency, parallelism, processes and threads
+<<45>>
+One cook switching between three pans is **concurrency**. Three cooks each at their own pan is **parallelism**.
+<<46>>
+Concurrency = many tasks **in progress** at once (they take turns). Parallelism = many tasks **running at the same instant** (needs several cores).
+<<47>>
+one core can be concurrent
+<<48>>
+threads share the heap
+<<49>>
+A [[thread]] is a worker inside your program. The program (the [[process]]) is the factory; threads are the workers who can do different jobs at the same time.
+<<50>>
+On **one CPU core** the scheduler gives each thread a tiny slice of time (a [[quantum|time slice]]) and switches between them so fast it looks simultaneous. The lecture calls this "fake concurrency", but the better name is **concurrency through interleaving**.
+<<51>>
+With **two or more cores**, two threads can execute instructions at exactly the same instant. That is "true concurrency", which is really [[parallelism]].
+<<52>>
+So concurrency does **not** need multiple processors. It was invented for single-core machines. Parallelism is one way concurrency can run, when the hardware allows it.
+<<53>>
+A [[process]] has its own memory and resources. Threads inside one process **share** the heap, the code and open files; each thread only gets its **own stack** and program counter. That is why threads are called "lightweight": creating one and [[switching|context switch]] between them is much cheaper than for processes.
+<<54>>
+Every Java program already has one thread: «main». «Thread.currentThread().getName()» inside «main()» prints «main».
+<<55>>
+The order in which threads run is **nondeterministic**: the OS scheduler decides. Starting threads in order (Worker-0, Worker-1, …) does not mean they print in that order, and two runs of the same program can differ.
+<<56>>
+Tutorial 1 Q1: a single-core CPU switches between three runnable threads. Concurrency, parallelism or both?
+<<57>>
+**Concurrency only.** One core can run one instruction stream at a time, so the threads interleave. Nothing runs at the same instant.
+<<58>>
+A four-core computer runs eight threads; some are waiting while others execute. Which is it?
+<<59>>
+**Both.** Up to four threads run at the same instant on four cores (parallelism), and the eight threads also take turns on those cores (concurrency).
+<<60>>
+Creating and starting threads
+<<61>>
+«start()» hires a new worker for the job. «run()» does the job yourself, so nothing runs alongside you.
+<<62>>
+Put the work in «run()» but launch it with «start()». Calling «run()» directly runs it on the current thread: no new thread, no concurrency.
+<<63>>
+extends Thread
+<<64>>
+implements Runnable (preferred)
+<<65>>
+start() once only
+<<66>>
+«new Thread()» on its own makes a worker with no job: it starts and stops at once. You give it a job in one of two ways: subclass «Thread» and override «run()», or hand it a «Runnable».
+<<67>>
+The four ways on the slides: · **extend Thread**: «class MyThread extends Thread { public void run() {…} }» then «new MyThread().start()» · **implement Runnable**: «new Thread(new MyRunnable(), "Thread-02").start()» · **lambda** (Java 8+): «new Thread(() -> {…}, "Thread-03")» · **anonymous class** of either «Thread» or «Runnable».

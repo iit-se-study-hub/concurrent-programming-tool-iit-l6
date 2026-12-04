@@ -1,0 +1,1983 @@
+#### V4 = W4 Lecture Notes + Week Codes/Semaphore V2.pdf (37 pages)
+
+=== V4-01 ===
+LECTURE 04: SEMPHORE 
+TABLE OF CONTENTS
+1. Foundations & Theory
+ 
+ 
+2. Practical Implementations
+ 
+ 
+3. Advanced Patterns
+ 
+ 
+4. Performance & Optimization
+ 
+ 
+PART 1: FOUNDATIONS & THEORY
+1. INTRODUCTION TO SEMAPHORES
+1.1 What is a Semaphore? - Deep Dive
+A semaphore is a sophisticated synchronization primitive that acts as a permit-based access 
+control mechanism for shared resources in concurrent programming. Conceived by Edsger 
+W. Dijkstra in 1965, semaphores represent one of the most fundamental and elegant 
+solutions to the critical section problem in operating systems.
+Etymology: The term "semaphore" originates from:
+
+Greek: σ μα (sema) = "sign" or "signal"
+ῆ
+
+Greek: φορός (phoros) = "bearing" or "carrying"
+Historically, semaphores were physical signaling devices using flags or mechanical arms 
+(railway semaphores) to communicate between distant points. In computer science, this 
+metaphor translates to threads signaling each other about resource availability.
+1.2 Core Concepts - Mathematical Foundation
+A semaphore S is formally defined as a non-negative integer variable that can only be 
+modified by two atomic operations:
+Mathematical Definition:
+S ≥ 0 (invariant)
+P(S): [Wait/Acquire Operation]
+    while (S == 0) do
+        wait
+    S = S - 1
+
+=== V4-02 ===
+V(S): [Signal/Release Operation]
+    S = S + 1
+    wake_one_waiting_thread()
+Key Properties:
+1. Atomicity: All operations are indivisible and thread-safe
+2. Non-negative Invariant: Counter never goes below zero
+3. Blocking Semantics: Threads wait efficiently without busy-waiting (CPU spinning)
+4. FIFO or Random Wake-up: Depending on fairness policy
+1.3 The Gatekeeper Analogy - Extended
+Scenario: A prestigious nightclub with capacity N
+Initial State: Gatekeeper has N VIP passes
+                Queue of people waiting outside
+When someone arrives:
+  1. Request VIP pass from gatekeeper
+  2. If passes available (N > 0):
+       - Give pass
+       - Decrement count (N = N - 1)
+       - Person enters immediately
+  3. If no passes (N = 0):
+       - Person joins waiting queue
+       - Sleeps (doesn't repeatedly ask)
+When someone leaves:
+  1. Return VIP pass to gatekeeper
+  2. Increment count (N = N + 1)
+  3. Wake first person in queue
+  4. Give them the returned pass
+  5. They enter the club
+Critical Insight: The gatekeeper (OS kernel) ensures:
+
+No race conditions (two people can't claim the same pass)
+
+Efficient waiting (no CPU waste from continuous checking)
+
+Optional fairness (FIFO queue vs. random selection)
+1.4 Historical Context & Evolution
+Timeline:
+
+1965: Dijkstra introduces P() and V() operations in THE operating system
+
+1970s: Semaphores become standard in Unix systems
+
+1980s: Monitor-based synchronization challenges semaphores
+
+2004: Java 5 introduces java.util.concurrent.Semaphore with modern API
+
+Present: Still fundamental despite higher-level abstractions
+Original Dijkstra Notation:
+P(S) - Proberen (Dutch: "to test" or "to try")
+
+=== V4-03 ===
+V(S) - Verhogen (Dutch: "to increment" or "to increase")
+Modern Equivalents:
+acquire() ≡ P() ≡ wait() ≡ down()
+release() ≡ V() ≡ signal() ≡ up()
+2. TYPES OF SEMAPHORES - COMPREHENSIVE 
+ANALYSIS
+2.1 Counting Semaphore - Detailed Mechanics
+A counting semaphore maintains an integer counter that can range from 0 to 
+Integer.MAX_VALUE (theoretically).
+State Transitions:
+State Machine:
+Counter = N (N > 0)
+    ↓ acquire()
+Counter = N-1
+    ↓ acquire()
+Counter = N-2
+    ...
+Counter = 1
+    ↓ acquire()
+Counter = 0 (Resource exhausted)
+    ↓ acquire() [BLOCKS!]
+[Thread waits in queue]
+    ↓ release() [Another thread]
+Counter = 1
+    ↓ wake_waiting_thread()
+[Blocked thread acquires and continues]
+Use Cases:
+1. Connection Pools: Database connections, HTTP connections, socket pools
+2. Thread Pools: Limiting concurrent workers
+3. Resource Pools: Printer queues, GPU access, file handles
+4. Rate Limiting: API request throttling, bandwidth control
+5. Bounded Buffers: Producer-consumer scenarios
+Example - HTTP Connection Pool:
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+public class HTTPConnectionPool {
+    private final Semaphore availableConnections;
+    private final int maxConnections;
+  
+    public HTTPConnectionPool(int maxConnections) {
+
+=== V4-04 ===
+        this.maxConnections = maxConnections;
+        // Fair semaphore prevents connection starvation
+        this.availableConnections = new Semaphore(maxConnections, true);
+    }
+  
+    /**
+     * Performs HTTP request with connection pooling
+     * @param url The URL to request
+     * @param timeout Maximum wait time for connection
+     * @return Response or null if timeout
+     */
+    public String executeRequest(String url, long timeout) {
+        boolean acquired = false;
+        try {
+            System.out.println(Thread.currentThread().getName() + 
+                " requesting connection. Available: " + 
+                availableConnections.availablePermits());
+  
+            // Try to acquire with timeout
+            acquired = availableConnections.tryAcquire(timeout, 
+TimeUnit.MILLISECONDS);
+  
+            if (!acquired) {
+                System.err.println(Thread.currentThread().getName() + 
+                    " TIMEOUT - No connection available");
+                return null;
+            }
+  
+            // Simulate HTTP request
+            System.out.println(">>> " + Thread.currentThread().getName() + 
+                " acquired connection. Executing: " + url);
+            Thread.sleep(2000); // Simulate network latency
+  
+            String response = "Response from " + url;
+            System.out.println(">>> " + Thread.currentThread().getName() + 
+                " received response");
+            return response;
+  
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.err.println(Thread.currentThread().getName() + " 
+interrupted");
+            return null;
+        } finally {
+            if (acquired) {
+                availableConnections.release();
+                System.out.println(Thread.currentThread().getName() + 
+                    " released connection. Available: " + 
+                    availableConnections.availablePermits());
+            }
+        }
+    }
+  
+    /**
+     * Gets current pool statistics
+     */
+    public void printStats() {
+        System.out.println("\n=== Pool Statistics ===");
+        System.out.println("Max Connections: " + maxConnections);
+        System.out.println("Available: " + 
+availableConnections.availablePermits());
+
+=== V4-05 ===
+        System.out.println("In Use: " + 
+            (maxConnections - availableConnections.availablePermits()));
+        System.out.println("Waiting Threads: " + 
+            (availableConnections.hasQueuedThreads() ? "Yes" : "No"));
+        System.out.println("Queue Length: " + 
+availableConnections.getQueueLength());
+        System.out.println("=======================\n");
+    }
+}
+// Client thread
+class HTTPClient implements Runnable {
+    private final String name;
+    private final String url;
+    private final HTTPConnectionPool pool;
+  
+    public HTTPClient(String name, String url, HTTPConnectionPool pool) {
+        this.name = name;
+        this.url = url;
+        this.pool = pool;
+    }
+  
+    @Override
+    public void run() {
+        Thread.currentThread().setName(name);
+        String response = pool.executeRequest(url, 5000);
+        if (response != null) {
+            System.out.println(name + " SUCCESS: " + response);
+        } else {
+            System.out.println(name + " FAILED");
+        }
+    }
+}
+// Demo
+public class HTTPConnectionPoolDemo {
+    public static void main(String[] args) throws InterruptedException {
+        HTTPConnectionPool pool = new HTTPConnectionPool(3);
+  
+        // Create 10 concurrent clients competing for 3 connections
+        Thread[] clients = new Thread[10];
+        for (int i = 0; i < 10; i++) {
+            clients[i] = new Thread(new HTTPClient(
+                "Client-" + (i + 1),
+                "https://api.example.com/data/" + i,
+                pool
+            ));
+        }
+  
+        // Start all clients
+        for (Thread client : clients) {
+            client.start();
+            Thread.sleep(100); // Stagger starts
+        }
+  
+        // Monitor pool status
+        Thread.sleep(500);
+        pool.printStats();
+  
+        Thread.sleep(2000);
+        pool.printStats();
+
+=== V4-06 ===
+  
+        // Wait for completion
+        for (Thread client : clients) {
+            client.join();
+        }
+  
+        pool.printStats();
+        System.out.println("All requests completed!");
+    }
+}
+2.2 Binary Semaphore - Detailed Analysis
+A binary semaphore is restricted to values {0, 1}, functioning as a mutex (mutual exclusion 
+lock) with additional features.
+State Diagram:
+    Available (1)
+         ↓ acquire()
+    Locked (0)  ←--→  [Threads waiting in queue]
+         ↓ release()
+    Available (1)
+Binary Semaphore vs Mutex Lock - Detailed Comparison:
+Feature
+Binary Semaphore
+Mutex (synchronized)
+Ownership
+No ownership
+Owned by thread
+Release
+Any thread can release
+Only owner can unlock
+Fairness
+Configurable (fair/unfair) JVM-dependent
+Timeout
+tryAcquire(timeout)
+No native timeout
+Interrupt
+Interruptible
+Interruptible
+Reentrant
+No
+Yes (ReentrantLock)
+Performance Slightly slower
+Faster
+Flexibility
+High
+Low
+Complete Binary Semaphore Example - Ticket Booking System:
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.*;
+/**
+ * Thread-safe ticket booking system using binary semaphore
+ * Simulates a cinema with limited seats
+ */
+class TicketBookingSystem {
+    private final Map<String, Integer> availableSeats;
+    private final Semaphore bookingLock;
+  
+    public TicketBookingSystem(boolean fair) {
+        this.availableSeats = new HashMap<>();
+        this.availableSeats.put("Screen-1", 5);
+        this.availableSeats.put("Screen-2", 5);
+        this.availableSeats.put("Screen-3", 5);
+
+=== V4-07 ===
+        this.bookingLock = new Semaphore(1, fair); // Binary semaphore
+    }
+  
+    /**
+     * Books tickets with full transaction semantics
+     * @return true if booking successful
+     */
+    public boolean bookTicket(String customerName, String screen, int 
+numSeats) {
+        boolean lockAcquired = false;
+  
+        try {
+            System.out.println(customerName + " attempting to book " + 
+                numSeats + " seats for " + screen);
+  
+            // Try to acquire lock with timeout
+            lockAcquired = bookingLock.tryAcquire(3, TimeUnit.SECONDS);
+  
+            if (!lockAcquired) {
+                System.err.println("❌ " + customerName + 
+                    " TIMEOUT - System busy, try again later");
+                return false;
+            }
+  
+            // CRITICAL SECTION - Check and book
+            try {
+                Thread.sleep(500); // Simulate database query
+  
+                Integer available = availableSeats.get(screen);
+                if (available == null) {
+                    System.err.println("❌ " + customerName + 
+                        " FAILED - Invalid screen: " + screen);
+                    return false;
+                }
+  
+                if (available < numSeats) {
+                    System.err.println("❌ " + customerName + 
+                        " FAILED - Only " + available + 
+                        " seats available for " + screen);
+                    return false;
+                }
+  
+                // Book the seats
+                availableSeats.put(screen, available - numSeats);
+                Thread.sleep(800); // Simulate payment processing
+  
+                System.out.println("✓ " + customerName + 
+                    " SUCCESSFULLY booked " + numSeats + 
+                    " seats for " + screen);
+                System.out.println("  Remaining seats: " + 
+                    availableSeats.get(screen));
+                return true;
+  
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                System.err.println("❌ " + customerName + " interrupted 
+during booking");
+                return false;
+            }
+  
+
+=== V4-08 ===
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.err.println("❌ " + customerName + 
+                " interrupted while waiting for lock");
+            return false;
+        } finally {
+            // CRITICAL: Always release lock
+            if (lockAcquired) {
+                bookingLock.release();
+            }
+        }
+    }
+  
+    public void printAvailability() {
+        System.out.println("\n=== Current Availability ===");
+        availableSeats.forEach((screen, seats) -> 
+            System.out.println(screen + ": " + seats + " seats"));
+        System.out.println("============================\n");
+    }
+}
+// Customer thread
+class Customer implements Runnable {
+    private final String name;
+    private final String screen;
+    private final int seats;
+    private final TicketBookingSystem system;
+  
+    public Customer(String name, String screen, int seats, 
+                   TicketBookingSystem system) {
+        this.name = name;
+        this.screen = screen;
+        this.seats = seats;
+        this.system = system;
+    }
+  
+    @Override
+    public void run() {
+        // Random delay to simulate users arriving at different times
+        try {
+            Thread.sleep((long)(Math.random() * 500));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+  
+        system.bookTicket(name, screen, seats);
+    }
+}
+// Demo
+public class BinarySemaphoreTicketDemo {
+    public static void main(String[] args) throws InterruptedException {
+        // Fair semaphore ensures FIFO booking order
+        TicketBookingSystem system = new TicketBookingSystem(true);
+  
+        system.printAvailability();
+  
+        // Create 15 customers trying to book tickets
+        List<Thread> customers = new ArrayList<>();
+  
+
+=== V4-09 ===
+        customers.add(new Thread(new Customer("Alice", "Screen-1", 2, 
+system)));
+        customers.add(new Thread(new Customer("Bob", "Screen-1", 3, 
+system)));
+        customers.add(new Thread(new Customer("Charlie", "Screen-2", 1, 
+system)));
+        customers.add(new Thread(new Customer("David", "Screen-1", 2, 
+system)));
+        customers.add(new Thread(new Customer("Eve", "Screen-3", 4, 
+system)));
+        customers.add(new Thread(new Customer("Frank", "Screen-2", 3, 
+system)));
+        customers.add(new Thread(new Customer("Grace", "Screen-1", 1, 
+system)));
+        customers.add(new Thread(new Customer("Henry", "Screen-3", 2, 
+system)));
+        customers.add(new Thread(new Customer("Ivy", "Screen-2", 5, 
+system)));
+        customers.add(new Thread(new Customer("Jack", "Screen-1", 3, 
+system)));
+  
+        // Start all customers
+        for (Thread customer : customers) {
+            customer.start();
+        }
+  
+        // Wait for all bookings to complete
+        for (Thread customer : customers) {
+            customer.join();
+        }
+  
+        system.printAvailability();
+        System.out.println("All booking requests processed!");
+    }
+}
+3. JAVA SEMAPHORE CLASS - COMPLETE API 
+REFERENCE
+3.1 Package and Implementation Details
+Package: java.util.concurrent.Semaphore
+Since: Java 5 (JSR-166)
+Author: Doug Lea
+Underlying Framework: AbstractQueuedSynchronizer (AQS)
+Key Design Decisions:
+1. Lock-free algorithms for performance
+2. Proper memory barriers for visibility
+3. Support for interruption
+4. Configurable fairness policy
+3.2 Constructors - Detailed
+
+=== V4-10 ===
+// Constructor 1: Unfair semaphore (default)
+public Semaphore(int permits)
+Parameters:
+
+permits: Initial number of permits (can be 0 or positive)
+Behavior:
+
+Creates unfair semaphore
+
+Higher throughput (~10-20% faster)
+
+Allows "barging" (new threads can jump queue)
+
+Possible starvation in high contention
+Example:
+Semaphore semaphore = new Semaphore(5);
+// 5 permits, unfair policy
+// Constructor 2: Configurable fairness
+public Semaphore(int permits, boolean fair)
+Parameters:
+
+permits: Initial number of permits
+
+fair: true for FIFO ordering, false for unfair
+Example:
+Semaphore fairSemaphore = new Semaphore(5, true);
+// 5 permits, FIFO guarantees
+3.3 Core Methods - Comprehensive Reference
+Method 1: acquire()
+public void acquire() throws InterruptedException
+Description: Acquires one permit, blocking if necessary until available.
+Behavior:
+1. If permits > 0:
+   - Decrement permits by 1
+   - Return immediately
+2. If permits == 0:
+   - Add current thread to wait queue
+   - Block (park) the thread
+   - Wake when permit available
+Throws: InterruptedException if thread is interrupted while waiting
+
+=== V4-11 ===
+Example:
+Semaphore semaphore = new Semaphore(3);
+try {
+    semaphore.acquire();
+    try {
+        // Critical section - protected resource access
+        System.out.println("Inside critical section");
+    } finally {
+        semaphore.release(); // ALWAYS in finally block
+    }
+} catch (InterruptedException e) {
+    Thread.currentThread().interrupt();
+    // Handle interruption
+}
+Method 2: acquire(int permits)
+public void acquire(int permits) throws InterruptedException
+Description: Acquires multiple permits atomically.
+Use Case: When operation needs multiple resources simultaneously.
+Example - Batch Processing:
+public class BatchProcessor {
+    private final Semaphore workerPool = new Semaphore(10);
+  
+    public void processBatch(List<Task> batch) {
+        int workersNeeded = batch.size();
+  
+        try {
+            // Acquire workers atomically
+            workerPool.acquire(workersNeeded);
+            try {
+                // Process all tasks in parallel
+                batch.forEach(task -> task.process());
+            } finally {
+                workerPool.release(workersNeeded);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+Method 3: tryAcquire()
+public boolean tryAcquire()
+Description: Non-blocking attempt to acquire permit.
+
+=== V4-12 ===
+Returns:
+
+true if permit acquired
+
+false if no permit available (doesn't wait)
+Use Case: When you want to try acquiring without blocking.
+Example:
+if (semaphore.tryAcquire()) {
+    try {
+        // Got permit - proceed
+        doWork();
+    } finally {
+        semaphore.release();
+    }
+} else {
+    // No permit available - do alternative action
+    handleResourceBusy();
+}
+Method 4: tryAcquire(long timeout, TimeUnit unit)
+public boolean tryAcquire(long timeout, TimeUnit unit) 
+    throws InterruptedException
+Description: Attempts to acquire permit within timeout period.
+Parameters:
+
+timeout: Maximum wait time
+
+unit: Time unit (SECONDS, MILLISECONDS, etc.)
+Returns:
+
+true if acquired within timeout
+
+false if timeout expired
+Example - API Rate Limiting:
+public class APIRateLimiter {
+    private final Semaphore requestsPerSecond;
+  
+    public APIRateLimiter(int maxRequestsPerSecond) {
+        this.requestsPerSecond = new Semaphore(maxRequestsPerSecond);
+  
+        // Refill permits every second
+        new Thread(() -> {
+            while (true) {
+                try {
+                    Thread.sleep(1000);
+                    // Refill to max capacity
+
+=== V4-13 ===
+                    int currentPermits = 
+requestsPerSecond.availablePermits();
+                    if (currentPermits < maxRequestsPerSecond) {
+                        requestsPerSecond.release(
+                            maxRequestsPerSecond - currentPermits);
+                    }
+                } catch (InterruptedException e) {
+                    break;
+                }
+            }
+        }).start();
+    }
+  
+    public boolean allowRequest(long timeoutMs) {
+        try {
+            return requestsPerSecond.tryAcquire(
+                timeoutMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+}
+// Usage
+public class APIClient {
+    private final APIRateLimiter rateLimiter = new APIRateLimiter(10); // 
+10 req/sec
+  
+    public String makeRequest(String endpoint) {
+        if (rateLimiter.allowRequest(100)) {
+            // Permit acquired - make request
+            return httpGet(endpoint);
+        } else {
+            // Rate limit exceeded
+            throw new RateLimitException("Too many requests");
+        }
+    }
+}
+Method 5: release()
+public void release()
+Description: Releases one permit, returning it to the semaphore.
+Important:
+
+Can be called by ANY thread (not just the one that acquired)
+
+No ownership concept (unlike mutex)
+
+Can be called without prior acquire (increases permit count)
+Example - Cross-Thread Release:
+public class CrossThreadSemaphore {
+    private final Semaphore semaphore = new Semaphore(0);
+  
+
+=== V4-14 ===
+    public void waitForSignal() throws InterruptedException {
+        System.out.println(Thread.currentThread().getName() + " 
+waiting...");
+        semaphore.acquire(); // Blocks until another thread releases
+        System.out.println(Thread.currentThread().getName() + " received 
+signal!");
+    }
+  
+    public void sendSignal() {
+        System.out.println(Thread.currentThread().getName() + " sending 
+signal");
+        semaphore.release(); // Wake up waiting thread
+    }
+}
+// Demo
+public class SignalDemo {
+    public static void main(String[] args) throws InterruptedException {
+        CrossThreadSemaphore signal = new CrossThreadSemaphore();
+  
+        // Thread 1 waits
+        Thread waiter = new Thread(() -> {
+            try {
+                signal.waitForSignal();
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }, "Waiter");
+  
+        // Thread 2 signals after delay
+        Thread signaler = new Thread(() -> {
+            try {
+                Thread.sleep(2000);
+                signal.sendSignal();
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }, "Signaler");
+  
+        waiter.start();
+        Thread.sleep(100); // Ensure waiter starts first
+        signaler.start();
+  
+        waiter.join();
+        signaler.join();
+    }
+}
+Method 6: release(int permits)
+public void release(int permits)
+Description: Releases multiple permits at once.
+3.4 Monitoring Methods
+
+=== V4-15 ===
+// Get available permits
+public int availablePermits()
+// Check if threads are waiting
+public boolean hasQueuedThreads()
+// Get approximate queue length
+public int getQueueLength()
+// Check if using fair policy
+public boolean isFair()
+// Drain all available permits
+public int drainPermits()
+// Reduce permits by given amount
+protected void reducePermits(int reduction)
+Monitoring Example:
+public class SemaphoreMonitor {
+    private final Semaphore semaphore;
+  
+    public SemaphoreMonitor(int permits) {
+        this.semaphore = new Semaphore(permits, true);
+    }
+  
+    public void printStatus() {
+        System.out.println("\n=== Semaphore Status ===");
+        System.out.println("Available Permits: " + 
+            semaphore.availablePermits());
+        System.out.println("Has Queued Threads: " + 
+            semaphore.hasQueuedThreads());
+        System.out.println("Queue Length: " + 
+            semaphore.getQueueLength());
+        System.out.println("Is Fair: " + semaphore.isFair());
+        System.out.println("========================\n");
+    }
+}
+4. FAIRNESS POLICY - IN-DEPTH ANALYSIS
+4.1 Fair vs Unfair - Technical Deep Dive
+Fair Semaphore (FIFO Queue):
+Implementation: LinkedBlockingQueue-like structure
+Thread Arrival Order: T1 → T2 → T3 → T4
+Permit Available: 1
+Wake-up Order: T1 → T2 → T3 → T4 (GUARANTEED)
+Performance Cost:
+- Queue maintenance overhead
+- Cache misses (different threads)
+- ~10-20% slower throughput
+
+=== V4-16 ===
+Unfair Semaphore (Barging Allowed):
+Implementation: Simple CAS (Compare-And-Swap)
+Thread Arrival Order: T1 → T2 → T3 → T4
+Permit Available: 1
+New Thread T5 arrives
+Possible Wake-up: T5 (barging!) or T1 (waiting longest)
+Performance Benefit:
+- No queue overhead
+- Better cache locality (recently active thread)
+- ~10-20% higher throughput
+4.2 Starvation Example - Unfair Semaphore
+import java.util.concurrent.Semaphore;
+/**
+ * Demonstrates potential starvation with unfair semaphore
+ */
+public class StarvationDemo {
+    private static final Semaphore unfairSemaphore = new Semaphore(1, 
+false);
+    private static volatile boolean running = true;
+  
+    static class Worker implements Runnable {
+        private final String name;
+        private final int workTime;
+        private int tasksCompleted = 0;
+  
+        public Worker(String name, int workTime) {
+            this.name = name;
+            this.workTime = workTime;
+        }
+  
+        @Override
+        public void run() {
+            while (running) {
+                try {
+                    unfairSemaphore.acquire();
+                    try {
+                        tasksCompleted++;
+                        System.out.println(name + " acquired lock (tasks: " 
++ 
+                            tasksCompleted + ")");
+                        Thread.sleep(workTime);
+                    } finally {
+                        unfairSemaphore.release();
+                    }
+  
+                    // Small sleep before trying again
+                    Thread.sleep(10);
+  
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+
+=== V4-17 ===
+  
+            System.out.println("\n" + name + " FINAL COUNT: " + 
+                tasksCompleted + " tasks completed");
+        }
+    }
+  
+    public static void main(String[] args) throws InterruptedException {
+        // Fast worker completes quickly and re-acquires
+        Thread fastWorker = new Thread(new Worker("FastWorker", 10), 
+"Fast");
+  
+        // Slow worker holds lock longer
+        Thread slowWorker = new Thread(new Worker("SlowWorker", 100), 
+"Slow");
+  
+        fastWorker.start();
+        Thread.sleep(50); // Start slow worker slightly later
+        slowWorker.start();
+  
+        // Run for 5 seconds
+        Thread.sleep(5000);
+        running = false;
+  
+        fastWorker.join();
+        slowWorker.join();
+  
+        System.out.println("\n=== STARVATION ANALYSIS ===");
+        System.out.println("FastWorker likely completed MANY more tasks");
+        System.out.println("SlowWorker may have been starved due to unfair 
+policy");
+    }
+}
+Expected Output Pattern:
+FastWorker acquired lock (tasks: 1)
+FastWorker acquired lock (tasks: 2)
+FastWorker acquired lock (tasks: 3)
+SlowWorker acquired lock (tasks: 1)    ← Finally gets access
+FastWorker acquired lock (tasks: 4)
+FastWorker acquired lock (tasks: 5)
+...
+FastWorker FINAL COUNT: 400+ tasks
+SlowWorker FINAL COUNT: 40-50 tasks   ← Starved!
+4.3 Decision Matrix
+Scenario
+Recommended Policy
+Reason
+API Rate Limiter
+Unfair
+High throughput priority
+Connection Pool
+Fair
+Prevent client starvation
+Thread Pool
+Unfair
+Performance critical
+Ticket Booking
+Fair
+User fairness expected
+Resource Allocation
+Fair
+Avoid resource monopolization
+High-frequency Trading Unfair
+Latency critical
+Database Connections
+Fair
+Prevent query starvation
+
+=== V4-18 ===
+Scenario
+Recommended Policy
+Reason
+File Downloads
+Fair
+User experience
+PART 2: PRACTICAL 
+IMPLEMENTATIONS
+5. PRODUCER-CONSUMER PROBLEM - COMPLETE 
+SOLUTION
+5.1 Problem Definition & Constraints
+Scenario: Multiple producers generate data items and place them in a shared bounded buffer. 
+Multiple consumers remove and process items from the buffer.
+Constraints:
+1. Buffer has fixed capacity (e.g., 10 items)
+2. Producers wait when buffer is FULL
+3. Consumers wait when buffer is EMPTY
+4. Multiple producers and consumers must be supported
+5. Thread-safe access to buffer
+6. No data loss or corruption
+Challenges:
+
+Race Condition: Multiple threads accessing buffer simultaneously
+
+Deadlock: Producer waiting for consumer and vice versa
+
+Buffer Overflow: Producers adding to full buffer
+
+Buffer Underflow: Consumers removing from empty buffer
+5.2 Three-Semaphore Solution - Theory
+We use three semaphores:
+1. empty: Counting semaphore tracking empty slots
+   - Initial value: BUFFER_CAPACITY
+   - Decremented by producers
+   - Incremented by consumers
+2. full: Counting semaphore tracking filled slots
+   - Initial value: 0
+   - Incremented by producers
+   - Decremented by consumers
+3. mutex: Binary semaphore for mutual exclusion
+   - Initial value: 1
+   - Protects buffer access
+   - Both producers and consumers use it
+
+=== V4-19 ===
+Producer Logic:
+while (true):
+    item = produce_item()
+  
+    empty.acquire()   // Wait if buffer full
+    mutex.acquire()   // Enter critical section
+  
+    add_to_buffer(item)
+  
+    mutex.release()   // Exit critical section
+    full.release()    // Signal item available
+Consumer Logic:
+while (true):
+    full.acquire()    // Wait if buffer empty
+    mutex.acquire()   // Enter critical section
+  
+    item = remove_from_buffer()
+  
+    mutex.release()   // Exit critical section
+    empty.release()   // Signal slot available
+  
+    consume_item(item)
+5.3 Complete Implementation with Monitoring
+import java.util.concurrent.Semaphore;
+import java.util.LinkedList;
+import java.util.Queue;
+import java.util.concurrent.atomic.AtomicInteger;
+/**
+ * Thread-safe bounded buffer using three semaphores
+ * Supports multiple producers and consumers
+ */
+class BoundedBuffer<T> {
+    private final Queue<T> buffer;
+    private final int capacity;
+  
+    // Semaphores
+    private final Semaphore empty;  // Tracks empty slots
+    private final Semaphore full;   // Tracks filled slots
+    private final Semaphore mutex;  // Protects buffer access
+  
+    // Statistics
+    private final AtomicInteger totalProduced = new AtomicInteger(0);
+    private final AtomicInteger totalConsumed = new AtomicInteger(0);
+  
+    public BoundedBuffer(int capacity) {
+        this.capacity = capacity;
+        this.buffer = new LinkedList<>();
+        this.empty = new Semaphore(capacity, true);  // Fair
+        this.full = new Semaphore(0, true);          // Fair
+        this.mutex = new Semaphore(1, true);         // Fair
+    }
+  
+    /**
+
+=== V4-20 ===
+     * Producer adds item to buffer
+     * Blocks if buffer is full
+     */
+    public void produce(T item, String producerName) 
+            throws InterruptedException {
+  
+        // Wait if buffer is full
+        empty.acquire();
+  
+        // Enter critical section
+        mutex.acquire();
+        try {
+            buffer.add(item);
+            int count = totalProduced.incrementAndGet();
+            int size = buffer.size();
+  
+            System.out.printf("%-12s PRODUCED: %-10s | Buffer: %2d/%2d | 
+Total: %d%n",
+                producerName, item, size, capacity, count);
+  
+            // Simulate production overhead
+            Thread.sleep(10);
+  
+        } finally {
+            // Exit critical section
+            mutex.release();
+        }
+  
+        // Signal that item is available
+        full.release();
+    }
+  
+    /**
+     * Consumer removes item from buffer
+     * Blocks if buffer is empty
+     */
+    public T consume(String consumerName) throws InterruptedException {
+  
+        // Wait if buffer is empty
+        full.acquire();
+  
+        // Enter critical section
+        mutex.acquire();
+        T item;
+        try {
+            item = buffer.poll();
+            int count = totalConsumed.incrementAndGet();
+            int size = buffer.size();
+  
+            System.out.printf("%-12s CONSUMED: %-10s | Buffer: %2d/%2d | 
+Total: %d%n",
+                consumerName, item, size, capacity, count);
+  
+            // Simulate consumption overhead
+            Thread.sleep(10);
+  
+        } finally {
+            // Exit critical section
+            mutex.release();
+        }
+  
+
+=== V4-21 ===
+        // Signal that slot is available
+        empty.release();
+  
+        return item;
+    }
+  
+    /**
+     * Prints current buffer statistics
+     */
+    public void printStats() {
+        System.out.println("\n╔════════════════════════════════════╗");
+        System.out.println("║     BUFFER STATISTICS              ║");
+        System.out.println("╠════════════════════════════════════╣");
+        System.out.printf("║ Capacity:         %2d              ║%n", 
+capacity);
+        System.out.printf("║ Current Size:     %2d              ║%n", 
+buffer.size());
+        System.out.printf("║ Empty Slots:      %2d              ║%n", 
+            empty.availablePermits());
+        System.out.printf("║ Full Slots:       %2d              ║%n", 
+            full.availablePermits());
+        System.out.printf("║ Total Produced:   %4d            ║%n", 
+            totalProduced.get());
+        System.out.printf("║ Total Consumed:   %4d            ║%n", 
+            totalConsumed.get());
+        System.out.printf("║ Net Difference:   %4d            ║%n", 
+            totalProduced.get() - totalConsumed.get());
+        System.out.println("╚════════════════════════════════════╝\n");
+    }
+}
+/**
+ * Producer thread - generates items and adds to buffer
+ */
+class Producer implements Runnable {
+    private final String name;
+    private final BoundedBuffer<String> buffer;
+    private final int itemCount;
+    private final int productionDelay;
+  
+    public Producer(String name, BoundedBuffer<String> buffer, 
+                   int itemCount, int productionDelay) {
+        this.name = name;
+        this.buffer = buffer;
+        this.itemCount = itemCount;
+        this.productionDelay = productionDelay;
+    }
+  
+    @Override
+    public void run() {
+        try {
+            for (int i = 1; i <= itemCount; i++) {
+                // Produce item
+                String item = name + "-Item" + i;
+  
+                // Add to buffer (may block if full)
+                buffer.produce(item, name);
+  
+                // Simulate production time
+                if (productionDelay > 0) {
+                    Thread.sleep(productionDelay);
+
+=== V4-22 ===
+                }
+            }
+  
+            System.out.println(">>> " + name + " finished producing");
+  
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.err.println(name + " interrupted");
+        }
+    }
+}
+/**
+ * Consumer thread - removes items from buffer and processes them
+ */
+class Consumer implements Runnable {
+    private final String name;
+    private final BoundedBuffer<String> buffer;
+    private final int itemCount;
+    private final int consumptionDelay;
+  
+    public Consumer(String name, BoundedBuffer<String> buffer, 
+                   int itemCount, int consumptionDelay) {
+        this.name = name;
+        this.buffer = buffer;
+        this.itemCount = itemCount;
+        this.consumptionDelay = consumptionDelay;
+    }
+  
+    @Override
+    public void run() {
+        try {
+            for (int i = 1; i <= itemCount; i++) {
+                // Remove from buffer (may block if empty)
+                String item = buffer.consume(name);
+  
+                // Process item
+                if (consumptionDelay > 0) {
+                    Thread.sleep(consumptionDelay);
+                }
+            }
+  
+            System.out.println(">>> " + name + " finished consuming");
+  
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.err.println(name + " interrupted");
+        }
+    }
+}
+/**
+ * Demo: Multiple producers and consumers with different speeds
+ */
+public class ProducerConsumerDemo {
+    public static void main(String[] args) throws InterruptedException {
+        // Create buffer with capacity 5
+        BoundedBuffer<String> buffer = new BoundedBuffer<>(5);
+  
+        System.out.println("=== PRODUCER-CONSUMER SIMULATION ===\n");
+  
+
+=== V4-23 ===
+        // Create 2 fast producers (300ms between items)
+        Thread producer1 = new Thread(
+            new Producer("Producer-1", buffer, 10, 300), "Producer-1");
+        Thread producer2 = new Thread(
+            new Producer("Producer-2", buffer, 10, 300), "Producer-2");
+  
+        // Create 3 slower consumers (500ms per item)
+        Thread consumer1 = new Thread(
+            new Consumer("Consumer-1", buffer, 7, 500), "Consumer-1");
+        Thread consumer2 = new Thread(
+            new Consumer("Consumer-2", buffer, 7, 500), "Consumer-2");
+        Thread consumer3 = new Thread(
+            new Consumer("Consumer-3", buffer, 6, 500), "Consumer-3");
+  
+        // Start all threads
+        producer1.start();
+        producer2.start();
+        Thread.sleep(200); // Stagger consumer start
+        consumer1.start();
+        consumer2.start();
+        consumer3.start();
+  
+        // Monitor progress
+        for (int i = 0; i < 5; i++) {
+            Thread.sleep(2000);
+            buffer.printStats();
+        }
+  
+        // Wait for completion
+        producer1.join();
+        producer2.join();
+        consumer1.join();
+        consumer2.join();
+        consumer3.join();
+  
+        System.out.println("\n=== SIMULATION COMPLETE ===");
+        buffer.printStats();
+    }
+}
+6. READER-WRITER PROBLEM - ADVANCED 
+SOLUTION
+6.1 Problem Variants
+First Readers-Writers Problem (Readers Priority):
+
+No reader waits unless a writer holds the lock
+
+Writers may starve if readers keep arriving
+Second Readers-Writers Problem (Writers Priority):
+
+Once writer requests access, no new readers can start
+
+Readers may starve if writers keep arriving
+
+=== V4-24 ===
+Third Readers-Writers Problem (Fair Solution):
+
+FIFO ordering - no starvation for anyone
+
+We'll implement this variant
+6.2 Fair Reader-Writer Lock - Detailed Implementation
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicInteger;
+/**
+ * Fair Reader-Writer Lock using turnstile pattern
+ * Prevents starvation for both readers and writers
+ * 
+ * Key Insight: Turnstile ensures FIFO ordering
+ */
+class FairReadWriteLock {
+    // Turnstile: Ensures FIFO arrival order
+    private final Semaphore turnstile;
+  
+    // Room Empty: Exclusive access for writers
+    private final Semaphore roomEmpty;
+  
+    // Reader Mutex: Protects reader count
+    private final Semaphore readerMutex;
+  
+    // Active reader count
+    private int activeReaders;
+  
+    // Statistics
+    private final AtomicInteger totalReads = new AtomicInteger(0);
+    private final AtomicInteger totalWrites = new AtomicInteger(0);
+  
+    public FairReadWriteLock() {
+        this.turnstile = new Semaphore(1, true);    // FIFO
+        this.roomEmpty = new Semaphore(1, true);    // Exclusive
+        this.readerMutex = new Semaphore(1, true);  // Protects count
+        this.activeReaders = 0;
+    }
+  
+    /**
+     * Acquires read lock
+     * Multiple readers can hold lock simultaneously
+     */
+    public void readLock(String readerName) throws InterruptedException {
+        // Pass through turnstile (FIFO ordering)
+        turnstile.acquire();
+        turnstile.release();  // Immediately release (readers don't block 
+others)
+  
+        // Update reader count
+        readerMutex.acquire();
+        try {
+            activeReaders++;
+            System.out.printf("%-12s ├─ READ LOCK acquired  | Active 
+readers: %d%n",
+                readerName, activeReaders);
+  
+            // First reader locks the room (blocks writers)
+
+=== V4-25 ===
+            if (activeReaders == 1) {
+                roomEmpty.acquire();  // Block writers
+                System.out.println("             └─ ROOM LOCKED (readers 
+active)");
+            }
+        } finally {
+            readerMutex.release();
+        }
+    }
+  
+    /**
+     * Releases read lock
+     */
+    public void readUnlock(String readerName) throws InterruptedException {
+        readerMutex.acquire();
+        try {
+            activeReaders--;
+            System.out.printf("%-12s ├─ READ LOCK released  | Active 
+readers: %d%n",
+                readerName, activeReaders);
+  
+            // Last reader unlocks the room (allows writers)
+            if (activeReaders == 0) {
+                roomEmpty.release();  // Allow writers
+                System.out.println("             └─ ROOM UNLOCKED (no 
+readers)");
+            }
+  
+            totalReads.incrementAndGet();
+        } finally {
+            readerMutex.release();
+        }
+    }
+  
+    /**
+     * Acquires write lock
+     * Exclusive access - no other readers or writers
+     */
+    public void writeLock(String writerName) throws InterruptedException {
+        // Acquire turnstile (blocks new readers/writers behind us)
+        turnstile.acquire();
+        System.out.printf("%-12s ├─ WRITE LOCK waiting...%n", writerName);
+  
+        // Wait for room to be empty (no readers/writers)
+        roomEmpty.acquire();
+        System.out.printf("%-12s ├─ WRITE LOCK acquired (EXCLUSIVE)%n", 
+writerName);
+    }
+  
+    /**
+     * Releases write lock
+     */
+    public void writeUnlock(String writerName) {
+        roomEmpty.release();  // Release room
+        turnstile.release();  // Release turnstile (next in queue can 
+proceed)
+  
+        totalWrites.incrementAndGet();
+        System.out.printf("%-12s └─ WRITE LOCK released%n", writerName);
+    }
+  
+
+=== V4-26 ===
+    /**
+     * Prints lock statistics
+     */
+    public void printStats() {
+        System.out.println("\n╔═══════════════════════════════╗");
+        System.out.println("║   LOCK STATISTICS             ║");
+        System.out.println("╠═══════════════════════════════╣");
+        System.out.printf("║ Total Reads:      %4d       ║%n", 
+totalReads.get());
+        System.out.printf("║ Total Writes:     %4d       ║%n", 
+totalWrites.get());
+        System.out.printf("║ Active Readers:   %4d       ║%n", 
+activeReaders);
+        System.out.println("╚═══════════════════════════════╝\n");
+    }
+}
+/**
+ * Reader thread - reads shared data
+ */
+class Reader implements Runnable {
+    private final String name;
+    private final FairReadWriteLock lock;
+    private final int readCount;
+    private final SharedData data;
+  
+    public Reader(String name, FairReadWriteLock lock, 
+                 SharedData data, int readCount) {
+        this.name = name;
+        this.lock = lock;
+        this.data = data;
+        this.readCount = readCount;
+    }
+  
+    @Override
+    public void run() {
+        try {
+            for (int i = 0; i < readCount; i++) {
+                // Random delay before reading
+                Thread.sleep((long)(Math.random() * 500));
+  
+                // Acquire read lock
+                lock.readLock(name);
+  
+                try {
+                    // READ operation
+                    String value = data.read(name);
+  
+                    // Simulate read processing time
+                    Thread.sleep((long)(Math.random() * 300 + 200));
+  
+                } finally {
+                    // Release read lock
+                    lock.readUnlock(name);
+                }
+  
+                // Delay between reads
+                Thread.sleep((long)(Math.random() * 300));
+            }
+  
+            System.out.println("\n>>> " + name + " completed all reads");
+
+=== V4-27 ===
+  
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.err.println(name + " interrupted");
+        }
+    }
+}
+/**
+ * Writer thread - modifies shared data
+ */
+class Writer implements Runnable {
+    private final String name;
+    private final FairReadWriteLock lock;
+    private final int writeCount;
+    private final SharedData data;
+  
+    public Writer(String name, FairReadWriteLock lock, 
+                 SharedData data, int writeCount) {
+        this.name = name;
+        this.lock = lock;
+        this.data = data;
+        this.writeCount = writeCount;
+    }
+  
+    @Override
+    public void run() {
+        try {
+            for (int i = 0; i < writeCount; i++) {
+                // Random delay before writing
+                Thread.sleep((long)(Math.random() * 700));
+  
+                // Acquire write lock
+                lock.writeLock(name);
+  
+                try {
+                    // WRITE operation
+                    data.write(name, i + 1);
+  
+                    // Simulate write processing time
+                    Thread.sleep((long)(Math.random() * 400 + 300));
+  
+                } finally {
+                    // Release write lock
+                    lock.writeUnlock(name);
+                }
+  
+                // Delay between writes
+                Thread.sleep((long)(Math.random() * 500));
+            }
+  
+            System.out.println("\n>>> " + name + " completed all writes");
+  
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.err.println(name + " interrupted");
+        }
+    }
+}
+/**
+
+=== V4-28 ===
+ * Shared data protected by reader-writer lock
+ */
+class SharedData {
+    private String data = "Initial Value";
+    private int version = 0;
+  
+    public String read(String readerName) {
+        String value = data + " (v" + version + ")";
+        System.out.printf("%-12s │  Reading: %s%n", readerName, value);
+        return value;
+    }
+  
+    public void write(String writerName, int writeNum) {
+        version++;
+        data = writerName + "-Write" + writeNum;
+        System.out.printf("%-12s ┃  Writing: %s (v%d)%n", 
+            writerName, data, version);
+    }
+}
+/**
+ * Demo: Multiple readers and writers with fair ordering
+ */
+public class ReaderWriterDemo {
+    public static void main(String[] args) throws InterruptedException {
+        FairReadWriteLock lock = new FairReadWriteLock();
+        SharedData data = new SharedData();
+  
+        System.out.println("=== FAIR READER-WRITER SIMULATION ===\n");
+  
+        // Create 4 readers
+        Thread r1 = new Thread(new Reader("Reader-1", lock, data, 3), 
+"Reader-1");
+        Thread r2 = new Thread(new Reader("Reader-2", lock, data, 3), 
+"Reader-2");
+        Thread r3 = new Thread(new Reader("Reader-3", lock, data, 2), 
+"Reader-3");
+        Thread r4 = new Thread(new Reader("Reader-4", lock, data, 2), 
+"Reader-4");
+  
+        // Create 2 writers
+        Thread w1 = new Thread(new Writer("Writer-1", lock, data, 2), 
+"Writer-1");
+        Thread w2 = new Thread(new Writer("Writer-2", lock, data, 2), 
+"Writer-2");
+  
+        // Start all threads
+        r1.start();
+        Thread.sleep(50);
+        r2.start();
+        Thread.sleep(50);
+        w1.start();
+        Thread.sleep(50);
+        r3.start();
+        Thread.sleep(50);
+        w2.start();
+        Thread.sleep(50);
+        r4.start();
+  
+        // Monitor progress
+        Thread.sleep(3000);
+
+=== V4-29 ===
+        lock.printStats();
+  
+        // Wait for completion
+        r1.join();
+        r2.join();
+        r3.join();
+        r4.join();
+        w1.join();
+        w2.join();
+  
+        System.out.println("\n=== SIMULATION COMPLETE ===");
+        lock.printStats();
+    }
+}
+7. DINING PHILOSOPHERS PROBLEM - 
+DEADLOCK-FREE SOLUTION
+7.1 Problem Statement
+Five philosophers sit at a round table with five forks. Each philosopher needs two forks to 
+eat. How do we prevent deadlock?
+Deadlock Scenario:
+All philosophers pick up left fork simultaneously
+All wait forever for right fork
+DEADLOCK!
+7.2 Solution: Resource Hierarchy
+import java.util.concurrent.Semaphore;
+/**
+ * Deadlock-free solution using resource hierarchy
+ * Always acquire lower-numbered fork first
+ */
+class DiningPhilosophers {
+    private final Semaphore[] forks;
+    private final int numPhilosophers;
+  
+    public DiningPhilosophers(int numPhilosophers) {
+        this.numPhilosophers = numPhilosophers;
+        this.forks = new Semaphore[numPhilosophers];
+  
+        // Initialize binary semaphores for each fork
+        for (int i = 0; i < numPhilosophers; i++) {
+            forks[i] = new Semaphore(1, true);
+        }
+    }
+  
+    /**
+     * Philosopher eats using resource hierarchy to prevent deadlock
+     */
+    public void eat(int philosopherId) throws InterruptedException {
+
+=== V4-30 ===
+        int leftFork = philosopherId;
+        int rightFork = (philosopherId + 1) % numPhilosophers;
+  
+        // KEY: Always acquire lower-numbered fork first
+        int firstFork = Math.min(leftFork, rightFork);
+        int secondFork = Math.max(leftFork, rightFork);
+  
+        System.out.printf("Philosopher %d: Thinking...%n", philosopherId);
+        Thread.sleep((long)(Math.random() * 1000));
+  
+        // Acquire forks in order
+        System.out.printf("Philosopher %d: Hungry, trying to pick fork 
+%d%n",
+            philosopherId, firstFork);
+        forks[firstFork].acquire();
+        System.out.printf("Philosopher %d: Picked fork %d%n", 
+            philosopherId, firstFork);
+  
+        System.out.printf("Philosopher %d: Trying to pick fork %d%n", 
+            philosopherId, secondFork);
+        forks[secondFork].acquire();
+        System.out.printf("Philosopher %d: Picked fork %d%n", 
+            philosopherId, secondFork);
+  
+        // Eating
+        System.out.printf("Philosopher %d: EATING with forks %d and %d%n",
+            philosopherId, firstFork, secondFork);
+        Thread.sleep((long)(Math.random() * 1000 + 500));
+  
+        // Release forks
+        forks[firstFork].release();
+        forks[secondFork].release();
+        System.out.printf("Philosopher %d: Finished eating, released 
+forks%n",
+            philosopherId);
+    }
+}
+class Philosopher implements Runnable {
+    private final int id;
+    private final DiningPhilosophers table;
+    private final int mealsToEat;
+  
+    public Philosopher(int id, DiningPhilosophers table, int mealsToEat) {
+        this.id = id;
+        this.table = table;
+        this.mealsToEat = mealsToEat;
+    }
+  
+    @Override
+    public void run() {
+        try {
+            for (int i = 0; i < mealsToEat; i++) {
+                table.eat(id);
+            }
+            System.out.printf("\n>>> Philosopher %d finished all meals%n", 
+id);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+=== V4-31 ===
+}
+public class DiningPhilosophersDemo {
+    public static void main(String[] args) throws InterruptedException {
+        int numPhilosophers = 5;
+        DiningPhilosophers table = new DiningPhilosophers(numPhilosophers);
+  
+        Thread[] philosophers = new Thread[numPhilosophers];
+        for (int i = 0; i < numPhilosophers; i++) {
+            philosophers[i] = new Thread(new Philosopher(i, table, 3));
+            philosophers[i].start();
+        }
+  
+        for (Thread p : philosophers) {
+            p.join();
+        }
+  
+        System.out.println("\nAll philosophers finished dining - NO 
+DEADLOCK!");
+    }
+}
+8. BEST PRACTICES & ANTI-PATTERNS
+8.1 Essential Best Practices
+1. Always Use try-finally
+// ✓ CORRECT
+semaphore.acquire();
+try {
+    // Critical section
+} finally {
+    semaphore.release(); // GUARANTEED
+}
+// ✗ WRONG
+semaphore.acquire();
+// Critical section
+semaphore.release(); // May not execute if exception!
+2. Handle InterruptedException Properly
+// ✓ CORRECT
+try {
+    semaphore.acquire();
+    try {
+        // Work
+    } finally {
+        semaphore.release();
+    }
+} catch (InterruptedException e) {
+    Thread.currentThread().interrupt(); // Restore interrupt status
+    // Cleanup and propagate
+}
+
+=== V4-32 ===
+// ✗ WRONG
+try {
+    semaphore.acquire();
+} catch (InterruptedException e) {
+    e.printStackTrace(); // Swallows interrupt!
+}
+3. Match Acquire/Release Counts
+// ✓ CORRECT
+semaphore.acquire(3);
+try {
+    // Use 3 resources
+} finally {
+    semaphore.release(3); // Match!
+}
+// ✗ WRONG
+semaphore.acquire(3);
+try {
+    // Use 3 resources
+} finally {
+    semaphore.release(1); // LEAK!
+}
+8.2 Common Pitfalls
+Pitfall 1: Forgetting release() → Deadlock
+// BAD
+public void badMethod() {
+    semaphore.acquire();
+    if (condition) {
+        return; // LEAKED PERMIT!
+    }
+    semaphore.release();
+}
+Pitfall 2: Releasing Without Acquiring
+// BAD - Incorrect permit count
+semaphore.release(); // No prior acquire
+semaphore.release(); // Permits = 2 (should be 1)
+Pitfall 3: Nested Semaphores → Deadlock
+// BAD - Potential deadlock
+sem1.acquire();
+sem2.acquire(); // Thread 1
+// vs
+sem2.acquire();
+sem1.acquire(); // Thread 2
+// DEADLOCK!
+// GOOD - Consistent ordering
+always_acquire_sem1_then_sem2();
+
+=== V4-33 ===
+9. PERFORMANCE CONSIDERATIONS & 
+MONITORING
+9.1 Performance Comparison
+import java.util.concurrent.Semaphore;
+public class PerformanceBenchmark {
+    public static void main(String[] args) throws InterruptedException {
+        int ITERATIONS = 100000;
+  
+        // Test unfair semaphore
+        Semaphore unfair = new Semaphore(1, false);
+        long unfairTime = benchmark(unfair, ITERATIONS);
+  
+        // Test fair semaphore
+        Semaphore fair = new Semaphore(1, true);
+        long fairTime = benchmark(fair, ITERATIONS);
+  
+        System.out.println("Unfair time: " + unfairTime + "ms");
+        System.out.println("Fair time: " + fairTime + "ms");
+        System.out.printf("Fair overhead: %.2f%%%n", 
+            ((fairTime - unfairTime) * 100.0 / unfairTime));
+    }
+  
+    private static long benchmark(Semaphore sem, int iterations) 
+            throws InterruptedException {
+        long start = System.currentTimeMillis();
+  
+        for (int i = 0; i < iterations; i++) {
+            sem.acquire();
+            try {
+                // Minimal work
+            } finally {
+                sem.release();
+            }
+        }
+  
+        return System.currentTimeMillis() - start;
+    }
+}
+10. COMPLETE REAL-WORLD EXAMPLE - FILE 
+DOWNLOAD MANAGER
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+/**
+ * Advanced file download manager with:
+ * - Connection pooling
+ * - Bandwidth throttling
+ * - Progress tracking
+ * - Timeout handling
+ */
+
+=== V4-34 ===
+class DownloadManager {
+    private final Semaphore connections;
+    private final Semaphore bandwidth;
+    private final int maxConnections;
+    private final int maxBandwidth;
+  
+    private final AtomicInteger activeDownloads = new AtomicInteger(0);
+    private final AtomicInteger completedDownloads = new AtomicInteger(0);
+    private final AtomicInteger failedDownloads = new AtomicInteger(0);
+  
+    public DownloadManager(int maxConnections, int maxBandwidthMBps) {
+        this.maxConnections = maxConnections;
+        this.maxBandwidth = maxBandwidthMBps;
+        this.connections = new Semaphore(maxConnections, true);
+        this.bandwidth = new Semaphore(maxBandwidth, true);
+    }
+  
+    public boolean download(String filename, int sizeMB, long 
+timeoutSeconds) {
+        boolean connAcquired = false;
+        boolean bwAcquired = false;
+  
+        try {
+            System.out.printf("[%s] Requesting download | Connections: 
+%d/%d%n",
+                filename, maxConnections - connections.availablePermits(), 
+maxConnections);
+  
+            // Try to acquire connection with timeout
+            connAcquired = connections.tryAcquire(timeoutSeconds, 
+TimeUnit.SECONDS);
+            if (!connAcquired) {
+                System.err.printf("[%s] ❌ TIMEOUT - No connection 
+available%n", filename);
+                failedDownloads.incrementAndGet();
+                return false;
+            }
+  
+            // Acquire bandwidth
+            bwAcquired = bandwidth.tryAcquire(sizeMB, timeoutSeconds, 
+TimeUnit.SECONDS);
+            if (!bwAcquired) {
+                System.err.printf("[%s] ❌ TIMEOUT - Insufficient 
+bandwidth%n", filename);
+                failedDownloads.incrementAndGet();
+                return false;
+            }
+  
+            activeDownloads.incrementAndGet();
+            System.out.printf("[%s] ✓ Download started | Size: %dMB | BW: 
+%d/%dMBps%n",
+                filename, sizeMB, 
+                maxBandwidth - bandwidth.availablePermits(), maxBandwidth);
+  
+            // Simulate download
+            Thread.sleep(sizeMB * 100L);
+  
+            System.out.printf("[%s] ✓ Download COMPLETE%n", filename);
+            completedDownloads.incrementAndGet();
+            return true;
+
+=== V4-35 ===
+  
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            failedDownloads.incrementAndGet();
+            return false;
+        } finally {
+            if (connAcquired) {
+                connections.release();
+            }
+            if (bwAcquired) {
+                bandwidth.release(sizeMB);
+            }
+            activeDownloads.decrementAndGet();
+        }
+    }
+  
+    public void printStats() {
+        System.out.println("\n╔══════════════════════════════════╗");
+        System.out.println("║   DOWNLOAD MANAGER STATS         ║");
+        System.out.println("╠══════════════════════════════════╣");
+        System.out.printf("║ Active:       %3d              ║%n", 
+activeDownloads.get());
+        System.out.printf("║ Completed:    %3d              ║%n", 
+completedDownloads.get());
+        System.out.printf("║ Failed:       %3d              ║%n", 
+failedDownloads.get());
+        System.out.printf("║ Connections:  %3d/%3d         ║%n",
+            maxConnections - connections.availablePermits(), 
+maxConnections);
+        System.out.printf("║ Bandwidth:    %3d/%3d MBps    ║%n",
+            maxBandwidth - bandwidth.availablePermits(), maxBandwidth);
+        System.out.println("╚══════════════════════════════════╝\n");
+    }
+}
+class DownloadTask implements Runnable {
+    private final String filename;
+    private final int sizeMB;
+    private final DownloadManager manager;
+  
+    public DownloadTask(String filename, int sizeMB, DownloadManager 
+manager) {
+        this.filename = filename;
+        this.sizeMB = sizeMB;
+        this.manager = manager;
+    }
+  
+    @Override
+    public void run() {
+        manager.download(filename, sizeMB, 10);
+    }
+}
+public class DownloadManagerDemo {
+    public static void main(String[] args) throws InterruptedException {
+        // Manager with 3 connections and 10 MBps bandwidth
+        DownloadManager manager = new DownloadManager(3, 10);
+  
+        ExecutorService executor = Executors.newFixedThreadPool(10);
+  
+        // Submit various downloads
+
+=== V4-36 ===
+        executor.submit(new DownloadTask("movie.mp4", 5, manager));
+        executor.submit(new DownloadTask("document.pdf", 2, manager));
+        executor.submit(new DownloadTask("software.exe", 8, manager));
+        executor.submit(new DownloadTask("music.mp3", 3, manager));
+        executor.submit(new DownloadTask("image.jpg", 1, manager));
+        executor.submit(new DownloadTask("video.avi", 6, manager));
+        executor.submit(new DownloadTask("archive.zip", 4, manager));
+  
+        // Monitor progress
+        for (int i = 0; i < 5; i++) {
+            Thread.sleep(2000);
+            manager.printStats();
+        }
+  
+        executor.shutdown();
+        executor.awaitTermination(1, TimeUnit.MINUTES);
+  
+        System.out.println("\n=== FINAL STATISTICS ===");
+        manager.printStats();
+    }
+}
+SUMMARY & QUICK REFERENCE
+Key Takeaways:
+1. Semaphores = Counter-based synchronization primitive
+2. Fair vs Unfair = Throughput vs No-starvation tradeoff
+3. Always use try-finally to guarantee release()
+4. Handle InterruptedException properly
+5. Choose counting or binary based on use case
+6. Use fair semaphores when fairness matters
+7. Monitor with availablePermits(), hasQueuedThreads()
+Quick Pattern Reference:
+// Binary Semaphore (Mutex)
+Semaphore mutex = new Semaphore(1);
+// Counting Semaphore (Pool)
+Semaphore pool = new Semaphore(10);
+// Standard Usage
+semaphore.acquire();
+try {
+    // Protected code
+} finally {
+    semaphore.release();
+}
+// With Timeout
+if (semaphore.tryAcquire(5, TimeUnit.SECONDS)) {
+    try {
+        // Work
+    } finally {
+
+=== V4-37 ===
+        semaphore.release();
+    }
+}

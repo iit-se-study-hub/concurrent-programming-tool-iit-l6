@@ -1,0 +1,16 @@
+<<9501>>
+Classes
+<<9502>>
+Interfaces
+<<9503>>
+Lambdas
+<<9504>>
+Exceptions
+<<9505>>
+Generics
+<<9506>>
+Stack/heap
+<<9507>>
+6SENG006C Concurrent Programming · Java basics + Weeks 1–8 · every point links to its page
+<<9508>>
+Java basics

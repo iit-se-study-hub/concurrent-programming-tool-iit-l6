@@ -1,0 +1,417 @@
+
+//////// W7 Lecture Notes + Week Codes\OrderProcessingSystem.java
+package Executor;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+public class OrderProcessingSystem {
+
+    public static void main(String[] args) {
+
+        List<Integer> orders = Arrays.asList(
+                101, 102, 103, 104, 105
+        );
+
+        // TODO 1: Create an ExecutorService
+        // Use a fixed thread pool of 3 threads
+
+
+        // TODO 2: Iterate through the orders list
+        // Submit each order as a Runnable task
+
+        for (Integer orderId : orders) {
+
+            executor.submit(() -> {
+
+                // TODO 3: Display that the order has started
+
+
+                try {
+                    // TODO 4: Simulate order processing
+                    // Wait for 2 seconds
+
+
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+
+                // TODO 5: Display that the order has been completed
+
+            });
+        }
+
+
+        // TODO 6: Shut down the executor
+
+
+        // TODO 7: Wait until all tasks have completed
+        // Use awaitTermination()
+
+
+        System.out.println("All orders have been processed.");
+    }
+}
+
+//////// W7 Lecture Notes + Week Codes\StudentMarkCalculation.java
+package Executor;
+
+public class StudentMarkCalculation {
+
+    public static void main(String[] args) {
+
+        // TODO 1: Create an ExecutorService
+        // Use a fixed thread pool with 2 threads
+
+
+        // TODO 2: Submit the following three tasks
+        // Each task should print the student name and mark
+
+        executor.submit(() -> {
+            System.out.println("Student: Amal, Mark: 75");
+        });
+
+        executor.submit(() -> {
+            System.out.println("Student: Nimal, Mark: 82");
+        });
+
+        executor.submit(() -> {
+            System.out.println("Student: Kamal, Mark: 68");
+        });
+
+
+        // TODO 3: Shut down the executor
+
+    }
+}
+
+
+//////// W7 Lecture Notes + Week Codes\Week 7 Code\src\CachedThreadPool.java
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class CachedThreadPool {
+    public static void main(String[] args) {
+        Order[] orders= new Order[15];
+        for(int i=0; i<orders.length; i++) {
+            orders[i] = new Order(i, "Order " + i);
+        }
+        ExecutorService executorService= Executors.newCachedThreadPool();
+        for(Order order: orders){
+            executorService.submit(new OrderProcess(order));
+        }
+
+        executorService.shutdown();
+    }
+}
+
+//////// W7 Lecture Notes + Week Codes\Week 7 Code\src\CallableMain.java
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+public class CallableMain {
+    public static void main(String[] args) {
+        ExecutorService service= Executors.newSingleThreadExecutor();
+        Future future= service.submit(new SumCalculation());
+        //Future objects are used when task returns a value
+        // Sum value returned by the SumCalculation is stored inside Future Object
+
+        try {
+            System.out.println("Sum "+ future.get());// get method used to get the return value
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        } catch (ExecutionException e) {
+            throw new RuntimeException(e);
+        }
+
+        service.shutdown();
+    }
+
+}
+
+//////// W7 Lecture Notes + Week Codes\Week 7 Code\src\CustomThreadFactory.java
+import java.util.concurrent.ThreadFactory;
+
+public class CustomThreadFactory implements ThreadFactory {
+    @Override
+    public Thread newThread(Runnable r) {
+        // Customize the thread properties that will be created in thread pool
+        Thread thread= new Thread(r, "Worker Thread");
+        thread.setPriority(Thread.MAX_PRIORITY);
+        return thread;
+    }
+}
+
+//////// W7 Lecture Notes + Week Codes\Week 7 Code\src\CustomThreadPool.java
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+
+public class CustomThreadPool {
+    public static void main(String[] args) {
+        Order[] orders= new Order[15];
+        for(int i=0; i<orders.length; i++) {
+            orders[i] = new Order(i, "Order " + i);
+        }
+        //CUSTOM THREAD POOL
+        ThreadPoolExecutor threadPoolExecutor=
+                new ThreadPoolExecutor(2,4,
+                        6, TimeUnit.SECONDS, new ArrayBlockingQueue<>(5), new CustomThreadFactory(), new ThreadPoolExecutor.DiscardOldestPolicy());
+
+        // Abort Policy- Throws RejectionExecutionException
+        // CallerRunPolicy- Rejected Tasks will be executed by the thread that calls submit task
+        // DiscardPolicy - Discards the rejected task- No error message willbe throw
+        // DiscardOldPolicy- Rejects oldest task- No error message
+        // Add ThreadFactory to constructor only if customizing
+
+        for(Order order: orders){
+            threadPoolExecutor.submit(new OrderProcess(order));
+        }
+        threadPoolExecutor.shutdown();
+
+    }
+
+}
+
+//////// W7 Lecture Notes + Week Codes\Week 7 Code\src\Employee.java
+public class Employee {
+    private int id;
+    private String name;
+    private int workingDays;
+    private double baseSalary;
+
+    public Employee(int id, String name, int workingDays, double baseSalary) {
+        this.id = id;
+        this.name = name;
+        this.workingDays = workingDays;
+        this.baseSalary = baseSalary;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getWorkingDays() {
+        return workingDays;
+    }
+
+    public double getBaseSalary() {
+        return baseSalary;
+    }
+}
+
+//////// W7 Lecture Notes + Week Codes\Week 7 Code\src\EmployeeMain.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+public class EmployeeMain {
+    public static void main(String[] args) throws ExecutionException, InterruptedException {
+        Employee employee1= new Employee(1, "Subhaka", 60, 56333);
+        Employee employee2= new Employee(2, "Jananie", 20, 35646);
+        Employee employee3= new Employee(3, "Methma", 40, 77466);
+        Employee employee4= new Employee(4, "Harini", 41, 35364);
+        Employee employee5= new Employee(5, "Salitha", 20, 75853);
+        Employee employee6= new Employee(6, "Savin", 12, 23466);
+        Employee employee7= new Employee(7, "Rajeiha", 18, 53562);
+        Employee employee8= new Employee(8, "Niyomal", 35, 84342);
+        Employee employee9= new Employee(9, "Thushini", 50, 63424);
+        Employee employee10= new Employee(10, "Gigara", 60, 34324);
+        List<Employee> employeeList= new ArrayList<>(List.of(
+                employee1, employee2, employee3, employee4,employee5,
+                employee6, employee7, employee8, employee9,employee10));
+
+        List<Future<Double>> futureList= new ArrayList<>();
+
+        ExecutorService executorService= Executors.newFixedThreadPool(3);
+        for(Employee employee: employeeList){
+            futureList.add(executorService.submit(new SalaryCalculation(employee)));
+        }
+
+        for(int i=0; i< futureList.size(); i++){
+            Employee employee= employeeList.get(i);
+            Future future= futureList.get(i);
+
+            System.out.println("Employee Name "+ employee.getName() + "| Salary= "+ future.get());
+        }
+    }
+}
+
+//////// W7 Lecture Notes + Week Codes\Week 7 Code\src\FixedThreadPool.java
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class FixedThreadPool {
+    public static void main(String[] args) {
+        Order[] orders= new Order[15];
+        for(int i=0; i<orders.length; i++) {
+            orders[i] = new Order(i, "Order " + i);
+        }
+
+            //Creates thread pool with 2 threads
+            ExecutorService executor = Executors.newFixedThreadPool(2);
+            for (int i=0; i< orders.length; i++){
+                executor.submit(new OrderProcess(orders[i]));
+            }
+
+            executor.shutdown();
+
+
+
+
+
+    }
+}
+
+//////// W7 Lecture Notes + Week Codes\Week 7 Code\src\Main.java
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+
+//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
+// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+public class Main {
+    public static void main(String[] args) {
+        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
+        // to see how IntelliJ IDEA suggests fixing it.
+        System.out.printf("Hello and welcome!");
+
+        for (int i = 1; i <= 5; i++) {
+
+            //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
+            // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
+            System.out.println("i = " + i);
+        }
+    }
+}
+//////// W7 Lecture Notes + Week Codes\Week 7 Code\src\Order.java
+public class Order {
+    private int orderId;
+    private String orderName;
+
+    public Order(int orderId, String orderName) {
+        this.orderId = orderId;
+        this.orderName = orderName;
+    }
+
+    public int getOrderId() {
+        return orderId;
+    }
+
+    public String getOrderName() {
+        return orderName;
+    }
+}
+
+//////// W7 Lecture Notes + Week Codes\Week 7 Code\src\OrderProcess.java
+public class OrderProcess implements Runnable{
+    private Order order;
+
+    public OrderProcess(Order order){
+        this.order=order;
+    }
+    @Override
+    public void run() {
+        System.out.println(Thread.currentThread().getName()+ "- Chef has started preparing the " +order.getOrderId()+ " | "+ order.getOrderName());
+        try {
+            Thread.sleep(500);// preparation time
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+        System.out.println(Thread.currentThread().getName()+ "- Chef has finished the "+ order.getOrderId() + " | "+ order.getOrderName());
+    }
+}
+
+//////// W7 Lecture Notes + Week Codes\Week 7 Code\src\SalaryCalculation.java
+import java.util.concurrent.Callable;
+
+public class SalaryCalculation implements Callable<Double> {
+    private Employee employee;
+
+    public SalaryCalculation(Employee employee){
+        this.employee=employee;
+    }
+    @Override
+    public Double call() throws Exception {
+        double totalSalary= totalSalaryCal();
+        return totalSalary;
+    }
+
+    public double totalSalaryCal(){
+        double totalSalary= employee.getWorkingDays()* employee.getBaseSalary();
+        return totalSalary;
+    }
+}
+
+//////// W7 Lecture Notes + Week Codes\Week 7 Code\src\ScheduledThreadPool.java
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
+public class ScheduledThreadPool {
+    public static void main(String[] args) {
+        Order[] orders= new Order[15];
+        for(int i=0; i<orders.length; i++) {
+            orders[i] = new Order(i, "Order " + i);
+        }
+
+        ScheduledExecutorService executorService= Executors.newScheduledThreadPool(2);
+        for(Order order: orders){
+           // executorService.schedule(new OrderProcess(order),5, TimeUnit.SECONDS);
+            // executes the task after 5 seconds of running
+            //executorService.scheduleWithFixedDelay(new OrderProcess(order),2,8,TimeUnit.SECONDS);
+            // repeats the task with a delay after each task
+            // task - seconds waits for 8 seconds - repeats the task - again waits 8 seconds
+
+            executorService.scheduleAtFixedRate(new OrderProcess(order), 2, 8, TimeUnit.SECONDS);
+            //  Task 4 seconds - waits 4 seconds- repeats -task 7 seconds- wait for 1 second
+        }
+
+    }
+}
+
+//////// W7 Lecture Notes + Week Codes\Week 7 Code\src\SingleThreadExecutor.java
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class SingleThreadExecutor {
+    public static void main(String[] args) {
+        Order[] orders= new Order[15];
+        for(int i=0; i<orders.length; i++) {
+            orders[i] = new Order(i, "Order " + i);
+        }
+
+        ExecutorService executorService= Executors.newSingleThreadExecutor();
+        for(Order order: orders){
+            executorService.submit(new OrderProcess(order));
+        }
+        executorService.shutdown();
+    }
+}
+
+//////// W7 Lecture Notes + Week Codes\Week 7 Code\src\SumCalculation.java
+import java.util.concurrent.Callable;
+
+public class SumCalculation implements Callable<Double> {
+    @Override
+    public Double call() throws Exception {
+        // Callable used to get return values
+        // call() similar to run() but call() has return type
+        double sum=0;
+        for(int i=0; i<10; i++){
+            sum+=i;
+        }
+        return sum;
+    }
+}

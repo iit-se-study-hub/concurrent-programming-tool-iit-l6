@@ -1,0 +1,220 @@
+<<559>>
+Virtual thread එකක් මේ මොහොතේ run වෙන platform thread එක.
+<<560>>
+Virtual thread එකක් «synchronized» හෝ native code ඇතුළේ තිබීම නිසා block වෙලා carrier එකටම හිරවීම (pinned); මෙයින් carrier එකට වෙනත් thread වලට සේවය කරන්න බැරි වෙනවා.
+<<561>>
+නම් කරපු thread තුනක් මත run වෙන Runnable tasks තුනක්, මේ ඔක්කොම daemon කරලා තියෙන්නේ. "JVM එක දිගටම run කරගෙන යන්නේ කවුද?" කියන එක තේරුම් ගන්න හොඳ file එකක්.
+<<562>>
+Buyer සහ returner thread අතර share වන ticket දහයක්. මෙහි synchronized **method** ආකාරය (comment කර ඇත) සහ synchronized **block** ආකාරය පෙන්වා දෙනවා.
+<<563>>
+කරන්න පුළුවන් සරලම stop flag එක: main එක නවතින්න කියනකම් එක thread එකක් loop වෙනවා.
+<<564>>
+එක් slot එකක් සහිත කෑම order counter එකක්: order එකක් තියෙන විට «placeOrder» wait කරනවා, order එකක් නැති විට «takeOrder» wait කරනවා. ReentrantLock සහ Condition එකක් යොදාගෙන හදලා තියෙන්නේ.
+<<565>>
+Balance එක එකවර කියවීමට thread කිහිපයකටම ඉඩ දෙන, නමුත් තැන්පතු (deposits) සහ මුදල් ලබාගැනීම් (withdrawals) exclusive වෙන බැංකු ගිණුමක්.
+<<566>>
+Semaphore එකකින් ආරක්ෂා කරපු එක් ඉඩක් පමණක් ඇති car park එකක්, සහ වාහන පහක් park කරන main එකක්.
+<<567>>
+Slot 5ක් සහිත semaphore තුනේ bounded buffer එක. Producer පැත්ත නිවැරදියි; Consumer පැත්තේ තේරුම් ගත යුතු නියම bug එකක් තියෙනවා.
+<<568>>
+කුඩා bounded queue එකක් සහ DiscardOldestPolicy සහිත, සාමාන්‍යයෙන් manually configure කරන ලද ThreadPoolExecutor එකකට යවන ලද order පහළොවක්.
+<<569>>
+සරලම Callable/Future උදාහරණය: Pool thread එකක් මත 0–9 එකතු කරලා එහි ප්‍රතිඵලය ආපසු කියවීම.
+<<570>>
+Java වල ඇති thread states හය පැහැදිලි කරන්න. සෑම state එකක් සඳහාම, thread එකක් ඊට ඇතුළු වන්නේ කෙසේද සහ ඉන් පිටවන්නේ කෙසේදැයි කියන්න. State transition diagram එකක්ද ඇතුළත් කරන්න.
+<<571>>
+NEW: «new Thread(…)» මගින් object එක සාදා ඇත, නමුත් start කර නැත
+<<572>>
+«start()» මගින් NEW වලින් පිටවේ
+<<573>>
+RUNNABLE: run වීමට සූදානම්ව හෝ run වෙමින් පවතී
+<<574>>
+«start()» කළ විට RUNNABLE වලට ඇතුළු වේ; blocked, waiting හෝ වැඩ අවසන් වූ විට ඉන් පිටවේ
+<<575>>
+BLOCKED: monitor lock එකක් ලබාගන්නා තෙක් wait කරමින් සිටී
+<<576>>
+වෙනත් thread එකක් සතුව ඇති synchronized block එකකට ඇතුළු වීමට උත්සාහ කරන විට ඇතුළු වේ; lock එක free වූ විට පිටවේ
+<<577>>
+WAITING: වෙනත් thread එකක් වෙනුවෙන් කාල සීමාවක් නොමැතිව (indefinitely) wait කරයි
+<<578>>
+Timeout එකක් නොමැතිව «wait()» හෝ «join()» මගින් ඇතුළු වේ
+<<579>>
+«notify()»/«notifyAll()» ලැබුණු විට හෝ join කළ thread එක terminate වූ විට පිටවේ
+<<580>>
+TIMED_WAITING: නියමිත කාලයක් සඳහා wait කරයි
+<<581>>
+«sleep(t)», «wait(t)», «join(t)» මගින් ඇතුළු වේ
+<<582>>
+නියමිත කාලය අවසන් වූ විට හෝ interrupt/notify වූ විට පිටවේ
+<<583>>
+TERMINATED: run() ක්‍රමය සම්පූර්ණ කර ඇත
+<<584>>
+Terminate වූ thread එකක් නැවත restart කළ නොහැක
+<<585>>
+NEW → RUNNABLE ⇄ BLOCKED/WAITING/TIMED_WAITING → TERMINATED සහිත diagram එක
+<<586>>
+ඊතල මත නිවැරදි labels
+<<587>>
+Java මගින් «synchronized» keyword එක භාවිතා කිරීමට ක්‍රම හතරක් සපයයි. Code ද සමගින්, ඒ සෑම ආකාරයකම lock object එක, scope එක සහ use case එකක් පැහැදිලි කරන්න.
+<<588>>
+1 වන ආකාරය: synchronized instance method
+<<589>>
+Lock එක වන්නේ «this»
+<<590>>
+Scope එක: සම්පූර්ණ method එකම; සරල instance operations සඳහා
+<<591>>
+උදාහරණය: «public synchronized void add(int v)»
+<<592>>
+2 වන ආකාරය: synchronized static method
+<<593>>
+Lock එක වන්නේ «ClassName.class»
+<<594>>
+Scope එක: සම්පූර්ණ static method එකම; class මට්ටමේ shared data සඳහා
+<<595>>
+උදාහරණය: «public static synchronized void addToTotal(int v)»
+<<596>>
+3 වන ආකාරය: synchronized instance block
+<<597>>
+Lock එක වන්නේ ඕනෑම object එකක් (this හෝ private lock object එකක්)
+<<598>>
+Scope එක: අදාළ block එක පමණයි; fine-grained control සඳහා
+<<599>>
+උදාහරණය: «synchronized (lock) { count++; }»
+<<600>>
+4 වන ආකාරය: synchronized static block
+<<601>>
+Lock එක වන්නේ «ClassName.class»
+<<602>>
+Scope එක: අදාළ block එක පමණයි; fine-grained class මට්ටමේ control සඳහා
+<<603>>
+Static synchronized methods වල lock එකම වේ
+<<604>>
+«synchronized» සහ «volatile» සංසන්දනය කර වෙනස්කම් දක්වන්න. එක් එක් මගින් ලබා දෙන guarantees, ඒවා භාවිතා කළ යුතු අවස්ථා පැහැදිලි කර, නිවැරදි සහ වැරදි උදාහරණ දෙන්න.
+<<605>>
+synchronized මගින් mutual exclusion ලබාදෙයි
+<<606>>
+Critical section එක තුළ එකවර රැඳී සිටිය හැක්කේ එක් thread එකකට පමණි
+<<607>>
+synchronized මගින් memory visibility ලබාදෙයි
+<<608>>
+Happens-before සම්බන්ධතාවක් සාදයි (unlock → පසුව සිදුවන lock)
+<<609>>
+«count++» වැනි compound operations, atomic බවට පත් කරයි
+<<610>>
+volatile මගින් mutual exclusion ලබා දෙන්නේ නැත
+<<611>>
+volatile මගින් visibility පමණක් ලබාදෙයි
+<<612>>
+Reads/writes කෙලින්ම main memory එකට සිදු වේ, stale cache ඇති නොවේ
+<<613>>
+volatile මගින් «count++» atomic බවට පත් කරන්නේ නැත
+<<614>>
+සරල flags සඳහා volatile භාවිතා කරන්න
+<<615>>
+උදාහරණය: «private volatile boolean stopRequested»
+<<616>>
+Atomicity අවශ්‍ය වූ විට synchronized භාවිතා කරන්න
+<<617>>
+උදාහරණය: synchronized «increment()»
+<<618>>
+වැරදි භාවිතය: «volatile int count; count++» වල තවමත් race condition ඇති වේ
+<<619>>
+මන්ද count++ යනු read, add, write යන පියවර ත්‍රිත්වයක එකතුවක් බැවිනි
+<<620>>
+volatile යනු lightweight ක්‍රමයකි
+<<621>>
+synchronized සතුව lock overhead එකක් පවතී
+<<622>>
+Double-checked locking සඳහා volatile අත්‍යවශ්‍ය වේ
+<<623>>
+අඩක් සෑදූ (partly constructed) object එකක් අනෙක් thread වලට පෙනීම වළක්වයි
+<<624>>
+විකල්පය: AtomicInteger «incrementAndGet()»
+<<625>>
+සාරාංශය: synchronized = atomicity + visibility
+<<626>>
+සාරාංශය: volatile = visibility පමණි
+<<627>>
+Stop flag එකක් යනු volatile හි නිවැරදි භාවිතයකි
+<<628>>
+Counter එකක් යනු volatile හි වැරදි භාවිතයකි
+<<629>>
+«wait()»/«notify()» යාන්ත්‍රණය පැහැදිලි කරන්න. ඒවා භාවිතා කිරීමේදී ඇති වැදගත්ම නීති මොනවාද, සහ condition එක පරීක්ෂා කිරීමේදී «if» වෙනුවට «while» භාවිතා කළ යුත්තේ ඇයි?
+<<630>>
+«wait()» මගින් lock එක release කර WAITING state එකට ඇතුළු වේ
+<<631>>
+අදාළ object එක මත synchronized block එකක් තුළ පමණක් call කළ යුතුය
+<<632>>
+Notify කරන තෙක් thread එක නැවතී පවතී
+<<633>>
+ඉදිරියට run කිරීමට පෙර නැවත lock එක ලබාගත යුතුය
+<<634>>
+«notify()» මගින් අහඹු ලෙස තෝරාගත් එක් thread එකක් අවදි කරයි
+<<635>>
+«notifyAll()» මගින් wait කරන සියලුම thread අවදි කරයි
+<<636>>
+අවදි වූ thread, lock එක ලබාගැනීමට තරඟ කරයි
+<<637>>
+Lock එක නොලැබෙන thread, BLOCKED state එකට යයි
+<<638>>
+නීතිය: monitor එක hold කරගෙන සිටිය යුතුය (නැතහොත් IllegalMonitorStateException ඇතිවේ)
+<<639>>
+නීතිය: සැමවිටම while භාවිතා කරන්න
+<<640>>
+while මගින් spurious wakeups හසුරුවයි
+<<641>>
+වෙනත් thread එකක් විසින් item එක කලින් ලබාගැනීම while මගින් හසුරුවයි
+<<642>>
+වැරදි: «if (!cond) wait();»
+<<643>>
+නිවැරදි: «while (!cond) wait();»
+<<644>>
+notifyAll() වඩාත් සුදුසුය
+<<645>>
+Wait කරන සියලු thread එකම කාර්යයක් කරන විට (equivalent) පමණක් notify() භාවිතා කරන්න
+<<646>>
+«synchronized» keyword එකෙහි ප්‍රධාන සීමාවන් (limitations) හතරක් සාකච්ඡා කරන්න. ඒ සෑම එකක් සඳහාම, ගැටලුව පැහැදිලි කර, scenario එකක් දක්වා විකල්පයක් යෝජනා කරන්න.
+<<647>>
+L1: Readers ලාට පවා, එකවර ඇතුළු විය හැක්කේ එක් thread එකකට පමණි
+<<648>>
+Readers ලාට කිසිදු ගැටලුවක් නොමැතිව share කරගත හැක
+<<649>>
+උදා. Balance පරීක්ෂා කිරීම් රාශියක් queue එකේ රැඳී තිබීම
+<<650>>
+Read-heavy workloads වලදී bottleneck එකක් ඇති වේ
+<<651>>
+විසඳුම: ReentrantReadWriteLock
+<<652>>
+Read සහ write සඳහා වෙන වෙනම lock ලබාදෙයි
+<<653>>
+L2: Fairness එකක් නොමැත / waiting order එකක් නොමැත
+<<654>>
+මීළඟට lock එක ලැබෙන්නේ කාටද යන්න පිළිබඳ සහතිකයක් නැත
+<<655>>
+උදා. Service queue එකක් පිළිවෙළට ඉටු නොවීම
+<<656>>
+මෙයින් starvation ඇතිවිය හැක
+<<657>>
+විසඳුම: «new ReentrantLock(true)»
+<<658>>
+Fair lock එක මගින් වැඩිම වෙලාවක් wait කළ thread එකට මීළඟ අවස්ථාව ලබාදෙයි
+<<659>>
+L3: Timeout එකක් නොමැත
+<<660>>
+Lock එක තබාගෙන සිටින thread එක hang වුවහොත්, සදහටම wait කරයි
+<<661>>
+උදා. Lock එක ගත් thread එක infinite loop එකක සිරවීම
+<<662>>
+"තත්පර 5ක් wait කර අත්හැර දැමීමට" (give up) නොහැක
+<<663>>
+විසඳුම: «tryLock(timeout, unit)»
+<<664>>
+Timeout එක gracefully හසුරුවා ගත හැක
+<<665>>
+L4: හරියටම thread N ප්‍රමාණයකට ඉඩ දිය නොහැක
+<<666>>
+1ක් හෝ සීමාවක් නොමැතිව පමණි
+<<667>>
+උදා. හරියටම connections 3ක pool එකක්
+<<668>>
+Concurrency සඳහා සීමාවක් (limit) අවශ්‍ය වේ

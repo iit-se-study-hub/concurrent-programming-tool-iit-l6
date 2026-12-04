@@ -1,0 +1,34 @@
+<<546>>
+පොඩි පොඩි කොටු (pigeonholes) ගොඩක් තියෙන ලියුම් තෝරන කන්තෝරුවක් වගේ: වැඩ කරන අය එකම වෙලාවේ වෙන වෙන කොටුවල වැඩ කරනවා, හැබැයි දෙන්නෙක් එකම කොටුවට අත දැම්මොත් විතරක් මාරුවෙන් මාරුවට වැඩේ කරනවා.
+<<547>>
+threads එක්ක වැඩ කරද්දී HashMap කැඩෙනවා (updates නැති වෙන්න, ඇතුළේ දේවල් අවුල් වෙන්න පුළුවන්). [[ConcurrentHashMap|concurrenthashmap]] එකේ lock නැතුව read කරන්න පුළුවන්, ඒ වගේම write කරද්දී lock කරන්නේ එක bucket එකක් විතරයි. කවදාවත් get කරලා ඊට පස්සේ put කරන්න එපා, **තනි atomic calls** («merge», «compute», «putIfAbsent») පාවිච්චි කරන්න.
+<<548>>
+HashMap එක thread-safe නෑ
+<<549>>
+lock-free reads
+<<550>>
+එක bucket එකක් lock කරනවා, CAS
+<<551>>
+null keys/values බෑ
+<<552>>
+«ArrayList», «HashMap» සහ «LinkedList» කියන ඒවා thread-safe නෑ. threads අතරේ මේවා share කළොත් updates නැති වෙන්න, ඇතුළේ තියෙන දේවල් corrupt වෙන්න (පරණ HashMaps නම් resize වෙද්දී සදාකාලිකව loop වෙන්න පවා ඉඩ තිබුණා), එහෙමත් නැත්නම් iterate කරද්දී [[ConcurrentModificationException|concurrentmodificationexception]] එකක් throw වෙන්න පුළුවන්.
+<<553>>
+ප්‍රසිද්ධම bug එක තමයි: «if (!map.containsKey("count")) map.put("count", 0); map.put("count", map.get("count") + 1);». threads දෙකක්ම 5 කියලා read කරලා දෙකම 6 කියලා write කරනවා: එතකොට එක update එකක් නැති වෙනවා (lost update). මේකට තමයි [[check-then-act|race condition]] කියන්නේ, මේ calls වෙන වෙනම තියෙන නිසා ConcurrentHashMap එකක වුණත් මේ විදිහට කරන එක තාමත් වැරදියි.
+<<554>>
+හැම update එකක්ම **එක** atomic call එකක් විදිහට කරන්න: «map.merge("count", 1, Integer::sum)» (counters වලට හොඳම මේක) · «map.putIfAbsent(k, v)» එකෙන් පරණ value එක හරි null හරි return කරනවා · «map.compute(k, (key, v) -> v == null ? 1 : v + 1)» · «map.computeIfPresent(k, (key, v) -> v + 1)».
+<<555>>
+ConcurrentHashMap එක හදලා තියෙන විදිහ (Java 8+): map එක කියන්නේ buckets තියෙන array එකක්, හැම key එකක්ම යන්නේ එක bucket එකකට. **Reads** වලට කිසිම lock එකක් ගන්නේ නෑ. හිස් bucket එකකට write කරද්දී [[CAS|cas]] ("වෙන කවුරුත් වෙනස් කරලා නැත්නම් විතරක් මේක set කරන්න" කියන තනි CPU instruction එකක්) පාවිච්චි කරනවා. දැනටමත් entries තියෙන bucket එකකට write කරද්දී lock කරන්නේ **අන්න ඒ එක bucket එක විතරයි**. ගොඩක් දිග buckets (entries 8+ තියෙන ඒවා) පොඩි trees බවට හරවනවා, ඒ වගේම map එක ලොකු වෙද්දී, අනිත් threads උත් buckets copy කරන්න උදව් වෙනවා.
+<<556>>
+ඇයි «Collections.synchronizedMap» හරි «Hashtable» හරි පාවිච්චි කරන්නේ නැත්තේ? ඒවායේ **මුළු map එකටම තියෙන්නේ එක lock එකයි**, ඉතින් read කරන, write කරන හැමෝටම පෝලිමේ ඉන්න වෙනවා. ConcurrentHashMap එකෙන් threads ගොඩකට එකම වෙලාවේ වෙන වෙන buckets වල වැඩ කරන්න දෙනවා ([[fine-grained locking]]).
+<<557>>
+notes වල තියෙන session cache එක: «ConcurrentHashMap<String, UserSession> sessions» එකකින් user id එකක් ඒ user ගේ login session එකට map කරනවා, ඒ වගේම request threads ගොඩක් එකම වෙලාවේ ඒක පාවිච්චි කරනවා.
+<<558>>
+log වෙන්න, «UserSession old = sessions.putIfAbsent(userId, s); if (old != null) throw …» මගින් කිසිම session එකක් නැත්නම් විතරක් session එක add කරනවා, දැනටමත් එකක් තිබුණොත් (duplicate login එකක් නම්) ඒක atomic විදිහට ඔයාට කියනවා. එක session එකක් update කරන්න, «sessions.computeIfPresent(userId, (id, s) -> { s.touch(); return s; })» මගින් වෙන කිසිම thread එකකට ඒ entry එක වෙනස් කරන්න බැරි වෙන්න තියාගෙන ඒක වෙනස් කරනවා.
+<<559>>
+«null» keys හරි values හරි බෑ (එහෙම වුණොත් «NullPointerException» එකක් throw කරනවා): «get()» එකෙන් null return වෙනවා කියන්නේ අනිවාර්යයෙන්ම "ඒක ඇතුළේ නෑ" කියන එක වෙන්න ඕනේ. ඒ වගේම අනිත් threads write කරන ගමන් ඉද්දී «size()» එකෙන් දෙන්නේ දළ අගයක් (estimate) විතරයි.
+<<560>>
+«map.compute("count", (k, v) -> v + 1)» කියන එක පළවෙනි පාරට run කරද්දී «NullPointerException» එකක් throw කරනවා, මොකද key එක තාම map එකේ නැති නිසා v කියන්නේ null. ඒකයි notes වල example එකේ මුලින්ම «putIfAbsent("count", 0)» call කරන්නේ, ඒ වගේම «merge("count", 1, Integer::sum)» කියන එක ඊට වඩා ලේසි වෙන්නෙත් ඒකයි: key එක නැති ප්‍රශ්නේ ඒකෙන්ම බලාගන්නවා.
+<<561>>
+Iteration සහ «forEach» කියන ඒවා [[weakly consistent]]: ඒවා කවදාවත් ConcurrentModificationException එකක් throw කරන්නේ නෑ, හැබැයි loop එක යන අතරතුර කරපු වෙනස්කම් පෙන්නන්නත් පුළුවන්, නොපෙන්නන්නත් පුළුවන්.
+<<562>>
+threads දෙකක් 0 න් පටන් ගන්න ConcurrentHashMap එකක «map.put("hits", map.get("hits") + 1)» කියන එක 1,000 පාර ගාණේ run කරනවා. එතකොට අන්තිම ප්‍රතිඵලය හැමවෙලේම 2,000 වෙනවද?

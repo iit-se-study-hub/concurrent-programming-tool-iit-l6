@@ -1,0 +1,127 @@
+#### T4 = W4 Lecture Notes + Week Codes/Tutorial4- 2026.pdf (3 pages)
+
+=== T4-01 ===
+1
+Java Concurrency Tutorial – Week 4
+Synchronization, synchronized, ReentrantLock and BlockingQueue
+Learning outcomes: Explain synchronization, identify its characteristics, use synchronized and 
+ReentrantLock correctly, and distinguish between synchronized, ReentrantLock and 
+BlockingQueue.
+Question 1: Understanding Synchronization 
+1.
+What is synchronization in a multithreaded Java program? Explain why synchronization is required when 
+several threads access shared data.
+2.
+Explain the following characteristics of synchronization:
+
+Mutual exclusion
+
+Thread safety
+
+Atomicity
+
+Visibility
+3.
+Consider count++; executed by several threads. Explain why it can produce an incorrect final result and 
+state how synchronization can solve the problem.
+Question 2: The synchronized Keyword
+4.
+What is the purpose of the synchronized keyword in Java?
+5.
+Differentiate between a synchronized method and a synchronized block.
+6.
+Explain the following code and identify the role of the lock object:
+synchronized (lock) {
+    // critical section
+}
+7.
+Explain the relationship between synchronized, the monitor associated with an object, and mutual 
+exclusion.
+8.
+In a producer-consumer program using wait() and notifyAll(), explain why they must be used while 
+holding the same object monitor.
+Question 3: ReentrantLock 
+Write a Java program that uses ReentrantLock to ensure that multiple threads can safely increment a 
+shared counter.
+Your program should meet the following requirements:
+1.
+Create a class named SharedCounter containing an integer variable count, initially set to 0.
+2.
+Create a ReentrantLock object to control access to the shared counter.
+3.
+Implement an increment() method that:
+o
+Acquires the lock using lock().
+
+=== T4-02 ===
+2
+o
+Increments the counter by one.
+o
+Releases the lock using unlock() inside a finally block.
+4.
+Implement a getCount() method that safely returns the current counter value.
+5.
+Create a CounterTask class that implements Runnable. Each thread should increment the shared 
+counter 1,000 times.
+6.
+In the main() method, create two threads that share the same SharedCounter object.
+7.
+Start both threads and wait for them to finish using join().
+8.
+Display the final counter value.
+Expected output:
+Final counter value: 2000
+Follow-up questions:
+a. Why is ReentrantLock required when multiple threads access the same counter?
+b. Why should unlock() be placed inside a finally block?
+c. What could happen if the lock were not used?
+d. Modify the program to use tryLock() instead of lock(). What changes in the program's behaviour?
+Question 4: Comparison and Programming Scenario
+Part A – Complete the comparison table. Use concise answers.
+Feature
+synchronized
+ReentrantLock
+BlockingQueue
+Type
+Mutual exclusion
+Explicit lock/unlock
+tryLock()
+Fairness option
+Condition / waiting 
+support
+Producer-consumer 
+support
+Main purpose
+Part B – Programming scenario
+A computer lab has one printer that processes print jobs submitted by users. The system uses a shared 
+PrintQueue object that contains a single slot for storing one print job at a time.
+The sender thread submits print jobs to the printer, while the printer thread processes the jobs.
+
+The sender must wait if the slot already contains a print job.
+
+=== T4-03 ===
+3
+
+The printer must wait if the slot is empty.
+
+Both threads use a ReentrantLock and a single Condition object to coordinate their activities.
+
+After the printer processes a job, the sender can submit the next job.
+The program consists of four classes:
+
+PrintQueue — manages the shared print-job slot and provides methods for submitting and 
+processing print jobs.
+
+Sender — creates and submits print jobs.
+
+Printer — retrieves and processes print jobs.
+
+DriverProgram — contains the main() method, creates the shared PrintQueue object, and starts 
+both threads.
+Task: Implement the four classes using ReentrantLock and Condition. Use await() when a thread must wait 
+and signalAll() to notify waiting threads when the slot's state changes. Ensure that the lock is released safely 
+using a finally block.
+Expected behaviour: The sender submits print jobs one at a time, and the printer processes each job 
+before the next job is submitted. Neither thread should attempt to use the slot when its required condition is 
+not satisfied.

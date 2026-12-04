@@ -1,0 +1,134 @@
+<<1>>
+සතිය 1 · Threads
+<<2>>
+සතිය 2 · Synchronization
+<<3>>
+සතිය 3 · Life cycle සහ monitors
+<<4>>
+සතිය 4–5 · Readers-writers සහ semaphores
+<<5>>
+සතිය 6–7 · Executors සහ Futures
+<<6>>
+සතිය 8 · Virtual threads
+<<7>>
+සතිය 1 · Threads පිළිබඳ හැඳින්වීම
+<<8>>
+සතිය 1 · Tutorial 1
+<<9>>
+සතිය 2 · Synchronization
+<<10>>
+සතිය 2 · Lecture 02: Thread Priority සහ Synchronization
+<<11>>
+සතිය 2 · Synchronization පුනරීක්ෂණ Q&A
+<<12>>
+සතිය 2 · Tutorial (thread synchronization)
+<<13>>
+සතිය 2 · Tutorial 2 (message producer-consumer)
+<<14>>
+සතිය 3 · Lecture 03: Life-Cycle, Monitors සහ Patterns
+<<15>>
+සතිය 3 · Lecture 03 විභාග ප්‍රශ්න සහ marking
+<<16>>
+සතිය 3 · Thread Life Cycle සටහන්
+<<17>>
+සතිය 3 · Tutorial
+<<18>>
+සතිය 4 · Semaphore සටහන්
+<<19>>
+සතිය 4 · Lecture 04: Semaphore (V2)
+<<20>>
+සතිය 4 · Semaphore විභාග ප්‍රශ්න
+<<21>>
+සතිය 4 · Semaphore tutorial අභ්‍යාස
+<<22>>
+සතිය 4 · Tutorial 4
+<<23>>
+සතිය 4 · Wednesday programs
+<<24>>
+සතිය 4 · Lecture activity
+<<25>>
+සතිය 5 · Lecture activity (car park)
+<<26>>
+සතිය 5 · Tutorial (readers-writers සහ semaphores)
+<<27>>
+සතිය 5–6 · Java Executors සහ Thread Pools සටහන්
+<<28>>
+සතිය 6 · Executors සහ Thread Pools
+<<29>>
+සතිය 6 · Executors විභාග ප්‍රශ්න
+<<30>>
+සතිය 6 · Wednesday programs
+<<31>>
+සතිය 6 · Tutorial (semaphores)
+<<32>>
+සතිය 7 · Java වල Callable සහ Future
+<<33>>
+සතිය 7 · Executor Framework සහ Callable Future
+<<34>>
+සතිය 7 · Tutorial 7 (Executors)
+<<35>>
+සතිය 8 · Java Virtual Threads
+<<36>>
+සතිය 8 · ThreadPoolExecutors සහ Virtual Threads
+<<37>>
+සතිය 8 · Tutorial
+<<38>>
+වගුවේ සඳහන් වන්නේ WAITING thread එකක් ඉන් ඉවත් වන්නේ «notify()»/«notifyAll()» මඟින් පමණක් බවයි. නමුත් «join()» මඟින් wait වන thread එකක් ඉවත් වන්නේ අනෙක් thread එක **අවසන් වූ විටය (finishes)**. එමෙන්ම wait වන ඕනෑම thread එකක් **interrupted** වුවහොත් එයින්ද ඉවත් වේ. TIMED_WAITING අවසන් වන්නේ නියමිත කාලය ඉකුත් වූ විට **හෝ** notify වීමක්, interrupt වීමක්, නැතහොත් join වූ thread එක අවසන් වීම නිසා ඊට කලිනි.
+<<39>>
+WAITING සහ TIMED_WAITING ඡේද ආරම්භ වන්නේ RUNNABLE එකෙන් copy කරගත් වාක්‍යයකිනි ("A thread moves from NEW to RUNNABLE…"). එම වාක්‍යය නොසලකා හරින්න. TIMED_WAITING ඇති වන්නේ **timed** versions වලින් පමණි: «sleep(ms)», «wait(ms)», «join(ms)». සාමාන්‍ය «wait()» සහ «join()» මඟින් ලැබෙන්නේ WAITING තත්ත්වයයි.
+<<40>>
+එහි කියැවෙන්නේ thread එකක් TERMINATED වන්නේ "when stop() is called" බවයි. නමුත් «stop()» යනු deprecated ක්‍රමයක් වන අතර Java 20+ වලදී එයින් කෙළින්ම «UnsupportedOperationException» throw වේ. Thread එකක් terminate වන්නේ «run()» return වූ විට හෝ uncaught exception එකක් throw වූ විටයි.
+<<41>>
+එම ඡේදයේ දිශාව දක්වා ඇත්තේ වැරදි පැත්තටයි (backwards): එහි කියන්නේ thread එකක් «acquire()» මඟින් signal එකක් "send" කරන බවත් «release()» මඟින් එය "receive" කරන බවත්ය. නමුත් පහළින් ඇති code එකෙන් පෙනෙන පරිදි ඇත්තටම සිදුවන්නේ අනෙක් පැත්තයි: sender විසින් «release()» call කරයි (permits ප්‍රමාණය වැඩි වේ), receiver විසින් «acquire()» call කරයි (permit එකක් ලැබෙන තුරු wait කරයි).
+<<42>>
+Fixed pool එකක threads "created at startup" (ආරම්භයේදීම හැදෙනවා) කියා එහි සඳහන් වේ. නමුත් «ThreadPoolExecutor» එකකින් core size එකට ළඟා වන තෙක් core threads සාදන්නේ **lazily** (අවශ්‍ය වන විට පමණක්), එනම් submit කරන සෑම task එකකට එක බැගිනි. ඒවා කලින්ම සාදා ගැනීමට අවශ්‍ය නම් (Tutorial 8 හි භාවිත කළ) «prestartAllCoreThreads()» call කරන්න.
+<<43>>
+Java වල «Thread.builder().virtual()» කියා එකක් නැත. ඒ වෙනුවට «Thread.ofVirtual().name("VT-1").start(task)», «Thread.ofVirtual().unstarted(task)» හෝ «Thread.startVirtualThread(task)» භාවිත කරන්න (W8 Virtual Threads සටහන්වල 3 වන පිටුව බලන්න).
+<<44>>
+Concurrency, parallelism, processes සහ threads
+<<45>>
+එක් කෝකියෙක් තාච්චි තුනක් මාරුවෙන් මාරුවට හසුරුවන එක **concurrency** වේ. කෝකියන් තිදෙනෙක් තමන්ගේම තාච්චිය බැගින් ගෙන එකවර උයන එක **parallelism** වේ.
+<<46>>
+Concurrency = එකවර වැඩ කිහිපයක් **සිදුවෙමින් පැවතීම (in progress)** (මාරුවෙන් මාරුවට ක්‍රියාත්මක වේ). Parallelism = එකම මොහොතක වැඩ කිහිපයක් **ධාවනය වීම (running at the same instant)** (මේ සඳහා cores කිහිපයක් අවශ්‍ය වේ).
+<<47>>
+එක් core එකකට concurrent විය හැක
+<<48>>
+threads විසින් heap එක share කරගනී
+<<49>>
+[[thread]] එකක් කියන්නේ ඔයාගේ program එක ඇතුළේ ඉන්න වැඩකරුවෙක් (worker). Program එක (ඒ කියන්නේ [[process]] එක) කර්මාන්ත ශාලාව නම්, threads කියන්නේ එකම වෙලාවේ වෙන වෙන වැඩ කරන්න පුළුවන් සේවකයෝ.
+<<50>>
+**එක් CPU core එකක්** මත scheduler එක මඟින් එක් එක් thread එකට ඉතා කුඩා කාල කොටසක් (a [[quantum|time slice]]) ලබා දී ඒවා අතර කොතරම් වේගයෙන් මාරු වෙනවාද කිව්වොත්, එය පෙනෙන්නේ එකවර සිදුවන දෙයක් වගේ. Lecture එකේදී මෙය "fake concurrency" ලෙස හැඳින්වුවත්, වඩාත් නිවැරදි නම වන්නේ **concurrency through interleaving** යන්නයි.
+<<51>>
+**Cores දෙකක් හෝ ඊට වැඩි ගණනක්** ඇති විට, threads දෙකකට එකම මොහොතක instructions execute කළ හැකියි. එය "true concurrency" වන අතර, ඇත්තෙන්ම එය [[parallelism]] වේ.
+<<52>>
+ඒ නිසා concurrency සඳහා processors කිහිපයක් තිබීම අත්‍යවශ්‍ය **නැත**. එය නිර්මාණය වුණේ single-core මැෂින් සඳහායි. Hardware මඟින් ඉඩ ලබා දෙන විට concurrency ක්‍රියාත්මක විය හැකි එක් ආකාරයක් තමයි parallelism කියන්නේ.
+<<53>>
+[[process]] එකකට තමන්ටම වෙන්වූ memory සහ resources ඇත. එක් process එකක් ඇතුළේ තියෙන threads, heap එක, code එක සහ open files **share** කරගනී; එක් එක් thread එකට ලැබෙන්නේ තමන්ගේම **own stack** එකක් සහ program counter එකක් පමණි. Threads "lightweight" ලෙස හඳුන්වන්නේ ඒ නිසයි: thread එකක් සෑදීම සහ ඒවා අතර [[switching|context switch]] වීම processes වලට වඩා බොහෝ ලාභදායී (cheaper) වේ.
+<<54>>
+සෑම Java program එකකම දැනටමත් එක් thread එකක් ඇත: එනම් «main» ය. «main()» තුළ «Thread.currentThread().getName()» ධාවනය කළ විට «main» print වේ.
+<<55>>
+Threads run වන පිළිවෙළ **nondeterministic** වේ (කලින් නිශ්චිතව කිව නොහැක): එය තීරණය කරන්නේ OS scheduler එක මඟිනි. Threads පිළිවෙළට start කළ පමණින් (Worker-0, Worker-1, …) ඒවා එම පිළිවෙළටම print වන බවක් අදහස් නොවන අතර, එකම program එක දෙවරක් run කිරීමේදී පවා වෙනස් ප්‍රතිඵල ලැබිය හැක.
+<<56>>
+Tutorial 1 Q1: single-core CPU එකක් runnable threads තුනක් අතර මාරු වේ. Concurrency ද, parallelism ද, නැතහොත් දෙකම ද?
+<<57>>
+**Concurrency පමණි.** එක් core එකකට වරකට run කළ හැක්කේ එක් instruction stream එකක් පමණක් බැවින් threads අතුරුමාරු (interleave) වේ. එකම මොහොතේ කිසිවක් එකවර ධාවනය නොවේ.
+<<58>>
+Cores හතරක් ඇති පරිගණකයක් threads අටක් ධාවනය කරයි; සමහරක් execute වන අතර තවත් සමහරක් wait කරමින් සිටී. මෙයින් සිදුවන්නේ කුමක්ද?
+<<59>>
+**දෙකම.** Cores හතර මත threads හතරක් දක්වා එකම මොහොතේ ධාවනය වන අතර (parallelism), threads අට එම cores මත මාරුවෙන් මාරුවටද ක්‍රියාත්මක වේ (concurrency).
+<<60>>
+Threads සෑදීම සහ start කිරීම
+<<61>>
+«start()» මඟින් කාර්යය සඳහා අලුත් worker කෙනෙකු බඳවා ගනී. «run()» මඟින් එම කාර්යය ඔබ විසින්ම කරන බැවින්, ඔබ සමඟ සමාන්තරව කිසිවක් ධාවනය නොවේ.
+<<62>>
+කළ යුතු කාර්යය «run()» තුළ ලියන්න, නමුත් එය launch කළ යුත්තේ «start()» මඟිනි. «run()» කෙළින්ම call කළහොත් එය run වන්නේ current thread එක මතයි: එවිට අලුත් thread එකක් හැදෙන්නේද නැත, concurrency එකක්ද නැත.
+<<63>>
+extends Thread
+<<64>>
+implements Runnable (වඩාත් සුදුසු ක්‍රමය)
+<<65>>
+start() එක් වරක් පමණි
+<<66>>
+«new Thread()» පමණක් භාවිත කළ විට ලැබෙන්නේ කිසිදු කාර්යයක් නොමැති worker කෙනෙකි: එය start වූ සැනින්ම stop වේ. ඊට කාර්යයක් පැවරීමට ක්‍රම දෙකක් තිබේ: «Thread» subclass කර «run()» override කිරීම, නැතහොත් ඊට «Runnable» එකක් ලබා දීමයි.
+<<67>>
+Slides වල ඇති ක්‍රම හතර: · **extend Thread**: «class MyThread extends Thread { public void run() {…} }» ඉන්පසු «new MyThread().start()» · **implement Runnable**: «new Thread(new MyRunnable(), "Thread-02").start()» · **lambda** (Java 8+): «new Thread(() -> {…}, "Thread-03")» · «Thread» හෝ «Runnable» හි **anonymous class**.

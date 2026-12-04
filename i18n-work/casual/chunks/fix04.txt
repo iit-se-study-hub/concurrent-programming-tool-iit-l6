@@ -1,0 +1,32 @@
+<<486>>
+Marathon with checkpoints: all runners regroup at each checkpoint before going on, but runners may drop out and new ones may join. A Phaser is a barrier whose list of [[parties|party]] can change.
+<<487>>
+Why a new tool? A latch can't be reset and its count can't go up. A CyclicBarrier has a **fixed** number of parties. A Phaser is reusable **and** its parties can change between phases.
+<<488>>
+How a [[Phaser|phaser]] counts. Each [[phase]] (round) starts with "parties still to arrive" equal to the number of registered parties. Every arrival takes one off. When it reaches 0, the phase number goes up by one and the count starts again for the next phase. A party that deregisters is no longer counted in later phases.
+<<489>>
+Create: «new Phaser()» (0 parties) · «new Phaser(3)» · «new Phaser(parent)» / «new Phaser(parent, 3)» for trees. Join: «register()» adds one party, «bulkRegister(n)» adds n.
+<<490>>
+Arrive: «arrive()» = "I'm here" **without waiting** · «arriveAndAwaitAdvance()» = like a barrier's «await()» · «arriveAndDeregister()» = arrive and leave for good. Ask: «getPhase()», «getRegisteredParties()», «getArrivedParties()», «getUnarrivedParties()», «isTerminated()».
+<<491>>
+Override «protected boolean onAdvance(int phase, int registeredParties)»: it runs each time a phase completes; return **true** to terminate. The default returns true when registered parties reach 0, which is why the phaser ends once everyone deregisters.
+<<492>>
+The notes' «PhaserExample»: three workers A, B and C register on one Phaser and work through three phases (0, 1, 2), waiting for each other at the end of each.
+<<493>>
+Phase 0: all 3 are registered and wait for each other. Phase 1: still 3, but at the end Worker C leaves with «arriveAndDeregister()». Phase 2: only A and B take part; they never wait for C again. After phase 2 both deregister, the registered count falls to 0, and the phaser terminates.
+<<494>>
+A registered party that dies without arriving or deregistering leaves the phase **stuck forever**. Put «arriveAndDeregister()» in a «finally» for workers that might fail.
+<<495>>
+Register **before** the thread starts using the phaser; starting a thread doesn't register it. «arriveAndAwaitAdvance()» on a phaser with no unarrived parties throws «IllegalStateException». And «arrive()» doesn't wait, so don't use it where you need to synchronise.
+<<496>>
+Once terminated (all deregistered, «forceTermination()», or «onAdvance» returned true): «isTerminated()» is true, «getPhase()» is negative, waiting threads are released, and registering again can't restart it.
+<<497>>
+Week 9 code, «GroupProject.java»: four students work on a project in stages, sharing «new Phaser(4)». The stages are: collect data, prepare slides, give the presentation.
+<<498>>
+All four students collect data and prepare slides, calling «arriveAndAwaitAdvance()» after each stage so nobody moves on early. Then Student 1 leaves the group with «arriveAndDeregister()». The other three give the presentation and deregister too, which brings the parties to 0 and terminates the phaser.
+<<499>>
+«Phaser p = new Phaser(1); p.arriveAndDeregister(); System.out.println(p.isTerminated());» What is printed?
+<<500>>
+**true**. The only party arrived and left, so registered parties became 0; the default «onAdvance» returns true and the phaser terminates.
+<<501>>
+When would you choose a Phaser over a CyclicBarrier?

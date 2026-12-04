@@ -1,0 +1,395 @@
+#### E6 = W6 Lecture Notes + Week Codes/Executors and Thread Pools.pdf (11 pages)
+
+=== E6-01 ===
+Executors and Thread Pools 
+What are Executors and Thread Pools? 
+Think of a thread pool like a restaurant kitchen with a fixed number of chefs. 
+Instead of hiring and firing chefs every time an order comes in (which would 
+be expensive and slow), the restaurant keeps a steady team of chefs ready to 
+cook. When orders arrive, they're assigned to available chefs. If all chefs are 
+busy, orders wait in a queue until someone becomes free. This is exactly how 
+thread pools work in Java - they maintain a collection of pre-created threads 
+that are ready to execute tasks, eliminating the expensive overhead of creating 
+and destroying threads for every single job. 
+Executors are the management system that controls these thread pools. Just 
+like a head chef manages the kitchen staff and decides how to distribute 
+orders, executors manage threads and decide how to distribute tasks. They 
+handle all the complex details like creating threads when needed, keeping 
+them alive when idle, shutting them down when the pool is no longer needed, 
+and managing the queue of waiting tasks. This abstraction allows you to focus 
+on what work needs to be done rather than worrying about the mechanics of 
+thread management. 
+The Java Concurrency Framework introduced the Executor framework in Java 
+5, which provides several pre-built thread pool implementations for common 
+scenarios. Whether you need a single background thread for simple tasks, a 
+fixed pool for steady workloads, or a dynamic pool that grows and shrinks 
+based on demand, there's an executor type designed for your specific needs. 
+This framework dramatically simplifies concurrent programming by providing 
+tested, optimized implementations that handle edge cases and performance 
+considerations that would be difficult to implement correctly from scratch. 
+• 
+Types of Thread Pools 
+Single Thread 
+
+=== E6-02 ===
+One thread processes all tasks in order 
+newSingleThreadExecutor() 
+Fixed Thread Pool 
+Fixed number of threads, reused for all tasks 
+newFixedThreadPool(n) 
+Cached Thread Pool 
+Creates threads as needed, reuses when possible 
+newCachedThreadPool() 
+Scheduled Thread Pool 
+For tasks that need to run at specific times 
+newScheduledThreadPool(n) 
+• 
+Single Thread Executor - When Order Matters 
+The single thread executor uses exactly one thread to execute all tasks in the 
+order they were submitted. Think of it like a bank teller - customers line up 
+and are served one at a time, ensuring no conflicts or confusion. This executor 
+is essential when tasks must not run simultaneously, such as writing to a file, 
+updating a database record, or processing orders where sequence matters. 
+Even though it might seem limiting to use just one thread, it completely 
+eliminates race conditions and ensures predictable, sequential execution. 
+This executor is perfect for scenarios where shared resources cannot handle 
+concurrent access safely, or where the order of operations is business-critical. 
+Examples include financial transaction processing (where order affects account 
+balances), log file writing (where chronological order is important), or any 
+system where running tasks in parallel could cause data corruption or 
+inconsistent states. The single thread executor provides thread safety 
+automatically while maintaining the benefits of the executor framework like 
+proper lifecycle management and task queuing. 
+Best for: Sequential processing, shared resources, order-dependent tasks 
+
+=== E6-03 ===
+ExecutorService single = Executors.newSingleThreadExecutor(); 
+ 
+// Bank account transactions must be processed in order 
+single.submit(() -> System.out.println("Deposit $100")); 
+single.submit(() -> System.out.println("Withdraw $50")); 
+single.submit(() -> System.out.println("Check balance")); 
+ 
+single.shutdown(); 
+// Output will always be in this exact order 
+             
+• 
+Fixed Thread Pool - Predictable Resource Usage 
+A fixed thread pool creates a specific number of threads when started and 
+reuses these same threads for all tasks throughout its lifetime. Think of it like a 
+restaurant kitchen with a fixed number of chefs - you know exactly how many 
+people are working, and you can predict your capacity and resource usage. 
+This makes it ideal for applications where you have a known, consistent 
+workload and want predictable performance. The fixed size prevents resource 
+spikes during busy periods while ensuring you always have enough threads to 
+handle your typical workload efficiently. 
+Fixed thread pools excel in server applications, batch processing systems, and 
+any scenario where you can estimate the optimal number of concurrent 
+operations. For example, if your database can handle 10 concurrent 
+connections efficiently, you'd use a fixed pool of 10 threads. If CPU-intensive 
+tasks work best with one thread per core, you'd create a pool matching your 
+core count. The predictable resource usage makes capacity planning easier 
+and prevents the system from being overwhelmed by too many threads or 
+starved by too few. 
+Best for: Web servers, batch processing, known workloads, resource control 
+// Perfect for handling web requests - limit concurrent processing 
+ExecutorService fixed = Executors.newFixedThreadPool(5); 
+ 
+// Simulate handling 10 web requests with only 5 threads 
+for (int i = 1; i <= 10; i++) { 
+    final int requestId = i; 
+    fixed.submit(() -> { 
+        System.out.println("Processing request " + requestId); 
+    }); 
+} 
+ 
+
+=== E6-04 ===
+fixed.shutdown(); 
+// Only 5 threads will be created, requests queue up automatically 
+             
+• 
+Cached Thread Pool - Dynamic and Flexible 
+The cached thread pool is like having a flexible workforce that grows and 
+shrinks based on demand. It starts with no threads and creates new ones as 
+tasks arrive, but reuses existing threads when they become available. If threads 
+sit idle for 60 seconds, they're automatically terminated to free up resources. 
+This makes it perfect for applications with unpredictable, bursty workloads 
+where you can't predict how many tasks will arrive or how long they'll take. 
+The pool adapts automatically to changing conditions without manual 
+intervention. 
+This executor type works best for short-lived tasks with highly variable timing, 
+such as handling file uploads, processing user requests in desktop 
+applications, or managing I/O operations where tasks might arrive in bursts 
+followed by quiet periods. However, it should be used carefully because it can 
+create unlimited threads under heavy load, potentially overwhelming the 
+system. It's ideal when tasks are typically short and you want maximum 
+responsiveness during peak periods while conserving resources during quiet 
+times. 
+Best for: Variable workloads, I/O operations, short tasks, desktop applications 
+// Perfect for unpredictable file processing workload 
+ExecutorService cached = Executors.newCachedThreadPool(); 
+ 
+// Simulate burst of file uploads (threads created as needed) 
+cached.submit(() -> System.out.println("Processing image upload")); 
+cached.submit(() -> System.out.println("Processing document upload")); 
+cached.submit(() -> System.out.println("Processing video upload")); 
+ 
+cached.shutdown(); 
+// Creates threads as needed, reuses idle threads, terminates unused ones 
+             
+• 
+Scheduled Thread Pool - Time-Based Execution 
+
+=== E6-05 ===
+The scheduled thread pool is designed specifically for tasks that need to run at 
+specific times or at regular intervals, like having a digital calendar that 
+automatically reminds you of appointments. Unlike other executors that run 
+tasks immediately, the scheduled executor can delay task execution, run tasks 
+at fixed intervals, or schedule one-time tasks for future execution. This is 
+essential for applications that need periodic maintenance, scheduled reports, 
+automated backups, or any time-sensitive operations that must occur 
+regardless of other system activity. 
+This executor type is crucial for system maintenance tasks, periodic data 
+processing, sending scheduled notifications, or implementing timeouts and 
+retries. For example, you might schedule database backups every night at 2 
+AM, send weekly reports every Monday morning, or clean up temporary files 
+every hour. The scheduled executor handles all the complex timing logic, 
+thread management, and ensures tasks run reliably even if previous executions 
+are delayed. It's the foundation for building robust applications that need 
+reliable, time-based automation. 
+Best for: Periodic tasks, maintenance, backups, scheduled reports, timeouts 
+ScheduledExecutorService scheduled = Executors.newScheduledThreadPool(1); 
+ 
+// Run backup every 24 hours (after initial 1 hour delay) 
+scheduled.scheduleAtFixedRate(() -> { 
+    System.out.println("Running daily backup..."); 
+}, 1, 24, TimeUnit.HOURS); 
+ 
+// One-time reminder in 5 minutes 
+scheduled.schedule(() -> { 
+    System.out.println("Meeting reminder!"); 
+}, 5, TimeUnit.MINUTES); 
+ 
+// Clean temp files every 30 minutes 
+scheduled.scheduleAtFixedRate(() -> { 
+    System.out.println("Cleaning temporary files..."); 
+}, 0, 30, TimeUnit.MINUTES); 
+             
+• 
+Essential Executor Methods 
+The ExecutorService interface provides several key methods that make thread 
+management straightforward and powerful. The submit() method is your 
+
+=== E6-06 ===
+primary tool for adding tasks to the executor - you can submit Runnable tasks 
+(for fire-and-forget operations) or Callable tasks (when you need a return 
+value). The method immediately returns a Future object that acts like a receipt 
+for your task, allowing you to check its status, cancel it if needed, or retrieve 
+the result when it's complete. This is much more sophisticated than the basic 
+Thread class, which provides no way to get return values or check completion 
+status. 
+The lifecycle management methods are crucial for properly cleaning up 
+resources. The shutdown() method initiates an orderly shutdown - it stops 
+accepting new tasks but allows currently running tasks to complete. This is like 
+telling a restaurant "no more orders, but finish cooking what's already 
+started." The shutdownNow() method is more aggressive, attempting to interrupt 
+all running tasks immediately. The awaitTermination() method lets you wait for 
+all tasks to complete with a timeout, giving you precise control over shutdown 
+timing. 
+Core ExecutorService Methods 
+Method 
+Purpose 
+submit(Runnable task) 
+Execute a task with no return value 
+submit(Callable<T> task) 
+Execute a task that returns a value 
+shutdown() 
+Stop accepting new tasks, finish current ones 
+shutdownNow() 
+Stop everything immediately 
+
+=== E6-07 ===
+• 
+Before and After: Manual Threads vs Executors 
+Manual Thread Creation 
+// Old way - creates many threads 
+for (int i = 0; i < 10; i++) { 
+    new Thread(() -> { 
+        processTask(); 
+    }).start(); 
+} 
+// Problems:  
+// - 10 new threads (expensive!) 
+// - No control over execution 
+// - Hard to manage 
+                 
+Using Thread Pools 
+// New way - reuses threads 
+ExecutorService pool =  
+    Executors.newFixedThreadPool(3); 
+ 
+for (int i = 0; i < 10; i++) { 
+    pool.submit(() -> processTask()); 
+} 
+pool.shutdown(); 
+// Benefits: 
+// - Only 3 threads total 
+// - Tasks queue automatically 
+// - Easy to manage 
+                 
+• 
+Scenario 1: Print Shop 
+Imagine a small print shop that has 2 printers. Customers bring documents to 
+print, but only 2 jobs can be printed at the same time. When both printers are 
+busy, new print jobs must wait in line until a printer becomes available. This is 
+a perfect scenario for understanding fixed thread pools because you have a 
+known, limited resource (2 printers) that can handle multiple jobs over time. 
+Without thread pools, you might create a new thread for each print job, which 
+would be wasteful and could overwhelm the system. With a fixed thread pool 
+of size 2, you efficiently manage the 2 printers - jobs are automatically queued 
+when both printers are busy, and the system runs smoothly regardless of how 
+
+=== E6-08 ===
+many customers arrive. The thread pool handles all the complex coordination, 
+letting you focus on the printing logic rather than thread management. 
+import java.util.concurrent.ExecutorService; 
+import java.util.concurrent.Executors; 
+ 
+public class PrintShop { 
+    public static void main(String[] args) { 
+        // Create pool with 2 threads (2 printers) 
+        ExecutorService pool = Executors.newFixedThreadPool(2); 
+         
+        // Submit 5 print jobs 
+        pool.submit(() -> System.out.println("Printing job 1")); 
+        pool.submit(() -> System.out.println("Printing job 2")); 
+        pool.submit(() -> System.out.println("Printing job 3")); 
+        pool.submit(() -> System.out.println("Printing job 4")); 
+        pool.submit(() -> System.out.println("Printing job 5")); 
+         
+        // Always shutdown 
+        pool.shutdown(); 
+    } 
+} 
+         
+• 
+Scenario 2: Library Study Room Booking 
+Consider a library that needs to assign study rooms to students throughout 
+the day. Students call to book rooms, and the library staff needs to check 
+availability, assign a room, and schedule when the room will be free again. This 
+is different from the print shop because each booking operation must be 
+handled one at a time to avoid double-booking the same room. You can't 
+have two staff members simultaneously checking and assigning the same 
+room - this would cause conflicts and confusion. 
+A single-thread executor is perfect for this scenario because room bookings 
+must be processed sequentially, one after another. Even though multiple 
+students might call at the same time, the booking system processes each 
+request in order, ensuring that each room can only be assigned to one student 
+at a time. The single thread acts like a single staff member who handles all 
+booking requests in the order they arrive, preventing any possibility of 
+double-booking or scheduling conflicts. 
+import java.util.concurrent.ExecutorService; 
+import java.util.concurrent.Executors; 
+
+=== E6-09 ===
+ 
+public class LibraryBooking { 
+    public static void main(String[] args) { 
+        // Single thread to handle bookings one at a time 
+        ExecutorService booking = Executors.newSingleThreadExecutor(); 
+         
+        // Submit booking requests 
+        booking.submit(() -> System.out.println("Booking room for Alice")); 
+        booking.submit(() -> System.out.println("Booking room for Bob")); 
+        booking.submit(() -> System.out.println("Booking room for Charlie")); 
+         
+        // Always shutdown 
+        booking.shutdown(); 
+    } 
+} 
+         
+• 
+Scenario 3: Scheduled Cleaning Service 
+A cleaning service needs to perform different tasks at specific times 
+throughout the day - vacuum the floors every 2 hours, empty trash cans every 
+hour, and clean the bathrooms every 3 hours. These tasks must happen on 
+schedule regardless of other activities, and each task takes a different amount 
+of time to complete. This scenario is perfect for demonstrating scheduled 
+executors because the timing is more important than immediate execution - 
+these tasks must run at the right intervals to maintain cleanliness standards. 
+Regular executors handle tasks as soon as possible, but scheduled executors 
+handle tasks at specific times or intervals. This is like having a supervisor who 
+watches the clock and assigns cleaning tasks at the right moments, ensuring 
+that maintenance happens consistently even during busy or quiet periods. The 
+scheduled executor automatically handles all the timing complexity, freeing 
+you from writing custom timing logic with sleep() calls or timer threads. 
+import java.util.concurrent.Executors; 
+import java.util.concurrent.ScheduledExecutorService; 
+import java.util.concurrent.TimeUnit; 
+ 
+public class CleaningService { 
+    public static void main(String[] args) throws InterruptedException { 
+        // Scheduler for timed tasks 
+        ScheduledExecutorService scheduler = 
+Executors.newScheduledThreadPool(1); 
+         
+        // Clean every 2 seconds 
+        scheduler.scheduleAtFixedRate(() -> { 
+
+=== E6-10 ===
+            System.out.println("Cleaning in progress..."); 
+        }, 0, 2, TimeUnit.SECONDS); 
+         
+        // Let it run for 8 seconds 
+        Thread.sleep(8000); 
+         
+        // Always shutdown 
+        scheduler.shutdown(); 
+    } 
+} 
+         
+• 
+When to Use Each Type 
+Quick Decision Guide 
+If you need... 
+Use this 
+Example 
+Tasks to run one at a time in order 
+newSingleThreadExecutor() 
+Room bookings, order
+Known number of workers 
+newFixedThreadPool(n) 
+Print shop, restaurant 
+Tasks to run at specific times 
+newScheduledThreadPool(n) 
+Cleaning, backups, rep
+Variable workload 
+newCachedThreadPool() 
+Web requests, file upl
+• 
+Essential Pattern 
+Always Remember This Pattern: 
+// 1. Create the executor 
+ExecutorService executor = Executors.newFixedThreadPool(3); 
+
+=== E6-11 ===
+ 
+// 2. Submit your tasks   
+executor.submit(() -> { 
+    // Your task code here 
+}); 
+ 
+// 3. Always shutdown when done! 
+executor.shutdown(); 
+             
+⚠️ Don't Forget: 
+• Always call shutdown(): Or your program won't exit 
+• Choose the right pool size: Too few = slow, too many = wasteful 
+• Handle exceptions: Tasks can fail silently in executors 
+✅ Key Benefits: 
+• Reuse threads: Much more efficient than creating new ones 
+• Automatic queuing: Tasks wait automatically when all threads busy 
+• Easy management: Simple submit/shutdown pattern 
+• Better control: Limit resource usage, handle timing 
+ 

@@ -1,0 +1,96 @@
+<<20050>>
+«try» එක සාමාන්‍ය විදිහට ඉවර වුණත්, exception එකක් throw වුණත්, නැත්නම් කලින්ම return වුණත් «finally { … }» කොටස අනිවාර්යයෙන්ම run වෙනවා. හැම «lock.unlock()» සහ «sem.release()» එකක්ම «finally» ඇතුළේ දාන්නේ ඒ නිසයි.
+<<20051>>
+හිස් «catch» එකක් හෝ print කිරීමක් විතරක් කරන එකකින් ප්‍රශ්නය යටපත් වෙනවා (hide වෙනවා). «InterruptedException» සඳහා, ඒ signal එක තියාගන්න «Thread.currentThread().interrupt();» call කරන්න.
+<<20052>>
+Wrapping: task එකක් ඇතුළේ throw වෙන exception එකක් «future.get()» එකෙන් ආපසු එන්නේ «ExecutionException» එකක් විදිහට wrap වෙලා. මුල් exception එක ලබාගන්න «e.getCause()» පාවිච්චි කරන්න පුළුවන්.
+<<20053>>
+try-with-resources: «try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) { … }» මඟින් block එක අවසානයේදී, exception එකක් ආවත් ස්වයංක්‍රීයවම resource එක close කර දෙනවා.
+<<20054>>
+«lock.lock(); doWork(); lock.unlock();» මෙතනදී «doWork()» එකෙන් exception එකක් throw වුණොත් මොකක්ද වෙන වැරැද්ද, ඒක හදාගන්නේ කොහොමද?
+<<20055>>
+«unlock()» එක skip වෙනවා, ඒ නිසා lock එක දිගටම අල්ලගෙනම (held) තියෙන අතර අනෙක් හැම thread එකක්ම block වෙනවා. විසඳුම: «lock.lock(); try { doWork(); } finally { lock.unlock(); }».
+<<20056>>
+Generics, collections සහ wrapper types
+<<20057>>
+Generics කියන්නේ බඩු දාන පෙට්ටි උඩ ගහන ලේබල් වගේ: "Integer" කියලා ලේබල් කරපු පෙට්ටියකට දාන්න පුළුවන් Integers විතරයි, ඒ නිසා නොහිතපු දේවල් එළියට එන්නේ නැහැ.
+<<20058>>
+«List<Integer>» කියන්නේ "Integers විතරක් තියාගන්න පුළුවන් list එකක්". Collections («ArrayList», «ArrayDeque», «HashMap») store කරන්නේ objects, ඒ නිසා primitives ටික box වෙනවා: «int» ↔ «Integer».
+<<20059>>
+Generics වලදී element type එක දාන්නේ angle brackets ඇතුළේ: «BlockingQueue<Integer> queue = new ArrayBlockingQueue<>(10);». හිස්ව තියෙන «<>» (diamond) එකෙන් Java වලට පුළුවන් ඔයා වෙනුවෙන් «Integer» කියන එක fill කරගන්න.
+<<20060>>
+class එකක් වුණත් generic වෙන්න පුළුවන්: «class MultiSlotMailbox<T>» ඕනෑම «T» type එකක් සඳහා වැඩ කරනවා; ඊටපස්සේ «MultiSlotMailbox<String>» භාරගන්නේ Strings විතරයි.
+<<20061>>
+ඔයාලට බලාගන්න ලැබෙන collections: · «List» / «ArrayList»: ordered, index-based · «Queue» / «ArrayDeque» / «LinkedList»: පිටුපසින් add කරන, ඉදිරියෙන් remove කරන · «Map» / «HashMap»: key → value. මේ එකක්වත් තනිවම thread-safe නැහැ.
+<<20062>>
+Collections වල තියෙන්නේ objects, ඒ නිසා primitives වලට wrapper classes තියෙනවා: «int» → «Integer», «double» → «Double», «boolean» → «Boolean». Java මේවා ස්වයංක්‍රීයව convert කරනවා (autoboxing). «Callable<Integer>» මඟින් «int» එකක් නෙවෙයි, «Integer» එකක් return කරන්නේ.
+<<20063>>
+«==» මඟින් සසඳන්නේ **references** (දෙකම එකම object එකද කියලා), «equals()» මඟින් සසඳන්නේ **values**. «Integer» −128…127 අතර අගයන් cache කරලා තියෙන්නේ, ඒ නිසා කුඩා සංඛ්‍යා සඳහා «==» හරියනවා වගේ පෙනුනට 128 දී fail වෙනවා. Integer හෝ String literal එකක් මත lock දැමීම භයානක වෙන්නෙත් මේ caching නිසාමයි.
+<<20064>>
+«Integer a = 127, b = 127; Integer c = 128, d = 128;» මෙතනදී «a == b» සහ «c == d» මඟින් print වෙන්නේ මොනවාද?
+<<20065>>
+මුලින් «true» ඊළඟට «false». 127 ලැබෙන්නේ share කරපු Integer cache එකෙන් (එකම object එක); 128 මඟින් වෙනස් objects දෙකක් හදනවා. values සසඳන්න «equals()» පාවිච්චි කරන්න.
+<<20066>>
+Stack, heap සහ references
+<<20067>>
+හැම worker කෙනෙකුටම (thread) තමන්ගේ තාවකාලික වැඩ සඳහා වෙනම ඩෙස්ක් එකක් (stack) තියෙනවා; ඔෆිස් එකේ filing cabinet එක (heap) හැමෝම අතරේ share වෙනවා.
+<<20068>>
+Local variables තියෙන්නේ thread එකේ **තමන්ගේම stack** එකේ. Objects තියෙන්නේ **share වෙන heap** එකේ. එකම object එකට reference එකක් තියාගෙන ඉන්න threads දෙකක් ඒක share කරගන්නවා, race තත්වයන් ඇතිවෙන්නේ අන්න ඒ share කරගැනීම නිසයි.
+<<20069>>
+stack: එක් thread එකකට එක බැගින්
+<<20070>>
+variables වල තියෙන්නේ references
+<<20071>>
+හැම thread එකකටම තමන්ගෙම කියලා [[stack]] එකක් ලැබෙනවා: ඒ කියන්නේ තමන්ගේ method calls සහ local variables. program එකක ඉන්න හැම thread එකක්ම එකම [[heap]] එකක් share කරගන්නවා, «new» මඟින් හදන හැම object එකක්ම තියෙන්නේ මෙතනයි.
+<<20072>>
+class type එකක variable එකක තියෙන්නේ **reference** එකක් (address එකක්), object එක නෙවෙයි. «Counter a = new Counter(); Counter b = a;» මඟින් ලැබෙන්නේ එක object එකකුත්, ඒකට references දෙකකුත් විතරයි.
+<<20073>>
+මතක තබාගත යුතු මූලික රීතිය: local primitives සහ වෙන කිසිවෙකුට reach වෙන්න බැරි objects ආරක්ෂිතයි. threads දෙකකට reach වෙන්න පුළුවන් object එකක fields (හෝ «static» fields) **share වෙනවා**, ඒ නිසා ඒවාට synchronization අවශ්‍යයි.
+<<20074>>
+එක් එක් CPU core එක මඟින් heap values cache කරගන්නත් පුළුවන්, ඒ නිසා එක thread එකක් ලියපු දෙයක් තව thread එකකට මඟහැරෙන්න පුළුවන්. «synchronized» සහ «volatile» මඟින් Week 2 වලදී විසඳන්නේ මේ **visibility** ප්‍රශ්නයයි.
+<<20075>>
+threads දෙකක් එකම «counter» object එක මත «void work() { int n = 0; n++; counter.count++; }» run කරනවා. මෙතනදී race වෙන්න පුළුවන් variable එක මොකක්ද?
+<<20076>>
+«counter.count» විතරයි: Counter object එක තියෙන්නේ share වෙන heap එකේ. «n» කියන්නේ එක් එක් thread එකේ තමන්ගේම stack එකේ තියෙන local variable එකක්, ඒ නිසා හැම thread එකකටම තමන්ගේම copy එකක් තියෙනවා.
+<<20077>>
+class එකක් සහ object එකක් අතර වෙනස මොකක්ද?
+<<20078>>
+class එකක් කියන්නේ blueprint එක (fields + methods). object එකක් කියන්නේ «new» මඟින් එයින් හදාගන්නා එක් instance එකක්, ඒකට instance fields වල තමන්ගෙම පිටපතක් තියෙනවා.
+<<20079>>
+field එකක හෝ method එකක «static» කියන එකෙන් අදහස් වෙන්නේ මොකක්ද?
+<<20080>>
+එය අයිති වෙන්නේ class එකට මිසක් කිසිම තනි object එකකට නෙවෙයි: share වෙන එකම පිටපතක් විතරයි තියෙන්නේ. Static methods, object එකක් නැතුව «ClassName.method()» විදිහට call කරන්න පුළුවන්, ඒ වගේම «static synchronized» method එකකින් මුළු class එකම lock කරනවා.
+<<20081>>
+constructor එකක් ඇතුළේ «this.name = name;» කියලා ලියන්නේ ඇයි?
+<<20082>>
+«name» කියන parameter එක නිසා «name» කියන field එක hide වෙනවා. «this.name» මඟින් අදහස් කරන්නේ object එකේ field එකයි, ඒ නිසා ඒ පේළියෙන් වෙන්නේ parameter එකේ අගය field එකට copy වෙන එකයි.
+<<20083>>
+«extends» සහ «implements» අතර වෙනස මොකක්ද?
+<<20084>>
+«extends» මඟින් එක් parent class එකකින් inherit වෙනවා (code සහ fields ඒකත් එක්කම ලැබෙනවා). «implements» මඟින් interface එකක තියෙන methods සපයන බවට පොරොන්දු වෙනවා; class එකකට interfaces ගණනාවක් වුණත් implement කරන්න පුළුවන්.
+<<20085>>
+«@Override» මඟින් කරන්නේ මොකක්ද, ඒ වගේම Thread subclass එකක «public void Run()» කියලා ලිව්වොත් මොකද වෙන්නේ?
+<<20086>>
+එයින් compiler එකට කියන්නේ inherit වෙච්ච method එකක් replace කරන්න හදනවා කියලයි. «Run()» (කැපිටල් R සහිතව) සහ «@Override» එක්ක ලිව්වොත්, override කරන්න එහෙම method එකක් නැති නිසා compile වීම fail වෙනවා; annotation එක නැතිව ලිව්වොත් ඒක නිකන්ම අලුත් method එකක් බවට පත්වෙලා, «start()» මඟින් run වෙන්නේ කිසිවක් නැති මුල් «run()» method එකමයි.
+<<20087>>
+lambda එකක් විදිහට නැවත ලියන්න:
+
+«Runnable r = new Runnable() {»
+«    public void run() { System.out.println("Hello"); }»
+«};»
+<<20088>>
+«Runnable r = () -> System.out.println("Hello");»
+<<20089>>
+Runnable සහ Callable දෙකම lambdas විදිහට ලියන්න පුළුවන් වුණත්, Thread වගේ class එකක් එහෙම ලියන්න බැරි ඇයි?
+<<20090>>
+lambda එකකට functional interface එකක් අවශ්‍යයි: ඒ කියන්නේ හරියටම එක abstract method එකක් විතරක් තියෙන interface එකක්. Runnable («run») සහ Callable («call») කියන්නේ එහෙම ඒවා; Thread කියන්නේ class එකක්, ඒ නිසා ඒ වෙනුවට කරන්නේ එහි constructor එකට lambda එකක් pass කරන එකයි.
+<<20091>>
+«InterruptedException» කියන්නේ checked ද unchecked ද, ඒකෙන් ඔයාට කරන්න බල කෙරෙන්නේ මොකක්ද?
+<<20092>>
+Checked. එය throw කරන්න පුළුවන් ඕනෑම call එකක් («sleep», «join», «wait», «take», «acquire») අනිවාර්යයෙන්ම «try/catch» එකක් ඇතුළේ හෝ «throws InterruptedException» declare කරපු method එකක් ඇතුළේ තියෙන්න ඕනේ.
+<<20093>>
+method එකක «try { return 5; } finally { System.out.println("done"); }» තියෙනවා. "done" print වෙනවද?
+<<20094>>
+ඔව්. «try» block එකෙන් return වුණත්, method එකෙන් ඇත්තටම 5 return වෙන්න ඔන්න මෙන්න තියලා «finally» එක run වෙනවා.
+<<20095>>
+«BlockingQueue<Integer> q = new ArrayBlockingQueue<>(5);» මඟින් declare කරන්නේ මොකක්ද?

@@ -1,0 +1,591 @@
+#### F7 = W7 Lecture Notes + Week Codes/Callable and Future in Java.pdf (13 pages)
+
+=== F7-01 ===
+Callable and Future in Java 
+What are Callable and Future? 
+Callable and Future are Java interfaces that solve a fundamental limitation of 
+the basic Runnable interface - the inability to return values from tasks 
+executed in separate threads. Think of Callable as an upgraded version of 
+Runnable that can return a result and throw checked exceptions, while Future 
+acts like a receipt or ticket that you get when you submit a Callable task. Just 
+like when you drop off clothes at a dry cleaner and get a receipt to claim them 
+later, Future allows you to retrieve the result of your task when it's ready, 
+check if it's finished, or even cancel it if needed. 
+The power of this combination becomes clear when you consider real-world 
+scenarios: calculating complex mathematical operations, fetching data from 
+databases, processing files, or making web service calls. With Runnable, you 
+can start these tasks in the background, but you have no clean way to get the 
+results back. Callable and Future provide this missing link, allowing you to 
+submit tasks that produce meaningful results and retrieve those results 
+asynchronously. This is essential for building responsive applications that can 
+perform expensive operations in the background while keeping the user 
+interface active and responsive. 
+Future represents the result of an asynchronous computation and provides 
+methods to check if the task is complete, retrieve the result (blocking until it's 
+ready if necessary), or cancel the task if it's no longer needed. This pattern is 
+incredibly powerful because it allows you to submit multiple tasks 
+simultaneously, continue doing other work, and then collect all the results 
+when you're ready. It's the foundation for building sophisticated concurrent 
+applications that can perform multiple operations in parallel and combine 
+their results efficiently. 
+1. 
+Runnable vs Callable Comparison 
+Runnable - Fire and Forget 
+
+=== F7-02 ===
+public interface Runnable { 
+    void run(); 
+} 
+ 
+// Cannot return a value 
+// Cannot throw checked exceptions 
+// No way to get results back 
+ 
+executor.submit(() -> { 
+    // Do some work 
+    int result = calculateSomething(); 
+    // Result is lost! 
+}); 
+                 
+Callable - Return Results 
+public interface Callable<V> { 
+    V call() throws Exception; 
+} 
+ 
+// Returns a value of type V 
+// Can throw checked exceptions 
+// Results accessible via Future 
+ 
+Future<Integer> future = executor.submit(() -> { 
+    // Do some work 
+    return calculateSomething(); 
+}); 
+ 
+int result = future.get(); // Get the result! 
+                 
+2. 
+Understanding Future Methods 
+The Future interface provides several essential methods that give you 
+complete control over asynchronous task execution. The get() method is the 
+most fundamental - it retrieves the result of the task, blocking the current 
+thread until the task completes if necessary. This blocking behavior is actually 
+a feature, not a bug, because it allows you to coordinate between different 
+parts of your application. You can submit a task, do other work, and then 
+call get() when you actually need the result, ensuring that your application 
+waits for the data it needs. 
+The isDone() and isCancelled() methods provide non-blocking ways to check 
+task status, which is crucial for building responsive applications. You can poll 
+these methods to check if results are ready without blocking your application's 
+
+=== F7-03 ===
+main flow. The cancel() method allows you to stop tasks that are no longer 
+needed - perhaps the user navigated away from a screen, or you found the 
+answer you needed from a different source. The boolean 
+parameter mayInterruptIfRunning gives you fine-grained control over whether 
+to interrupt a task that's already executing. 
+The timeout version of get(long timeout, TimeUnit unit) is particularly valuable 
+in production applications because it prevents your application from hanging 
+indefinitely if a task encounters problems. You can specify a reasonable 
+timeout period, and if the task doesn't complete within that time, you get 
+a TimeoutException that allows your application to handle the situation 
+gracefully - perhaps by trying an alternative approach, showing an error 
+message, or using cached data instead. 
+Essential Future Methods 
+Method 
+Purpose 
+Blo
+get() 
+Retrieve the result, wait if necessary 
+Yes
+get(timeout, unit) 
+Retrieve result with timeout 
+Yes
+isDone() 
+Check if task is complete 
+No
+isCancelled() 
+Check if task was cancelled 
+No
+
+=== F7-04 ===
+cancel(mayInterrupt) 
+Attempt to cancel the task 
+No
+3. 
+Basic Callable Example 
+Let's start with a simple example that demonstrates the fundamental 
+difference between Callable and Runnable. Imagine you need to calculate the 
+factorial of a large number - this is a CPU-intensive operation that you want to 
+perform in the background while your application continues responding to 
+user input. With Runnable, you could perform the calculation, but you'd have 
+no clean way to get the result back to the code that needs it. You'd have to 
+resort to shared variables, callbacks, or other complex mechanisms that are 
+error-prone and difficult to manage. 
+With Callable and Future, this becomes elegant and straightforward. You 
+create a Callable that performs the calculation and returns the result, submit it 
+to an executor, and get back a Future object immediately. Your application can 
+continue doing other work, and when you actually need the factorial result, 
+you call get() on the Future. If the calculation is still running, get() will wait for 
+it to complete. If it's already done, you get the result immediately. This pattern 
+scales beautifully from simple calculations to complex operations involving 
+database queries, file processing, or network calls. 
+import java.util.concurrent.*; 
+ 
+public class BasicCallableExample { 
+    public static void main(String[] args) { 
+        ExecutorService executor = Executors.newSingleThreadExecutor(); 
+         
+        // Create a Callable that calculates factorial 
+        Callable<Long> factorialTask = () -> { 
+            int number = 10; 
+            long result = 1; 
+             
+            System.out.println("Starting factorial calculation for " + 
+number); 
+             
+            for (int i = 1; i <= number; i++) { 
+                result *= i; 
+                Thread.sleep(100); // Simulate work 
+            } 
+
+=== F7-05 ===
+             
+            System.out.println("Factorial calculation completed"); 
+            return result; 
+        }; 
+         
+        try { 
+            // Submit the task and get a Future 
+            Future<Long> future = executor.submit(factorialTask); 
+             
+            System.out.println("Task submitted, doing other work..."); 
+             
+            // Do some other work while calculation runs 
+            Thread.sleep(500); 
+            System.out.println("Other work completed"); 
+             
+            // Get the result (blocks until ready) 
+            Long factorial = future.get(); 
+            System.out.println("Factorial of 10 is: " + factorial); 
+             
+        } catch (InterruptedException | ExecutionException e) { 
+            e.printStackTrace(); 
+        } finally { 
+            executor.shutdown(); 
+        } 
+    } 
+} 
+         
+4. 
+Scenario 1: Ordering Food Delivery 
+Imagine you're hungry and want to order food, but you're not sure which 
+restaurant will deliver fastest. You could call each restaurant one by one and 
+ask how long delivery will take, but that would be slow and you'd have to wait 
+for each call to finish. Instead, you want to call all restaurants at the same time 
+and see which one can deliver soonest. This scenario perfectly demonstrates 
+how Callable and Future work - each phone call is a Callable task that returns a 
+delivery time, and Future lets you collect all the responses when they're ready. 
+Using Callable and Future, you can "call" all restaurants simultaneously (submit 
+tasks to check delivery times), and each task returns the estimated delivery 
+time. Your application can then collect all the results and choose the fastest 
+option. The beautiful thing about this approach is that it automatically handles 
+the timing differences between restaurants - if one restaurant's phone line is 
+busy, it doesn't delay the others, but you still get all the delivery times when 
+they're available. 
+
+=== F7-06 ===
+import java.util.concurrent.*; 
+import java.util.List; 
+import java.util.ArrayList; 
+ 
+public class FoodDeliveryChecker { 
+     
+    static class DeliveryTimeChecker implements Callable<Integer> { 
+        private String restaurant; 
+         
+        public DeliveryTimeChecker(String restaurant) { 
+            this.restaurant = restaurant; 
+        } 
+         
+        @Override 
+        public Integer call() throws Exception { 
+            System.out.println("Calling " + restaurant + "..."); 
+             
+            // Simulate different phone call times 
+            Thread.sleep(1000 + (int)(Math.random() * 2000)); // 1-3 seconds 
+             
+            // Simulate different delivery times (20-60 minutes) 
+            int deliveryTime = 20 + (int)(Math.random() * 40); 
+             
+            System.out.println(restaurant + " says: " + deliveryTime + " 
+minutes"); 
+            return deliveryTime; 
+        } 
+    } 
+     
+    public static void main(String[] args) { 
+        ExecutorService executor = Executors.newFixedThreadPool(3); 
+         
+        try { 
+            System.out.println("Checking delivery times..."); 
+             
+            // Call all restaurants at the same time 
+            Future<Integer> pizzaTime = executor.submit(new 
+DeliveryTimeChecker("Pizza Palace")); 
+            Future<Integer> burgerTime = executor.submit(new 
+DeliveryTimeChecker("Burger Barn")); 
+            Future<Integer> chineseTime = executor.submit(new 
+DeliveryTimeChecker("China Express")); 
+             
+            // Get all delivery times 
+            int pizza = pizzaTime.get(); 
+            int burger = burgerTime.get(); 
+            int chinese = chineseTime.get(); 
+             
+            // Find the fastest 
+            int fastest = Math.min(pizza, Math.min(burger, chinese)); 
+            String bestChoice = (fastest == pizza) ? "Pizza Palace" :  
+                               (fastest == burger) ? "Burger Barn" : "China 
+Express"; 
+             
+            System.out.println("\nBest choice: " + bestChoice + " (" + 
+fastest + " minutes)"); 
+             
+
+=== F7-07 ===
+        } catch (InterruptedException | ExecutionException e) { 
+            e.printStackTrace(); 
+        } finally { 
+            executor.shutdown(); 
+        } 
+    } 
+} 
+         
+5. 
+Scenario 2: Morning Routine Tasks 
+Every morning you have several tasks to do: check the weather forecast, see if 
+there are any traffic delays on your route to work, and check your bank 
+account balance. Normally you might do these one after another on your 
+phone, but that takes time. Instead, imagine if you could start all three tasks at 
+the same time and collect the results when each one finishes. This is exactly 
+what Callable and Future allow you to do with different types of information. 
+This example shows how you can use Callable with different return types - the 
+weather task returns a string description, the traffic task returns a number 
+(delay in minutes), and the bank task returns your account balance as a 
+decimal number. Future handles all these different types seamlessly, and you 
+can collect and use the results however your application needs. This pattern is 
+common whenever you need to gather different kinds of information that can 
+be retrieved independently. 
+import java.util.concurrent.*; 
+ 
+public class MorningRoutine { 
+     
+    // Check weather forecast 
+    static class WeatherChecker implements Callable<String> { 
+        @Override 
+        public String call() throws Exception { 
+            System.out.println("Checking weather..."); 
+            Thread.sleep(1500); // Simulate API call time 
+             
+            String[] forecasts = {"Sunny", "Rainy", "Cloudy", "Snowy"}; 
+            String weather = forecasts[(int)(Math.random() * 
+forecasts.length)]; 
+             
+            System.out.println("Weather: " + weather); 
+            return weather; 
+        } 
+    } 
+     
+
+=== F7-08 ===
+    // Check traffic conditions 
+    static class TrafficChecker implements Callable<Integer> { 
+        @Override 
+        public Integer call() throws Exception { 
+            System.out.println("Checking traffic..."); 
+            Thread.sleep(1200); // Simulate checking traffic app 
+             
+            int delay = (int)(Math.random() * 30); // 0-30 minutes delay 
+            System.out.println("Traffic delay: " + delay + " minutes"); 
+            return delay; 
+        } 
+    } 
+     
+    // Check bank balance 
+    static class BankChecker implements Callable<Double> { 
+        @Override 
+        public Double call() throws Exception { 
+            System.out.println("Checking bank balance..."); 
+            Thread.sleep(2000); // Simulate secure banking connection 
+             
+            double balance = 500 + (Math.random() * 1000); // $500-$1500 
+            System.out.println("Bank balance: $" + String.format("%.2f", 
+balance)); 
+            return balance; 
+        } 
+    } 
+     
+    public static void main(String[] args) { 
+        ExecutorService executor = Executors.newFixedThreadPool(3); 
+         
+        System.out.println("Starting morning routine checks..."); 
+         
+        try { 
+            // Start all checks simultaneously 
+            Future<String> weatherFuture = executor.submit(new 
+WeatherChecker()); 
+            Future<Integer> trafficFuture = executor.submit(new 
+TrafficChecker()); 
+            Future<Double> bankFuture = executor.submit(new BankChecker()); 
+             
+            // Collect all results 
+            String weather = weatherFuture.get(); 
+            Integer trafficDelay = trafficFuture.get(); 
+            Double balance = bankFuture.get(); 
+             
+            // Make decisions based on results 
+            System.out.println("\n=== MORNING SUMMARY ==="); 
+            System.out.println("Weather: " + weather); 
+            System.out.println("Traffic delay: " + trafficDelay + " 
+minutes"); 
+            System.out.println("Bank balance: $" + String.format("%.2f", 
+balance)); 
+             
+            // Simple decision making 
+            if (weather.equals("Rainy")) { 
+                System.out.println("Recommendation: Take an umbrella!"); 
+            } 
+
+=== F7-09 ===
+            if (trafficDelay > 15) { 
+                System.out.println("Recommendation: Leave early for work!"); 
+            } 
+            if (balance < 100) { 
+                System.out.println("Recommendation: Check your spending!"); 
+            } 
+             
+        } catch (InterruptedException | ExecutionException e) { 
+            e.printStackTrace(); 
+        } finally { 
+            executor.shutdown(); 
+        } 
+    } 
+} 
+         
+6. 
+Scenario 3: Downloading Photos 
+Imagine you want to download several photos from your cloud storage to 
+show to friends. Some photos are small and download quickly, others are 
+large and take longer, and sometimes the internet connection might have 
+problems and a download could fail. You don't want to download them one 
+by one because that would be slow, but you also need to handle the fact that 
+some downloads might not work. This is a perfect scenario for showing how 
+Future handles both successful results and errors gracefully. 
+This example shows how Future handles both successful downloads and 
+failures. When you call get() on a Future, it will either give you the result (like 
+"photo downloaded successfully") or tell you about any error that occurred. 
+This allows you to handle problems appropriately while still benefiting from 
+downloading multiple photos at the same time. You can try to download 
+many photos simultaneously, and even if some fail, you can still enjoy the 
+ones that downloaded successfully. 
+import java.util.concurrent.*; 
+import java.util.List; 
+import java.util.ArrayList; 
+ 
+public class PhotoDownloader { 
+     
+    static class DownloadTask implements Callable<String> { 
+        private String photoName; 
+         
+        public DownloadTask(String photoName) { 
+            this.photoName = photoName; 
+        } 
+
+=== F7-10 ===
+         
+        @Override 
+        public String call() throws Exception { 
+            System.out.println("Downloading " + photoName + "..."); 
+             
+            // Simulate different download times 
+            Thread.sleep(1000 + (int)(Math.random() * 2000)); 
+             
+            // Simulate occasional download failures 
+            if (photoName.contains("corrupt")) { 
+                throw new Exception("Download failed - file corrupted"); 
+            } 
+            if (Math.random() < 0.2) { // 20% chance of network error 
+                throw new Exception("Download failed - network error"); 
+            } 
+             
+            String result = photoName + " downloaded successfully"; 
+            System.out.println(result); 
+            return result; 
+        } 
+    } 
+     
+    public static void main(String[] args) { 
+        ExecutorService executor = Executors.newFixedThreadPool(3); 
+         
+        // List of photos to download 
+        String[] photos = { 
+            "vacation_beach.jpg", 
+            "birthday_party.jpg",  
+            "corrupt_file.jpg", 
+            "family_dinner.jpg", 
+            "sunset_view.jpg" 
+        }; 
+         
+        try { 
+            System.out.println("Starting photo downloads..."); 
+             
+            // Start all downloads 
+            List<Future<String>> downloads = new ArrayList<>(); 
+            for (String photo : photos) { 
+                downloads.add(executor.submit(new DownloadTask(photo))); 
+            } 
+             
+            // Check results 
+            int successful = 0; 
+            int failed = 0; 
+             
+            for (Future<String> download : downloads) { 
+                try { 
+                    String result = download.get(); 
+                    System.out.println("✓ " + result); 
+                    successful++; 
+                } catch (ExecutionException e) { 
+                    System.out.println("✗ " + e.getCause().getMessage()); 
+                    failed++; 
+                } 
+
+=== F7-11 ===
+            } 
+             
+            System.out.println("\n=== DOWNLOAD SUMMARY ==="); 
+            System.out.println("Successful: " + successful + " photos"); 
+            System.out.println("Failed: " + failed + " photos"); 
+             
+        } catch (InterruptedException e) { 
+            Thread.currentThread().interrupt(); 
+        } finally { 
+            executor.shutdown(); 
+        } 
+    } 
+} 
+         
+7. 
+Advanced Future Patterns 
+invokeAll() 
+Submit multiple tasks and wait for all to complete 
+List<Future<T>> futures = executor.invokeAll(tasks); 
+invokeAny() 
+Submit multiple tasks, return first successful result 
+T result = executor.invokeAny(tasks); 
+Future with Timeout 
+Get result with maximum wait time 
+T result = future.get(5, TimeUnit.SECONDS); 
+The ExecutorService provides two powerful methods for working with multiple 
+Callable tasks simultaneously. The invokeAll() method submits all tasks and 
+returns a list of Future objects, which is perfect when you need results from all 
+tasks. It waits for all tasks to complete (or the timeout to expire) before 
+returning, making it ideal for scenarios where you need comprehensive results, 
+like gathering data from multiple sources or processing a batch of files. 
+The invokeAny() method is designed for scenarios where you have multiple 
+ways to accomplish the same goal and you just want the first successful result. 
+For example, if you're looking up data and have multiple databases or web 
+services that might have the information, invokeAny() will return as soon as any 
+
+=== F7-12 ===
+one of them succeeds, and automatically cancel the remaining tasks. This is 
+excellent for building fault-tolerant systems where you have backup options 
+for critical operations. 
+import java.util.concurrent.*; 
+import java.util.List; 
+ 
+public class AdvancedFutureExample { 
+     
+    // Task that simulates searching for data in different sources 
+    static class DataSearchTask implements Callable<String> { 
+        private String sourceName; 
+        private int searchTime; 
+        private boolean willSucceed; 
+         
+        public DataSearchTask(String sourceName, int searchTime, boolean 
+willSucceed) { 
+            this.sourceName = sourceName; 
+            this.searchTime = searchTime; 
+            this.willSucceed = willSucceed; 
+        } 
+         
+        @Override 
+        public String call() throws Exception { 
+            System.out.println("Searching in " + sourceName + "..."); 
+            Thread.sleep(searchTime); 
+             
+            if (!willSucceed) { 
+                throw new Exception(sourceName + " search failed"); 
+            } 
+             
+            String result = "Data found in " + sourceName; 
+            System.out.println(result); 
+            return result; 
+        } 
+    } 
+     
+    public static void main(String[] args) { 
+        ExecutorService executor = Executors.newFixedThreadPool(3); 
+         
+        // Example 1: invokeAny - first successful result 
+        System.out.println("=== Using invokeAny() ==="); 
+        List<Callable<String>> searchTasks = List.of( 
+            new DataSearchTask("Database", 3000, false),  // Will fail 
+            new DataSearchTask("Cache", 1000, true),      // Will succeed 
+first 
+            new DataSearchTask("WebService", 2000, true)  // Will be 
+cancelled 
+        ); 
+         
+        try { 
+            String result = executor.invokeAny(searchTasks, 5, 
+TimeUnit.SECONDS); 
+            System.out.println("First result: " + result); 
+
+=== F7-13 ===
+        } catch (InterruptedException | ExecutionException | TimeoutException 
+e) { 
+            System.out.println("All searches failed: " + e.getMessage()); 
+        } 
+         
+        System.out.println(); 
+         
+        // Example 2: invokeAll - wait for all results   
+        System.out.println("=== Using invokeAll() ==="); 
+        List<Callable<String>> allTasks = List.of( 
+            new DataSearchTask("Source1", 1000, true), 
+            new DataSearchTask("Source2", 1500, true), 
+            new DataSearchTask("Source3", 2000, false) 
+        ); 
+         
+        try { 
+            List<Future<String>> futures = executor.invokeAll(allTasks, 3, 
+TimeUnit.SECONDS); 
+             
+            for (int i = 0; i < futures.size(); i++) { 
+                try { 
+                    String result = futures.get(i).get(); 
+                    System.out.println("Result " + (i+1) + ": " + result); 
+                } catch (ExecutionException e) { 
+                    System.out.println("Task " + (i+1) + " failed: " + 
+e.getCause().getMessage()); 
+                } 
+            } 
+        } catch (InterruptedException e) { 
+            Thread.currentThread().interrupt(); 
+        } 
+         
+        executor.shutdown(); 
+    } 
+} 
+         
+ 

@@ -1,0 +1,97 @@
+
+/* ── CP Rehearsal additions ── */
+/* Picture slots: the button holds the image; with no file yet it shows a dashed frame naming the file and its prompt. */
+.figbtn { display: block; width: 100%; padding: 0; border: 0; background: #FFFFFF; cursor: zoom-in; position: relative; align-self: stretch }
+.fig .figbtn img { display: block; width: 100%; height: 100%; aspect-ratio: 1; object-fit: contain; background: #FFFFFF }
+.fig .ph { display: none }
+.fig.noimg .figbtn { cursor: default; background: var(--sunk) }
+.fig.noimg .figbtn img { display: none }
+.fig.noimg .ph { display: flex; flex-direction: column; gap: 6px; justify-content: center; align-items: flex-start; text-align: left; aspect-ratio: 1; padding: 14px; border: 2px dashed var(--line); border-radius: 8px; margin: 8px; color: var(--muted); font-size: 12px; line-height: 1.4; overflow: hidden }
+.fig.noimg .ph b { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent) }
+.fig.noimg .ph code { font-size: 11px }
+.fig.noimg .ph small { display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; font-family: var(--f-display) }
+@media (max-width: 520px) { .fig .figbtn img, .fig.noimg .ph { aspect-ratio: 16/10 } }
+svg .bx.hl { fill: var(--accent); stroke: var(--accent) }
+svg .tx.hlt { fill: var(--surface) }
+.step.trap .chip.layer { background: var(--warn-soft); border-color: var(--warn); color: var(--warn) }
+.step.cur.trap .chip.layer { background: var(--warn); color: var(--surface) }
+.mlist .btn .wkt { font: 600 11px var(--f-mono); color: var(--muted); margin-right: 2px }
+.mlist .btn[aria-pressed="true"] .wkt { color: var(--accent) }
+.mlist .btn .sc { font: 600 11px var(--f-mono); color: var(--good); margin-left: 4px }
+.mhead .srcrow { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px }
+.chunk.fix { border-color: var(--good) }
+.chunk.fix .cn { background: var(--good-soft) }
+
+/* Exam prep */
+.exam-wrap { max-width: 900px; margin: 0 auto }
+.card.exam textarea { width: 100%; min-height: 180px; resize: vertical; font: 15px/1.55 var(--f-script); color: var(--fg); background: var(--sunk); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 6px }
+.card.exam h2 { font-size: clamp(18px, 2.2vw, 22px) }
+.xpts { margin: 6px 0 0; padding-left: 24px; display: flex; flex-direction: column; gap: 4px; font-size: 15px }
+.xpts label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer }
+.xpts input { margin-top: 4px; accent-color: var(--good); flex: 0 0 auto }
+.xpts input:checked + span { color: var(--muted) }
+
+/* Playground simulators */
+.tick { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; font-weight: 600 }
+.pg input[type="number"], .pg select { font: 14px var(--f-mono); border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 8px; padding: 6px 8px; min-width: 0 }
+.pg input[type="range"] { accent-color: var(--accent); width: 100% }
+.pg .inrow label span { font: 12px var(--f-mono); color: var(--muted) }
+.st { font: 600 10.5px var(--f-mono); letter-spacing: .03em; padding: 2px 7px; border-radius: 5px; border: 1px solid var(--line); background: var(--sunk); color: var(--muted); white-space: nowrap }
+.st-RUNNABLE { background: var(--good-soft); border-color: var(--good); color: var(--good) }
+.st-BLOCKED { background: var(--warn-soft); border-color: var(--warn); color: var(--warn) }
+.st-WAITING, .st-TIMED_WAITING { background: var(--accent-soft); border-color: var(--accent); color: var(--accent) }
+.st-TERMINATED { color: var(--muted) }
+.kv { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 13px var(--f-mono); color: var(--fg) }
+.kv.big2 { font-size: 14px }
+.log { font: 12.5px/1.5 var(--f-mono); background: var(--sunk); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 64px; max-height: 210px; overflow-y: auto; color: var(--fg) }
+.log div + div { border-top: 1px dashed var(--line); padding-top: 2px; margin-top: 2px }
+.log div:first-child { font-weight: 600 }
+.verdict { margin-top: 8px; padding: 8px 12px; border-radius: 8px; font-weight: 600 }
+.verdict.ok { background: var(--good-soft); color: var(--good); border: 1px solid var(--good) }
+.verdict.bad { background: var(--warn-soft); color: var(--over); border: 1px solid var(--over) }
+.race { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1fr); gap: 12px; align-items: start }
+@media (max-width: 760px) { .race { grid-template-columns: 1fr } }
+.thr, .shared { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.thead { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.lines { margin: 0; font: 12.5px/1.6 var(--f-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px; overflow-x: auto }
+.lines span.cur { background: var(--accent-soft); color: var(--accent); font-weight: 600; border-radius: 3px }
+.shared .big { font: 700 26px var(--f-mono); color: var(--accent) }
+.lifeacts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.lifeacts .eyebrow { width: 100% }
+.semgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+@media (max-width: 640px) { .semgrid { grid-template-columns: 1fr } }
+.pile { min-height: 74px; border: 1px dashed var(--line); border-radius: 10px; padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start }
+.pile.in { border-style: solid; border-color: var(--good); background: var(--good-soft) }
+.pile.q { background: var(--accent-soft) }
+.tcard { display: flex; flex-direction: column; align-items: center; min-width: 64px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font: 700 14px var(--f-mono) }
+.tcard small { font: 10.5px var(--f-mono); color: var(--muted); font-weight: 400 }
+.tc-in { border-color: var(--good) }
+.tc-wait { border-color: var(--accent) }
+.pcview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; align-items: start }
+@media (max-width: 760px) { .pcview { grid-template-columns: 1fr } }
+.who { display: flex; flex-direction: column; gap: 6px }
+.trow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: center; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--bg) }
+.trow small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; overflow-wrap: anywhere }
+.slots { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px }
+.slot { width: 42px; height: 42px; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 8px; font: 700 13px var(--f-mono); background: var(--bg) }
+.slot.full { background: var(--accent); border-color: var(--accent); color: var(--surface) }
+.slot.more { border-style: dashed; color: var(--muted) }
+.dining { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; align-items: start }
+@media (max-width: 700px) { .dining { grid-template-columns: 1fr } }
+svg .table { fill: var(--sunk); stroke: var(--line) }
+svg .phil { stroke: var(--line); stroke-width: 2; fill: var(--surface) }
+svg .phil-eat { fill: var(--good-soft); stroke: var(--good) }
+svg .phil-hungry { fill: var(--warn-soft); stroke: var(--warn) }
+svg .phil-has1 { fill: var(--warn-soft); stroke: var(--over) }
+svg .fork line { stroke: var(--muted); stroke-width: 4; stroke-linecap: round }
+svg .fork.held line { stroke: var(--accent) }
+.poolview { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .7fr); gap: 12px; align-items: start }
+@media (max-width: 760px) { .poolview { grid-template-columns: 1fr } }
+.workers { display: flex; flex-direction: column; gap: 6px }
+.wk { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 6px 10px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font: 12.5px var(--f-mono); overflow: hidden }
+.wk small { grid-column: 2; grid-row: 1; color: var(--muted) }
+.wk span { grid-column: 1 / -1; color: var(--muted) }
+.wk.busy { border-color: var(--good) }
+.wk.busy span { color: var(--fg) }
+.wk.extra { border-style: dashed }
+.wk i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--good) }

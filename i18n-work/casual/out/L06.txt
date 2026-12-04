@@ -1,0 +1,64 @@
+<<176>>
+පුස්තකාලෙක reading room එකක් වගේ: ඕන තරම් කට්ටියකට එකම පොත එකට කියවන්න පුළුවන්, හැබැයි ඒක ආපහු ලියන editor ට මුළු room එකම තනියම ඕනේ.
+<<177>>
+Readers ලා ගොඩක් එකපාර **නැත්නම්** එක writer කෙනෙක් තනියම. «ReentrantReadWriteLock» එකෙන් shared read lock එකකුයි exclusive write lock එකකුයි දෙනවා.
+<<178>>
+readers ලා share කරගන්නවා
+<<179>>
+writer starvation
+<<180>>
+Readers ලා data දිහා බලනවා විතරයි, writers ලා ඒක වෙනස් කරනවා. Readers ලා අතරේ ගැටුමක් නැති නිසා එයාලව එකට ඇතුළට ගන්න එක safe. Writer කෙනෙක් අනිවාර්යයෙන් තනියම ඉන්න ඕනේ: වෙන writer කෙනෙක්වත් reader කෙනෙක්වත් බෑ.
+<<181>>
+හැමදේටම «synchronized» දැම්මොත්, balance එක check කරන threads පහක් reading කියන්නේ හානියක් නැති දෙයක් වුණත් එකා පස්සේ එකා පෝලිමේ ඉන්නවා. Read-heavy programs වලදී ඒකෙන් concurrency එක නාස්ති වෙනවා.
+<<182>>
+Java වල මේකට උත්තරේ තමයි [[ReadWriteLock|readwritelock]] එකක්: එක object එකක් ඇතුළේ සම්බන්ධ වුණ locks දෙකක් තියෙනවා, shared read lock එකකුයි exclusive write lock එකකුයි. ඒක හදන්නේ «ReadWriteLock rw = new ReentrantReadWriteLock(true);» කියලා. Reader කෙනෙක් «rw.readLock().lock(); try { return value; } finally { rw.readLock().unlock(); }» විදියට කරනවා. Writer කෙනෙක් ඒකම «writeLock()» එක්ක කරනවා.
+<<183>>
+නීති: threads ගොඩකට එකට read lock එක තියාගන්න පුළුවන් · එක්කෙනෙක්ට විතරයි write lock එක තියාගන්න පුළුවන් · readers ලායි writers ලායි එකිනෙකාව වළක්වනවා · writers ලා වෙන writers ලාව වළක්වනවා.
+<<184>>
+ඔයාට read lock එකක් write lock එකකට **upgrade** කරන්න බෑ: read lock එක තියාගෙන ඉන්න thread එකක් write lock එක ඉල්ලුවොත් සදහටම බලන් ඉන්න වෙනවා. මුලින් read lock එක release කරලා, ඊට පස්සේ write lock එක ගන්න.
+<<185>>
+සරල ("first") readers-writers විසඳුමේදී readers ලා දිගටම එන්න දෙන නිසා, writer කෙනෙක්ට සදහටම බලන් ඉන්න වෙන්න පුළුවන්: **writer starvation**. Fair lock එකක් නැත්නම් [[turnstile]] එකක් ඒක හරිගස්සනවා.
+<<186>>
+මොකක්ද කවදද පාවිච්චි කරන්නේ. Data write කරනවට වඩා ගොඩක් වැඩියෙන් read කරනවා නම් (80% ක් හෝ ඊට වැඩියෙන් reads) **සහ** හැම read එකකටම සැලකිය යුතු වෙලාවක් යනවා නම්, readers ලාට එකට වැඩ කරන්න දෙන එකෙන් ඇත්තටම වෙලාව ඉතුරු වෙන නිසා ReadWriteLock එකක් පාවිච්චි කරන්න. Writes නිතරම වෙනවා නම්, හැම operation එකම හරිම කෙටි නම්, නැත්නම් code එක සරලව තියාගන්න එක වැදගත්ම නම් නිකන් «synchronized» පාවිච්චි කරන්න.
+<<187>>
+ඔයාගේ Week 4 «BankAccount» එක පාවිච්චි කරන්නේ ReadWriteLock එකක්: «getBalance()» එක read lock එක ගන්නවා, «deposit()» සහ «withdraw()» දෙක write lock එක ගන්නවා, හැම එකක්ම «finally» ඇතුළේ unlock වෙනවා.
+<<188>>
+Readers ලා කීපදෙනෙක්ට එකම වෙලාවේ read lock එක තියාගන්න පුළුවන්ද? Writer කෙනෙක් write lock එක තියාගෙන ඉද්දී reader කෙනෙක්ට ඇතුළට එන්න පුළුවන්ද?
+<<189>>
+පළවෙනි එකට ඔව්: read lock එක shared. දෙවෙනි එකට බෑ: write lock එක exclusive, ඒ නිසා writer unlock කරනකම් readers ලා බලන් ඉන්නවා (BLOCKED/WAITING).
+<<190>>
+Semaphores: permits, acquire සහ release
+<<191>>
+Passes N ගාණක් තියෙන nightclub gatekeeper කෙනෙක් වගේ: pass එකක් අරන් ඇතුළට යනවා, එළියට එද්දී ඒක ආපහු දෙනවා, passes ඉවර වුණාම පෝලිමේ බලන් ඉන්නවා.
+<<192>>
+Semaphore එකක permits ගාණක් තියාගන්නවා. «acquire()» එකෙන් එකක් ගන්නවා (0 දී බලන් ඉන්නවා); «release()» එකෙන් එකක් ආපහු දීලා බලන් ඉන්න කෙනෙක්ව ඇහැරවනවා. Permits N = ඇතුළේ ඉන්න පුළුවන් උපරිම threads N.
+<<193>>
+counter එක කවදාවත් 0 ට වඩා අඩු වෙන්නේ නෑ
+<<194>>
+[[semaphore]] එකක් කියන්නේ shared resource එකකට passes N ගාණක් තියාගෙන ඉන්න gatekeeper කෙනෙක්. ආවම: pass එකක් ඉතුරු වෙලා තියෙනවා නම්, ඒක අරන් ඇතුළට යන්න. එකක්වත් ඉතුරු නැත්නම්: පෝලිමට එකතු වෙලා නිදාගන්න (දිගටම අහ අහ ඉන්නේ නැතුව). යද්දී: pass එක ආපහු දෙන්න, එතකොට පෝලිමේ මුලින්ම බලන් ඉන්න කෙනාට ඒක හම්බෙනවා.
+<<195>>
+නිකන් lock එකකට (හැමතිස්සෙම හරියටම එක්කෙනයි) කරන්න බැරි විදියට, එකපාර threads කීයකට දෙයක් පාවිච්චි කරන්න පුළුවන්ද කියලා මේකෙන් සීමා කරනවා (database connections N, parking spaces N).
+<<196>>
+1965 දී Edsger Dijkstra මේක හොයාගත්තේ කවදාවත් බිංදුවට වඩා අඩු නොවෙන, [[atomic]] (එකපාරම සිද්ධ වෙන) operations දෙකකින් විතරක් වෙනස් වෙන S කියන counter එකක් විදියට. **P(S)**: S කියන්නේ 0 වෙලා තියෙනකම් බලන් ඉඳලා, ඊට පස්සේ එකක් අඩු කරනවා. **V(S)**: එකක් ආපහු එකතු කරලා, බලන් ඉන්න thread එකක් ඉන්නවා නම් ඒක ඇහැරවනවා.
+<<197>>
+අකුරු දෙක ඇවිත් තියෙන්නේ Dutch වලින්: P = Proberen ("test කරන්න"), V = Verhogen ("වැඩි කරන්න"). පොත් වල මේවට down/up නැත්නම් wait/signal කියලත් කියනවා. Java වල P කියන්නේ «acquire()» සහ V කියන්නේ «release()»: එකම operations දෙකට නම් හතරක්.
+<<198>>
+Java class එක තමයි «java.util.concurrent.Semaphore», permits 3 කට හදන්නේ «new Semaphore(3)» කියලා. ඒකේ methods: · «acquire()» permit එකක් ගන්නවා, නිදහස් එකක් නැත්නම් බලන් ඉන්නවා · «acquire(n)» එකපාර n ගාණක් ගන්නවා · «tryAcquire()» කවදාවත් බලන් ඉන්නේ නෑ: එකක් හම්බුණොත් true, නැත්නම් false · «tryAcquire(2, TimeUnit.SECONDS)» උපරිම තත්පර 2 s ක් බලන් ඉන්නවා · «release()» / «release(n)» permits ආපහු දෙනවා, කවදාවත් බලන් ඉන්නේ නෑ · «availablePermits()», «getQueueLength()», «hasQueuedThreads()» වලින් ඒකේ තත්ත්වය බලාගන්න පුළුවන්.
+<<199>>
+හැමතිස්සෙම මේ හැඩේට ලියන්න: «sem.acquire(); try { useResource(); } finally { sem.release(); }». «useResource()» එකෙන් error එකක් throw වුණත් «finally» block එක run වෙන නිසා permit එක හැමතිස්සෙම ආපහු යනවා.
+<<200>>
+කවදාවත් ආපහු දෙන්නේ නැති permit එකක් සදහටම නැති වෙලා යනවා. ඒවා ඇති තරම් නැති වුණොත් හැම thread එකකටම සදහටම බලන් ඉන්න වෙනවා.
+<<201>>
+සාමාන්‍ය semaphore bugs හතරක්: · «release()» එකට කලින් ඉක්මනට return වෙන එක (නැත්නම් throw වෙන එක): permit එක **leaked** වෙලා count එක සදහටම අඩු වෙනවා, හැමෝටම බලන් ඉන්න වෙනකම්ම · මුලින් «acquire()» එකක් නැතුව «release()» call කරන එක: count එක N ට වඩා වැඩි වෙන නිසා threads N ට වඩා ඇතුළට යනවා · «acquire(3)» එක්ක «release(1)» පාවිච්චි කරන එක: හැම පාරකම permits දෙකක් leak වෙනවා · «InterruptedException» එක catch කරලා print කරන එක විතරක් කරන එක: interrupt request එක නැති වෙලා යනවා.
+<<202>>
+පටන් ගන්න count එක අනුව වර්ග දෙකයි. [[counting semaphore]] එකක් පටන් ගන්නේ N වලින්: database connections 10 ක් තියෙනවා නම්, threads 10 කට වැඩ කරන්න පුළුවන්, 11 වෙනියා බලන් ඉන්නවා. [[binary semaphore]] එකක් පටන් ගන්නේ 1 න්, ඒ නිසා count එක හැමතිස්සෙම 0 හෝ 1 විතරයි, ඒක lock එකක් වගේ වැඩ කරනවා (එක වෙලාවකට ඇතුළේ එක thread එකයි).
+<<203>>
+Week 5 lecture activity: **spaces 5** ක් තියෙන car park එකක්, spaces ගාණට වඩා car threads වැඩියි. හැම car එකක්ම පොඩි වෙලාවක් park කරලා, ඊට පස්සේ යනවා.
+<<204>>
+Car park එක තමයි «Semaphore spaces = new Semaphore(5)». හැම car thread එකක්ම park කරන්න «spaces.acquire()» call කරනවා, park කරලා තියෙනකම් sleep වෙනවා, ඊට පස්සේ යද්දී «finally» block එකක් ඇතුළේ «spaces.release()» කරනවා. 6 වෙනි car එක «acquire()» ඇතුළේ බලන් ඉන්නවා මොකක් හරි car එකක් ගිහින් space එකක් නිදහස් වෙනකම්.
+<<205>>
+Semaphore එකක් permits 2 කින් පටන් ගන්නවා. Threads තුනක් «acquire()» call කරනවා. මොකද වෙන්නේ?
+<<206>>
+මුල් දෙන්නට permits හම්බෙනවා (count එක 2 → 1 → 0 වෙනවා) එයාලා දිගටම යනවා. තුන්වෙනියා «acquire()» ඇතුළේ බලන් ඉන්නවා මුල් දෙන්නගෙන් එක්කෙනෙක් «release()» call කරනකම්.
+<<207>>
+«tryAcquire()» සහ «tryAcquire(2, TimeUnit.SECONDS)» අතර වෙනස මොකක්ද?

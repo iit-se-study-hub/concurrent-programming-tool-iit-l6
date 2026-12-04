@@ -1,0 +1,439 @@
+#### E7 = W7 Lecture Notes + Week Codes/Executor Framework and Callable Future - Tagged.pdf (10 pages)
+
+=== E7-01 ===
+Lecture: Executors Framework and Callable 
+Interface
+Learning Outcomes
+By the end of this lecture, students will be able to:
+
+Identify the limitations of manually creating and managing threads.
+
+Explain the purpose and advantages of the Executor Framework.
+
+Differentiate between types of Executor thread pools (Single, Fixed, Cached, 
+Scheduled).
+
+Implement ExecutorService using factory methods to manage multithreading 
+efficiently.
+
+Understand the role of ThreadPoolExecutor and how to customize thread pools.
+
+Compare Runnable and Callable interfaces and use Future to retrieve results.
+
+Apply real-world examples such as employee salary calculation and pizza order 
+processing using ExecutorService.
+1. Recap: Threads and Their Limitations
+Traditionally, threads are created manually using:
+Thread t1 = new Thread(new MyTask());
+t1.start();
+However, creating a high number of threads manually is time-consuming and inefficient.
+Limitations:
+
+Difficult to manage a large number of threads.
+
+High overhead in creating and destroying threads repeatedly.
+
+No control over scheduling or thread reuse.
+
+Managing lifecycle and exceptions manually is complex
+ 2. Introduction to Executor Framework
+The Executor Framework simplifies thread management by utilising thread pools.
+
+=== E7-02 ===
+Instead of manually creating and starting threads, you submit tasks to an ExecutorService, 
+which efficiently manages them.
+Advantages
+
+Reuses threads → saves time and memory.
+
+Manages scheduling automatically.
+
+Easy to control the number of active threads.
+
+Handles task queuing and rejection gracefully.
+3. Thread Pools using Executors Class
+A thread pool is a collection (or pool) of threads used to execute tasks efficiently.
+The Executors utility class provides factory methods to create different types of thread 
+pools.
+Method
+Description
+newSingleThreadExecutor()
+One thread executes all tasks sequentially.
+newFixedThreadPool(int n)
+Fixed number of threads. If all busy 
+ tasks 
+→
+wait.
+newCachedThreadPool()
+Creates new threads as needed, reuses idle 
+threads.
+newScheduledThreadPool(int n) Schedules tasks to run periodically or with 
+delay.
+4. Example: Employee Salary Calculation
+Scenario:
+You have many employees, and calculating each salary manually or sequentially is 
+inefficient.
+The Executor framework can be used to calculate salaries in parallel.
+Employee Class
+public class Employee {
+   private int empID;
+   private String empName;
+   private double basicSalary;
+
+=== E7-03 ===
+   private double salary;
+   private int noOfWorkingDays;
+    public Employee(int empID, String empName, double basicSalary, int 
+noOfWorkingDays) {
+        this.empID = empID;
+        this.empName = empName;
+        this.basicSalary = basicSalary;
+        this.noOfWorkingDays=noOfWorkingDays;
+    }
+    public int getEmpID() { return empID; }
+    public void setEmpID(int empID) { this.empID = empID; }
+    public String getEmpName() { return empName; }
+    public int getNoOfWorkingDays(){ return this.noOfWorkingDays; }
+    public void setEmpName(String empName) { this.empName = empName; }
+    public double getBasicSalary() { return basicSalary; }
+    public void setBasicSalary(double basicSalary) { this.basicSalary = 
+basicSalary; }
+    public double getSalary() { return salary; }
+    public void setSalary(double salary) { this.salary = salary; }
+    public void setNoOfWorkingDays(int noOfWorkingDays) { 
+this.noOfWorkingDays=noOfWorkingDays; }
+}
+SalaryCalculation Thread Class
+public class SalaryCalculation implements Runnable {
+    Employee employee;
+    public SalaryCalculation(Employee employee) {
+        this.employee = employee;
+    }
+    @Override
+    public void run() {
+        System.out.println(Thread.currentThread().getName() + " Calculates 
+salary of " + employee.getEmpName());
+        calculateSalary(employee);
+    }
+    public void calculateSalary(Employee e) {
+        double salary = e.getBasicSalary() * e.getNoOfWorkingDays();
+        e.setSalary(salary);
+    }
+}
+Execution with SingleThreadPoolExecutor
+import java.util.*;
+import java.util.concurrent.*;
+public class SingleThread {
+    public static void main(String[] args) throws InterruptedException {
+        ExecutorService executorService= 
+Executors.newSingleThreadExecutor();
+        Employee e1= new Employee(1,"Karthik",10000,20);
+        Employee e2= new Employee(2,"Suba",2000,25);
+        Employee e3= new Employee(3,"Abi",12000,15);
+
+=== E7-04 ===
+        Employee e4= new Employee(4,"Saadh",7000,22);
+        Employee e5= new Employee(5,"Ahtshayan",6000,28);
+        Employee e6= new Employee(6,"Dinesh",5000,10);
+        List<Employee> empList= new 
+ArrayList<>(Arrays.asList(e1,e2,e3,e4,e5,e6));
+        for(Employee e: empList){
+            executorService.submit(new SalaryCalculation(e));
+            System.out.println(executorService.awaitTermination(2, 
+TimeUnit.SECONDS));
+        }
+        executorService.shutdown();
+    }
+}
+Output:
+pool-1-thread-1 Calculates salary of Karthik
+pool-1-thread-1 Calculates salary of Suba
+pool-1-thread-1 Calculates salary of Abi
+pool-1-thread-1 Calculates salary of Saadh
+pool-1-thread-1 Calculates salary of Ahtshayan
+pool-1-thread-1 Calculates salary of Dinesh
+With Fixed Thread Pool Executor
+import java.util.*;
+import java.util.concurrent.*;
+public class ThreadPoolExample {
+    public static void main(String[] args) throws InterruptedException {
+        ExecutorService executorService= Executors.newFixedThreadPool(3);
+        Employee e1= new Employee(1,"Karthik",10000,20);
+        Employee e2= new Employee(2,"Suba",2000,25);
+        Employee e3= new Employee(3,"Abi",12000,15);
+        Employee e4= new Employee(4,"Saadh",7000,22);
+        Employee e5= new Employee(5,"Ahtshayan",6000,28);
+        Employee e6= new Employee(6,"Dinesh",5000,10);
+        List<Employee> empList= new 
+ArrayList<>(Arrays.asList(e1,e2,e3,e4,e5,e6));
+        for(Employee e: empList){
+            executorService.submit(new SalaryCalculation(e));
+            System.out.println(executorService.awaitTermination(2, 
+TimeUnit.SECONDS));
+        }
+        executorService.shutdown();
+        System.out.println(executorService.isShutdown());
+    }
+}
+How it works:
+
+FixedThreadPool(3) → only 3 threads run simultaneously.
+
+When all threads are busy, remaining tasks wait in a queue.
+
+=== E7-05 ===
+
+Threads are reused for later tasks.
+Output:
+pool-1-thread-1 Calculates salary of Karthik
+pool-1-thread-2 Calculates salary of Suba
+pool-1-thread-3 Calculates salary of Abi
+pool-1-thread-1 Calculates salary of Saadh
+pool-1-thread-2 Calculates salary of Ahtshayan
+pool-1-thread-3 Calculates salary of Dinesh
+Cached Thread Pool
+import java.util.*;
+import java.util.concurrent.*;
+public class CacheThread {
+    public static void main(String[] args) throws InterruptedException {
+        ExecutorService executorService = Executors.newCachedThreadPool();
+        Employee e1= new Employee(1,"Karthik",10000,20);
+        Employee e2= new Employee(2,"Suba",2000,25);
+        Employee e3= new Employee(3,"Abi",12000,15);
+        Employee e4= new Employee(4,"Saadh",7000,22);
+        Employee e5= new Employee(5,"Ahtshayan",6000,28);
+        Employee e6= new Employee(6,"Dinesh",5000,10);
+        List<Employee> empList = new 
+ArrayList<>(Arrays.asList(e1,e2,e3,e4,e5,e6));
+        for (int i = 0; i < 1000000; i++) {
+            for (Employee e : empList) {
+                executorService.submit(new SalaryCalculation(e));
+            }
+        }
+        executorService.shutdown();
+    }
+}
+Notes:
+
+Suitable for many short-lived tasks.
+
+Creates threads dynamically and reuses idle ones.
+Scheduled Thread Pool
+import java.util.*;
+import java.util.concurrent.*;
+public class ScheduledThread {
+    public static void main(String[] args) {
+        ScheduledExecutorService executorService= 
+Executors.newScheduledThreadPool(2);
+        Employee e1= new Employee(1,"Karthik",10000,20);
+        Employee e2= new Employee(2,"Suba",2000,25);
+        Employee e3= new Employee(3,"Abi",12000,15);
+        Employee e4= new Employee(4,"Saadh",7000,22);
+        Employee e5= new Employee(5,"Ahtshayan",6000,28);
+
+=== E7-06 ===
+        Employee e6= new Employee(6,"Dinesh",5000,10);
+        List<Employee> empList= new 
+ArrayList<>(Arrays.asList(e1,e2,e3,e4,e5,e6));
+        for(Employee e: empList){
+            executorService.schedule(new 
+SalaryCalculation(e),2,TimeUnit.SECONDS);
+        }
+        executorService.shutdown();
+    }
+}
+5. Limitations in Factory Methods
+You cannot control:
+
+Maximum number of threads
+
+Task queue size
+
+Thread naming convention
+
+Rejection policy for excess tasks
+6. Introducing the ThreadPoolExecutor Class
+Allows you to customise thread pool settings.
+ThreadPoolExecutor pool = new ThreadPoolExecutor(
+    2, 4, 10, TimeUnit.SECONDS,
+    new ArrayBlockingQueue<>(2),
+    new ThreadPoolExecutor.CallerRunsPolicy()
+);
+Parameters Explained
+
+corePoolSize – initial thread count.
+
+maximumPoolSize – maximum allowed threads.
+
+keepAliveTime – idle time before termination.
+
+workQueue – queue for waiting tasks.
+
+handler – policy when task rejection occurs.
+
+=== E7-07 ===
+Rejection Policy
+“When both the queue is full and all threads are busy, new tasks can’t be accepted.
+That’s when rejection policies come in.”
+Policy
+Behavior
+AbortPolicy
+Throws RejectedExecutionException
+CallerRunsPolicy
+Runs the task in the caller’s thread
+DiscardPolicy
+Silently discards the new task
+DiscardOldestPolicy Removes oldest queued task and adds the new 
+one
+Custom ThreadPool Example
+public class BaseThread implements Runnable {
+    @Override
+    public void run() {
+        try {
+
+=== E7-08 ===
+            Thread.sleep(5000);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+        System.out.println("Task Processed by "+Thread.currentThread().getName());
+    }
+}
+7. Limitations of Runnable
+
+run() cannot return a result.
+
+Cannot throw checked exceptions.
+
+No two-way communication (no feedback from task).
+8. Callable and Future
+To overcome Runnable limitations, we use Callable.
+
+Callable<T> has a call() method that returns a value. (Similar to run() method)
+
+When submitted to ExecutorService, it returns a Future object.
+
+Future is used to save the return value of call metho.
+Future in Java
+When we submit a Callable task to an ExecutorService, it doesn’t return immediately 
+with a result.
+Instead, it returns a Future object, which acts like a promise — it represents a result that 
+will be available in the future once the task completes.
+✅ Definition
+Future<V> is an interface that provides methods to:
+
+Check if the task is completed.
+
+Retrieve the result.
+
+Cancel the task if needed.
+🔹 Commonly Used Future Methods
+Method
+Description
+Example
+V get()
+Waits (blocks) until the 
+computation is complete, 
+String result = 
+future.get();
+
+=== E7-09 ===
+Method
+Description
+Example
+then returns the result.
+V get(long timeout, 
+TimeUnit unit)
+Waits for a specific time; 
+throws TimeoutException 
+if the result isn’t ready in 
+that time.
+String result = 
+future.get(5, 
+TimeUnit.SECONDS);
+boolean cancel(boolean 
+mayInterruptIfRunning)
+Attempts to cancel the 
+task. If true, interrupts 
+the running thread.
+future.cancel(true);
+🔹 Behavior Summary
+
+If the task completes successfully, get() returns the computed value.
+
+If the task throws an exception, get() throws an ExecutionException.
+
+If the task is cancelled, get() throws a CancellationException.
+
+If the task is still running, get() will block until it finishes (or timeout is reached if 
+get(timeout, unit) is used).
+Pizza Ordering Scenario
+public class Pizza {
+    private  String name;
+    private String size;
+    private int bakeTime;
+    public Pizza(String name, String size, int bakeTime) {
+        this.name = name;
+        this.size = size;
+        this.bakeTime = bakeTime;
+    }
+    // getters and setters...
+}
+import java.util.concurrent.Callable;
+public class PizzaCallable implements Callable<String> {
+    private Pizza pizza;
+    public PizzaCallable(Pizza pizza){
+        this.pizza=pizza;
+    }
+    @Override
+    public String call() throws Exception {
+
+=== E7-10 ===
+        System.out.println("Chef: Started Preparing "+ pizza.getSize()+ " 
+Pan " + pizza.getName());
+        Thread.sleep(pizza.getBakeTime()*1000);
+        System.out.println("Chef: Finished Preparing "+pizza.getName());
+        return  pizza.getName() + " (" + pizza.getSize() + " is ready!)";
+    }
+}
+import java.util.*;
+import java.util.concurrent.*;
+public class PizzaOrderSystem {
+    public static void main(String[] args) {
+        ExecutorService executorService= Executors.newFixedThreadPool(4);
+        Pizza margherita= new Pizza("Margherita", "Medium",3);
+        Pizza pepperoni= new Pizza("Pepperoni", "Large",4);
+        Pizza cheese= new Pizza("Cheese", "Small",2);
+        Pizza chicken= new Pizza("Chicken", "Large",6);
+        Pizza veggie= new Pizza("Vegie", "Large",5);
+        List<Pizza> pizzaOrderList= new 
+ArrayList<>(Arrays.asList(margherita,pepperoni,cheese,chicken,veggie));
+        List<Future<String>> futures = new ArrayList<>();
+        for(Pizza pizza: pizzaOrderList){
+            futures.add(executorService.submit(new PizzaCallable(pizza)));
+            futures.get(0).cancel(true);
+        }
+        for(Future<String> future: futures){
+            try {
+                System.out.println(future.get(6, TimeUnit.SECONDS));
+                System.out.println(future.isDone());
+                System.out.println(future.isCancelled());
+            } catch (InterruptedException | ExecutionException | 
+TimeoutException e) {
+                throw new RuntimeException(e);
+            }catch (CancellationException e){
+                System.out.println("Order cancelled");
+            }
+        }
+        executorService.shutdown();
+    }
+}
+Key Takeaways
+
+Executor Framework improves performance by managing threads efficiently.
+
+Different thread pools suit different workloads (single, fixed, cached, scheduled).
+
+ThreadPoolExecutor gives full customization.
+
+Use Callable and Future for returning results and handling cancellations.

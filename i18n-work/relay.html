@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relay</title>
+<style>
+body { font: 14px system-ui, sans-serif; margin: 16px; background: #fff; color: #111 }
+textarea { width: 100%; height: 38vh; font: 12px Consolas, monospace; box-sizing: border-box }
+.row { display: flex; gap: 8px; align-items: center; margin: 8px 0 }
+#status { font-weight: 600 }
+</style></head>
+<body>
+<div class="row"><b id="name"></b><span id="status"></span></div>
+<textarea id="src" readonly></textarea>
+<div class="row">Paste Gemini's reply below; it saves automatically.</div>
+<textarea id="dst" placeholder="paste here"></textarea>
+<script>
+const f = new URLSearchParams(location.search).get("f") || "c01";
+document.getElementById("name").textContent = f;
+fetch("send/" + f + ".txt").then((r) => r.text()).then((t) => { const s = document.getElementById("src"); s.value = t; s.focus(); s.select(); });
+document.getElementById("dst").addEventListener("input", (e) => {
+  const v = e.target.value.replace(/^\s*```\w*\n?|```\s*$/g, "");
+  if (!/<<\d+>>/.test(v)) return;
+  fetch("save?f=" + f, { method: "POST", body: v }).then((r) => r.text()).then((t) => { document.getElementById("status").textContent = t; });
+});
+</script>
+</body></html>

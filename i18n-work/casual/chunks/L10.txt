@@ -1,0 +1,80 @@
+<<308>>
+What «future.get()» does depends on how the task went: · it finished normally: returns the value · it threw an exception: throws «ExecutionException», and «getCause()» gives the real error · it was cancelled: throws «CancellationException» · it is still running: waits until it finishes.
+<<309>>
+Calling «get()» right after «submit()» throws away the benefit: main just waits. Submit all tasks first, do other work, then collect the results.
+<<310>>
+«invokeAll(tasks)»: runs a whole list and **blocks until every task is done**, returning «List<Future<V>>» in the same order as the tasks. Good for batches (e.g. all student totals).
+<<311>>
+«invokeAny(tasks)»: returns the result of the **first task that completes successfully** and cancels the rest. Good for "ask three mirrors, use whichever answers first".
+<<312>>
+The lecture's data-search example: three Callables look for the same data. Database takes 3 s and fails, Cache takes 1 s and succeeds, WebService takes 2 s. All three go to «invokeAny».
+<<313>>
+«invokeAny» returns "Data found in Cache" after about 1 second, because Cache is the first task to **succeed**, and it cancels the WebService search that is still running.
+<<314>>
+Your Week 7 «CallableMain» submits «SumCalculation» (sum of 0–9) to a single-thread executor and prints «Sum 45.0» from «future.get()».
+<<315>>
+Give two differences between Runnable and Callable.
+<<316>>
+Callable's «call()» returns a value (Runnable's «run()» is void), and «call()» can throw checked exceptions (run() can't). Callable results come back through a Future.
+<<317>>
+How does «invokeAll()» differ from looping over the tasks and calling «submit()» on each?
+<<318>>
+«invokeAll» submits the whole collection and blocks until all are finished, then returns the Futures in task order. With «submit» in a loop, each call returns immediately; you must keep the Futures and call «get()» yourself, and you can act on early results.
+<<319>>
+Virtual threads
+<<320>>
+A few baristas (carrier threads) serve hundreds of orders (virtual threads): while a machine brews, the barista helps the next customer.
+<<321>>
+Virtual threads are cheap JVM-managed threads (Java 21). When one blocks on I/O it **unmounts** from its carrier thread, so a few OS threads can serve millions of tasks. Scale, not speed.
+<<322>>
+carrier threads
+<<323>>
+for I/O, not CPU
+<<324>>
+don't pool them
+<<325>>
+A [[virtual thread]] is still a «java.lang.Thread», but it isn't tied to one OS thread. Like virtual memory maps lots of address space onto little RAM, the JVM maps many virtual threads onto a few OS threads.
+<<326>>
+Platform threads: 1:1 with OS threads, big stack (~1–2 MB), hundreds to a few thousand. Virtual threads: many-to-few, tiny (hundreds of bytes to start), **millions** possible.
+<<327>>
+A virtual thread runs **mounted** on a [[carrier thread]]. When it blocks («sleep», I/O, a BlockingQueue), the JVM **unmounts** it and the carrier serves another one. When ready, it remounts, possibly on a different carrier.
+<<328>>
+Create them: «Thread.ofVirtual().start(task)» · «Thread.ofVirtual().name("worker-", 0).start(task)» · «Thread.startVirtualThread(task)» · «Executors.newVirtualThreadPerTaskExecutor()» (one new virtual thread per task).
+<<329>>
+«try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) { … }»: try-with-resources shuts it down and waits for the tasks at the end of the block.
+<<330>>
+Virtual threads don't run code **faster**. They help when tasks spend most time **waiting** (HTTP calls, DB queries, files). For CPU-heavy work, use platform threads / a fixed pool.
+<<331>>
+[[pinning]]: inside «synchronized» (or native code) a blocked virtual thread **can't** unmount, so it holds its carrier. Prefer «ReentrantLock» around long blocking work.
+<<332>>
+Don't pool virtual threads (they're cheap; make one per task), go easy on ThreadLocals, and watch for pinning in production.
+<<333>>
+«join()» still matters: «vt.start(); vt.join();» makes main wait for the virtual thread before printing results. Virtual threads are always daemon threads.
+<<334>>
+A program computes prime numbers flat out on 8 cores. Will switching to virtual threads make it faster?
+<<335>>
+No. The work is CPU-bound; virtual threads add scale for tasks that block, not speed. A fixed pool of about 8 platform threads suits it.
+<<336>>
+What does "unmounting" mean, and when can't it happen?
+<<337>>
+A blocked virtual thread is taken off its carrier so the carrier can run another virtual thread. It can't happen while the virtual thread is **pinned**: inside a «synchronized» block/method or a native call.
+<<338>>
+Classes, objects, fields and constructors
+<<339>>
+A class is the blueprint; objects are the houses built from it. Each house has its own rooms (fields), but they all follow one plan.
+<<340>>
+A **class** describes data (fields) and behaviour (methods). «new» builds an **object** from it, and the **constructor** fills in its starting values.
+<<341>>
+this = the current object
+<<342>>
+static = shared by the class
+<<343>>
+A class is a plan, an object is a thing built from the plan. «class Employee» describes every employee; «new Employee(1, "Karthik", 10000, 20)» makes one real employee in memory.
+<<344>>
+Fields hold the object's data («private double basicSalary;»). Methods are what it can do («calculateSalary()»). A constructor has the class's name and no return type, and runs once when «new» is called.
+<<345>>
+«this» means "the object this code is running on". «this.name = name;» copies the parameter into the field of the same name.
+<<346>>
+Access modifiers: «private» = only this class can touch it · «public» = anyone can. Concurrency code keeps shared data «private» so every access goes through methods you can lock.
+<<347>>
+«static» belongs to the **class**, not to one object: one «static int totalCount» is shared by every object. Instance fields (no «static») exist once per object.

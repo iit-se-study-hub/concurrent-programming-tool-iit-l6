@@ -1,0 +1,6 @@
+<<604>>
+A finishes over the **3 items** of its snapshot with no exception; the 4th shows up only in later loops. A plain ArrayList could throw «ConcurrentModificationException» (or misbehave, since it isn't thread-safe).
+<<605>>
+A chat app stores every incoming message (thousands per second) in a CopyOnWriteArrayList. What goes wrong?
+<<606>>
+Each message copies the whole, growing array: writes become O(n), memory churns, and the app slows down badly. Use a concurrent queue (or a synchronized/bounded structure) for write-heavy data.

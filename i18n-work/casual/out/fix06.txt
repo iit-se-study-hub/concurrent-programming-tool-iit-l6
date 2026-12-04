@@ -1,0 +1,48 @@
+<<522>>
+Producer threads පහක් consumer threads දෙකකට orders යවනවා. Exchanger ද BlockingQueue ද?
+<<523>>
+**BlockingQueue**. ඒකේ items store කරගෙන තියාගන්නවා වගේම one-way hand-off එකක් එක්ක producers ලා සහ consumers ලා ගොඩකට support කරනවා. Exchanger එකෙන් වෙන්නේ threads දෙකක් විතරක් එකට pair වෙලා objects මාරු කරගන්න එක.
+<<524>>
+හරි synchronizer එක තෝරගන්න හැටි
+<<525>>
+වැඩේ අනුව tool එකත් වෙනස් වෙනවා: stopwatch එකක්, meeting bell එකක්, turnstile එකක්, swap tray එකක් වගේ. වැරදි එකක් තෝරගත්තත් program එක hang වෙනකම්ම ඒක "වැඩ කරනවා" වගේ පේනවා.
+<<526>>
+Thread එකක් ඉවර වෙනකම් ඉන්න → «join()». Signals N ගාණක් එනකම් ඉන්න → **latch**. හැම round එකකදීම එකම group එක meet වෙන්න → **barrier**. Rounds අතරේ group එක වෙනස් වෙනවා නම් → **Phaser**. Threads දෙකක් මාරු කරගන්නවා නම් → **Exchanger**. එකපාරකට උපරිම k ගාණක් විතරක් යවන්න → **Semaphore**. Items ටික ඉස්සරහට pass කරන්න → **BlockingQueue**.
+<<527>>
+latch = එක පාරක් විතරක් count කරන එකක්
+<<528>>
+barrier = ස්ථිර group එකක්, rounds ගාණක්
+<<529>>
+phaser = වෙනස් වෙන group එකක්
+<<530>>
+exchanger = දෙන්නෙක් අතර මාරු කරගැනීමක්
+<<531>>
+"මම මොකක් වෙනකම්ද බලන් ඉන්නේ?" කියලා අහලා බලන්න. Thread එකක් **ඉවර වෙනකම්** නම්: «join()». **Signals** ගාණක් එනකම් නම්: CountDownLatch. **හැම round එකකදීම** අනිත් අය එනකම් නම්: CyclicBarrier. අනිත් අය එනකම් තමයි, හැබැයි **group එක වෙනස් වෙනවා** නම්: Phaser. මාරු කරගන්න **එක partner කෙනෙක්** එනකම් නම්: Exchanger.
+<<532>>
+කලින් සතිවල කරපු තව දෙකකින් මේ set එක සම්පූර්ණ වෙනවා: "එකපාරකට k ගාණකට වඩා බැහැ" කියන එක [[Semaphore|semaphore]] එකක්, ඒ වගේම "producers ලාගෙන් consumers ලාට items pass කරන එක" [[BlockingQueue|blockingqueue]] එකක්.
+<<533>>
+Synchronizers හතර එක ළඟ තියලා බැලුවොත්: · ප්‍රධාන call එක: latch එකක «countDown()» සහ «await()», barrier එකක «await()», phaser එකක «arrive…()», exchanger එකක «exchange()» · ආයේ පාවිච්චි කරන්න පුළුවන්ද: latch **බැහැ**; barrier පුළුවන්; phaser terminate වෙනකම් පුළුවන්; exchanger පුළුවන් · group එකේ size එක වෙනස් වෙන්න පුළුවන්ද: **Phaser එකක විතරයි** · data pass කරනවද: **Exchanger එකක විතරයි**.
+<<534>>
+කවුද signal එක දෙන්නේ? Latch: **ඕනෑම** thread එකකට count down කරන්න පුළුවන්. Barrier: බලන් ඉන්න threads වලටම විතරයි පුළුවන් (එතනට එන එකම තමයි signal එක). Semaphore: ඕනෑම thread එකකට release කරන්න පුළුවන්.
+<<535>>
+මේ ඔක්කොම තියෙන්නේ «java.util.concurrent» ඇතුළේ: latch, barrier සහ exchanger තියෙන්නේ Java 5 ඉඳන්, Phaser තියෙන්නේ Java 7 ඉඳන්. ඇතුළතින් බැලුවොත් latch එක හදලා තියෙන්නේ ReentrantLock එකට පාවිච්චි කරන waiting-queue framework එක උඩමයි (ඒකට කියන්නේ AQS, AbstractQueuedSynchronizer කියලා), ඒ වගේම barrier එක නිකම්ම Condition එකක් එක්ක ReentrantLock එකක් පාවිච්චි කරනවා.
+<<536>>
+මේ හැම එකක්ම fail වෙන්නේ එකම විදිහටයි: count එක කවදාවත් target එකට ළඟා වුණේ නැත්නම් (වැරදි count එකක් දීලා, «countDown»/«arrive» එකක් මඟහැරිලා, එන්න ඕන partner කෙනෙක් කවදාවත් ආවේ නැත්නම්) ඒ කියන්නේ **සදහටම** බලන් ඉන්න වෙනවා. විසඳුම: «finally» ඇතුළේ signal කරන්න, counts ටික හරියට match කරන්න, real code වලදී timed waits පාවිච්චි කරන්න.
+<<537>>
+Database, cache සහ message queue threads තුනම start වෙලා ඉවර වුණාට පස්සේ විතරයි web server එක start වෙන්න ඕනේ.
+<<538>>
+«CountDownLatch(3)»: හැම service එකක්ම «finally» ඇතුළේ count down කරනවා; server thread එක «await()» කරගෙන ඉන්නවා. මේක වෙන්නේ එක පාරයි, ඒ වගේම services වලට එකිනෙකා එනකම් බලන් ඉන්න ඕනෙත් නැහැ.
+<<539>>
+වෙනස් නොවෙන workers ලා හතර දෙනෙක් iterations 10 කින් එක matrix එකක් compute කරනවා; හැමෝම iteration k ඉවර කරනකම් කාටවත් iteration k+1 පටන් ගන්න බැහැ.
+<<540>>
+«CyclicBarrier(4)» (අවශ්‍ය නම් results ටික merge කරන action එකකුත් එක්ක). එකම group එක, නැවත නැවත යන rounds, ඒ වගේම ඒක auto reset වෙනවා.
+<<541>>
+ගොඩනැගිල්ලක් හදන වැඩක්: phase 0 එකෙන් පස්සේ foundation workers ලා 2 නෙක් අයින් වෙනවා; phase 1 එකේ ඉඳන් wall workers ලා 3 දෙනෙක් එකතු වෙනවා; foreman කෙනෙක් හැම phase එකක්ම coordinate කරනවා.
+<<542>>
+**Phaser**: phases අතරේ ඉන්න parties set එක වෙනස් වෙනවා (එකතු වෙන්න «register()», අයින් වෙන්න «arriveAndDeregister()»).
+<<543>>
+Display thread එක එක image buffer එකක් පෙන්නන අතරේ renderer එක අනිත් buffer එක fill කරනවා; ඊටපස්සේ දෙන්නා ඒ දෙක මාරු කරගන්නවා.
+<<544>>
+**Exchanger**: buffer references මාරු කරගන්න හරියටම threads දෙකක් (double buffering).
+<<545>>
+ConcurrentHashMap: threads ගොඩකට share කරගන්න පුළුවන් map එකක්

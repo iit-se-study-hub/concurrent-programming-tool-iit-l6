@@ -1,0 +1,759 @@
+#### W1 Lecture Notes + Week Codes\Week 01 Code\Concurrent Programming.docx
+Concurrent Programming 
+
+Co Module Leader is Ms. Subhaka - subhaka.b@iit.ac.lk
+
+Please if you have any queries and concerns please send them to Ms. Subhaka
+
+Do not contact me if co module leader thinks that she needs to get my input she will be contacting me 
+
+What we will learn during next 12 weeks:
+
+How to create concurrency 
+Synchronisation
+Thread Scheduling 
+Producer Consumer Problem – Concurrency Design Pattern 
+Semaphore 
+ExecutorServices
+Callable, Future 
+Virtual Threads 
+Concurrency Collections
+….
+
+How you will be assessed?
+
+There are two pieces of assessments 
+
+In Class Test due on Week 09 
+
+50%
+
+Coursework due on 1st week of Jan 2027
+
+50% 
+
+29.99 is a failure for assessment component – UoW rule – because UoW doesn’t round the marks whereas 30 and above is pass for a component 
+
+39.99 is a failure for the module whereas 40 and above is pass for the module 
+
+In Class Test – 30 marks
+Coursework - 50 marks to pass the module??
+
+Module Marks = marks of In Class Test * .5 + marks of Coursework * .5
+
+From the experience we noticed those who come to lecture regularly doesn’t find module hard – because we discuss the possible questions and also discuss the coursework – how to do it – they pass 
+Introduction to Concurrent Programming 
+
+Create Concurrency using Java Threads 
+
+Concurrent Programming?
+
+Performing multiple task at the same time 
+
+Concurrent Programming and Parallelism?
+
+Concurrent Program does it work in single core? Or do you multiple processor or Multicore?
+
+Concurrent Programming will perfectly well with single core 
+
+Processor time – Quantum
+each of this time slice is10ms (Quanta)	t
+
+
+
+time slicing 
+
+task 01 executespauseexecutes
+	t1	t3
+task 02 pause executespause
+	t2
+task 03 pausepause pauseexecutes
+	t4
+three task and three processor 
+
+Task 01 – runs on Processor 01
+Task 02 – runs on Processor 02
+Task 03 – runs on Processor 03
+
+When each task has its own processor we call parallelism 
+
+So a concurrent program can be truly parallel – True Concurrency 
+
+Also a since there is single core using time slicing you can achieve concurrent – Fake concurrency 
+
+When I work with word document 
+
+I’m typing so getting the inputs from keyboard – one thread might be handling it?
+Another thread might be updating the UI
+Another thread might be checking the grammar 
+Another thread updates mistake 
+Another thread might work auto saving 
+
+……
+
+Program in execution is know process and each process can have single thread or more than one thread if it has more than thread that’s a concurrent program 
+
+We create threads to handle each task 
+
+If only one thread we called it what single threaded application 
+
+If there are more one thread we called it multithreaded application 
+
+Difference between Concurrent Programming and Sequential Programming?
+
+Sequential Program – runs one after the other a predetermined order 
+Concurrent Program – multiple tasks runs at the same time in non-deterministic manner – in random order 
+
+Thread.currentThread()  returns the reference to currently executing thread 
+
+Thread has an instance method called getName()  which returns the name of the thread 
+
+Every java application is by DEFAULT has one thread 
+
+What is the name of that thread? main and on thread only the main method runs 
+
+package lk.gugsi.cp.pt.week01;
+public class CreateConcurrency {
+public static void main(String[] args) {
+throw new IllegalArgumentException();
+}
+}
+
+Exception in thread "main" java.lang.IllegalArgumentException
+at Week01/lk.gugsi.cp.pt.week01.CreateConcurrency.main(CreateConcurrency.java:7)
+
+package lk.gugsi.cp.pt.week01;
+public class CreateConcurrency {
+public static void main(String[] args) {
+System.out.println("Main Method Runs on "+Thread.currentThread().getName()+" thread");
+/*
+Task t1 = new Task();
+t1.run();
+Task t2 = new Task();
+t2.run();
+Task t3 = new Task();
+t3.run();
+*/
+}
+}
+Output:
+
+Main Method Runs on main thread
+
+Following is an example for Sequential Application
+
+package lk.gugsi.cp.pt.week01;
+public class Task {
+private String name;
+public Task(String name) {
+this.name = name;
+}
+public void run() {
+for(int i = 1; i <= 10; i++) {
+System.out.println(Thread.currentThread().getName()+" : Task Name "+name+" : "+i);
+try {
+Thread.sleep(10);
+} catch (InterruptedException e) {
+e.printStackTrace();
+}
+}
+}
+}
+package lk.gugsi.cp.pt.week01;
+public class CreateConcurrency {
+public static void main(String[] args) {
+System.out.println("Main Method Runs on "+Thread.currentThread().getName()+" thread");
+Task t1 = new Task("Task 1");
+t1.run();
+Task t2 = new Task("Task 2");
+t2.run();
+Task t3 = new Task("Task 3");
+t3.run();
+}
+}
+What should I do to make it Multithreaded (Concurrent) Program?
+
+Extending Thread class 
+Implementing Runnable interface 
+Implementing Callable, Future, ExecuterService 
+
+Why this gives error?
+
+package lk.gugsi.cp.pt.week01;
+public class Task extends Thread {
+private String name;
+public Task(String name) {
+this.name = name;
+}
+@Override
+public void run() throws InterruptedException {
+for(int i = 1; i <= 10; i++) {
+System.out.println(Thread.currentThread().getName()+" : Task Name "+name+" : "+i);
+Thread.sleep(10);
+}
+}
+}
+Error in the line 
+
+public void run() throws InterruptedException
+
+
+Multiple markers at this line
+- Exception InterruptedException is not compatible with throws clause in 
+Thread.run()
+- overrides java.lang.Thread.run
+
+Is because 
+
+When you override a method you can add only fewer or narrower exception and you cannot add newer or broader exception 
+
+What type of Program is this 
+Sequential
+Concurrent
+
+package lk.gugsi.cp.pt.week01;
+public class Task extends Thread {
+private String name;
+public Task(String name) {
+this.name = name;
+}
+@Override
+public void run(){
+for(int i = 1; i <= 10; i++) {
+System.out.println(Thread.currentThread().getName()+" : Task Name "+name+" : "+i);
+try {
+Thread.sleep(10);
+} catch (InterruptedException e) {
+// TODO Auto-generated catch block
+e.printStackTrace();
+} 
+}
+}
+}
+package lk.gugsi.cp.pt.week01;
+public class CreateConcurrency {
+public static void main(String[] args) {
+System.out.println("Main Method Runs on "+Thread.currentThread().getName()+" thread");
+Task t1 = new Task("Task 1");
+t1.run();
+Task t2 = new Task("Task 2");
+t2.run();
+Task t3 = new Task("Task 3");
+t3.run();
+}
+}
+
+Main Method Runs on main thread
+main : Task Name Task 1 : 1
+main : Task Name Task 1 : 2
+main : Task Name Task 1 : 3
+main : Task Name Task 1 : 4
+main : Task Name Task 1 : 5
+main : Task Name Task 1 : 6
+main : Task Name Task 1 : 7
+main : Task Name Task 1 : 8
+main : Task Name Task 1 : 9
+main : Task Name Task 1 : 10
+main : Task Name Task 2 : 1
+main : Task Name Task 2 : 2
+main : Task Name Task 2 : 3
+main : Task Name Task 2 : 4
+main : Task Name Task 2 : 5
+main : Task Name Task 2 : 6
+main : Task Name Task 2 : 7
+main : Task Name Task 2 : 8
+main : Task Name Task 2 : 9
+main : Task Name Task 2 : 10
+main : Task Name Task 3 : 1
+main : Task Name Task 3 : 2
+main : Task Name Task 3 : 3
+main : Task Name Task 3 : 4
+main : Task Name Task 3 : 5
+main : Task Name Task 3 : 6
+main : Task Name Task 3 : 7
+main : Task Name Task 3 : 8
+main : Task Name Task 3 : 9
+main : Task Name Task 3 : 10
+You must never ever call the run method?
+
+You call the start()
+
+package lk.gugsi.cp.pt.week01;
+public class CreateConcurrency {
+public static void main(String[] args) {
+System.out.println("Main Method Runs on "+Thread.currentThread().getName()+" thread");
+Task t1 = new Task("Task 1"); // NEW
+t1.start(); // RUNNABLE
+Task t2 = new Task("Task 2");
+t2.start();
+Task t3 = new Task("Task 3");
+t3.start(); 
+}
+}
+First time when I ran
+Main Method Runs on main thread
+Thread-1 : Task Name Task 2 : 1
+Thread-0 : Task Name Task 1 : 1
+Thread-2 : Task Name Task 3 : 1
+Thread-0 : Task Name Task 1 : 2
+Thread-1 : Task Name Task 2 : 2
+Thread-2 : Task Name Task 3 : 2
+Thread-1 : Task Name Task 2 : 3
+Thread-2 : Task Name Task 3 : 3
+Thread-0 : Task Name Task 1 : 3
+Thread-2 : Task Name Task 3 : 4
+Thread-0 : Task Name Task 1 : 4
+Thread-1 : Task Name Task 2 : 4
+Thread-0 : Task Name Task 1 : 5
+Thread-2 : Task Name Task 3 : 5
+Thread-1 : Task Name Task 2 : 5
+Thread-2 : Task Name Task 3 : 6
+Thread-1 : Task Name Task 2 : 6
+Thread-0 : Task Name Task 1 : 6
+Thread-2 : Task Name Task 3 : 7
+Thread-0 : Task Name Task 1 : 7
+Thread-1 : Task Name Task 2 : 7
+Thread-2 : Task Name Task 3 : 8
+Thread-0 : Task Name Task 1 : 8
+Thread-1 : Task Name Task 2 : 8
+Thread-1 : Task Name Task 2 : 9
+Thread-0 : Task Name Task 1 : 9
+Thread-2 : Task Name Task 3 : 9
+Thread-0 : Task Name Task 1 : 10
+Thread-2 : Task Name Task 3 : 10
+Thread-1 : Task Name Task 2 : 10
+Second time when I ran
+
+Main Method Runs on main thread
+Thread-0 : Task Name Task 1 : 1
+Thread-1 : Task Name Task 2 : 1
+Thread-2 : Task Name Task 3 : 1
+Thread-0 : Task Name Task 1 : 2
+Thread-2 : Task Name Task 3 : 2
+Thread-1 : Task Name Task 2 : 2
+Thread-0 : Task Name Task 1 : 3
+Thread-1 : Task Name Task 2 : 3
+Thread-2 : Task Name Task 3 : 3
+Thread-0 : Task Name Task 1 : 4
+Thread-1 : Task Name Task 2 : 4
+Thread-2 : Task Name Task 3 : 4
+Thread-0 : Task Name Task 1 : 5
+Thread-1 : Task Name Task 2 : 5
+Thread-2 : Task Name Task 3 : 5
+Thread-0 : Task Name Task 1 : 6
+Thread-1 : Task Name Task 2 : 6
+Thread-2 : Task Name Task 3 : 6
+Thread-0 : Task Name Task 1 : 7
+Thread-2 : Task Name Task 3 : 7
+Thread-1 : Task Name Task 2 : 7
+Thread-0 : Task Name Task 1 : 8
+Thread-2 : Task Name Task 3 : 8
+Thread-1 : Task Name Task 2 : 8
+Thread-0 : Task Name Task 1 : 9
+Thread-2 : Task Name Task 3 : 9
+Thread-1 : Task Name Task 2 : 9
+Thread-0 : Task Name Task 1 : 10
+Thread-2 : Task Name Task 3 : 10
+Thread-1 : Task Name Task 2 : 10
+Every time you run the order of execution differs 
+
+Non-Deterministic – Random fashion 
+
+If you wish to give a name for thread
+
+package lk.gugsi.cp.pt.week01;
+public class Task extends Thread {
+public Task(String name) {
+//Thread(String name)
+super(name);
+}
+@Override
+public void run(){
+for(int i = 1; i <= 10; i++) {
+System.out.println(Thread.currentThread().getName()+" : "+i);
+try {
+Thread.sleep(10);
+} catch (InterruptedException e) {
+// TODO Auto-generated catch block
+e.printStackTrace();
+} 
+}
+}
+// When RUN method completes the execution it dies down - TERMINATED
+}
+
+
+
+What is the problem with extending the Thread?
+
+Programmer’s perspective – if you extend the Thread class then you cannot extend another class 
+Designer’s perspective – extending the Thread s inheritance only if there a Generalisation and Specialisation – if you need a behaviour you must go for Interface (implement the interface)
+
+
+Thread Constructors
+
+
+
+
+Implement Runnable interface 
+
+Second way of creating multi threaded application
+
+package lk.gugsi.cp.pt.week01;
+public class Task implements Runnable {
+@Override
+public void run(){
+for(int i = 1; i <= 10; i++) {
+System.out.println(Thread.currentThread().getName()+" : "+i);
+try {
+Thread.sleep(10);
+} catch (InterruptedException e) {
+// TODO Auto-generated catch block
+e.printStackTrace();
+} 
+}
+}
+// When RUN method completes the execution it dies down - TERMINATED
+}
+package lk.gugsi.cp.pt.week01;
+public class CreateConcurrency {
+public static void main(String[] args) {
+System.out.println("Main Method Runs on "+Thread.currentThread().getName()+" thread");
+Runnable task1 = new Task();
+Runnable task2 = new Task();
+Runnable task3 = new Task();
+Thread t1 = new Thread(task1, "Task01");//NEW
+Thread t2 = new Thread(task2, "Task02");//NEW
+Thread t3 = new Thread(task3, "Task03");//NEW
+t1.start();
+t2.start();
+t3.start();
+}
+}
+Output:
+
+Main Method Runs on main thread
+Task01 : 1
+Task02 : 1
+Task03 : 1
+Task01 : 2
+Task03 : 2
+Task02 : 2
+Task01 : 3
+Task02 : 3
+Task03 : 3
+Task03 : 4
+Task01 : 4
+Task02 : 4
+Task02 : 5
+Task01 : 5
+Task03 : 5
+Task01 : 6
+Task03 : 6
+Task02 : 6
+Task01 : 7
+Task03 : 7
+Task02 : 7
+Task02 : 8
+Task03 : 8
+Task01 : 8
+Task02 : 9
+Task03 : 9
+Task01 : 9
+Task03 : 10
+Task02 : 10
+Task01 : 10
+Q1:
+
+What are the two different ways of creating multithreaded application 
+Explain with code example 
+
+Third way of creating multithreaded application 
+
+By implementing Callable interface 
+
+Advantage of Callable?
+
+Returns a value 
+Support generic 
+Supports throwing exceptions 
+
+package lk.gugsi.cp.pt.week01;
+import java.util.concurrent.Callable;
+public class AlternativeTask implements Callable<Integer> {
+@Override
+public Integer call() {
+int result = 0;
+for (int i = 1; i <= 10; i++) {
+result += 1;
+System.out.println(Thread.currentThread().getName()+" : "+i); 
+}
+return result;
+}
+}
+package lk.gugsi.cp.pt.week01;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+public class CallableTest {
+public static void main(String[] args) throws InterruptedException, ExecutionException {
+// creating an instance of Callable Task
+AlternativeTask task = new AlternativeTask();
+// creating the ExecutorService - Single Threaded Executor Service 
+ExecutorService executor = Executors.newSingleThreadExecutor();
+// Submitting the task to the executor
+Future<Integer> result = executor.submit(task);
+// get the result using the future that is returned by the call()
+int response = result.get();
+System.out.println("The result is "+response);
+// shutdown the executor service
+executor.shutdown();
+// once shutdown no new tasks to be submitted to executor service 
+}
+}
+Multiple Task 
+
+Multithreaded – that’s what we study here
+Multiple Process 
+
+Program in execution is process 
+
+If I’m doing multiple tasks using process then switching between process – context switching – hard because each them has difference memory space (Their own memory space)
+
+They have their own resources 
+
+
+RAM
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Program in execution is Process – body of the program is main()
+Threads are program within program – lightweighted process – thread too has a body and body of the thread is run()
+
+Thread can be 
+
+User Thread – foreground threads or UI threads
+Daemon Thread – background threads 
+
+All the following threads are user threads 
+
+package lk.gugsi.cp.pt.week01;
+public class CreateConcurrency {
+public static void main(String[] args) {
+System.out.println("Main Method Runs on "+Thread.currentThread().getName()+" thread");
+Runnable task1 = new Task();
+Runnable task2 = new Task();
+Runnable task3 = new Task();
+Thread t1 = new Thread(task1, "Task01");//NEW
+Thread t2 = new Thread(task2, "Task02");//NEW
+Thread t3 = new Thread(task3, "Task03");//NEW
+t1.start();
+t2.start();
+t3.start();
+}
+}
+
+package lk.gugsi.cp.pt.week01;
+public class CreateConcurrency {
+public static void main(String[] args) {
+System.out.println("Main Method Runs on "+Thread.currentThread().getName()+" thread");
+Runnable task1 = new Task();
+Runnable task2 = new Task();
+Runnable task3 = new Task();
+Thread t1 = new Thread(task1, "Task01");//NEW
+t1.setDaemon(true);
+Thread t2 = new Thread(task2, "Task02");//NEW
+t2.setDaemon(true);
+Thread t3 = new Thread(task3, "Task03");//NEW
+t3.setDaemon(true);
+t1.start();
+t2.start();
+t3.start();
+// All three threads t1, t2 and t3 are Daemon Threads
+// They will run as long as there is user thread executing 
+// once all user thread executions are over 
+// Daemon thread stops execution before completion
+// main method runs on main thread and 
+// main thread is a user thread 
+// as long as main thread runs t1, t2, and t3 will run
+// once main thread completes the execution t1, t2 and t3 which
+// Daemon also stops 
+}
+}
+
+Practical 1 - Identify the Main Thread
+
+1.  What thread name is displayed? main
+2.  Which method is executing? main() method 
+3.  Did this code explicitly create an additional worker thread? No and every java application has atleast one thread 
+
+Practical 2 - Create a Thread by Extending Thread
+Create NumberPrinter extends Thread. Print 1 to 5 and include the current thread name. Create two NumberPrinter objects and start both. Run the program at least three times.
+
+
+
+Which constructor creates the Thread object? Thread()
+1.  Does the same worker always print first? No
+2.  Does one worker always finish first? No different time when you run different thread will finish first
+3.  Can start order be treated as execution order? No, Order of the thread cannot be determine
+
+package lk.gugsi.cp.pt.week01;
+public class NumberPrinterTest {
+public static void main(String[] args) {
+Thread obj1 = new NumberPrinter();
+// Thread() constructor is used 
+Thread obj2 = new NumberPrinter();
+obj1.start();
+obj2.start();
+}
+}
+class NumberPrinter extends Thread {
+@Override
+public void run() {
+for (int i = 1; i <= 500; i++) {
+System.out.println(Thread.currentThread().getName() + " : " + i);
+}
+}
+}
+
+Practical 3 - start() vs run()
+Use a Worker class whose run() method prints Thread.currentThread().getName(). First call worker.run(). Then create another Worker and call worker.start(). Compare the output.
+1.  Which thread executes run() when it is called directly? – main()
+2.  Which thread executes after start()? – worker thread
+3.  Which call actually creates concurrent execution? start()
+
+package lk.gugsi.cp.pt.week01;
+public class Practice3 {
+public static void main(String[] args) throws InterruptedException {
+Thread worker1 = new Thread(new Task(), "Task01");// NEW state 
+// NEW state doesnt make a thread alive
+System.out.println(worker1.isAlive());
+worker1.run();
+worker1.start();
+System.out.println(worker1.getState());
+System.out.println(worker1.isAlive());
+Thread.sleep(1000);
+System.out.println(worker1.getState());
+System.out.println(worker1.isAlive());
+}
+Create three Thread objects using the same Runnable task. Name them Worker-A, Worker-B and Worker-C.
+
+package lk.gugsi.cp.pt.week01;
+public class NumberPrinterTest {
+public static void main(String[] args) {
+Thread workerA = new Thread(new NumberPrinter(), "Worker-A");
+// Thread(Runnable target, String name)
+Thread workerB = new Thread(new NumberPrinter(), "Worker-B");
+Thread workerC = new Thread(new NumberPrinter(), "Worker-C");
+workerA.start();
+workerB.start();
+workerC.start();
+}
+}
+class NumberPrinter implements Runnable {
+@Override
+public void run() {
+for (int i = 1; i <= 5; i++) {
+System.out.println(Thread.currentThread().getName() + " : " + i);
+}
+}
+}
+Three ways to create thread using Runnable
+
+Write a NAMED class
+
+class NumberPrinter implements Runnable {
+@Override
+public void run() {
+for (int i = 1; i <= 5; i++) {
+System.out.println(Thread.currentThread().getName() + " : " + i);
+}
+}
+}
+
+Anonymous Inner Class 
+
+//Anonymous Inner Class
+Thread workerD = new Thread(new Runnable() {
+@Override
+public void run() {
+for(int i = 1; i <= 3; i++) {
+System.out.println(Thread.currentThread().getName()+" : Anonymous task");
+}
+}
+}, "Worker-D");
+workerD.start();
+
+Lambda function 
+
+// implementing the runnable and overriding the run method 
+// using Lambda function
+Runnable r1 = ()-> {
+// run method - body of the thread 
+for(int i = 1; i <= 5; i++) {
+System.out.println(Thread.currentThread().getName()+" : A");
+}
+};
+Thread workerE = new Thread(r1, "Worker E");
+
+Thread workerF = new Thread(()-> {
+// run method - body of the thread 
+for(int i = 1; i <= 5; i++) {
+System.out.println(Thread.currentThread().getName()+" : B");
+}
+}, "Worker F");
+
+workerE.start();
+workerF.start();
+
+| Constructors | Constructors
+| Constructor | Description
+| Thread() | Allocates a new Thread object.
+| Thread(Runnable target) | Allocates a new Thread object.
+| Thread(Runnable target, String name) | Allocates a new Thread object.
+| Thread(String name) | Allocates a new Thread object.
+| Thread(ThreadGroup group, Runnable target) | Allocates a new Thread object.
+| Thread(ThreadGroup group, Runnable target, String name) | Allocates a new Thread object so that it has target as its run object, has the specified name as its name, and belongs to the thread group referred to by group.
+| Thread(ThreadGroup group, Runnable target, String name, long stackSize) | Allocates a new Thread object so that it has target as its run object, has the specified name as its name, and belongs to the thread group referred to by group, and has the specified stack size.
+| Thread(ThreadGroup group, String name) | Allocates a new Thread object.
+| public class MainThreadPractical {
+    public static void main(String[] args) {
+        System.out.println(Thread.currentThread().getName());
+    }
+}
+| class NumberPrinter extends Thread {
+    @Override
+    public void run() {
+        for (int i = 1; i <= 5; i++) {
+            System.out.println(Thread.currentThread().getName() + " : " + i);
+        }
+    }
+}
+| class NumberPrinterTask implements Runnable {
+    @Override
+    public void run() {
+        for (int i = 1; i <= 5; i++) {
+            System.out.println(Thread.currentThread().getName() + " : " + i);
+        }
+    }
+}

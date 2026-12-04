@@ -1,0 +1,6 @@
+<<510>>
+සාමාන්‍ය, non-daemon thread එකක්. අඩුම තරමින් එකක් හෝ aliveව පවතින තාක් JVM එක දිගටම ධාවනය වේ. «main» යනු user thread එකකි.
+<<727>>
+Dijkstra, 1965, critical section ගැටලුව
+<<801>>
+write release එක read acquire එකට happens-before වේ.

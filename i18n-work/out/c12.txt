@@ -1,0 +1,78 @@
+<<467>>
+thread එකක් ready වෙලා තිබුණත් resource එක ලැබෙන්නේ කලාතුරකින් හෝ නොලැබෙන තරම්, ඒ නිසා progress එකක් වෙන්නේ නැති තරම්. හේතු: අනිත් අයටම දිගටම අවස්ථාව ලැබෙන unfair locks/semaphores; දිගටම readers ලා එන නිසා writer කෙනෙක් starve වීම; low priority එක. විසඳුම: fair locks (FIFO), උදාහරණයක් විදියට «new ReentrantLock(true)» හෝ «new Semaphore(n, true)»; ageing.
+<<468>>
+Executors theory: busy server එකකට "one new thread per task" කියන්නේ නරක design එකක් වෙන්නේ ඇයි?
+<<469>>
+හැම thread එකකටම memory (≈1 MB stack), create/destroy වෙන්න යන කාලය සහ scheduling cost එකක් යනවා. Short tasks දහස් ගණනක් තියෙනවා නම්, වැඩේ කරනවට වඩා threads manage කරන්න කාලය නාස්ති වෙනවා, නිතරම context switches සිදුවෙනවා, ඒ වගේම සමහරවිට OutOfMemoryError එකක් එන්නත් පුළුවන්. Thread pool එකකින් කරන්නේ bounded number එකක threads ප්‍රමාණයක් reuse කරන එකයි.
+<<470>>
+Practical Q1: මේ එක් එක් අවස්ථාවට ගැලපෙන pool type එක තෝරන්න: (a) රෑ 02:00 ට සිදුවන nightly backup එකක්; (b) පිළිවෙළට තියෙන්න ඕන logging events; (c) ස්ථාවරව 50 requests/s ලැබෙන web service එකක්; (d) එකපාරටම එන, කලින් කියන්න බැරි පොඩි tasks ගොඩක් (unpredictable bursts of tiny tasks).
+<<471>>
+(a) «newScheduledThreadPool» (schedule / scheduleAtFixedRate). (b) «newSingleThreadExecutor». (c) «newFixedThreadPool(n)». (d) «newCachedThreadPool»: bursts වලට සරිලන සේ grow වෙනවා, ඒ වගේම idle threads තත්පර 60 කට පස්සේ die වෙනවා.
+<<472>>
+«shutdown()» සහ «shutdownNow()» අතර වෙනස මොකක්ද?
+<<473>>
+«shutdown()»: අලුත් tasks භාරගන්නේ නැහැ; දැනටමත් queue එකේ තියෙන සහ run වෙන tasks ඉවර කරනවා. «shutdownNow()»: run වෙන tasks interrupt කරනවා, queue එකේ තියෙන ඒවා අයින් කරලා list එකක් විදියට return කරනවා. මේ දෙකෙන්ම wait කරන්නේ නැහැ; wait කරන්න «awaitTermination» පාවිච්චි කරන්න.
+<<474>>
+තත්පර 3 ක් ගතවන task එකකට «scheduleAtFixedRate(task, 0, 10, SECONDS)» vs «scheduleWithFixedDelay(task, 0, 10, SECONDS)» වෙනස මොකක්ද?
+<<475>>
+Fixed rate: හැම තත්පර 10 කට වරක්ම start වෙනවා (start-to-start), ඒ නිසා එක් run එකකට පස්සේ තත්පර 7 ක gap එකක් තියෙනවා. Fixed delay: එක් run එකක් ඉවර වුණාට පස්සේ තත්පර 10 ක් wait කරනවා, ඒ නිසා අලුතින් start වෙන්නේ හැම තත්පර 13 කට වරක්.
+<<476>>
+ThreadPoolExecutor constructor parameters පහ පැහැදිලි කරන්න.
+<<477>>
+«corePoolSize»: idle වෙලා තිබුණත් තියාගන්නා threads ගණන. «maximumPoolSize»: threads වල උපරිම සීමාව (upper limit). «keepAliveTime» + «unit»: අමතර (non-core) threads මැරෙන්න කලින් කොපමණ වෙලාවක් idle වෙලා තියෙන්න පුළුවන්ද යන්න. «workQueue»: tasks wait කරලා තියෙන BlockingQueue එක. (Optional: threads create කරන්න «ThreadFactory», overflow එක සඳහා «RejectedExecutionHandler».)
+<<478>>
+core 2, max 4, «ArrayBlockingQueue(2)», «AbortPolicy». එකපාර දිගු tasks දහයක් submit කළොත්, එක් එක් task එකට මොකද වෙන්නේ?
+<<479>>
+Tasks 1–2 → අලුත් core threads. 3–4 → queue එකට (දැන් queue එක full). 5–6 → අමතර threads 3 සහ 4 (max එකට ළඟා වුණා). 7–10 → «RejectedExecutionException» සමඟ reject වෙනවා. ඒ නිසා 6 ක් accept වෙනවා, 4 ක් reject වෙනවා.
+<<480>>
+Tutorial 8 හි queue එක 3 ක් වූ «CallerRunsPolicy» පාවිච්චි කරනවා. Reject වන task එකක් run කරන්නේ කවුද, ඒ වගේම producer ට එයින් වන බලපෑම මොකක්ද?
+<<481>>
+«execute/submit» call කරපු thread එක (producer) විසින්ම එය run කරනවා. ඒ task එක run කරමින් busy වෙලා ඉන්න අතරතුර තවත් ඒවා submit කරන්න බැහැ, එමඟින් වැඩ නැතිවී යාම වෙනුවට producer ව throttle කරනවා.
+<<482>>
+මෙතැනදී «Executors.newFixedThreadPool()» එකට වඩා bounded «ArrayBlockingQueue» එකක් හොඳ වෙන්නේ ඇයි කියලා Tutorial 8 Q1 අහනවා. එයට පිළිතුරු දෙන්න.
+<<483>>
+«newFixedThreadPool» එක පාවිච්චි කරන්නේ unbounded LinkedBlockingQueue එකක්: process වෙනවට වඩා වේගයෙන් orders එනවා නම්, memory ඉවර වෙනකම්ම queue එක grow වෙනවා, ඒ වගේම pool එකෙන් කවදාවත් threads එකතු කරන්නේ නැහැ. Bounded queue එකකින් memory එක සීමා කරනවා (caps memory), load එක වැඩි වෙනකොට pool එක core එකේ සිට max දක්වා grow වෙන්න දෙනවා, overload වුණාම backpressure හෝ rejection policy එකක් apply කරනවා.
+<<484>>
+Runnable සහ Callable සංසන්දනය කරන්න, සහ Future methods ලැයිස්තුගත කරන්න.
+<<485>>
+Runnable: «void run()», ප්‍රතිඵලයක් (result) නැහැ, checked exceptions නැහැ; «execute» හෝ «submit». Callable<V>: «V call() throws Exception»; «submit» මඟින් «Future<V>» return කරනවා. Future: «get()» (blocks), «get(timeout, unit)» («TimeoutException»), «isDone()», «cancel(mayInterruptIfRunning)», «isCancelled()».
+<<486>>
+Callable එකක් මඟින් «IllegalStateException("bad mark")» throw කරනවා. «future.get()» මඟින් කරන්නේ මොකක්ද, සහ මුල් error එක කියවන්නේ කොහොමද?
+<<487>>
+«get()» මඟින් එය wrap කර «ExecutionException» එකක් throw කරනවා. «e.getCause()» මඟින් මුල් «IllegalStateException» එක return කරනවා.
+<<488>>
+Tutorial 7 Q1: 3 දෙනෙකුගෙන් යුත් fixed pool එකක Callable එකක් මඟින් එක් එක් student ගේ total එක compute කරනවා. Main එක sketch කරන්න.
+<<489>>
+«ExecutorService ex = Executors.newFixedThreadPool(3); List<Future<Integer>> fs = new ArrayList<>(); for (Student s : students) fs.add(ex.submit(new StudentTotalCalculator(s))); for (int i = 0; i < fs.size(); i++) print(students.get(i).name + ": " + fs.get(i).get()); ex.shutdown();» (InterruptedException / ExecutionException catch කරන්න).
+<<490>>
+tasks තුනක් සහිත «invokeAny»: තත්පර 1 කට පසු A fail වෙනවා, තත්පර 2 කට පසු B succeed වෙනවා, තත්පර 3 කට පසු C succeed වෙනවා. Return වෙන්නේ මොකක්ද, ඒ වගේම කවදාද?
+<<491>>
+B ගේ result එක, තත්පර 2 කට පමණ පසු. «invokeAny» මඟින් පළමු **සාර්ථක** result එක return කරනවා (failure එකක් ගණන් ගන්නේ නැහැ) සහ C ව cancel කරනවා. තුනම fail වුණා නම්, එය «ExecutionException» throw කරනවා.
+<<492>>
+Platform threads සහ virtual threads සංසන්දනය කරන්න (creation cost, memory, scheduling, best use).
+<<493>>
+Platform: OS thread එකක් මත wrapper එකක් (1:1), create කරන්න expensive, large stack එකක් තියෙනවා, schedule කරන්නේ OS එකෙන්, සිය ගණනක සිට දහස් ගණනක් දක්වා; CPU-bound වැඩ වලට හොඳයි. Virtual: JVM එකෙන් manage කරන්නේ, carrier threads සුළු ප්‍රමාණයකට threads විශාල ප්‍රමාණයක් map වෙනවා, create කරන්න ඉතාම cheap, tiny memory, මිලියන ගණනක් වුණත් පුළුවන්; ගොඩක් block වෙන I/O-bound tasks වලට වඩාත්ම සුදුසුයි.
+<<494>>
+හිස්තැන් පුරවන්න (W8 exercise): «try (ExecutorService ex = Executors.________()) { Future<String> f = ex.______(() -> download("a.pdf")); System.out.println(f.____()); }»
+<<495>>
+«newVirtualThreadPerTaskExecutor», «submit», «get».
+<<496>>
+Virtual thread එකක් «synchronized» block එකක් ඇතුළේ slow database call එකක් කරනවා. ඒක ප්‍රශ්නයක් වෙන්නේ ඇයි, සහ ඒකට විසඳුම මොකක්ද?
+<<497>>
+«synchronized» ඇතුළේදී virtual thread එක **pinned** වෙනවා: block වෙලා තියෙන අතරතුර unmount වෙන්න බැහැ, ඒ නිසා carrier thread එක හිරවෙලා scalability අඩු වෙනවා. ඒ වෙනුවට call එක වටා «ReentrantLock» එකක් පාවිච්චි කරන්න.
+<<498>>
+Resources "save" කරගන්න virtual threads 100 ක fixed pool එකක් හැදිය යුතුද?
+<<499>>
+නැහැ. Virtual threads කියන්නේ cheap දෙයක්; ඒවා pool කරන එක anti-pattern එකක්. Task එකකට එකක් බැගින් create කරන්න («newVirtualThreadPerTaskExecutor»). යම් දේකට access සීමා කරන්න ඕන නම් (උදා: DB connections 10 ක්), Semaphore එකක් පාවිච්චි කරන්න.
+<<500>>
+Program එකක් ඇතුළේ තියෙන එක් execution path එකක්: code run කරන worker කෙනෙක් වගේ. එකම වෙලාවේ විවිධ වැඩ කරන threads ගොඩක් program එකක තියෙන්න පුළුවන්.
+<<501>>
+තමන්ගෙම memory සහ resources තියෙන, run වෙන program එකක්. Threads තියෙන්නේ process එකක් ඇතුළේ, ඒ වගේම ඒවා එහි memory එක share කරගන්නවා.
+<<502>>
+එකම කාල සීමාවක් තුළ වාරයෙන් වාරය මාරුවෙමින් සිදුවන (සමහරවිට එක core එකක් මත) tasks කිහිපයක්.
+<<503>>
+විවිධ CPU cores මත එකම මොහොතේ run වන tasks කිහිපයක්.
+<<504>>
+අනිත් thread එකට run වෙන්න පුළුවන් වෙන විදියට CPU එක එක් thread එකක registers save කරලා තව එකක registers load කිරීම. Processes අතරට වඩා threads අතර මෙය cheaper වෙනවා.
+<<505>>
+Scheduler එක තවත් thread එකකට switch වෙන්න කලින්, thread එකක් run වෙන කෙටි කාල සීමාව (quantum).

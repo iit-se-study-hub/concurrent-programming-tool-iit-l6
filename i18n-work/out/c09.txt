@@ -1,0 +1,90 @@
+<<361>>
+«try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) { … }»: try-with-resources මඟින් block එක අවසානයේදී එය shut down කරලා task ඉවර වෙනකම් wait කරනවා.
+<<362>>
+Virtual threads වලින් code එක **වඩා වේගයෙන්** run වෙන්නේ නැහැ. ඒවා උදව් වෙන්නේ task වැඩි කාලයක් **wait කරමින්** ගත කරන වෙලාවටයි (HTTP calls, DB queries, files වගේ දේවල්). CPU-heavy වැඩ සඳහා, platform threads / fixed pool එකක් පාවිච්චි කරන්න.
+<<363>>
+[[pinning]]: «synchronized» (හෝ native code) ඇතුළතදී block වුණු virtual thread එකකට unmount වෙන්න **බැහැ**, ඒ නිසා එය තමන්ගේ carrier එක අල්ලගෙන ඉන්නවා. දිගු blocking වැඩ සඳහා «ReentrantLock» පාවිච්චි කරන එක වඩාත් සුදුසුයි.
+<<364>>
+Virtual threads pool කරන්න යන්න එපා (ඒවා හරිම cheap; එක් task එකකට එක බැගින් හදන්න), ThreadLocals ඕනවට වඩා පාවිච්චි කරන්න එපා, ඒ වගේම production වලදී pinning වෙනවද කියලා සැලකිලිමත් වෙන්න.
+<<365>>
+«join()» තවමත් වැදගත්: «vt.start(); vt.join();» මඟින් results print කරන්න කලින් main thread එක virtual thread එක ඉවර වෙනකම් wait කරවනවා. Virtual threads හැමවිටම daemon threads වෙනවා.
+<<366>>
+Program එකක් cores 8 ක උපරිම ධාරිතාවයෙන් (flat out) prime numbers ගණනය කරනවා. Virtual threads වලට මාරු වුණොත් ඒක තවත් වේගවත් වෙයිද?
+<<367>>
+නැහැ. මේ වැඩේ CPU-bound එකක්; virtual threads වලින් කරන්නේ block වෙන tasks සඳහා scale එක වැඩි කරන එක මිසක් speed එක වැඩි කරන එක නෙවෙයි. මේ සඳහා platform threads 8 ක පමණ fixed pool එකක් ගැලපෙනවා.
+<<368>>
+"unmounting" කියන්නේ මොකක්ද, ඒ වගේම එය සිදුවෙන්න බැරි කවදාද?
+<<369>>
+Carrier එකට වෙනත් virtual thread එකක් run කරන්න පුළුවන් වෙන්න, block වුණු virtual thread එකක් තමන්ගේ carrier එකෙන් ඉවත් කිරීමයි. Virtual thread එක **pinned** වී ඇති විට මෙය වෙන්න බැහැ: ඒ කියන්නේ «synchronized» block/method එකක් හෝ native call එකක් ඇතුළත ඉන්න වෙලාවටයි.
+<<370>>
+Tutorial 1 Q1 (b) සහ (d).
+
+(b) CPU cores දෙකක් threads දෙකක් එකම මොහොතේදී execute කරනවා.
+(d) ශිෂ්‍යයෙක් assignment එකක් type කරන ගමන් සින්දු අහනවා.
+
+Concurrency ද, parallelism ද, නැත්නම් දෙකමද?
+<<371>>
+(b) **Parallelism** (ඒ නිසා concurrency ද වේ): cores දෙකක් මත එකම ක්ෂණයේදී instruction streams දෙකක් run වෙනවා. (d) **Concurrency**: ක්‍රියාකාරකම් දෙකම එකවර සිදුවෙමින් පවතිනවා; multi-core machine එකකදී music player එක සහ editor එක parallel විදිහටත් run වෙන්න පුළුවන්, ඒ නිසා පැහැදිලි කරලා ලියනවා නම් "දෙකම" කියන එකත් පිළිගන්න පුළුවන්.
+<<372>>
+Processes වලට සාපේක්ෂව threads "lightweight" කියලා හඳුන්වන්නේ ඇයි?
+<<373>>
+එකම process එකක තියෙන threads එහි memory (heap, code, open files) share කරගන්නවා; එක් එක් thread එකකට අවශ්‍ය වෙන්නේ තමන්ගේම stack එකක් සහ program counter එකක් විතරයි. ඒ නිසා process එකක් create කිරීමට හෝ processes අතර switch වීමට වඩා thread එකක් create කිරීම සහ threads අතර switch වීම සඳහා යන overhead එක හුඟක් අඩුයි, මොකද processes සඳහා වෙන වෙනම memory spaces සහ resources අවශ්‍ය වෙනවා.
+<<374>>
+Tutorial 1 Q2–3: 1 සිට 10 දක්වා print කරන «NumberThread» ලියන්න, මුලින්ම «Thread» extend කරලා, ඊළඟට lambda «Runnable» එකක් මඟින්.
+<<375>>
+«class NumberThread extends Thread { public void run() { for (int i = 1; i <= 10; i++) System.out.println(i); } }» ඊළඟට «new NumberThread().start();». Lambda: «new Thread(() -> { for (int i = 1; i <= 10; i++) System.out.println(i); }).start();».
+<<376>>
+Revision A2: Thread එකක «start()» call කිරීම සහ «run()» call කිරීම අතර තියෙන ප්‍රධානම වෙනස පැහැදිලි කරන්න.
+<<377>>
+«start()» මඟින් JVM එකෙන් අලුත් thread එකක් ඉල්ලනවා (NEW → RUNNABLE), ඊටපස්සේ එය concurrently «run()» call කරනවා. «run()» call කිරීම කියන්නේ දැනට තියෙන thread එක මත සිදුවන සාමාන්‍ය method call එකක්: sequential, අලුත් thread එකක් හැදෙන්නේ නැහැ. «start()» call කළ හැක්කේ එක් වරක් පමණයි; «run()» නැවත නැවත call කළ හැකි වුවත් කවදාවත් threads නිර්මාණය කරන්නේ නැහැ.
+<<378>>
+Revision D1: මෙතන තියෙන වැරැද්ද මොකක්ද?
+
+«BrokenThread t1 = new BrokenThread();»
+«BrokenThread t2 = new BrokenThread();»
+«t1.run(); t2.run();»
+«t1.start(); t2.start();»
+«t1.start();»
+<<379>>
+​1. «t1.run(); t2.run();» run වෙන්නේ main thread එක උඩ, එකක් පිටුපස එකක්: කිසිම concurrency එකක් නැහැ. 2. දෙවැනි «t1.start()» එකෙන් «IllegalThreadStateException» throw වෙනවා: Thread එකක් start කළ හැක්කේ එක් වරක් පමණයි. 3. වැඩ අවසන් වූ thread එකක් restart කරන්න බැහැ; ඒ කාර්යය නැවත run කිරීමට අලුත් Thread object එකක් හදන්න ඕන.
+<<380>>
+«Thread» extend කිරීමට වඩා «Runnable» implement කිරීමට කැමති වීමට හේතු තුනක් දක්වන්න.
+<<381>>
+Java වල තියෙන්නේ single inheritance නිසා, class එකට වෙනත් class එකක් extend කිරීමේ හැකියාව තවදුරටත් තියෙනවා; task එක එය run කරන thread එකෙන් වෙන් කර තැබෙනවා; එකම Runnable එක threads කිහිපයකට හෝ ExecutorService / thread pool එකකට ලබා දෙන්න පුළුවන්.
+<<382>>
+ඔබ කවදාවත් «thread.stop()» call නොකළ යුත්තේ ඇයි, ඒ වෙනුවට කළ යුත්තේ කුමක්ද?
+<<383>>
+«stop()» මඟින් thread එක කොතැන තිබුණත් එකපාරටම kill කරලා දානවා, සමහරවිට shared data update කරන අතරමගදී වෙන්නත් පුළුවන්, එවිට data corrupt වෙනවා (තවද එය deprecated / unsupported වේ). සාමූහිකව නවත්වන්න (cooperatively stop කරන්න): worker thread එක තමන්ගේ loop එක ඇතුළෙදි check කරලා පිළිවෙළකට exit වෙන්න පුළුවන් «volatile boolean running» flag එකක් (හෝ interrupt status එක) භාවිතා කරන්න.
+<<384>>
+මෙතන මොකද වෙන්නේ?
+
+«Thread t = new Thread(task);»
+«t.start();»
+«t.setDaemon(true);»
+<<385>>
+«start()» කළ පසු «setDaemon» call කිරීමෙන් «IllegalThreadStateException» throw වෙනවා. Daemon flag එක set කළ යුත්තේ thread එක start වීමට පෙරයි.
+<<386>>
+«sleep()» වටා ඇති «catch (InterruptedException e)» block එකකදී, stack trace එක print කිරීම පමණක් සිදු කරනවා වෙනුවට ඔබ කළ යුත්තේ කුමක්ද?
+<<387>>
+«Thread.currentThread().interrupt();» මඟින් interrupt එක restore කරන්න (සහ සාමාන්‍යයෙන් stop හෝ return කරන්න), එවිට ඉහළින් ඇති code වලට thread එක stop කරන ලෙස ඉල්ලා ඇති බව දැකගත හැකියි.
+<<388>>
+සත්‍ය ද අසත්‍ය ද:
+(a) Priority 10 තියෙන thread එකක් හැමවිටම priority 5 තියෙන thread එකකට කලින් finish වෙනවා.
+(b) Default priority එක 5 වේ.
+(c) Priorities තියෙන්නේ 0 සිට 10 දක්වා වේ.
+<<389>>
+(a) **අසත්‍යයි**: priority කියන්නේ scheduler එකට දෙන hint එකක් පමණයි. (b) **සත්‍යයි** («NORM_PRIORITY»). (c) **අසත්‍යයි**: 1 සිට 10 දක්වා («MIN_PRIORITY» = 1, «MAX_PRIORITY» = 10).
+<<390>>
+«count = 0» මත එක් වරක් බැගින් «count++» run කරන threads දෙකක් අවසානයේදී «count == 1» විය හැකි ආකාරය පෙන්වන්න.
+<<391>>
+«count++» = read, add, write. A reads 0 · B reads 0 · A adds → 1 · B adds → 1 · A writes 1 · B writes 1. Increments දෙකම සිදු වූ නමුත් එක් update එකක් නැති වී ගියා.
+<<392>>
+Tutorial 1 Q7: «increment()» සහිත thread-safe «Counter» එකක් ලියන්න. එය "Data Processor" සහ "Report Generator" කියන threads මඟින් 5 වතාවක් බැගින් භාවිතා විය යුතුයි, thread name එක සහ අලුත් අගය print කරමින්, increments අතරතුර 100 ms sleep කරමින්, අවසානයේ final count එක print කරන්න.
+<<393>>
+«class Counter { private int count = 0; public synchronized int increment() { return ++count; } public synchronized int get() { return count; } }». එක් එක් thread එක සඳහා: interrupt එක restore කරන try/catch එකක් සහිතව «for (5×) { int v = c.increment(); print(Thread.currentThread().getName() + " incremented counter to: " + v); Thread.sleep(100); }». Main: නම් සහිතව threads දෙක create කර, දෙකම «start()» කර, දෙකම «join()» කර, පසුව «c.get()» print කරන්න → **10**.
+<<394>>
+c1 සහ c2 කියන වෙනස් «Counter» objects දෙකක synchronized «add()» method එකක් තියෙනවා. Thread B «c2.add()» call කරන අතරතුර Thread A «c1.add()» call කරනවා. B ට wait කරන්න වෙනවද?
+<<395>>
+නැහැ. Instance-synchronized method එකකින් «this» lock කරන අතර, c1 සහ c2 කියන්නේ වෙනස් locks තියෙන වෙනස් objects දෙකක්, ඒ නිසා දෙකම එකවර run වෙනවා.
+<<396>>
+Class එකක «static synchronized void a()» සහ «synchronized void b()» තියෙනවා. Thread 1 «a()» ඇතුළේ ඉන්නවා. Thread 2 ට කිසියම් instance එකක් මත «b()» වෙත ඇතුළු විය හැකිද?

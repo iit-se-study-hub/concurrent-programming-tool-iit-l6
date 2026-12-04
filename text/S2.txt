@@ -1,0 +1,1069 @@
+#### S2 = W2 Lecture Notes + Week Codes/Synchronization.pdf (26 pages)
+
+=== S2-01 ===
+Synchronization 
+• 
+What is Synchronization? 
+Imagine a bathroom with only one key. When someone goes in and locks the 
+door, everyone else has to wait outside until that person comes out and gives 
+back the key. Java's synchronized keyword works the same way - it ensures that 
+only one thread can access a piece of code at a time, preventing chaos when 
+multiple threads try to work with the same data. 
+Without synchronization, multiple threads could simultaneously modify the 
+same variable, leading to unpredictable results. The synchronized keyword 
+prevents these "race conditions" by creating a controlled access point. 
+• 
+Understanding the synchronized Keyword 
+The synchronized keyword can be used in four different ways to mark different 
+types of blocks for thread-safe access: 
+Instance Methods 
+Lock on the object instance 
+Static Methods 
+Lock on the class object 
+Instance Code Blocks 
+Lock on specified object 
+Static Code Blocks 
+Lock on the class object 
+
+=== S2-02 ===
+• 
+Synchronized Instance Methods 
+When you mark an instance method as synchronized, it's like putting a lock on 
+that entire object. Only one thread can execute any synchronized method of 
+that object at a time. 
+public class Counter { 
+    private int count = 0; 
+ 
+    // Only one thread can execute this method at a time per object 
+    public synchronized void add(int value) { 
+        this.count += value; 
+    } 
+     
+    // This method also shares the same lock as add() 
+    public synchronized void subtract(int value) { 
+        this.count -= value; 
+    } 
+     
+    public synchronized int getCount() { 
+        return this.count; 
+    } 
+} 
+In this example, if Thread A is executing add(), then Thread B cannot 
+execute add(), subtract(), or getCount() on the same Counter object until 
+Thread A finishes. 
+You'll notice that synchronized keyword in front of the add() method - that's 
+Java's way of saying "hey, only one thread can use this method at a time." 
+When you mark an instance method as synchronized, Java basically puts a lock 
+on that specific object. Think of it like a bathroom door with a lock - only one 
+person can use it at a time, and everyone else has to wait their turn. Here's the 
+important part: each object gets its own lock. So if you have three different 
+instances of your class, that's like having three separate bathrooms - one 
+person can be using each bathroom simultaneously, but only one person per 
+bathroom. In programming terms, this means one thread per object instance 
+can execute synchronized methods. But here's where it gets really interesting - 
+the lock applies to ALL synchronized methods on that same object, not just 
+one specific method. Imagine you have a house where both the bathroom and 
+the study require the same key. If someone's using the bathroom, nobody else 
+can use the study either, even though they're different rooms. So in your code 
+
+=== S2-03 ===
+example, if you have two synchronized methods on the same object, only one 
+thread can be running either of those methods at any given time. It doesn't 
+matter which method they're trying to use - they all share the same "key" (the 
+object's lock). One thread gets to run, and everyone else waits in line. 
+Why Synchronization Matters 
+Here's what could happen without synchronization: 
+// WITHOUT synchronization - DANGEROUS! 
+public class UnsafeCounter { 
+    private int count = 0; 
+ 
+    public void add(int value) { 
+        this.count += value; // This is actually 3 operations: 
+                            // 1. Read current count 
+                            // 2. Add value to it 
+                            // 3. Write result back 
+    } 
+} 
+ 
+// If two threads call add(1) simultaneously: 
+// Thread A reads count (0), adds 1, gets 1 
+// Thread B reads count (0), adds 1, gets 1   
+// Thread A writes 1, Thread B writes 1 
+// Result: count = 1 (should be 2!) 
+With synchronized, the entire operation becomes atomic - it happens as one 
+indivisible unit. 
+ 
+ 
+ 
+ 
+ 
+
+=== S2-04 ===
+• 
+Synchronized Static Methods 
+Static synchronized methods lock on the class itself, not on any particular 
+instance. This means only one thread can execute any static synchronized 
+method across ALL instances of the class. 
+public class GlobalCounter { 
+    private static int totalCount = 0; 
+ 
+    // Only one thread can execute this across ALL instances 
+    public static synchronized void addToTotal(int value) { 
+        totalCount += value; 
+    } 
+     
+    public static synchronized void subtractFromTotal(int value) { 
+        totalCount -= value; 
+    } 
+     
+    public static synchronized int getTotal() { 
+        return totalCount; 
+    } 
+} 
+Even if you have 100 different GlobalCounter objects, only one thread at a 
+time can execute any of these static synchronized methods. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+=== S2-05 ===
+• 
+Synchronized Code Blocks 
+Sometimes you don't want to synchronize an entire method - just a small part 
+of it. Synchronized blocks let you control exactly what gets locked and for how 
+long. 
+Synchronized Blocks in Instance Methods 
+public class SmartCounter { 
+    private int count = 0; 
+    private String name; 
+ 
+    public void add(int value) { 
+        // This code can run without synchronization 
+        System.out.println("About to add " + value); 
+         
+        // Only this part needs to be synchronized 
+        synchronized(this) { 
+            this.count += value; 
+        } 
+         
+        // This code can also run without synchronization 
+        System.out.println("Addition complete"); 
+    } 
+} 
+The synchronized(this) block works exactly like a synchronized method, but 
+gives you more control over what code is protected. 
+Synchronized Blocks in Static Methods 
+public class GlobalSettings { 
+    private static Map<String, String> settings = new HashMap<>(); 
+ 
+    public static void updateSetting(String key, String value) { 
+        // Preparation code - no synchronization needed 
+        String sanitizedKey = key.trim().toLowerCase(); 
+         
+        // Critical section - needs synchronization 
+        synchronized(GlobalSettings.class) { 
+            settings.put(sanitizedKey, value); 
+        } 
+         
+        // Cleanup code - no synchronization needed 
+        System.out.println("Setting updated: " + key); 
+    } 
+} 
+
+=== S2-06 ===
+Here we synchronize on GlobalSettings.class - the class object itself, which is 
+the same lock used by static synchronized methods. 
+• 
+Choosing What to Synchronize On 
+You can synchronize on any object, but choosing the right "monitor object" is 
+important: 
+• this: Use for instance methods when you want to lock the entire object 
+• ClassName.class: Use for static synchronization 
+• Dedicated lock objects: Use when you want fine-grained control 
+Using Dedicated Lock Objects 
+Using Dedicated Lock Objects 
+You can synchronize on any object, but sometimes it's better to create 
+dedicated "lock objects" instead of using this. This gives you more control and 
+can improve performance. 
+public class BankAccount { 
+    private double balance = 0; 
+    private final Object balanceLock = new Object(); // Dedicated lock for 
+balance 
+     
+    private String accountHolder = "John Doe"; 
+    private final Object nameLock = new Object();   // Separate lock for name 
+     
+    // Operations on balance use balanceLock 
+    public void deposit(double amount) { 
+        synchronized(balanceLock) {  // Only balance operations wait for each 
+other 
+            balance += amount; 
+            System.out.println("Deposited: £" + amount + ", Balance: £" + 
+balance); 
+        } 
+    } 
+     
+    public void withdraw(double amount) { 
+        synchronized(balanceLock) {  // Uses same lock as deposit 
+            if (balance >= amount) { 
+                balance -= amount; 
+                System.out.println("Withdrew: £" + amount + ", Balance: £" + 
+balance); 
+            } 
+        } 
+
+=== S2-07 ===
+    } 
+     
+    public double getBalance() { 
+        synchronized(balanceLock) { 
+            return balance; 
+        } 
+    } 
+     
+    // Operations on name use nameLock 
+    public void changeAccountHolder(String newName) { 
+        synchronized(nameLock) {     // Uses different lock - won't block 
+balance operations! 
+            System.out.println("Changing name from " + accountHolder + " to " 
++ newName); 
+            accountHolder = newName; 
+        } 
+    } 
+     
+    public String getAccountHolder() { 
+        synchronized(nameLock) { 
+            return accountHolder; 
+        } 
+    } 
+} 
+Why this is better: Now deposit/withdraw operations don't block name 
+changes, and vice versa. A thread can change the account holder name while 
+another thread is making a deposit - they use different locks! 
+Why Use Separate Lock Objects? 
+Better Performance: Different operations can run simultaneously if they don't 
+interfere with each other. 
+More Control: You decide exactly what operations share the same lock. 
+Clearer Intent: The code shows which operations are related by which lock 
+they use. 
+public class RestaurantKitchen { 
+    private int steakOrders = 0; 
+    private int saladOrders = 0; 
+     
+    // Two separate locks for two separate resources 
+    private final Object steakLock = new Object(); 
+    private final Object saladLock = new Object(); 
+     
+    public void orderSteak() { 
+        synchronized(steakLock) {    // Only steak orders block each other 
+            steakOrders++; 
+
+=== S2-08 ===
+            System.out.println("Steak ordered! Total: " + steakOrders); 
+        } 
+    } 
+     
+    public void orderSalad() { 
+        synchronized(saladLock) {    // Only salad orders block each other 
+            saladOrders++; 
+            System.out.println("Salad ordered! Total: " + saladOrders); 
+        } 
+    } 
+     
+    // This would be slower - everything blocks everything else 
+    public synchronized void orderSteakSlow() {  // synchronized on 'this' 
+        steakOrders++;  // Blocks salad orders unnecessarily 
+    } 
+} 
+With separate locks, the steak chef and salad chef can work independently - 
+ordering a steak doesn't slow down salad preparation! 
+Lock Object Best Practices 
+• Make locks final: private final Object lock = new Object(); 
+• Make locks private: Don't let other classes synchronize on your locks 
+• Use descriptive names: balanceLock is better than lock1 
+• Document what each lock protects: Add comments explaining what 
+data each lock guards 
+What NOT to Synchronize On 
+Avoid synchronizing on: 
+• String literals: synchronized("mylock") - The compiler might reuse the 
+same String object 
+• Primitive wrappers: synchronized(Integer.valueOf(1)) - These are 
+cached and reused 
+• Public objects: Other code might synchronize on them too, causing 
+deadlocks 
+Safe choices: Use this, ClassName.class, or private final Object instances. 
+ 
+
+=== S2-09 ===
+• 
+Complete Working Example 
+Here's a complete example showing how synchronization prevents data 
+corruption: 
+public class SynchronizedExample { 
+    public static void main(String[] args) throws InterruptedException { 
+        Counter counter = new Counter(); 
+         
+        // Create two threads that will increment the counter 
+        Thread thread1 = new Thread(new CounterTask(counter, "Thread-1")); 
+        Thread thread2 = new Thread(new CounterTask(counter, "Thread-2")); 
+         
+        thread1.start(); 
+        thread2.start(); 
+         
+        // Wait for both threads to complete 
+        thread1.join(); 
+        thread2.join(); 
+         
+        System.out.println("Final count: " + counter.getCount()); 
+        System.out.println("Expected: 20000"); 
+    } 
+} 
+ 
+class Counter { 
+    private int count = 0; 
+     
+    public synchronized void increment() { 
+        count++; 
+    } 
+     
+    public synchronized int getCount() { 
+        return count; 
+    } 
+} 
+ 
+class CounterTask implements Runnable { 
+    private Counter counter; 
+    private String threadName; 
+     
+    public CounterTask(Counter counter, String threadName) { 
+        this.counter = counter; 
+        this.threadName = threadName; 
+    } 
+     
+    @Override 
+    public void run() { 
+        for (int i = 0; i < 10000; i++) { 
+            counter.increment(); 
+        } 
+        System.out.println(threadName + " completed"); 
+    } 
+} 
+
+=== S2-10 ===
+Without the synchronized keyword on the increment() method, the final count 
+would likely be less than 20000 due to race conditions. With synchronization, 
+you'll always get exactly 20000. 
+• 
+Important Synchronization Concepts 
+Memory Visibility 
+The synchronized keyword doesn't just prevent multiple threads from executing 
+the same code - it also ensures that changes made by one thread are visible 
+to other threads. When a thread exits a synchronized block, all changes are 
+"flushed" to main memory. When a thread enters a synchronized block, it 
+"refreshes" its view of all variables. 
+Reentrant Locks 
+If a thread already holds a lock, it can enter other synchronized blocks that use 
+the same lock. This is called "reentrance": 
+public class ReentrantExample { 
+    public synchronized void methodA() { 
+        System.out.println("In methodA"); 
+        methodB(); // This works! Same thread can reenter 
+    } 
+     
+    public synchronized void methodB() { 
+        System.out.println("In methodB"); 
+    } 
+} 
+Performance Considerations 
+• Keep synchronized blocks small: Only synchronize the code that really 
+needs it 
+• Avoid nested synchronization: Can lead to deadlocks 
+• Consider alternatives: For read-heavy scenarios, consider 
+ReadWriteLock 
+• Don't over-synchronize: Synchronization has a performance cost 
+ 
+
+=== S2-11 ===
+• 
+Understanding Reentrant Behavior 
+"Reentrant" means a thread can enter the same synchronized block multiple 
+times if it already holds the lock. It's like having a master key - if you already 
+unlocked a door, you can go through it again without getting blocked by 
+yourself. 
+public class ReentrantExample { 
+    private int count = 0; 
+     
+    public synchronized void outerMethod() { 
+        System.out.println("In outer method"); 
+        count++; 
+        innerMethod(); // This works! Same thread can reenter 
+    } 
+     
+    public synchronized void innerMethod() { 
+        System.out.println("In inner method"); 
+        count++; 
+        // The same thread that called outerMethod() can enter here 
+    } 
+} 
+This is safe and works fine. The same thread can call multiple synchronized 
+methods on the same object without getting stuck. 
+Recursive Example 
+Here's another example showing how a synchronized method can call itself 
+recursively: 
+public class CountdownExample { 
+     
+    public synchronized void countdown(int number) { 
+        if (number <= 0) { 
+            System.out.println("Done!"); 
+            return; 
+        } 
+         
+        System.out.println("Count: " + number); 
+        countdown(number - 1); // Same thread reenters the synchronized 
+method 
+    } 
+} 
+
+=== S2-12 ===
+The same thread can enter the synchronized countdown method multiple times 
+as it calls itself recursively. Without reentrant behavior, this would cause the 
+thread to block itself! 
+• 
+Performance Considerations 
+Keep Synchronized Blocks Small 
+Think of synchronization like a tollbooth on a highway - the longer each car 
+takes to pay, the longer the traffic jam behind it. 
+// BAD - Long synchronized block 
+public synchronized void processOrder(Order order) { 
+    validateOrder(order);        // Takes 1 second 
+    calculatePricing(order);     // Takes 2 seconds   
+    updateInventory(order);      // Takes 1 second - ONLY this needs sync! 
+    sendConfirmation(order);     // Takes 3 seconds 
+} 
+ 
+// BETTER - Only synchronize what's necessary 
+public void processOrder(Order order) { 
+    validateOrder(order);        // No sync needed 
+    calculatePricing(order);     // No sync needed 
+     
+    synchronized(this) { 
+        updateInventory(order);   // Only this needs to be thread-safe 
+    } 
+     
+    sendConfirmation(order);     // No sync needed 
+} 
+The second version allows multiple threads to do validation, pricing, and email 
+sending simultaneously - only the inventory update is serialized. 
+Performance Tips 
+• Minimize synchronized code: Only synchronize the critical sections 
+that actually need it 
+• Avoid synchronization in loops: If possible, synchronize outside the 
+loop rather than inside 
+• Don't over-synchronize: Not every shared variable needs 
+synchronization 
+• Consider the cost: Each synchronized block has a small overhead 
+
+=== S2-13 ===
+• 
+When synchronized Isn't Enough 
+While synchronized is great for basic thread safety, it has some limitations that 
+you should be aware of: 
+Limitation 1: Only One Thread at a Time 
+Imagine a library where many people want to READ the same book. 
+With synchronized, even readers have to wait for each other, even though 
+multiple people could safely read at the same time! 
+public class Library { 
+    private String bookContent = "Once upon a time..."; 
+     
+    // Even reading blocks other readers unnecessarily 
+    public synchronized String readBook() { 
+        return bookContent; 
+    } 
+     
+    public synchronized void writeBook(String newContent) { 
+        bookContent = newContent; 
+    } 
+} 
+In this case, you might want to allow multiple readers simultaneously, but only 
+one writer. 
+Limitation 2: No Control Over Waiting Order 
+When multiple threads are waiting to enter a synchronized block, there's no 
+guarantee about which thread will get access first. It's like a crowd pushing to 
+get through a door - whoever pushes hardest might get through first, not 
+necessarily who was waiting longest. 
+public class UnfairService { 
+    public synchronized void serveCustomer(String name) { 
+        System.out.println("Serving: " + name); 
+        // No guarantee about order of service 
+    } 
+} 
+Limitation 3: No Timeout 
+
+=== S2-14 ===
+When a thread tries to enter a synchronized block, it will wait forever if 
+necessary. There's no way to say "wait for 5 seconds, then give up." 
+Limitation 4: Can't Allow N Threads 
+What if you want to allow exactly 3 threads to access a resource at the same 
+time? Like a parking lot with 3 spaces. synchronized can only do "1 thread" or 
+"unlimited threads" - nothing in between. 
+When You Might Need Alternatives 
+As you advance in multithreaded programming, you might encounter these 
+scenarios where synchronized isn't the best tool: 
+• Multiple readers, single writer: Many threads reading, few threads 
+writing 
+• Limited resource pools: Allow exactly N threads to access something 
+• Fair waiting: First-come, first-served access 
+• Timeout handling: Don't wait forever for a lock 
+• Simple read-only sharing: One writer, many readers with no complex 
+operations 
+Java provides advanced concurrency tools for these scenarios (like 
+ReadWriteLock, Semaphore, and others), but synchronized is perfect for most 
+basic thread safety needs and is where every Java developer should start. 
+Key Points to Remember: 
+• Use synchronized to prevent race conditions when multiple threads 
+access shared data 
+• Instance synchronized methods lock on the object instance 
+• Static synchronized methods lock on the class object 
+• Synchronized blocks give you more control over what gets locked 
+• Choose your monitor objects carefully - avoid String literals and 
+primitive wrappers 
+• Keep synchronized sections as small as possible for better performance 
+• Synchronization provides both mutual exclusion and memory visibility 
+
+=== S2-15 ===
+• Consider alternatives like ReadWriteLock for read-heavy scenarios 
+• 
+Thread Signaling with wait(), notify(), and 
+notifyAll() 
+• 
+What is Thread Signaling? 
+Sometimes threads need to communicate with each other beyond just taking 
+turns with synchronized blocks. Imagine you're working in a kitchen where the 
+chef needs to wait for ingredients to arrive, and the delivery person needs to 
+tell the chef when ingredients are ready. This is what thread signaling does - it 
+lets threads wait for conditions and notify each other when something 
+important happens. 
+Java provides three key methods for thread communication: wait(), notify(), 
+and notifyAll(). Think of these as a sophisticated intercom system for threads! 
+• 
+Understanding wait() 
+The wait() method is like telling a thread "go to sleep until someone wakes 
+you up." When a thread calls wait(), it: 
+• Releases the lock it's holding (very important!) 
+• Goes to sleep (stops executing) 
+• Waits until another thread calls notify() or notifyAll() 
+• Wakes up and tries to reacquire the lock before continuing 
+public class WaitExample { 
+    private Object lock = new Object(); 
+    private boolean dataReady = false; 
+     
+    public void waitingThread() { 
+        synchronized(lock) { 
+            while (!dataReady) { 
+                try { 
+                    System.out.println("Data not ready, going to sleep..."); 
+                    lock.wait(); // Release lock and wait 
+                    System.out.println("Woke up! Checking data again..."); 
+                } catch (InterruptedException e) { 
+
+=== S2-16 ===
+                    Thread.currentThread().interrupt(); 
+                    return; 
+                } 
+            } 
+            System.out.println("Data is ready! Processing..."); 
+        } 
+    } 
+} 
+Important: Always use wait() in a while loop, not an if statement. This 
+handles "spurious wakeups" - sometimes threads wake up for no apparent 
+reason! 
+Critical Rules for wait() 
+• Must be in synchronized block: You can only call wait() when you 
+hold the object's lock 
+• Always handle InterruptedException: Other threads can interrupt a 
+waiting thread 
+• Use while loop, not if: Always recheck the condition after waking up 
+• Call on the same object you synchronized on: lock.wait() when you 
+did synchronized(lock) 
+• 
+Understanding notify() and notifyAll() 
+notify(): Wakes up ONE thread that's waiting on the same object. It's like 
+tapping one person on the shoulder to wake them up. You don't get to 
+choose which thread wakes up - Java picks one. 
+notifyAll(): Wakes up ALL threads that are waiting on the same object. It's like 
+turning on the lights in a room where multiple people are sleeping - everyone 
+wakes up. 
+public class NotifyExample { 
+    private Object lock = new Object(); 
+    private boolean dataReady = false; 
+     
+    public void producingThread() { 
+        synchronized(lock) { 
+            // Do some work to prepare data 
+            System.out.println("Preparing data..."); 
+            try { 
+                Thread.sleep(2000); // Simulate work 
+
+=== S2-17 ===
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+                return; 
+            } 
+             
+            dataReady = true; 
+            System.out.println("Data is ready! Notifying waiting 
+threads..."); 
+             
+            lock.notifyAll(); // Wake up all waiting threads 
+            // lock.notify(); // Would wake up only one thread 
+        } 
+    } 
+} 
+notify() vs notifyAll() - Which to Use? 
+Use notify() when: 
+• Only one thread needs to wake up to handle the condition 
+• All waiting threads are doing the same job (interchangeable workers) 
+• You want better performance (less overhead) 
+Use notifyAll() when: 
+• Multiple threads might need to wake up 
+• Different threads are waiting for different conditions 
+• You're not sure - it's the safer choice! 
+Rule of thumb: When in doubt, use notifyAll(). It's safer and prevents 
+threads from getting "lost" in wait. 
+• 
+Complete Producer-Consumer Example 
+Here's a classic example showing how threads can coordinate using 
+wait/notify - a shared buffer where producers add items and consumers take 
+them: 
+public class SharedBuffer { 
+    private Queue<String> buffer = new LinkedList<>(); 
+    private final int MAX_SIZE = 5; 
+    private Object lock = new Object(); 
+     
+    // Producer adds items to buffer 
+    public void produce(String item) { 
+
+=== S2-18 ===
+        synchronized(lock) { 
+            // Wait while buffer is full 
+            while (buffer.size() >= MAX_SIZE) { 
+                try { 
+                    System.out.println("Buffer full, producer waiting..."); 
+                    lock.wait(); // Wait for space 
+                } catch (InterruptedException e) { 
+                    Thread.currentThread().interrupt(); 
+                    return; 
+                } 
+            } 
+             
+            // Add item to buffer 
+            buffer.offer(item); 
+            System.out.println("Produced: " + item + " (Buffer size: " + 
+buffer.size() + ")"); 
+             
+            // Notify consumers that item is available 
+            lock.notifyAll(); 
+        } 
+    } 
+     
+    // Consumer takes items from buffer 
+    public String consume() { 
+        synchronized(lock) { 
+            // Wait while buffer is empty 
+            while (buffer.isEmpty()) { 
+                try { 
+                    System.out.println("Buffer empty, consumer waiting..."); 
+                    lock.wait(); // Wait for items 
+                } catch (InterruptedException e) { 
+                    Thread.currentThread().interrupt(); 
+                    return null; 
+                } 
+            } 
+             
+            // Take item from buffer 
+            String item = buffer.poll(); 
+            System.out.println("Consumed: " + item + " (Buffer size: " + 
+buffer.size() + ")"); 
+             
+            // Notify producers that space is available 
+            lock.notifyAll(); 
+             
+            return item; 
+        } 
+    } 
+} 
+ 
+// Test the producer-consumer system 
+public class ProducerConsumerTest { 
+    public static void main(String[] args) { 
+        SharedBuffer buffer = new SharedBuffer(); 
+         
+        // Create producer thread 
+        Thread producer = new Thread(() -> { 
+            for (int i = 1; i <= 10; i++) { 
+
+=== S2-19 ===
+                buffer.produce("Item-" + i); 
+                try { 
+                    Thread.sleep(500); // Produce every 500ms 
+                } catch (InterruptedException e) { 
+                    Thread.currentThread().interrupt(); 
+                    break; 
+                } 
+            } 
+        }, "Producer"); 
+         
+        // Create consumer thread 
+        Thread consumer = new Thread(() -> { 
+            for (int i = 1; i <= 10; i++) { 
+                String item = buffer.consume(); 
+                if (item != null) { 
+                    try { 
+                        Thread.sleep(800); // Consume every 800ms (slower 
+than producer) 
+                    } catch (InterruptedException e) { 
+                        Thread.currentThread().interrupt(); 
+                        break; 
+                    } 
+                } 
+            } 
+        }, "Consumer"); 
+         
+        producer.start(); 
+        consumer.start(); 
+         
+        try { 
+            producer.join(); 
+            consumer.join(); 
+        } catch (InterruptedException e) { 
+            Thread.currentThread().interrupt(); 
+        } 
+         
+        System.out.println("Producer-Consumer test completed!"); 
+    } 
+} 
+In this example, the producer waits when the buffer is full, and the consumer 
+waits when the buffer is empty. They notify each other when conditions 
+change! 
+Practice Tasks 
+Ready to practice? Here are 6 hands-on tasks to help you master Java 
+synchronization. Start with Task 1 and work your way up - each one builds on 
+the previous concepts! 
+
+=== S2-20 ===
+Task 1: Fix the Broken Counter 
+Problem: The following counter class is not thread-safe. Multiple threads 
+calling increment() will cause race conditions. 
+public class BrokenCounter { 
+    private int count = 0; 
+     
+    public void increment() { 
+        // TODO: Add synchronization here to make this thread-safe 
+        count++; 
+    } 
+     
+    public int getCount() { 
+        // TODO: Add synchronization here to ensure consistent reads 
+        return count; 
+    } 
+} 
+ 
+// Test class - Complete this to test your counter 
+public class CounterTest { 
+    public static void main(String[] args) throws InterruptedException { 
+        BrokenCounter counter = new BrokenCounter(); 
+         
+        // TODO: Create 5 threads using a Thread array 
+        // Each thread should increment the counter 1000 times 
+        // Use a for loop to create threads like this: 
+        // threads[i] = new Thread(() -> { ... }); 
+         
+        // TODO: Start all threads using a for loop 
+         
+        // TODO: Wait for all threads to complete using join() 
+         
+        // TODO: Print the final count and expected result (5000) 
+        System.out.println("Final count: " + counter.getCount()); 
+        System.out.println("Expected: 5000"); 
+    } 
+} 
+Your Task: Fix the BrokenCounter class and complete the test class. Run the test 
+multiple times - you should always get exactly 5000. 
+Task 2: Build a Thread-Safe Shopping Cart 
+Problem: Create a shopping cart that multiple threads can safely use to add 
+items and calculate totals. 
+public class ShoppingCart { 
+    private List<String> items = new ArrayList<>(); 
+    private double totalPrice = 0.0; 
+     
+
+=== S2-21 ===
+    public void addItem(String item, double price) { 
+        // TODO: Add synchronization to make this thread-safe 
+        // Add the item to the items list 
+        // Add the price to totalPrice 
+        // Print: "Added: [item] ($[price])" 
+    } 
+     
+    public double getTotalPrice() { 
+        // TODO: Add synchronization to ensure consistent reads 
+        // Return the total price 
+    } 
+     
+    public int getItemCount() { 
+        // TODO: Add synchronization to ensure consistent reads 
+        // Return the size of the items list 
+    } 
+     
+    public void printCart() { 
+        // TODO: Add synchronization to ensure consistent snapshot 
+        // Print the cart contents and total price 
+        // Format: "Cart contents: [items]" 
+        //         "Total: £[totalPrice]" 
+    } 
+} 
+ 
+// Test class - Complete this to test your shopping cart 
+public class ShoppingCartTest { 
+    public static void main(String[] args) throws InterruptedException { 
+        ShoppingCart cart = new ShoppingCart(); 
+         
+        // TODO: Create 3 threads that add different items 
+        // Thread 1: Add "Apple" (£1.50), "Banana" (£0.75), "Orange" (£2.00) 
+        // Thread 2: Add "Bread" (£3.50), "Milk" (£4.25) 
+        // Thread 3: Add "Cheese" (£5.75), "Eggs" (£2.50), "Butter" (£3.25) 
+         
+        // TODO: Start all threads 
+         
+        // TODO: Wait for all threads to complete 
+         
+        // TODO: Print final cart contents and verify totals 
+        cart.printCart(); 
+    } 
+} 
+Bonus Challenge: Optimize using synchronized blocks instead of 
+synchronized methods. Which parts actually need synchronization? 
+Task 3: Create a Thread-Safe Bank Account 
+Problem: Build a bank account class that handles deposits and withdrawals 
+safely from multiple threads. 
+public class BankAccount { 
+
+=== S2-22 ===
+    private double balance; 
+    private String accountNumber; 
+     
+    public BankAccount(String accountNumber, double initialBalance) { 
+        this.accountNumber = accountNumber; 
+        this.balance = initialBalance; 
+    } 
+     
+    public void deposit(double amount) { 
+        // TODO: Add input validation - throw IllegalArgumentException if 
+amount <= 0 
+        // TODO: Add synchronization 
+        // TODO: Add amount to balance 
+        // TODO: Print: "Deposited £[amount]. New balance: £[balance]" 
+    } 
+     
+    public boolean withdraw(double amount) { 
+        // TODO: Add input validation - throw IllegalArgumentException if 
+amount <= 0 
+        // TODO: Add synchronization 
+        // TODO: Check if sufficient funds available 
+        // TODO: If yes: subtract amount and print success message, return 
+true 
+        // TODO: If no: print "Insufficient funds" message, return false 
+    } 
+     
+    public double getBalance() { 
+        // TODO: Add synchronization for consistent reads 
+        // TODO: Return current balance 
+    } 
+} 
+ 
+// Test class - Complete this to test your bank account 
+public class BankAccountTest { 
+    public static void main(String[] args) throws InterruptedException { 
+        BankAccount account = new BankAccount("ACC-001", 1000.0); 
+         
+        // TODO: Create multiple threads for testing: 
+        // - 2 threads that each deposit £100 five times 
+        // - 2 threads that each try to withdraw £50 ten times   
+        // - 1 thread that checks balance every 500ms for 5 seconds 
+         
+        // TODO: Start all threads 
+         
+        // TODO: Wait for all deposit/withdraw threads to complete 
+         
+        // TODO: Print final balance and verify it's correct 
+        // Expected: 1000 + (2 * 5 * 100) - (2 * 10 * 50) = 1000 + 1000 - 
+1000 = 1000 
+        System.out.println("Final balance: £" + account.getBalance()); 
+    } 
+} 
+Task 4: Warehouse Inventory System 
+
+=== S2-23 ===
+Problem: Create a warehouse system that tracks different products with 
+separate locks for better performance. 
+public class Warehouse { 
+    private int laptops = 100; 
+    private int phones = 200; 
+    private int tablets = 50; 
+     
+    // TODO: Create separate final Object locks for each product 
+    // private final Object laptopLock = new Object(); 
+    // private final Object phoneLock = ?; 
+    // private final Object tabletLock = ?; 
+     
+    public boolean orderLaptops(int quantity) { 
+        // TODO: Synchronize on laptopLock 
+        // TODO: Check if quantity <= laptops 
+        // TODO: If yes: subtract quantity, print success message, return 
+true 
+        // TODO: If no: print "Not enough laptops" message, return false 
+    } 
+     
+    public boolean orderPhones(int quantity) { 
+        // TODO: Implement similar to orderLaptops but for phones 
+        // TODO: Use phoneLock for synchronization 
+    } 
+     
+    public boolean orderTablets(int quantity) { 
+        // TODO: Implement similar to orderLaptops but for tablets 
+        // TODO: Use tabletLock for synchronization 
+    } 
+     
+    public void restockLaptops(int quantity) { 
+        // TODO: Synchronize on laptopLock 
+        // TODO: Add quantity to laptops 
+        // TODO: Print: "Restocked [quantity] laptops. Total: [laptops]" 
+    } 
+     
+    public void restockPhones(int quantity) { 
+        // TODO: Implement similar to restockLaptops but for phones 
+    } 
+     
+    public void restockTablets(int quantity) { 
+        // TODO: Implement similar to restockLaptops but for tablets 
+    } 
+     
+    public void printInventory() { 
+        // TODO: This is tricky! You need to read all three products safely 
+        // TODO: To avoid deadlocks, always acquire locks in the same order 
+        // TODO: Synchronize on laptopLock first, then phoneLock, then 
+tabletLock 
+        // TODO: Print: "Inventory - Laptops: [count], Phones: [count], 
+Tablets: [count]" 
+    } 
+} 
+ 
+
+=== S2-24 ===
+// Test class - Complete this to test your warehouse 
+public class WarehouseTest { 
+    public static void main(String[] args) throws InterruptedException { 
+        Warehouse warehouse = new Warehouse(); 
+         
+        // TODO: Create threads to test different scenarios: 
+        // - Thread 1: Order 20 laptops, then 10 more 
+        // - Thread 2: Order 50 phones, then 30 more   
+        // - Thread 3: Order 15 tablets, then 20 more 
+        // - Thread 4: Restock 25 laptops, 40 phones, 30 tablets 
+        // - Thread 5: Print inventory every 1 second for 5 seconds 
+         
+        // TODO: Start all threads 
+         
+        // TODO: Wait for order/restock threads to complete 
+         
+        // TODO: Print final inventory 
+        warehouse.printInventory(); 
+    } 
+} 
+Challenge: Notice how different product operations can run simultaneously! 
+This is much more efficient than synchronizing everything on one lock. 
+Task 5: Producer-Consumer Message System 
+Problem: Create a message system where producer threads add messages 
+and consumer threads read them. 
+public class MessageQueue { 
+    private Queue<String> messages = new LinkedList<>(); 
+    private final int MAX_SIZE = 10; 
+     
+    public void addMessage(String message) { 
+        // TODO: Add synchronization 
+        // TODO: Check if queue size >= MAX_SIZE 
+        // TODO: If full: print "Queue full, cannot add: [message]" and 
+return 
+        // TODO: If not full: add message and print "Added: [message] (Size: 
+[currentSize])" 
+    } 
+     
+    public String getMessage() { 
+        // TODO: Add synchronization 
+        // TODO: Check if queue is empty 
+        // TODO: If empty: print "No messages available" and return null 
+        // TODO: If not empty: remove and return first message 
+        //       Print "Retrieved: [message] (Size: [currentSize])" 
+    } 
+     
+    public int getSize() { 
+        // TODO: Add synchronization for consistent reads 
+        // TODO: Return queue size 
+
+=== S2-25 ===
+    } 
+     
+    public boolean isEmpty() { 
+        // TODO: Add synchronization for consistent reads 
+        // TODO: Return whether queue is empty 
+    } 
+} 
+ 
+// Test class - Complete this to test your message queue 
+public class MessageQueueTest { 
+    public static void main(String[] args) throws InterruptedException { 
+        MessageQueue queue = new MessageQueue(); 
+         
+        // TODO: Create producer threads 
+        // Producer 1: Add messages "P1-Message-0" through "P1-Message-4" 
+        // Producer 2: Add messages "P2-Message-0" through "P2-Message-4" 
+        // Producer 3: Add messages "P3-Message-0" through "P3-Message-4" 
+        // Add 100ms delay between each message 
+         
+        // TODO: Create consumer threads   
+        // Consumer 1: Retrieve 7 messages with 150ms delay between each 
+        // Consumer 2: Retrieve 8 messages with 120ms delay between each 
+         
+        // TODO: Start all threads (producers first, then consumers) 
+         
+        // TODO: Wait for all threads to complete 
+         
+        // TODO: Print final queue status 
+        System.out.println("Final queue size: " + queue.getSize()); 
+    } 
+} 
+Tips for Success 
+• Start Simple: Begin with synchronized methods, then optimize with 
+blocks if needed 
+• Test Thoroughly: Run your solutions multiple times to catch race 
+conditions 
+• Think About Locks: What data needs protection? Can operations run 
+simultaneously? 
+• Handle Edge Cases: What happens with null values, negative numbers, 
+or empty collections? 
+• Use Clear Variable Names: balanceLock is better than lock1 
+• Add Logging: Print messages to see the order of operations across 
+threads 
+
+=== S2-26 ===
+Bonus: After completing these tasks, try to break your own code! Create test 
+scenarios with many threads and see if you can find any remaining race 
+conditions. 
+ 

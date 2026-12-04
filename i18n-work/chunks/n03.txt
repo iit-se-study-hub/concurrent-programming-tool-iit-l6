@@ -1,0 +1,22 @@
+<<20096>>
+A variable of the interface type «BlockingQueue» that only holds Integers, pointing to an «ArrayBlockingQueue» with room for 5. The «<>» lets Java infer «Integer».
+<<20097>>
+Why compare two Strings with «equals()» rather than «==»?
+<<20098>>
+«==» checks whether both references point to the same object; «equals()» checks whether the text is the same. Two equal strings built at runtime are often different objects.
+<<20099>>
+Which lives on the shared heap and which on a thread's own stack: a local «int i», the object from «new ArrayList<>()», and the reference variable «list» declared inside a method?
+<<20100>>
+«i» and the reference «list» are locals, so they are on the thread's stack. The ArrayList object itself is on the shared heap; if another thread gets that reference, the list is shared.
+<<20101>>
+A named list of methods without bodies. A class that «implements» it promises to provide them. A class can implement many interfaces.
+<<20102>>
+A short way to write a one-method object: «() -> doWork()». Works for interfaces with exactly one method, such as Runnable and Callable.
+<<20103>>
+An exception the compiler makes you handle: catch it or declare it with «throws». «InterruptedException» is one.
+<<20104>>
+Type parameters in angle brackets, like «List<Integer>», that say what a class or collection holds.
+<<20105>>
+The memory area where all objects live. Shared by every thread, so objects there can be raced on.
+<<20106>>
+Each thread's private memory for its method calls and local variables. Other threads can't see it.

@@ -1,0 +1,6 @@
+<<510>>
+A normal, non-daemon thread. The JVM keeps running while at least one is alive. «main» is a user thread.
+<<727>>
+Dijkstra, 1965, critical section problem
+<<801>>
+write release happens-before read acquire

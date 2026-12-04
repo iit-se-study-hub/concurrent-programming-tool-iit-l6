@@ -1,0 +1,72 @@
+<<140>>
+ඇයි අපි «wait()» වටේට «if» වෙනුවට «while» පාවිච්චි කරන්නම ඕනේ?
+<<141>>
+මොකද thread එක ඇහැරුණාට පස්සෙත් condition එක තාම false වෙලා තියෙන්න පුළුවන්: spurious wakeups වෙන්න පුළුවන්, ඒ වගේම consumers ලා කීපදෙනෙක් ඉන්නකොට වෙන එක්කෙනෙක් ඊට කලින් item එක අරගෙන තියෙන්නත් පුළුවන්. හැම ඇහැරීමකටම පස්සේ «while» එකෙන් ආයෙත් condition එක check කරලා බලනවා.
+<<142>>
+Thread A තාම «synchronized (lock)» ඇතුළේ ඉන්න ගමන් «lock.notify()» call කරනවා. A ඒ block එකෙන් එළියට යනකම් ඇහැරුණු thread එක ඉන්නේ මොන state එකේද?
+<<143>>
+BLOCKED. ඒක wait set එකෙන් අයින් වෙලා තිබුණත්, A තාම අල්ලගෙන ඉන්න lock එක ආයෙත් ගන්න ඕනේ (Java වල signal-and-continue ක්‍රමය නිසා).
+<<144>>
+ReentrantLock, Conditions සහ BlockingQueue
+<<145>>
+එකක් වෙනුවට waiting rooms දෙකක්: producers ලා "not full" එකේ බලන් ඉන්නවා, consumers ලා "not empty" එකේ බලන් ඉන්නවා, එතකොට හැම signal එකකින්ම ඇහැරෙන්නේ අදාළ කට්ටිය විතරයි.
+<<146>>
+«lock.lock(); try { … } finally { lock.unlock(); }». Conditions («await»/«signal») වලින් වෙනම wait queues දෙනවා; «BlockingQueue.put/take» ඔය ඔක්කොම ඔයා වෙනුවෙන් කරලා දෙනවා.
+<<147>>
+fair = new ReentrantLock(true)
+<<148>>
+put/take වලින් block වෙනවා · offer/poll වලින් block වෙන්නේ නෑ
+<<149>>
+[[ReentrantLock|reentrantlock]] වලින් «synchronized» කරන දේම කරනවා, ඊට අමතරව: [[condition]] objects කීපයක්, අවශ්‍ය නම් fairness, «tryLock()» (timeout එකක් එක්ක හෝ නැතුව) සහ interrupt කරන්න පුළුවන් විදියට wait වෙන එකත් දෙනවා.
+<<150>>
+Explicit lock එකක් ඔයා වෙනුවෙන් ඉබේම release **වෙන්නේ නෑ**. හැමතිස්සෙම «lock.lock(); try { work(); } finally { lock.unlock(); }» දාන්න, නැත්නම් exception එකක් ආවොත් ඒක සදහටම lock වෙලා තියෙයි.
+<<151>>
+[[condition]] එකක් කියන්නේ lock එකකට සම්බන්ධ කරපු වෙනම waiting room එකක්, එතකොට producers ලටයි consumers ලටයි වෙන වෙනම rooms වල බලන් ඉන්න පුළුවන්. «Condition notFull = lock.newCondition();» වලින් එකක් හදාගන්න. ඊටපස්සේ «notFull.await()» වැඩ කරන්නේ «wait()» වගේමයි, ඒ වගේම «notEmpty.signalAll()» වැඩ කරන්නේ «notifyAll()» වගේමයි, හැබැයි ඇහැරවන්නේ **ඒ** condition එක උඩ බලන් ඉන්න threads විතරයි.
+<<152>>
+ReentrantLock එකකුයි Conditions දෙකකුයි එක්ක ආයේ හදපු one-slot mailbox එක: mailbox එක full වෙලා තියෙනකම් «put» එක «notFull» උඩ බලන් ඉඳලා, value එක store කරලා, ඊටපස්සේ «notEmpty» එකට signal කරනවා (consumer කෙනෙක්ව ඇහැරවන්න). ඒක empty වෙලා තියෙනකම් «get» එක «notEmpty» උඩ බලන් ඉඳලා, value එක අරගෙන, ඊටපස්සේ «notFull» එකට signal කරනවා (producer කෙනෙක්ව ඇහැරවන්න). Wait වෙන තැන වටේට දාන «while»-loop නීතිය තාමත් ඒ විදියටම අදාළයි.
+<<153>>
+Production වලට හරියන උත්තරේ තමයි [[BlockingQueue|blockingqueue]]: අතින් lock කරන්න ඕනේ නෑ. «ArrayBlockingQueue» (fixed size එකක් තියෙන), «LinkedBlockingQueue» (අවශ්‍ය නම් bound කරන්න පුළුවන්), «PriorityBlockingQueue» (unbounded, පිළිවෙළකට තියෙන), «SynchronousQueue» (capacity එක බිංදුවයි, කෙලින්ම අතින් අතට දෙනවා).
+<<154>>
+ඒකේ methods: · «put(x)» / «take()» full / empty වුණාම **block** වෙනවා · «offer(x)» / «poll()» එකපාරටම «false» / «null» return කරනවා · «offer(x, 5, SECONDS)» / «poll(5, SECONDS)» යම් කාල සීමාවක් වෙනකම් බලන් ඉන්නවා.
+<<155>>
+«synchronized» සහ «ReentrantLock» සංසන්දනය: · syntax: synchronized කොටයි; ReentrantLock වලට lock/try/finally ඕනේ · unlocking: ඉබේම වෙනවා vs ඔයා «unlock()» call කරන්න ඕනේ · fairness: නෑ vs අවශ්‍ය නම් දාගන්න පුළුවන් · waiting rooms: එක wait set එකයි vs ඔයාට ඕන තරම් Conditions · අතෑරලා දාන එක: කරන්න බෑ vs «tryLock()» හෝ «tryLock(timeout)».
+<<156>>
+ඔයාගේ Week 3 «SingleSlotReentrant» එකේ දෙපැත්තටම පාවිච්චි කරන්නේ **එක** Condition එකක් එක්ක «signalAll()». ඒක වැඩ කරනවා, හැබැයි Conditions දෙකක් («notFull», «notEmpty») තිබුණා නම් ඇත්තටම ඉස්සරහට යන්න පුළුවන් පැත්ත විතරක් ඇහැරවන්න තිබුණා.
+<<157>>
+Full වුණු ArrayBlockingQueue එකක «queue.put(x)» සහ «queue.offer(x)» අතර වෙනස මොකක්ද?
+<<158>>
+«put» එකෙන් ඉඩක් එනකම් block වෙනවා (thread එක WAITING state එකට යනවා). «offer» එකෙන් එකපාරටම «false» return කරනවා, මුකුත් add කරන්නේ නෑ.
+<<159>>
+synchronized වලට කරන්න බැරි, ReentrantLock වලට කරන්න පුළුවන් දේවල් දෙකක් දෙන්න.
+<<160>>
+මේවායින් ඕනෑම දෙකක්: block වෙන්නේ නැතුව «tryLock()», «tryLock(timeout)», fair FIFO mode එකක් («new ReentrantLock(true)»), Condition objects කීපයක්, interrupt කරන්න පුළුවන් lock waiting එකක් («lockInterruptibly()»).
+<<161>>
+Bounded buffers: producers ලා ගොඩක්, consumers ලා ගොඩක්
+<<162>>
+කෝපි කඩේ order rail එක වගේ: customers ලා orders pin කරනවා, baristas ලා ඒවා ගන්නවා. Rail එක full වුණාම customers ලා බලන් ඉන්නවා; ඒක empty වුණාම baristas ලා බලන් ඉන්නවා.
+<<163>>
+Slots N ගාණක් තියෙන circular buffer එකක්: «count == N» වෙලා තියෙනකම් producers ලා බලන් ඉන්නවා, «count == 0» වෙලා තියෙනකම් consumers ලා බලන් ඉන්නවා. "Producers done" counter එකකින් හෝ poison pill එකකින් consumers ලාව පිරිසිදුවට නවත්තන්න.
+<<164>>
+ඉබේම අවසන් වීම (natural termination)
+<<165>>
+buffer එකේ size එක වැදගත්
+<<166>>
+Multi-slot (bounded) buffer එකක් කියන්නේ එකක් විතරක් නෙවෙයි, items කීපයක් තියාගන්න පුළුවන් shared buffer එකක්. Capacity 3 නම්: «[1][2][ ]» තාම ඉඩ තියෙන නිසා producer කෙනෙක්ට add කරන්න පුළුවන්; «[1][2][3]» ඒක full නිසා producer කෙනෙක්ට බලන් ඉන්න වෙනවා; «[ ][ ][ ]» ඒක empty නිසා consumer කෙනෙක්ට බලන් ඉන්න වෙනවා.
+<<167>>
+සාමාන්‍යයෙන් buffer එක කියන්නේ රවුමට පාවිච්චි කරන array එකක්, ඊළඟ හිස් slot එකට එක index එකකුයි, ඊළඟට ගන්න තියෙන item එකට තව index එකකුයි තියෙනවා. දානකොට: «buffer[putIndex] = v; putIndex = (putIndex + 1) % buffer.length; count++;». ගන්න එක ඒකේ අනිත් පැත්ත «takeIndex» සහ «count--» එක්ක. «%» එකෙන් අන්තිම slot එකේ ඉඳන් index එක ආයෙත් 0 ට කැරකිලා එනවා.
+<<168>>
+[[poison pill]] එකක් (විශේෂ "stop" item එකක්) නැතුව consumers ලා නවත්තන්න ඕනේ කියලා දැනගන්න විදිය: buffer එකෙන් «activeProducers» ගාණ count කරනවා. හැම producer කෙනෙක්ම වැඩ ඉවර වුණාම «producerDone()» call කරනවා, ඒකෙන් එකක් අඩු කරලා «signalAll()» call කරනවා නිදාගෙන ඉන්න consumers ලාට ආයෙත් check කරන්න. «activeProducers == 0» වෙලා buffer එකත් empty වුණාම «take()» එකෙන් «null» return කරනවා, ඒ වගේම «null» ආවම consumer exit වෙනවා.
+<<169>>
+Bounded buffer එකකින් **backpressure** එකක් දෙනවා: buffer එක full වෙන හැම වෙලාවෙම බලන් ඉන්න වෙන නිසා, වේගවත් producer කෙනෙක්ට හෙමින් වැඩ කරන consumer කෙනෙක්ව වැඩ ගොඩකින් යට කරන්න බෑ. (Lecture එකේ උදාහරණේ තියෙන්නේ හෙමින් වැඩ කරන consumer ළඟට එනකම් නැවතිලා ඉන්න වෙන වේගවත් producer කෙනෙක් ගැන.)
+<<170>>
+Buffer size එක වැදගත්: producers ලා 5 දෙනෙක් එක්ක capacity 1 තිබුණොත් ඒක bottleneck එකක් වෙනවා; 10,000 ක් දැම්මොත් memory නාස්ති වෙලා ප්‍රශ්න හැංගෙනවා; threads ගාණට ආසන්න ගාණක් තමයි සාධාරණ balance එක.
+<<171>>
+Bounded buffer එකක, producer කෙනෙක් බලන් ඉන්න ඕනේ කවද්ද, ඒ වගේම consumer කෙනෙක් බලන් ඉන්න ඕනේ කවද්ද?
+<<172>>
+Buffer එක **full** වෙලා තියෙනකම් («count == capacity») producer බලන් ඉන්නවා. ඒක **empty** වෙලා තියෙනකම් («count == 0») consumer බලන් ඉන්නවා.
+<<173>>
+විශේෂ "poison" item එකක් නැතුව, කවද්ද නවත්තන්න ඕනේ කියලා consumers ලා දැනගන්නේ කොහොමද?
+<<174>>
+Active producers ලා ගාණ count කරන්න. හැම producer කෙනෙක්ම අන්තිමට «producerDone()» call කරනවා (අඩු කරනවා + «signalAll()»). Queue එක empty වෙලා «activeProducers == 0» කියලා දකින consumer කෙනෙක් «null» return කරලා exit වෙනවා.
+<<175>>
+Readers-writers ප්‍රශ්නය

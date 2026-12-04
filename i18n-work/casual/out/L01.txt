@@ -1,0 +1,84 @@
+<<1>>
+Concurrency, parallelism, processes සහ threads
+<<2>>
+එක කෝකියෙක් පෑන් තුනක් අතර මාරු වෙවී උයන එක තමයි **concurrency** කියන්නේ. කෝකියෝ තුන්දෙනෙක් තම තමන්ගේ පෑන් වල එකපාර උයන එක තමයි **parallelism**.
+<<3>>
+Concurrency = වැඩ ගොඩක් එකපාර **කෙරීගෙන යනවා** (ඒවා මාරුවෙන් මාරුවට වෙන්නේ). Parallelism = වැඩ ගොඩක් **හරියටම එකම මොහොතේ run වෙනවා** (මේකට cores කිහිපයක් ඕනේ).
+<<4>>
+එක core එකකින් concurrent වෙන්න පුළුවන්
+<<5>>
+threads ටික heap එක share කරගන්නවා
+<<6>>
+[[thread]] එකක් කියන්නේ ඔයාගේ program එක ඇතුළේ ඉන්න වැඩකාරයෙක් වගේ. Program එක (ඒ කියන්නේ [[process]] එක) තමයි factory එක; threads කියන්නේ එකම වෙලාවේ වෙනස් වෙනස් වැඩ කරන්න පුළුවන් ඒකේ ඉන්න වැඩකාරයෝ.
+<<7>>
+**එක CPU core එකක** දී scheduler එක හැම thread එකටම පොඩි වෙලාවක් ([[quantum|time slice]] එකක්) දීලා, ඒවා අතරේ කොච්චර වේගෙන් මාරු වෙනවද කිව්වොත් ඔක්කොම එකපාර වෙනවා වගේ පේන්නේ. Lecture එකේ මේකට "fake concurrency" කිව්වට, හොඳම නම තමයි **interleaving හරහා වෙන concurrency**.
+<<8>>
+**Cores දෙකක් හෝ ඊට වැඩි ගාණක්** තියෙනකොට, threads දෙකකට හරියටම එකම මොහොතේ instructions execute කරන්න පුළුවන්. ඒක තමයි "true concurrency" කියන්නේ, ඇත්තටම ඒක [[parallelism]].
+<<9>>
+Concurrency වලට processor එකකට වඩා ඕනේ **නෑ**: එක core එකකදී threads ටික නිකන්ම මාරුවෙන් මාරුවට වැඩ කරනවා. ඒක හදලා තියෙන්නෙත් single-core machines වලටමයි. Hardware එකේ cores කිහිපයක් තියෙනකොට concurrency run වෙන්න පුළුවන් එක විදිහක් විතරයි parallelism කියන්නේ.
+<<10>>
+[[process]] එකකට ඒකටම වෙන් වුණු memory සහ resources තියෙනවා. එක process එකක් ඇතුළේ ඉන්න threads ටික heap එක, code එක සහ open files **share කරගන්නවා**; හැම thread එකකටම වෙනම හම්බවෙන්නේ එයාගෙම **වෙනම stack එකක්** සහ program counter එක විතරයි. ඒකයි threads වලට "lightweight" කියන්නේ: processes වලට වඩා thread එකක් හදන එකයි, ඒවා අතරේ [[switching|context switch]] කරන එකයි ගොඩක් අඩු වියදමකින් කරන්න පුළුවන්.
+<<11>>
+හැම Java program එකකම දැනටමත් එක thread එකක් තියෙනවා: «main». «main()» ඇතුළේ «Thread.currentThread().getName()» දැම්මොත් print වෙන්නේ «main» කියලා.
+<<12>>
+Threads run වෙන පිළිවෙළ **nondeterministic**: ඒක තීරණය කරන්නේ OS scheduler එක. Threads ටික පිළිවෙළට start කළා කියලා (Worker-0, Worker-1, …) ඒ පිළිවෙළටම print වෙන්නේ නෑ, ඒ වගේම එකම program එක දෙපාරක් run කළොත් වෙනස් results එන්න පුළුවන්.
+<<13>>
+Tutorial 1 Q1: single-core CPU එකක් runnable threads තුනක් අතරේ මාරු වෙවී වැඩ කරනවා. මේක concurrency ද, parallelism ද නැත්නම් දෙකමද?
+<<14>>
+**Concurrency විතරයි.** එක core එකකට එකපාර run කරන්න පුළුවන් එක instruction stream එකයි, ඒ නිසා threads ටික interleave වෙනවා. කිසිම දෙයක් හරියටම එකම මොහොතේ run වෙන්නේ නෑ.
+<<15>>
+Four-core computer එකක threads අටක් run වෙනවා; සමහර ඒවා execute වෙන අතරේ අනිත් ඒවා බලන් ඉන්නවා. මේක මොකක්ද?
+<<16>>
+**දෙකම.** Cores හතර උඩ threads හතරක් දක්වා එකම මොහොතේ run වෙනවා (parallelism), ඒ වගේම threads අටම ඒ cores වල මාරුවෙන් මාරුවට වැඩ කරනවා (concurrency).
+<<17>>
+Threads හදන එක සහ start කරන එක
+<<18>>
+«start()» කියන්නේ වැඩේට අලුත් වැඩකාරයෙක් ගන්නවා වගේ. «run()» කියන්නේ ඔයාම ඒ වැඩේ කරනවා, එතකොට ඔයා එක්ක සමාන්තරව වෙන මුකුත් run වෙන්නේ නෑ.
+<<19>>
+කරන්න තියෙන වැඩේ «run()» ඇතුළේ දාලා, ඒක පටන් ගන්න ඕනේ «start()» එකෙන්. කෙලින්ම «run()» call කළොත් ඒක run වෙන්නේ දැනට ඉන්න thread එකේමයි: අලුත් thread එකක් නෑ, concurrency ත් නෑ.
+<<20>>
+Thread extend කරන එක
+<<21>>
+Runnable implement කරන එක (වඩා හොඳයි)
+<<22>>
+start() එකපාරයි
+<<23>>
+නිකන්ම «new Thread()» කියලා හැදුවොත් ඒක වැඩක් නැති වැඩකාරයෙක් වගේ: පටන් ගත්ත ගමන්ම නවතිනවා. එයාට වැඩක් දෙන්න ක්‍රම දෙකක් තියෙනවා: «Thread» subclass කරලා «run()» override කරන එක, නැත්නම් එයාට «Runnable» එකක් දෙන එක.
+<<24>>
+Slides වල තියෙන ක්‍රම හතර: · **Thread extend කරලා**: «class MyThread extends Thread { public void run() {…} }» ඊටපස්සේ «new MyThread().start()» · **Runnable implement කරලා**: «new Thread(new MyRunnable(), "Thread-02").start()» · **lambda** (Java 8+): «new Thread(() -> {…}, "Thread-03")» · «Thread» හරි «Runnable» හරි එකක **anonymous class** එකක් විදිහට.
+<<25>>
+ඇයි [[runnable]] වඩා හොඳ: Java වල තියෙන්නේ single inheritance, ඒ නිසා «Thread» extend කරපු class එකකට වෙන මුකුත් extend කරන්න බෑ; මේකෙන් **වැඩේ (task)** ඒක run කරන **thread** එකෙන් වෙන් කරනවා; ඒ වගේම ඒ «Runnable» එකම පස්සේ [[ExecutorService|executorservice]] එකකට දෙන්නත් පුළුවන්.
+<<26>>
+Runnables [[thread pools|thread pool]] වලට හොඳටම ගැළපෙනවා: coffee shop එකක පෝලිමේ ඉන්න customers ලා වගේ tasks ටික queue එකක බලන් ඉන්නවා, එතකොට free වෙන ඕනෙම thread එකක් (barista) ඊළඟ වැඩේ අරගෙන කරනවා.
+<<27>>
+«t.run()» කියන්නේ නිකන්ම සාමාන්‍ය method call එකක්. ඒක run වෙන්නේ ඒක call කරපු thread එකේමයි (සාමාන්‍යයෙන් «main»), එකකට පස්සේ එකක්. «t.start()» එකෙන් විතරයි JVM එකෙන් අලුත් thread එකක් ඉල්ලන්නේ, ඊටපස්සේ ඒ thread එක ඔයා වෙනුවෙන් «run()» call කරනවා.
+<<28>>
+එක Thread object එකකට «start()» call කරන්න පුළුවන් **එකපාරයි**. Thread එකේ වැඩේ ඉවර වුණාට පස්සේ වුණත්, දෙවැනි පාරට «start()» කළොත් «IllegalThreadStateException» එකක් එනවා. ඒ වැඩේම ආයේ run කරන්න ඕනේ නම් අලුත් Thread එකක් හදන්න ඕනේ.
+<<29>>
+Counting example එකේදී, අලුත් thread එක තත්පරෙන් තත්පරේ Count 1 ඉඳන් 5 වෙනකන් print කරන අතරේ, «main» එක එවෙලෙම "Main program continues..." කියලා print කරනවා. ඔයා «join()» call කළොත් මිසක් main එක බලන් ඉන්නේ නෑ.
+<<30>>
+Tutorial 1 Q4: «MyThread.run()» එකෙන් «Thread.currentThread().getName()» print කරනවා. «t1.start()» දැම්මොත් මොකක්ද print වෙන්නේ, «t1.run()» දැම්මොත් මොකක්ද print වෙන්නේ?
+<<31>>
+«start()» එක්ක: «Thread-0» වගේ අලුත් thread එකක නමක්. «run()» එක්ක: «main», මොකද ඒ method එක run වුණේ main thread එකේමයි, අලුත් thread එකක් හැදුණේ නෑ.
+<<32>>
+Tutorial 1 Q5: t1 එකෙන් A:1–5 print කරනවා, t2 එකෙන් B:1–5 print කරනවා. Output එක හැමතිස්සෙම A පේළි ඔක්කොම ඉවර වෙලා ඊටපස්සේ B පේළි ඔක්කොම එයිද?
+<<33>>
+නෑ. Scheduler එක ඒවා කලවම් කරලා interleave කරන්න පුළුවන්, උදාහරණයක් විදිහට «A:1, B:1, A:2, A:3, B:2…». හැම thread එකකම තමන්ගේ පේළි ටික පිළිවෙළට තියෙනවා, හැබැයි threads දෙක අතරේ කලවම් වෙන විදිහ run කරන පාරෙන් පාරට වෙනස් වෙනවා.
+<<34>>
+නම් දාන එක, sleep, join, interrupt සහ daemon threads
+<<35>>
+Daemon threads කියන්නේ රෑට අස්කරන cleaners ලා වගේ: අන්තිම office worker ගෙදර ගිය ගමන්, එයාලා වැඩ ඉවර කළත් නැතත් building එක වහනවා.
+<<36>>
+Debug කරන්න ලේසි වෙන්න threads වලට නම් දාන්න, බලන් ඉන්න «sleep()» සහ «join()» පාවිච්චි කරන්න, thread එකකට නවතින්න කියන්න «interrupt()», ඒ වගේම JVM එක බලන් ඉන්නේ නැති background උදව්කාරයෝ හදන්න («start()» කරන්න කලින්) «setDaemon(true)» දාන්න.
+<<37>>
+join() එකෙන් thread එකක් ඉවර වෙනකන් බලන් ඉන්නවා
+<<38>>
+කවදාවත් stop() කරන්න එපා
+<<39>>
+start කරන්න කලින් setDaemon
+<<40>>
+Thread එකකට නමක් දාන්නේ «new Thread(task, "Task Worker")» හරි «setName(…)» හරි පාවිච්චි කරලා. ඒක ආයේ කියවගන්නේ «getName()» එකෙන්. ඕනෙම code එකක් ඇතුළේ, ඒක run කරන්නේ මොන thread එකද කියලා «Thread.currentThread()» එකෙන් බලාගන්න පුළුවන්.
+<<41>>
+«Thread.sleep(3000)» එකෙන් **දැනට ඉන්න** thread එක 3000 ms (තත්පර 3 ක්) නවත්තලා තියනවා. මේකෙන් checked «InterruptedException» එකක් throw කරන නිසා, ඒකට «try/catch» (නැත්නම් «throws») එකක් ඕනේ.
+<<42>>
+ඇයි catch එකක් ඕනේ? වෙන thread එකකට පුළුවන් නිදාගෙන ඉන්න thread එකක් [[interrupt]] කරලා කලින්ම ඇහැරවන්න. එහෙම වුණොත් මොකද කරන්නේ කියලා ඔයාට තීරණය කරන්න Java වලින් අනිවාර්ය කරනවා.

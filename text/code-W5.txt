@@ -1,0 +1,427 @@
+
+//////// W5 Lecture Notes + Week Codes\Lecture5_Code\src\CarMain.java
+public class CarMain {
+    public static void main(String[] args) {
+        ParkingSlot parkingSlot= new ParkingSlot();
+        Thread thread= new Thread(()->{
+            for(int i=1; i<=5; i++){
+                String car= "Car "+i;
+                parkingSlot.carPark(car);
+            }
+        });
+        thread.start();
+    }
+}
+
+//////// W5 Lecture Notes + Week Codes\Lecture5_Code\src\Main.java
+//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
+// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+public class Main {
+    public static void main(String[] args) {
+        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
+        // to see how IntelliJ IDEA suggests fixing it.
+        SharedFile sharedFile = new SharedFile();
+
+        for (int i = 1; i < 3; i++) {
+            Thread reader = new Thread(() -> {
+                for (int j = 0; j < 4; j++) {
+                    try {
+                        sharedFile.read();
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+            }, "Reader");
+
+            reader.start();
+        }
+
+
+        for (int i = 0; i < 3; i++) {
+
+
+            Thread writer = new Thread(() -> {
+                for (int j = 0; j < 4; j++) {
+                    try {
+                        sharedFile.write("New Content" + j);
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException(e);
+                    }
+
+                }
+            }, "Writer");
+            writer.start();
+
+        }
+
+
+    }
+}
+//////// W5 Lecture Notes + Week Codes\Lecture5_Code\src\MultiOrder.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Semaphore;
+
+public class MultiOrder {
+    private final Semaphore emptySlots= new Semaphore(5);
+    private final Semaphore occupiedSlots= new Semaphore(0);
+    private final Semaphore mutex= new Semaphore(1);
+    private List<String> orders= new ArrayList<>();
+
+    public void placeOrder(String food){
+        try{
+            emptySlots.acquire();// producer acquires lock based on permit
+            mutex.acquire();// ensure only one thread access the shared resource at a time
+
+            orders.add(food);// producer produces order
+            System.out.println(Thread.currentThread().getName()+ "- Placed order "+food);
+            Thread.sleep(500);
+
+        }catch (InterruptedException e){
+            throw new RuntimeException(e);
+        }finally {
+            mutex.release();
+            occupiedSlots.release();
+        }
+    }
+
+
+    public void takeOrder(){
+        try{
+            occupiedSlots.acquire();
+            mutex.acquire();
+
+            String food= orders.remove(0);
+            System.out.println(Thread.currentThread().getName()+ "- Took the order "+food);
+        }catch (InterruptedException e){
+            throw new RuntimeException(e);
+        }finally {
+            mutex.release();
+            emptySlots.release();
+        }
+    }
+}
+
+//////// W5 Lecture Notes + Week Codes\Lecture5_Code\src\MultiOrderMain.java
+public class MultiOrderMain {
+    public static void main(String[] args) {
+        MultiOrder multiOrder= new MultiOrder();
+
+        Thread producer= new Thread(()-> {
+            for(int i=1; i<=5; i++){
+               multiOrder.placeOrder("Food "+i);
+            }
+        }, "Producer");
+
+        Thread consumer= new Thread(()-> {
+            for(int i=1; i<=5; i++){
+                multiOrder.takeOrder();
+            }
+        }, "Consumer");
+        producer.start();
+        consumer.start();
+
+    }
+}
+
+//////// W5 Lecture Notes + Week Codes\Lecture5_Code\src\Order.java
+import java.util.concurrent.Semaphore;
+
+public class Order {
+    private String food;
+    private final Semaphore orderAvailable = new Semaphore(0);
+    private final Semaphore orderNotAvailable = new Semaphore(1);
+
+    public void placeOrder(String food) {
+        try {
+            orderNotAvailable.acquire();// producer can produce when order is not available
+            this.food=food;
+            System.out.println(Thread.currentThread().getName() + "- Placed the order " + food);
+            Thread.sleep(1000);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        } finally {
+            orderAvailable.release();// no.of permit =1
+        }
+    }
+
+    public void takeOrder(){
+        try{
+            orderAvailable.acquire();// Consumer acquires the permit when order is available
+            System.out.println(Thread.currentThread().getName()+ "- Preparing");
+            Thread.sleep(2000);// preparing food
+            System.out.println(Thread.currentThread().getName()+ "- Prepared order "+ food);
+        }catch (InterruptedException e){
+            throw new RuntimeException(e);
+        }finally {
+            orderNotAvailable.release();// no.of permit=1
+        }
+    }
+}
+
+//////// W5 Lecture Notes + Week Codes\Lecture5_Code\src\OrderMainSingleSlot.java
+public class OrderMainSingleSlot {
+    public static void main(String[] args) {
+        Order order= new Order();
+        Thread producer= new Thread(()-> {
+            for(int i=1; i<=5; i++){
+                order.placeOrder("Food "+i);
+            }
+        }, "Producer");
+
+        Thread consumer= new Thread(()-> {
+            for(int i=1; i<=5; i++){
+                order.takeOrder();
+            }
+        }, "Consumer");
+
+        producer.start();
+        consumer.start();
+    }
+}
+
+//////// W5 Lecture Notes + Week Codes\Lecture5_Code\src\ParkingSlot.java
+import java.util.concurrent.Semaphore;
+
+public class ParkingSlot {
+
+    private final Semaphore slot= new Semaphore(1);
+
+
+    public void carPark(String car){
+        try{
+            slot.acquire();
+            System.out.println(car +"- Parked");
+            Thread.sleep(2000);
+            System.out.println(car + "- Leaving");
+        }catch (InterruptedException e){
+            throw new RuntimeException(e);
+        }finally {
+            slot.release();
+        }
+    }
+}
+
+//////// W5 Lecture Notes + Week Codes\Lecture5_Code\src\ReadWriteMain.java
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+
+public class ReadWriteMain {
+    public static void main(String[] args) {
+        SharedFileReadWrite sharedFileReadWrite= new SharedFileReadWrite();
+        Thread[] readers= new Thread[5];
+
+        Thread[] writers= new Thread[5];
+
+        for(int i=0; i< readers.length; i++) {
+            readers[i] = new Thread(() -> {
+                for (int j = 0; j < 5; j++) {
+                    try {
+                        sharedFileReadWrite.read();
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+
+            }, "Reader " + i);
+            readers[i].start();
+        }
+
+        for(int i=0; i< writers.length; i++) {
+            writers[i] = new Thread(() -> {
+                for (int j = 0; j < 5; j++) {
+                    try {
+                        sharedFileReadWrite.write("New Content"+j);
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException(e);
+                    }
+                }
+
+
+            }, "Writer " + i);
+            writers[i].start();
+        }
+    }
+}
+
+//////// W5 Lecture Notes + Week Codes\Lecture5_Code\src\SharedFile.java
+
+public class SharedFile {
+
+    private String content = "Read data";
+    private int readCount = 0;
+    private int waitingWriters = 0;
+    private boolean writing = false;
+
+    // Reader entry
+    public synchronized void startRead()
+            throws InterruptedException {
+
+        while (writing || waitingWriters > 0) {
+            System.out.println(
+                    Thread.currentThread().getName()
+                            + " is waiting to read..."
+            );
+            wait();
+        }
+
+        readCount++;
+
+        System.out.println(
+                Thread.currentThread().getName()
+                        + " started reading. Read count is " + readCount
+        );
+    }
+
+    // Reader exit
+    public synchronized void endRead() {
+
+        readCount--;
+
+        System.out.println(
+                Thread.currentThread().getName()
+                        + " stopped reading. Read count is " + readCount
+        );
+
+        if (readCount == 0) {
+            notifyAll();
+        }
+    }
+
+    // Writer entry
+    public synchronized void startWrite()
+            throws InterruptedException {
+
+        waitingWriters++;
+
+        try {
+            while (writing || readCount > 0) {
+                System.out.println(
+                        Thread.currentThread().getName()
+                                + " is waiting to write..."
+                );
+                wait();
+            }
+
+            writing = true;
+
+            System.out.println(
+                    Thread.currentThread().getName()
+                            + " started writing"
+            );
+
+        } finally {
+            waitingWriters--;
+        }
+    }
+
+    // Writer exit
+    public synchronized void endWrite() {
+
+        writing = false;
+
+        System.out.println(
+                Thread.currentThread().getName()
+                        + " finished writing"
+        );
+
+        notifyAll();
+    }
+
+    // Read operation
+    public void read() throws InterruptedException {
+
+        startRead();
+
+        try {
+            System.out.println(
+                    Thread.currentThread().getName()
+                            + " reads content: " + content
+            );
+
+            Thread.sleep(500);
+
+        } finally {
+            endRead();
+        }
+    }
+
+    // Write operation
+    public void write(String newContent)
+            throws InterruptedException {
+
+        startWrite();
+
+        try {
+            Thread.sleep(300);
+            content = newContent;
+
+            System.out.println(
+                    Thread.currentThread().getName()
+                            + " wrote: " + content
+            );
+
+        } finally {
+            endWrite();
+        }
+    }
+}
+
+//////// W5 Lecture Notes + Week Codes\Lecture5_Code\src\SharedFileReadWrite.java
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+
+public class SharedFileReadWrite {
+
+    private String content = "Read data";
+
+    private final ReadWriteLock lock =
+            new ReentrantReadWriteLock(true);
+    private final Lock readLock = lock.readLock();
+    private final Lock writeLock = lock.writeLock();
+
+    // Read method
+    public void read() throws InterruptedException {
+
+        readLock.lock();
+
+        try {
+            System.out.println(
+                    Thread.currentThread().getName()
+                            + " reads content: " + content
+            );
+
+            Thread.sleep(500);
+
+        } finally {
+            readLock.unlock();
+        }
+    }
+
+    // Write method
+    public void write(String newContent)
+            throws InterruptedException {
+
+        writeLock.lock();
+
+        try {
+            System.out.println(
+                    Thread.currentThread().getName()
+                            + " started writing"
+            );
+
+            Thread.sleep(300);
+            content = newContent;
+
+            System.out.println(
+                    Thread.currentThread().getName()
+                            + " wrote: " + content
+            );
+
+        } finally {
+            writeLock.unlock();
+        }
+    }
+}
+

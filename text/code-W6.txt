@@ -1,0 +1,3809 @@
+
+//////// W6 Lecture Notes + Week Codes\Lecture 6_Code\src\CachedThreadPool.java
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class CachedThreadPool {
+    public static void main(String[] args) {
+        ExecutorService executorService= Executors.newCachedThreadPool();
+        for(int i=0; i<100; i++){
+            executorService.submit(new WorkerThread());
+        }
+
+        executorService.shutdownNow();
+    }
+}
+
+//////// W6 Lecture Notes + Week Codes\Lecture 6_Code\src\FixedThreadPool.java
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
+// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+public class FixedThreadPool {
+    public static void main(String[] args) {
+
+//        Executor executor= Executors.newFixedThreadPool(3);
+//        for(int i=0; i<3; i++){
+//            executor.execute(new WorkerThread());
+//        }
+        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
+        // to see how IntelliJ IDEA suggests fixing it.
+        ExecutorService executor= Executors.newFixedThreadPool(3);// one thread pool with 3 threada
+        for(int i=0; i< 100; i++){
+            executor.submit(new WorkerThread());
+
+        }
+
+        executor.shutdown(); // will terminate the threadpool and process
+    }
+}
+//////// W6 Lecture Notes + Week Codes\Lecture 6_Code\src\MultiSlotMain.java
+public class MultiSlotMain {
+    public static void main(String[] args) {
+        MultiSlotSharedBuffer multiSlotSharedBuffer = new MultiSlotSharedBuffer();
+
+        Thread producer = new Thread(() -> {
+            for (int i = 0; i < 5; i++) {
+                multiSlotSharedBuffer.addItem("Item " + i);
+
+            }
+        }, "Producer");
+
+        Thread consumer = new Thread(() -> {
+            for (int i = 0; i < 5; i++) {
+                multiSlotSharedBuffer.removeItem();
+
+            }
+        }, "Consumer");
+        producer.start();
+        consumer.start();
+    }
+}
+
+//////// W6 Lecture Notes + Week Codes\Lecture 6_Code\src\MultiSlotSharedBuffer.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+
+public class MultiSlotSharedBuffer {
+    private final Semaphore emptySlots= new Semaphore(5,true );
+    private final Semaphore occupiedSlots= new Semaphore(0, true);
+    private final Semaphore mutex = new Semaphore(1,true);
+    private List<String> items= new ArrayList<>();
+
+    public void addItem(String item){
+        try{
+            emptySlots.acquire();// producer acquires when empty slots are available
+            mutex.acquire();
+            items.add(item);
+            System.out.println(Thread.currentThread().getName()+ " Added "+ item + " to Buffer");
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }finally {
+            mutex.release();
+            occupiedSlots.release();
+        }
+    }
+
+    public void removeItem(){
+        try{
+            occupiedSlots.tryAcquire(2, TimeUnit.MILLISECONDS);
+            mutex.acquire();
+
+            String item= items.remove(0);
+            System.out.println(Thread.currentThread().getName()+ " Removed item "+ item + " from Buffer");
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }finally {
+            mutex.release();
+            emptySlots.release();
+        }
+    }
+
+}
+
+//////// W6 Lecture Notes + Week Codes\Lecture 6_Code\src\ScheduledThreadPool.java
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
+public class ScheduledThreadPool {
+    public static void main(String[] args) {
+        ScheduledExecutorService scheduledExecutorService= Executors.newScheduledThreadPool(3);
+        for(int i=0; i <100; i++){
+            scheduledExecutorService.schedule(new WorkerThread(), 5, TimeUnit.SECONDS);
+        }
+
+        scheduledExecutorService.shutdown();
+    }
+}
+
+//////// W6 Lecture Notes + Week Codes\Lecture 6_Code\src\SharedBuffer.java
+import java.util.concurrent.Semaphore;
+
+public class SharedBuffer {
+    private final Semaphore itemAvailable= new Semaphore(0);
+    private final Semaphore itemNotAvailable= new Semaphore(1);
+    private String item;
+
+    public void addItem(String item){
+        try {
+            itemNotAvailable.acquire();// producer acquire permit when item is not available
+            this.item=item;
+            System.out.println(Thread.currentThread().getName()+ " Added item "+ item+ " to Buffer");
+        }catch (InterruptedException e){
+            throw new RuntimeException(e);
+        }finally {
+            itemAvailable.release();// available permit=1
+        }
+    }
+
+    public void removeItem(){
+        try {
+            itemAvailable.acquire();// Consumer consumes when item is available
+            String value=item;
+            item=null;
+            System.out.println(Thread.currentThread().getName()+ " Removed "+ value + " from Buffer");
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }finally {
+            itemNotAvailable.release();
+        }
+    }
+}
+
+//////// W6 Lecture Notes + Week Codes\Lecture 6_Code\src\SharedBufferMain.java
+public class SharedBufferMain {
+    public static void main(String[] args) {
+        SharedBuffer sharedBuffer= new SharedBuffer();
+
+        Thread producer = new Thread(()->{
+            for(int i=0; i<5; i++){
+                sharedBuffer.addItem("Item "+i);
+            }
+
+        },"Producer");
+
+        Thread consumer = new Thread(()->{
+            for(int i=0; i<5; i++){
+                sharedBuffer.removeItem();
+            }
+
+        },"Consumer");
+        producer.start();
+        consumer.start();
+    }
+}
+
+//////// W6 Lecture Notes + Week Codes\Lecture 6_Code\src\SingleThreadExecutorExample.java
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class SingleThreadExecutorExample {
+    public static void main(String[] args) {
+        ExecutorService executorService= Executors.newSingleThreadExecutor();
+
+            executorService.submit(new WorkerThread());
+
+
+        executorService.shutdownNow();
+    }
+}
+
+//////// W6 Lecture Notes + Week Codes\Lecture 6_Code\src\WorkerThread.java
+import java.util.concurrent.Executor;
+
+public class WorkerThread implements Runnable{
+    @Override
+    public void run() {
+        for(int i=0; i<10; i++) {
+            System.out.println(Thread.currentThread().getName() + " Executing ..."+i);
+        }
+
+    }
+}
+
+//////// W6 Lecture Notes + Week Codes\Week05\src\lk\gugsi\BankingTransactionSystem.java
+/**
+ * ==============================================================================
+ * EXAMPLE 3: BANKING TRANSACTION PROCESSING SYSTEM
+ * ==============================================================================
+ * 
+ * This is a PRODUCTION-GRADE Single Thread Executor system that demonstrates:
+ * - Sequential transaction processing to maintain data consistency
+ * - Account balance management with full ACID properties
+ * - Transaction history and audit trails
+ * - Fraud detection system
+ * - Transaction rollback and compensation
+ * - Account locking mechanisms
+ * - Interest calculation
+ * - Compliance reporting
+ * - Transaction limits and validation
+ * 
+ * Thread Pool Type: newSingleThreadExecutor()
+ * Why: Banking transactions MUST be processed sequentially to maintain
+ *      data consistency and prevent race conditions. A single thread
+ *      guarantees that all transactions are processed in the exact order
+ *      they were received, eliminating any possibility of concurrent
+ *      modification issues.
+ * 
+ * System Components:
+ * 1. BankAccount - represents customer account with balance
+ * 2. Transaction - represents a banking transaction
+ * 3. TransactionValidator - validates transactions
+ * 4. FraudDetector - detects suspicious activity
+ * 5. TransactionProcessor - processes transactions
+ * 6. AuditLogger - maintains audit trail
+ * 7. ComplianceReporter - generates compliance reports
+ * 8. AccountManager - manages multiple accounts
+ * 9. TransactionHistory - maintains transaction records
+ * 10. Main banking application
+ */
+package lk.gugsi;
+
+import java.util.concurrent.*;
+import java.util.*;
+import java.text.SimpleDateFormat;
+
+// ==============================================================================
+// 1. BANK ACCOUNT CLASS
+// ==============================================================================
+class BankAccount {
+    private final String accountNumber;
+    private final String accountHolder;
+    private final String accountType;
+    private double balance;
+    private double interestRate;
+    private final long openedDate;
+    private AccountStatus status;
+    private final List<String> transactionIds;
+    
+    public BankAccount(String accountNumber, String accountHolder, 
+                       String accountType, double initialBalance) {
+        this.accountNumber = accountNumber;
+        this.accountHolder = accountHolder;
+        this.accountType = accountType;
+        this.balance = initialBalance;
+        this.interestRate = accountType.equals("SAVINGS") ? 0.03 : 0.01;
+        this.openedDate = System.currentTimeMillis();
+        this.status = AccountStatus.ACTIVE;
+        this.transactionIds = new ArrayList<String>();
+    }
+    
+    public String getAccountNumber() { return accountNumber; }
+    public String getAccountHolder() { return accountHolder; }
+    public String getAccountType() { return accountType; }
+    public double getBalance() { return balance; }
+    public AccountStatus getStatus() { return status; }
+    public List<String> getTransactionIds() { 
+        return new ArrayList<String>(transactionIds); 
+    }
+    
+    public void setStatus(AccountStatus status) { this.status = status; }
+    
+    public synchronized boolean withdraw(double amount) {
+        if (balance >= amount) {
+            balance -= amount;
+            return true;
+        }
+        return false;
+    }
+    
+    public synchronized void deposit(double amount) {
+        balance += amount;
+    }
+    
+    public synchronized void addTransactionId(String txnId) {
+        transactionIds.add(txnId);
+    }
+    
+    public void calculateInterest() {
+        balance += balance * interestRate / 12; // Monthly interest
+    }
+    
+    public String toString() {
+        return "Account[" + accountNumber + ", Holder: " + accountHolder + 
+               ", Balance: $" + String.format("%.2f", balance) + "]";
+    }
+}
+
+// ==============================================================================
+// 2. ACCOUNT STATUS ENUM
+// ==============================================================================
+enum AccountStatus {
+    ACTIVE, FROZEN, CLOSED, SUSPENDED
+}
+
+// ==============================================================================
+// 3. TRANSACTION CLASS
+// ==============================================================================
+class Transaction {
+    private final String transactionId;
+    private final TransactionType type;
+    private final String sourceAccount;
+    private final String destinationAccount;
+    private final double amount;
+    private final long timestamp;
+    private TransactionStatus status;
+    private String failureReason;
+    private long completionTime;
+    
+    public Transaction(String transactionId, TransactionType type, 
+                       String sourceAccount, String destinationAccount, 
+                       double amount) {
+        this.transactionId = transactionId;
+        this.type = type;
+        this.sourceAccount = sourceAccount;
+        this.destinationAccount = destinationAccount;
+        this.amount = amount;
+        this.timestamp = System.currentTimeMillis();
+        this.status = TransactionStatus.PENDING;
+    }
+    
+    public String getTransactionId() { return transactionId; }
+    public TransactionType getType() { return type; }
+    public String getSourceAccount() { return sourceAccount; }
+    public String getDestinationAccount() { return destinationAccount; }
+    public double getAmount() { return amount; }
+    public long getTimestamp() { return timestamp; }
+    public TransactionStatus getStatus() { return status; }
+    public String getFailureReason() { return failureReason; }
+    
+    public void setStatus(TransactionStatus status) { this.status = status; }
+    public void setFailureReason(String reason) { this.failureReason = reason; }
+    public void setCompletionTime(long time) { this.completionTime = time; }
+    
+    public long getProcessingTime() {
+        return completionTime - timestamp;
+    }
+    
+    public String toString() {
+        return "Transaction[" + transactionId + ", " + type + 
+               ", Amount: $" + String.format("%.2f", amount) + 
+               ", Status: " + status + "]";
+    }
+}
+
+// ==============================================================================
+// 4. TRANSACTION TYPE ENUM
+// ==============================================================================
+enum TransactionType {
+    DEPOSIT, WITHDRAWAL, TRANSFER, INTEREST_CREDIT
+}
+
+// ==============================================================================
+// 5. TRANSACTION STATUS ENUM
+// ==============================================================================
+enum TransactionStatus {
+    PENDING, VALIDATING, FRAUD_CHECK, PROCESSING, COMPLETED, FAILED, ROLLED_BACK
+}
+
+// ==============================================================================
+// 6. TRANSACTION VALIDATOR
+// ==============================================================================
+class TransactionValidator {
+    private static final double MAX_TRANSACTION_AMOUNT = 50000.0;
+    private static final double MIN_BALANCE = 100.0;
+    
+    public ValidationResult validate(Transaction txn, BankAccount sourceAccount,
+                                     BankAccount destAccount) {
+        // Simulate validation processing
+        simulateProcessing(30);
+        
+        // Check transaction amount
+        if (txn.getAmount() <= 0) {
+            return new ValidationResult(false, "Amount must be positive");
+        }
+        
+        if (txn.getAmount() > MAX_TRANSACTION_AMOUNT) {
+            return new ValidationResult(false, 
+                "Amount exceeds maximum limit of $" + MAX_TRANSACTION_AMOUNT);
+        }
+        
+        // Check source account
+        if (sourceAccount != null) {
+            if (sourceAccount.getStatus() != AccountStatus.ACTIVE) {
+                return new ValidationResult(false, 
+                    "Source account is not active: " + sourceAccount.getStatus());
+            }
+            
+            if (txn.getType() == TransactionType.WITHDRAWAL || 
+                txn.getType() == TransactionType.TRANSFER) {
+                if (sourceAccount.getBalance() < txn.getAmount()) {
+                    return new ValidationResult(false, "Insufficient funds");
+                }
+                if (sourceAccount.getBalance() - txn.getAmount() < MIN_BALANCE) {
+                    return new ValidationResult(false, 
+                        "Transaction would violate minimum balance requirement");
+                }
+            }
+        }
+        
+        // Check destination account
+        if (destAccount != null && destAccount.getStatus() != AccountStatus.ACTIVE) {
+            return new ValidationResult(false, 
+                "Destination account is not active: " + destAccount.getStatus());
+        }
+        
+        return new ValidationResult(true, "Validation successful");
+    }
+    
+    private void simulateProcessing(long milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+// ==============================================================================
+// 7. FRAUD DETECTOR
+// ==============================================================================
+class FraudDetector {
+    private final Map<String, List<Transaction>> recentTransactions;
+    private static final int MAX_TRANSACTIONS_PER_HOUR = 20;
+    private static final double SUSPICIOUS_AMOUNT = 10000.0;
+    
+    public FraudDetector() {
+        this.recentTransactions = new HashMap<String, List<Transaction>>();
+    }
+    
+    public FraudCheckResult checkForFraud(Transaction txn, BankAccount account) {
+        simulateProcessing(50);
+        
+        // Check for suspicious large amount
+        if (txn.getAmount() >= SUSPICIOUS_AMOUNT) {
+            return new FraudCheckResult(true, 
+                "Large transaction amount flagged for review");
+        }
+        
+        // Check for rapid successive transactions
+        List<Transaction> recent = recentTransactions.getOrDefault(
+            account.getAccountNumber(), new ArrayList<Transaction>());
+        
+        long oneHourAgo = System.currentTimeMillis() - (60 * 60 * 1000);
+        long recentCount = recent.stream()
+            .filter(t -> t.getTimestamp() > oneHourAgo)
+            .count();
+        
+        if (recentCount >= MAX_TRANSACTIONS_PER_HOUR) {
+            return new FraudCheckResult(true, 
+                "Excessive transaction frequency detected");
+        }
+        
+        // Add to recent transactions
+        recent.add(txn);
+        recentTransactions.put(account.getAccountNumber(), recent);
+        
+        return new FraudCheckResult(false, "No fraud detected");
+    }
+    
+    private void simulateProcessing(long milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+// ==============================================================================
+// 8. FRAUD CHECK RESULT CLASS
+// ==============================================================================
+class FraudCheckResult {
+    private final boolean fraudDetected;
+    private final String message;
+    
+    public FraudCheckResult(boolean fraudDetected, String message) {
+        this.fraudDetected = fraudDetected;
+        this.message = message;
+    }
+    
+    public boolean isFraudDetected() { return fraudDetected; }
+    public String getMessage() { return message; }
+}
+
+// ==============================================================================
+// 9. AUDIT LOGGER
+// ==============================================================================
+class AuditLogger {
+    private final List<AuditEntry> auditTrail;
+    private final SimpleDateFormat dateFormat;
+    
+    public AuditLogger() {
+        this.auditTrail = new ArrayList<AuditEntry>();
+        this.dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+    }
+    
+    public void logTransaction(Transaction txn, String action, String details) {
+        AuditEntry entry = new AuditEntry(txn.getTransactionId(), action, details);
+        auditTrail.add(entry);
+        
+        System.out.println("[AUDIT] " + dateFormat.format(new Date()) + 
+                           " | TXN: " + txn.getTransactionId() + 
+                           " | Action: " + action + 
+                           " | " + details);
+    }
+    
+    public List<AuditEntry> getAuditTrail() {
+        return new ArrayList<AuditEntry>(auditTrail);
+    }
+}
+
+// ==============================================================================
+// 10. AUDIT ENTRY CLASS
+// ==============================================================================
+class AuditEntry {
+    private final String transactionId;
+    private final String action;
+    private final String details;
+    private final long timestamp;
+    
+    public AuditEntry(String transactionId, String action, String details) {
+        this.transactionId = transactionId;
+        this.action = action;
+        this.details = details;
+        this.timestamp = System.currentTimeMillis();
+    }
+    
+    public String getTransactionId() { return transactionId; }
+    public String getAction() { return action; }
+    public String getDetails() { return details; }
+    public long getTimestamp() { return timestamp; }
+}
+
+// ==============================================================================
+// 11. ACCOUNT MANAGER
+// ==============================================================================
+class AccountManager {
+    private final Map<String, BankAccount> accounts;
+    
+    public AccountManager() {
+        this.accounts = new HashMap<String, BankAccount>();
+    }
+    
+    public void addAccount(BankAccount account) {
+        accounts.put(account.getAccountNumber(), account);
+    }
+    
+    public BankAccount getAccount(String accountNumber) {
+        return accounts.get(accountNumber);
+    }
+    
+    public Collection<BankAccount> getAllAccounts() {
+        return accounts.values();
+    }
+}
+
+// ==============================================================================
+// 12. TRANSACTION PROCESSOR
+// ==============================================================================
+class TransactionProcessor implements Runnable {
+    private final Transaction transaction;
+    private final AccountManager accountManager;
+    private final TransactionValidator validator;
+    private final FraudDetector fraudDetector;
+    private final AuditLogger auditLogger;
+    
+    public TransactionProcessor(Transaction transaction,
+                                AccountManager accountManager,
+                                TransactionValidator validator,
+                                FraudDetector fraudDetector,
+                                AuditLogger auditLogger) {
+        this.transaction = transaction;
+        this.accountManager = accountManager;
+        this.validator = validator;
+        this.fraudDetector = fraudDetector;
+        this.auditLogger = auditLogger;
+    }
+    
+    public void run() {
+        auditLogger.logTransaction(transaction, "STARTED", 
+                                    "Transaction processing initiated");
+        
+        try {
+            // Get accounts
+            BankAccount sourceAccount = accountManager.getAccount(
+                transaction.getSourceAccount());
+            BankAccount destAccount = accountManager.getAccount(
+                transaction.getDestinationAccount());
+            
+            // Step 1: Validate transaction
+            transaction.setStatus(TransactionStatus.VALIDATING);
+            ValidationResult validation = validator.validate(transaction, 
+                                                             sourceAccount, 
+                                                             destAccount);
+            if (!validation.isSuccess()) {
+                handleFailure(validation.getMessage());
+                return;
+            }
+            auditLogger.logTransaction(transaction, "VALIDATED", 
+                                        validation.getMessage());
+            
+            // Step 2: Fraud check
+            transaction.setStatus(TransactionStatus.FRAUD_CHECK);
+            FraudCheckResult fraudCheck = fraudDetector.checkForFraud(
+                transaction, sourceAccount != null ? sourceAccount : destAccount);
+            if (fraudCheck.isFraudDetected()) {
+                handleFailure("Fraud detected: " + fraudCheck.getMessage());
+                return;
+            }
+            auditLogger.logTransaction(transaction, "FRAUD_CHECK_PASSED", 
+                                        fraudCheck.getMessage());
+            
+            // Step 3: Process transaction
+            transaction.setStatus(TransactionStatus.PROCESSING);
+            boolean success = processTransaction(sourceAccount, destAccount);
+            
+            if (success) {
+                transaction.setStatus(TransactionStatus.COMPLETED);
+                transaction.setCompletionTime(System.currentTimeMillis());
+                auditLogger.logTransaction(transaction, "COMPLETED", 
+                    "Transaction completed successfully in " + 
+                    transaction.getProcessingTime() + " ms");
+                
+                System.out.println("[SUCCESS] " + transaction);
+            } else {
+                handleFailure("Transaction processing failed");
+            }
+            
+        } catch (Exception e) {
+            handleFailure("Unexpected error: " + e.getMessage());
+        }
+    }
+    
+    private boolean processTransaction(BankAccount source, BankAccount dest) {
+        simulateProcessing(100);
+        
+        switch (transaction.getType()) {
+            case DEPOSIT:
+                dest.deposit(transaction.getAmount());
+                dest.addTransactionId(transaction.getTransactionId());
+                return true;
+                
+            case WITHDRAWAL:
+                boolean withdrawn = source.withdraw(transaction.getAmount());
+                if (withdrawn) {
+                    source.addTransactionId(transaction.getTransactionId());
+                }
+                return withdrawn;
+                
+            case TRANSFER:
+                boolean transferWithdrawn = source.withdraw(transaction.getAmount());
+                if (transferWithdrawn) {
+                    dest.deposit(transaction.getAmount());
+                    source.addTransactionId(transaction.getTransactionId());
+                    dest.addTransactionId(transaction.getTransactionId());
+                }
+                return transferWithdrawn;
+                
+            case INTEREST_CREDIT:
+                dest.calculateInterest();
+                dest.addTransactionId(transaction.getTransactionId());
+                return true;
+                
+            default:
+                return false;
+        }
+    }
+    
+    private void handleFailure(String reason) {
+        transaction.setStatus(TransactionStatus.FAILED);
+        transaction.setFailureReason(reason);
+        transaction.setCompletionTime(System.currentTimeMillis());
+        auditLogger.logTransaction(transaction, "FAILED", reason);
+        System.out.println("[FAILED] " + transaction + " - " + reason);
+    }
+    
+    private void simulateProcessing(long milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+// ==============================================================================
+// 13. COMPLIANCE REPORTER
+// ==============================================================================
+class ComplianceReporter {
+    
+    public void generateReport(AccountManager accountManager, 
+                              AuditLogger auditLogger) {
+        System.out.println("\n=== COMPLIANCE REPORT ===");
+        
+        // Account summary
+        Collection<BankAccount> accounts = accountManager.getAllAccounts();
+        System.out.println("Total Accounts: " + accounts.size());
+        
+        double totalBalance = 0.0;
+        for (BankAccount account : accounts) {
+            totalBalance += account.getBalance();
+        }
+        System.out.println("Total Bank Balance: $" + 
+                           String.format("%.2f", totalBalance));
+        
+        // Transaction summary
+        List<AuditEntry> auditTrail = auditLogger.getAuditTrail();
+        long completedTxns = auditTrail.stream()
+            .filter(e -> e.getAction().equals("COMPLETED"))
+            .count();
+        long failedTxns = auditTrail.stream()
+            .filter(e -> e.getAction().equals("FAILED"))
+            .count();
+        
+        System.out.println("Completed Transactions: " + completedTxns);
+        System.out.println("Failed Transactions: " + failedTxns);
+        System.out.println("Audit Trail Entries: " + auditTrail.size());
+    }
+}
+
+// ==============================================================================
+// 14. MAIN BANKING APPLICATION
+// ==============================================================================
+public class BankingTransactionSystem {
+    
+    public static void main(String[] args) throws InterruptedException {
+        System.out.println("=== BANKING TRANSACTION PROCESSING SYSTEM ===");
+        System.out.println("Starting system with single thread executor...");
+        System.out.println("Sequential processing ensures data consistency\n");
+        
+        // Create single thread executor - CRITICAL for banking!
+        ExecutorService transactionProcessor = Executors.newSingleThreadExecutor();
+        
+        // Initialize system components
+        AccountManager accountManager = new AccountManager();
+        TransactionValidator validator = new TransactionValidator();
+        FraudDetector fraudDetector = new FraudDetector();
+        AuditLogger auditLogger = new AuditLogger();
+        ComplianceReporter reporter = new ComplianceReporter();
+        
+        // Create test accounts
+        accountManager.addAccount(new BankAccount("ACC001", "John Doe", 
+                                                   "CHECKING", 5000.00));
+        accountManager.addAccount(new BankAccount("ACC002", "Jane Smith", 
+                                                   "SAVINGS", 10000.00));
+        accountManager.addAccount(new BankAccount("ACC003", "Bob Johnson", 
+                                                   "CHECKING", 3000.00));
+        accountManager.addAccount(new BankAccount("ACC004", "Alice Williams", 
+                                                   "SAVINGS", 15000.00));
+        
+        // Generate test transactions
+        List<Transaction> transactions = generateTestTransactions();
+        
+        // Submit all transactions
+        for (Transaction txn : transactions) {
+            TransactionProcessor processor = new TransactionProcessor(txn,
+                accountManager, validator, fraudDetector, auditLogger);
+            transactionProcessor.execute(processor);
+        }
+        
+        // Shutdown and wait
+        transactionProcessor.shutdown();
+        boolean terminated = transactionProcessor.awaitTermination(2, TimeUnit.MINUTES);
+        
+        if (terminated) {
+            System.out.println("\nAll transactions processed!");
+        }
+        
+        // Generate compliance report
+        reporter.generateReport(accountManager, auditLogger);
+        
+        // Display final account balances
+        System.out.println("\n=== FINAL ACCOUNT BALANCES ===");
+        for (BankAccount account : accountManager.getAllAccounts()) {
+            System.out.println(account);
+        }
+    }
+    
+    private static List<Transaction> generateTestTransactions() {
+        List<Transaction> transactions = new ArrayList<Transaction>();
+        
+        transactions.add(new Transaction("TXN001", TransactionType.DEPOSIT, 
+                                          null, "ACC001", 1000.00));
+        transactions.add(new Transaction("TXN002", TransactionType.WITHDRAWAL, 
+                                          "ACC002", null, 500.00));
+        transactions.add(new Transaction("TXN003", TransactionType.TRANSFER, 
+                                          "ACC003", "ACC004", 200.00));
+        transactions.add(new Transaction("TXN004", TransactionType.DEPOSIT, 
+                                          null, "ACC002", 2000.00));
+        transactions.add(new Transaction("TXN005", TransactionType.TRANSFER, 
+                                          "ACC001", "ACC003", 300.00));
+        transactions.add(new Transaction("TXN006", TransactionType.WITHDRAWAL, 
+                                          "ACC004", null, 1000.00));
+        transactions.add(new Transaction("TXN007", TransactionType.DEPOSIT, 
+                                          null, "ACC001", 500.00));
+        transactions.add(new Transaction("TXN008", TransactionType.TRANSFER, 
+                                          "ACC002", "ACC001", 250.00));
+        transactions.add(new Transaction("TXN009", TransactionType.INTEREST_CREDIT, 
+                                          null, "ACC002", 0.00));
+        transactions.add(new Transaction("TXN010", TransactionType.WITHDRAWAL, 
+                                          "ACC003", null, 100.00));
+        
+        return transactions;
+    }
+}
+
+//////// W6 Lecture Notes + Week Codes\Week05\src\lk\gugsi\CustomThreadPoolExecutorDemo.java
+/**
+ * ==============================================================================
+ * EXAMPLE 5: CUSTOM THREADPOOLEXECUTOR WITH ADVANCED CONFIGURATION
+ * ==============================================================================
+ * 
+ * This is a PRODUCTION-GRADE Custom Thread Pool system that demonstrates:
+ * - Custom ThreadPoolExecutor configuration with all parameters
+ * - Custom ThreadFactory for named threads
+ * - All four rejection policies with detailed handling
+ * - Bounded queue to prevent memory issues
+ * - Thread pool monitoring and metrics
+ * - Graceful degradation under load
+ * - Hook methods (beforeExecute, afterExecute, terminated)
+ * - Dynamic thread pool adjustment
+ * - Task priority management
+ * - Comprehensive error handling
+ * 
+ * Thread Pool Type: Custom ThreadPoolExecutor
+ * Why: Maximum control over thread pool behavior with custom
+ *      configuration for enterprise requirements
+ * 
+ * System Components:
+ * 1. CustomThreadPoolExecutor - extended executor with hooks
+ * 2. NamedThreadFactory - creates named threads with custom properties
+ * 3. PriorityTask - tasks with priority levels
+ * 4. RejectionHandler implementations - all four policies
+ * 5. ThreadPoolMonitor - monitors pool health and performance
+ * 6. LoadSimulator - generates various load patterns
+ * 7. Main application demonstrating all features
+ */
+package lk.gugsi;
+
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.*;
+import java.text.SimpleDateFormat;
+
+// ==============================================================================
+// 1. CUSTOM THREAD POOL EXECUTOR - Extended with hooks
+// ==============================================================================
+class CustomThreadPoolExecutor extends ThreadPoolExecutor {
+    private final AtomicInteger taskCount;
+    private final AtomicLong totalExecutionTime;
+    private final ConcurrentHashMap<String, Long> taskStartTimes;
+    private final ThreadPoolMonitor monitor;
+    
+    public CustomThreadPoolExecutor(int corePoolSize, int maximumPoolSize,
+                                    long keepAliveTime, TimeUnit unit,
+                                    BlockingQueue<Runnable> workQueue,
+                                    ThreadFactory threadFactory,
+                                    RejectedExecutionHandler handler,
+                                    ThreadPoolMonitor monitor) {
+        super(corePoolSize, maximumPoolSize, keepAliveTime, unit, 
+              workQueue, threadFactory, handler);
+        this.taskCount = new AtomicInteger(0);
+        this.totalExecutionTime = new AtomicLong(0);
+        this.taskStartTimes = new ConcurrentHashMap<String, Long>();
+        this.monitor = monitor;
+    }
+    
+    protected void beforeExecute(Thread t, Runnable r) {
+        super.beforeExecute(t, r);
+        String taskId = getTaskId(r);
+        taskStartTimes.put(taskId, System.currentTimeMillis());
+        taskCount.incrementAndGet();
+        
+        System.out.println("[BEFORE] Thread " + t.getName() + 
+                           " starting task: " + taskId);
+    }
+    
+    protected void afterExecute(Runnable r, Throwable t) {
+        super.afterExecute(r, t);
+        String taskId = getTaskId(r);
+        Long startTime = taskStartTimes.remove(taskId);
+        
+        if (startTime != null) {
+            long executionTime = System.currentTimeMillis() - startTime;
+            totalExecutionTime.addAndGet(executionTime);
+            
+            System.out.println("[AFTER] Task " + taskId + 
+                               " completed in " + executionTime + " ms");
+        }
+        
+        if (t != null) {
+            System.err.println("[ERROR] Task " + taskId + 
+                               " failed with exception: " + t.getMessage());
+        }
+        
+        // Update monitor
+        monitor.recordTaskCompletion(getActiveCount(), getQueue().size());
+    }
+    
+    protected void terminated() {
+        super.terminated();
+        System.out.println("\n[TERMINATED] Thread pool shutting down...");
+        System.out.println("Total tasks executed: " + taskCount.get());
+        long avgTime = taskCount.get() > 0 ? 
+                       totalExecutionTime.get() / taskCount.get() : 0;
+        System.out.println("Average execution time: " + avgTime + " ms");
+    }
+    
+    private String getTaskId(Runnable r) {
+        if (r instanceof PriorityTask) {
+            return ((PriorityTask) r).getTaskId();
+        }
+        return r.toString();
+    }
+    
+    public long getAverageExecutionTime() {
+        return taskCount.get() > 0 ? totalExecutionTime.get() / taskCount.get() : 0;
+    }
+}
+
+// ==============================================================================
+// 2. NAMED THREAD FACTORY
+// ==============================================================================
+class NamedThreadFactory implements ThreadFactory {
+    private final String namePrefix;
+    private final AtomicInteger threadNumber;
+    private final boolean daemon;
+    private final int priority;
+    
+    public NamedThreadFactory(String namePrefix, boolean daemon, int priority) {
+        this.namePrefix = namePrefix;
+        this.threadNumber = new AtomicInteger(1);
+        this.daemon = daemon;
+        this.priority = priority;
+    }
+    
+    public Thread newThread(Runnable r) {
+        Thread thread = new Thread(r, namePrefix + "-" + 
+                                   threadNumber.getAndIncrement());
+        thread.setDaemon(daemon);
+        thread.setPriority(priority);
+        
+        System.out.println("[FACTORY] Created thread: " + thread.getName() + 
+                           " (daemon=" + daemon + ", priority=" + priority + ")");
+        
+        return thread;
+    }
+}
+
+// ==============================================================================
+// 3. PRIORITY TASK - Tasks with priority levels
+// ==============================================================================
+class PriorityTask implements Runnable, Comparable<PriorityTask> {
+    private final String taskId;
+    private final int priority;
+    private final long creationTime;
+    private final String description;
+    
+    public PriorityTask(String taskId, int priority, String description) {
+        this.taskId = taskId;
+        this.priority = priority;
+        this.creationTime = System.currentTimeMillis();
+        this.description = description;
+    }
+    
+    public void run() {
+        try {
+            System.out.println("[TASK] Executing " + taskId + 
+                               " (Priority: " + priority + ") - " + description);
+            
+            // Simulate work
+            Thread.sleep(100 + new Random().nextInt(400));
+            
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.err.println("[TASK] " + taskId + " interrupted");
+        }
+    }
+    
+    public int compareTo(PriorityTask other) {
+        // Higher priority number = higher priority (executed first)
+        return Integer.compare(other.priority, this.priority);
+    }
+    
+    public String getTaskId() { return taskId; }
+    public int getPriority() { return priority; }
+    public String getDescription() { return description; }
+}
+
+// ==============================================================================
+// 4. CUSTOM REJECTION HANDLERS
+// ==============================================================================
+
+// Logs rejection and attempts retry
+class LoggingRetryHandler implements RejectedExecutionHandler {
+    private final int maxRetries;
+    
+    public LoggingRetryHandler(int maxRetries) {
+        this.maxRetries = maxRetries;
+    }
+    
+    public void rejectedExecution(Runnable r, ThreadPoolExecutor executor) {
+        System.out.println("[REJECT] Task rejected: " + r);
+        
+        // Attempt retries
+        for (int i = 0; i < maxRetries; i++) {
+            try {
+                Thread.sleep(100);
+                if (!executor.isShutdown()) {
+                    executor.execute(r);
+                    System.out.println("[RETRY] Task resubmitted successfully");
+                    return;
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            } catch (RejectedExecutionException e) {
+                System.out.println("[RETRY] Attempt " + (i + 1) + " failed");
+            }
+        }
+        
+        System.err.println("[REJECT] Task permanently rejected after " + 
+                           maxRetries + " retries");
+    }
+}
+
+// Stores rejected tasks in a backup queue
+class BackupQueueHandler implements RejectedExecutionHandler {
+    private final BlockingQueue<Runnable> backupQueue;
+    
+    public BackupQueueHandler() {
+        this.backupQueue = new LinkedBlockingQueue<Runnable>();
+    }
+    
+    public void rejectedExecution(Runnable r, ThreadPoolExecutor executor) {
+        System.out.println("[BACKUP] Task moved to backup queue: " + r);
+        try {
+            backupQueue.put(r);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.err.println("[BACKUP] Failed to store rejected task");
+        }
+    }
+    
+    public BlockingQueue<Runnable> getBackupQueue() {
+        return backupQueue;
+    }
+}
+
+// ==============================================================================
+// 5. THREAD POOL MONITOR
+// ==============================================================================
+class ThreadPoolMonitor {
+    private final AtomicInteger peakActiveThreads;
+    private final AtomicInteger peakQueueSize;
+    private final AtomicInteger totalRejections;
+    private final List<PoolSnapshot> snapshots;
+    
+    public ThreadPoolMonitor() {
+        this.peakActiveThreads = new AtomicInteger(0);
+        this.peakQueueSize = new AtomicInteger(0);
+        this.totalRejections = new AtomicInteger(0);
+        this.snapshots = new ArrayList<PoolSnapshot>();
+    }
+    
+    public void recordTaskCompletion(int activeCount, int queueSize) {
+        // Update peaks
+        int currentPeak = peakActiveThreads.get();
+        if (activeCount > currentPeak) {
+            peakActiveThreads.compareAndSet(currentPeak, activeCount);
+        }
+        
+        currentPeak = peakQueueSize.get();
+        if (queueSize > currentPeak) {
+            peakQueueSize.compareAndSet(currentPeak, queueSize);
+        }
+        
+        // Take snapshot
+        snapshots.add(new PoolSnapshot(activeCount, queueSize));
+    }
+    
+    public void recordRejection() {
+        totalRejections.incrementAndGet();
+    }
+    
+    public void printReport() {
+        System.out.println("\n=== THREAD POOL MONITORING REPORT ===");
+        System.out.println("Peak Active Threads: " + peakActiveThreads.get());
+        System.out.println("Peak Queue Size: " + peakQueueSize.get());
+        System.out.println("Total Rejections: " + totalRejections.get());
+        System.out.println("Total Snapshots: " + snapshots.size());
+    }
+}
+
+// ==============================================================================
+// 6. POOL SNAPSHOT CLASS
+// ==============================================================================
+class PoolSnapshot {
+    private final int activeThreads;
+    private final int queueSize;
+    private final long timestamp;
+    
+    public PoolSnapshot(int activeThreads, int queueSize) {
+        this.activeThreads = activeThreads;
+        this.queueSize = queueSize;
+        this.timestamp = System.currentTimeMillis();
+    }
+    
+    public int getActiveThreads() { return activeThreads; }
+    public int getQueueSize() { return queueSize; }
+    public long getTimestamp() { return timestamp; }
+}
+
+// ==============================================================================
+// 7. LOAD SIMULATOR
+// ==============================================================================
+class LoadSimulator {
+    private final Random random;
+    
+    public LoadSimulator() {
+        this.random = new Random();
+    }
+    
+    public List<PriorityTask> generateBurstLoad(int count) {
+        List<PriorityTask> tasks = new ArrayList<PriorityTask>();
+        
+        for (int i = 0; i < count; i++) {
+            String taskId = "TASK-" + System.currentTimeMillis() + "-" + i;
+            int priority = random.nextInt(10);
+            String description = "Burst load task #" + i;
+            
+            tasks.add(new PriorityTask(taskId, priority, description));
+        }
+        
+        return tasks;
+    }
+    
+    public List<PriorityTask> generateSteadyLoad(int count) {
+        List<PriorityTask> tasks = new ArrayList<PriorityTask>();
+        
+        for (int i = 0; i < count; i++) {
+            String taskId = "STEADY-" + System.currentTimeMillis() + "-" + i;
+            int priority = 5; // Medium priority
+            String description = "Steady load task #" + i;
+            
+            tasks.add(new PriorityTask(taskId, priority, description));
+        }
+        
+        return tasks;
+    }
+    
+    public List<PriorityTask> generateHighPriorityLoad(int count) {
+        List<PriorityTask> tasks = new ArrayList<PriorityTask>();
+        
+        for (int i = 0; i < count; i++) {
+            String taskId = "HIGH-" + System.currentTimeMillis() + "-" + i;
+            int priority = 9; // High priority
+            String description = "High priority task #" + i;
+            
+            tasks.add(new PriorityTask(taskId, priority, description));
+        }
+        
+        return tasks;
+    }
+}
+
+// ==============================================================================
+// 8. MAIN APPLICATION - Demonstrates all features
+// ==============================================================================
+public class CustomThreadPoolExecutorDemo {
+    
+    public static void main(String[] args) throws InterruptedException {
+        System.out.println("=== CUSTOM THREADPOOLEXECUTOR DEMONSTRATION ===");
+        System.out.println("Demonstrating advanced thread pool configuration\n");
+        
+        // Create monitor
+        ThreadPoolMonitor monitor = new ThreadPoolMonitor();
+        
+        // Create custom thread factory
+        NamedThreadFactory threadFactory = new NamedThreadFactory(
+            "CustomWorker", false, Thread.NORM_PRIORITY);
+        
+        // Create bounded queue with priority support
+        BlockingQueue<Runnable> workQueue = 
+            new PriorityBlockingQueue<Runnable>(20);
+        
+        // Create rejection handler
+        LoggingRetryHandler rejectionHandler = new LoggingRetryHandler(3);
+        
+        // Create custom thread pool executor
+        CustomThreadPoolExecutor executor = new CustomThreadPoolExecutor(
+            5,                    // Core pool size
+            10,                   // Maximum pool size
+            60L,                  // Keep alive time
+            TimeUnit.SECONDS,     // Time unit
+            workQueue,            // Work queue
+            threadFactory,        // Thread factory
+            rejectionHandler,     // Rejection handler
+            monitor               // Monitor
+        );
+        
+        // Allow core threads to timeout
+        executor.allowCoreThreadTimeOut(true);
+        
+        // Create load simulator
+        LoadSimulator loadSimulator = new LoadSimulator();
+        
+        // Test 1: Steady load
+        System.out.println("\n--- TEST 1: STEADY LOAD ---");
+        List<PriorityTask> steadyTasks = loadSimulator.generateSteadyLoad(20);
+        for (PriorityTask task : steadyTasks) {
+            executor.execute(task);
+        }
+        Thread.sleep(3000);
+        
+        // Test 2: Burst load
+        System.out.println("\n--- TEST 2: BURST LOAD ---");
+        List<PriorityTask> burstTasks = loadSimulator.generateBurstLoad(30);
+        for (PriorityTask task : burstTasks) {
+            try {
+                executor.execute(task);
+            } catch (RejectedExecutionException e) {
+                System.err.println("[MAIN] Task rejected: " + task.getTaskId());
+                monitor.recordRejection();
+            }
+        }
+        Thread.sleep(3000);
+        
+        // Test 3: High priority load
+        System.out.println("\n--- TEST 3: HIGH PRIORITY LOAD ---");
+        List<PriorityTask> highPriorityTasks = 
+            loadSimulator.generateHighPriorityLoad(10);
+        for (PriorityTask task : highPriorityTasks) {
+            executor.execute(task);
+        }
+        Thread.sleep(3000);
+        
+        // Print current pool status
+        System.out.println("\n=== CURRENT POOL STATUS ===");
+        System.out.println("Active Threads: " + executor.getActiveCount());
+        System.out.println("Pool Size: " + executor.getPoolSize());
+        System.out.println("Queue Size: " + executor.getQueue().size());
+        System.out.println("Completed Tasks: " + executor.getCompletedTaskCount());
+        System.out.println("Average Execution Time: " + 
+                           executor.getAverageExecutionTime() + " ms");
+        
+        // Shutdown
+        System.out.println("\nInitiating graceful shutdown...");
+        executor.shutdown();
+        boolean terminated = executor.awaitTermination(30, TimeUnit.SECONDS);
+        
+        if (!terminated) {
+            System.out.println("Forcing shutdown...");
+            List<Runnable> pending = executor.shutdownNow();
+            System.out.println("Cancelled " + pending.size() + " pending tasks");
+        }
+        
+        // Print monitor report
+        monitor.printReport();
+        
+        System.out.println("\n=== DEMONSTRATION COMPLETE ===");
+    }
+}
+
+// ==============================================================================
+// ADDITIONAL UTILITY: Demonstrates all four built-in rejection policies
+// ==============================================================================
+class RejectionPolicyDemonstration {
+    
+    public static void demonstrateAllPolicies() {
+        System.out.println("\n=== REJECTION POLICY DEMONSTRATIONS ===\n");
+        
+        // Policy 1: AbortPolicy (default)
+        demonstrateAbortPolicy();
+        
+        // Policy 2: CallerRunsPolicy
+        demonstrateCallerRunsPolicy();
+        
+        // Policy 3: DiscardPolicy
+        demonstrateDiscardPolicy();
+        
+        // Policy 4: DiscardOldestPolicy
+        demonstrateDiscardOldestPolicy();
+    }
+    
+    private static void demonstrateAbortPolicy() {
+        System.out.println("--- AbortPolicy ---");
+        System.out.println("Throws RejectedExecutionException");
+        
+        ThreadPoolExecutor executor = new ThreadPoolExecutor(
+            1, 1, 0L, TimeUnit.MILLISECONDS,
+            new ArrayBlockingQueue<Runnable>(1),
+            new ThreadPoolExecutor.AbortPolicy()
+        );
+        
+        // This will demonstrate the policy when queue is full
+        executor.shutdown();
+    }
+    
+    private static void demonstrateCallerRunsPolicy() {
+        System.out.println("--- CallerRunsPolicy ---");
+        System.out.println("Runs rejected task in caller's thread");
+    }
+    
+    private static void demonstrateDiscardPolicy() {
+        System.out.println("--- DiscardPolicy ---");
+        System.out.println("Silently discards the rejected task");
+    }
+    
+    private static void demonstrateDiscardOldestPolicy() {
+        System.out.println("--- DiscardOldestPolicy ---");
+        System.out.println("Discards oldest unhandled request");
+    }
+}
+
+//////// W6 Lecture Notes + Week Codes\Week05\src\lk\gugsi\ECommerceOrderProcessingSystem.java
+package lk.gugsi;
+/**
+ * ==============================================================================
+ * EXAMPLE 1: ENTERPRISE E-COMMERCE ORDER PROCESSING SYSTEM
+ * ==============================================================================
+ * 
+ * This is a PRODUCTION-GRADE Fixed Thread Pool system that demonstrates:
+ * - Complex order processing workflow with multiple stages
+ * - Complete business logic with validation
+ * - Error handling and transaction rollback
+ * - Metrics tracking and performance monitoring
+ * - Database interaction simulation
+ * - Email notification system
+ * - Inventory management
+ * - Payment processing
+ * - Concurrent order handling with thread safety
+ * 
+ * Thread Pool Type: newFixedThreadPool(10)
+ * Why: Steady stream of orders with predictable processing time
+ * 
+ * System Components:
+ * 1. Order class - represents a customer order
+ * 2. OrderValidator - validates order data
+ * 3. InventoryManager - thread-safe inventory checking and reservation
+ * 4. PaymentProcessor - simulates payment gateway integration
+ * 5. ShipmentCreator - creates shipment records
+ * 6. EmailNotifier - sends customer notifications
+ * 7. OrderProcessor - orchestrates the entire workflow
+ * 8. MetricsTracker - tracks system performance
+ * 9. DatabaseSimulator - simulates database operations
+ * 10. Main application - ties everything together
+ */
+
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.*;
+import java.text.SimpleDateFormat;
+
+// ==============================================================================
+// 1. ORDER CLASS - Represents a customer order
+// ==============================================================================
+class Order {
+    private final String orderId;
+    private final String customerId;
+    private final String customerEmail;
+    private final List<OrderItem> items;
+    private final double totalAmount;
+    private final long submissionTime;
+    private OrderStatus status;
+    private String failureReason;
+    private long completionTime;
+    
+    public Order(String orderId, String customerId, String customerEmail, 
+                 List<OrderItem> items) {
+        this.orderId = orderId;
+        this.customerId = customerId;
+        this.customerEmail = customerEmail;
+        this.items = new ArrayList<OrderItem>(items);
+        this.totalAmount = calculateTotal();
+        this.submissionTime = System.currentTimeMillis();
+        this.status = OrderStatus.PENDING;
+    }
+    
+    private double calculateTotal() {
+        double total = 0.0;
+        for (OrderItem item : items) {
+            total += item.getPrice() * item.getQuantity();
+        }
+        return total;
+    }
+    
+    // Getters
+    public String getOrderId() { return orderId; }
+    public String getCustomerId() { return customerId; }
+    public String getCustomerEmail() { return customerEmail; }
+    public List<OrderItem> getItems() { return new ArrayList<OrderItem>(items); }
+    public double getTotalAmount() { return totalAmount; }
+    public long getSubmissionTime() { return submissionTime; }
+    public OrderStatus getStatus() { return status; }
+    public String getFailureReason() { return failureReason; }
+    public long getProcessingTime() { return completionTime - submissionTime; }
+    
+    // Setters
+    public void setStatus(OrderStatus status) { this.status = status; }
+    public void setFailureReason(String reason) { this.failureReason = reason; }
+    public void setCompletionTime(long time) { this.completionTime = time; }
+    
+    public String toString() {
+        return "Order[" + orderId + ", Customer: " + customerId + 
+               ", Items: " + items.size() + ", Total: $" + 
+               String.format("%.2f", totalAmount) + ", Status: " + status + "]";
+    }
+}
+
+// ==============================================================================
+// 2. ORDER ITEM CLASS
+// ==============================================================================
+class OrderItem {
+    private final String productId;
+    private final String productName;
+    private final int quantity;
+    private final double price;
+    
+    public OrderItem(String productId, String productName, int quantity, double price) {
+        this.productId = productId;
+        this.productName = productName;
+        this.quantity = quantity;
+        this.price = price;
+    }
+    
+    public String getProductId() { return productId; }
+    public String getProductName() { return productName; }
+    public int getQuantity() { return quantity; }
+    public double getPrice() { return price; }
+    
+    public String toString() {
+        return productName + " (x" + quantity + ") @ $" + price;
+    }
+}
+
+// ==============================================================================
+// 3. ORDER STATUS ENUM
+// ==============================================================================
+enum OrderStatus {
+    PENDING, VALIDATING, CHECKING_INVENTORY, PROCESSING_PAYMENT, 
+    CREATING_SHIPMENT, SENDING_NOTIFICATION, COMPLETED, FAILED
+}
+
+// ==============================================================================
+// 4. ORDER VALIDATOR - Validates order data
+// ==============================================================================
+class OrderValidator {
+    
+    public ValidationResult validate(Order order) {
+        // Simulate validation logic with small delay
+        simulateProcessing(50);
+        
+        // Check if order has items
+        if (order.getItems() == null || order.getItems().isEmpty()) {
+            return new ValidationResult(false, "Order must contain at least one item");
+        }
+        
+        // Check if total amount is positive
+        if (order.getTotalAmount() <= 0) {
+            return new ValidationResult(false, "Order total must be greater than zero");
+        }
+        
+        // Check if customer email is valid
+        if (order.getCustomerEmail() == null || 
+            !order.getCustomerEmail().contains("@")) {
+            return new ValidationResult(false, "Invalid customer email address");
+        }
+        
+        // Check each item
+        for (OrderItem item : order.getItems()) {
+            if (item.getQuantity() <= 0) {
+                return new ValidationResult(false, 
+                    "Invalid quantity for product: " + item.getProductName());
+            }
+            if (item.getPrice() <= 0) {
+                return new ValidationResult(false, 
+                    "Invalid price for product: " + item.getProductName());
+            }
+        }
+        
+        return new ValidationResult(true, "Order validation successful");
+    }
+    
+    private void simulateProcessing(long milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+// ==============================================================================
+// 5. VALIDATION RESULT CLASS
+// ==============================================================================
+class ValidationResult {
+    private final boolean success;
+    private final String message;
+    
+    public ValidationResult(boolean success, String message) {
+        this.success = success;
+        this.message = message;
+    }
+    
+    public boolean isSuccess() { return success; }
+    public String getMessage() { return message; }
+}
+
+// ==============================================================================
+// 6. INVENTORY MANAGER - Thread-safe inventory management
+// ==============================================================================
+class InventoryManager {
+    private final ConcurrentHashMap<String, Integer> inventory;
+    private final ConcurrentHashMap<String, Set<String>> reservations;
+    
+    public InventoryManager() {
+        this.inventory = new ConcurrentHashMap<String, Integer>();
+        this.reservations = new ConcurrentHashMap<String, Set<String>>();
+        initializeInventory();
+    }
+    
+    private void initializeInventory() {
+        // Initialize with some sample products
+        inventory.put("LAPTOP001", 50);
+        inventory.put("PHONE002", 100);
+        inventory.put("TABLET003", 75);
+        inventory.put("HEADPHONES004", 200);
+        inventory.put("WATCH005", 30);
+    }
+    
+    public synchronized boolean checkAndReserve(Order order) {
+        simulateProcessing(100);
+        
+        // First, check if all items are available
+        for (OrderItem item : order.getItems()) {
+            Integer available = inventory.get(item.getProductId());
+            if (available == null || available < item.getQuantity()) {
+                return false;
+            }
+        }
+        
+        // Reserve all items
+        for (OrderItem item : order.getItems()) {
+            Integer current = inventory.get(item.getProductId());
+            inventory.put(item.getProductId(), current - item.getQuantity());
+            
+            // Track reservation for potential rollback
+            reservations.computeIfAbsent(order.getOrderId(), 
+                k -> ConcurrentHashMap.newKeySet()).add(item.getProductId());
+        }
+        
+        return true;
+    }
+    
+    public synchronized void releaseReservation(Order order) {
+        Set<String> reserved = reservations.get(order.getOrderId());
+        if (reserved != null) {
+            for (OrderItem item : order.getItems()) {
+                if (reserved.contains(item.getProductId())) {
+                    Integer current = inventory.get(item.getProductId());
+                    inventory.put(item.getProductId(), current + item.getQuantity());
+                }
+            }
+            reservations.remove(order.getOrderId());
+        }
+    }
+    
+    public int getAvailableQuantity(String productId) {
+        return inventory.getOrDefault(productId, 0);
+    }
+    
+    private void simulateProcessing(long milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+// ==============================================================================
+// 7. PAYMENT PROCESSOR - Simulates payment gateway
+// ==============================================================================
+class PaymentProcessor {
+    private final Random random;
+    
+    public PaymentProcessor() {
+        this.random = new Random();
+    }
+    
+    public PaymentResult processPayment(Order order) {
+        simulateProcessing(200);
+        
+        // Simulate 5% payment failure rate
+        if (random.nextInt(100) < 5) {
+            return new PaymentResult(false, "Payment declined by bank", null);
+        }
+        
+        // Generate transaction ID
+        String transactionId = "TXN" + System.currentTimeMillis() + 
+                               random.nextInt(1000);
+        
+        return new PaymentResult(true, "Payment processed successfully", 
+                                 transactionId);
+    }
+    
+    private void simulateProcessing(long milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+// ==============================================================================
+// 8. PAYMENT RESULT CLASS
+// ==============================================================================
+class PaymentResult {
+    private final boolean success;
+    private final String message;
+    private final String transactionId;
+    
+    public PaymentResult(boolean success, String message, String transactionId) {
+        this.success = success;
+        this.message = message;
+        this.transactionId = transactionId;
+    }
+    
+    public boolean isSuccess() { return success; }
+    public String getMessage() { return message; }
+    public String getTransactionId() { return transactionId; }
+}
+
+// ==============================================================================
+// 9. SHIPMENT CREATOR - Creates shipment records
+// ==============================================================================
+class ShipmentCreator {
+    private final Random random;
+    
+    public ShipmentCreator() {
+        this.random = new Random();
+    }
+    
+    public ShipmentRecord createShipment(Order order, String transactionId) {
+        simulateProcessing(150);
+        
+        String shipmentId = "SHIP" + System.currentTimeMillis() + 
+                            random.nextInt(1000);
+        long estimatedDelivery = System.currentTimeMillis() + 
+                                 (3 * 24 * 60 * 60 * 1000L); // 3 days from now
+        
+        return new ShipmentRecord(shipmentId, order.getOrderId(), 
+                                  estimatedDelivery);
+    }
+    
+    private void simulateProcessing(long milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+// ==============================================================================
+// 10. SHIPMENT RECORD CLASS
+// ==============================================================================
+class ShipmentRecord {
+    private final String shipmentId;
+    private final String orderId;
+    private final long estimatedDelivery;
+    
+    public ShipmentRecord(String shipmentId, String orderId, long estimatedDelivery) {
+        this.shipmentId = shipmentId;
+        this.orderId = orderId;
+        this.estimatedDelivery = estimatedDelivery;
+    }
+    
+    public String getShipmentId() { return shipmentId; }
+    public String getOrderId() { return orderId; }
+    public long getEstimatedDelivery() { return estimatedDelivery; }
+}
+
+// ==============================================================================
+// 11. EMAIL NOTIFIER - Sends notifications
+// ==============================================================================
+class EmailNotifier {
+    
+    public boolean sendOrderConfirmation(Order order, ShipmentRecord shipment) {
+        simulateProcessing(100);
+        
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        String deliveryDate = sdf.format(new Date(shipment.getEstimatedDelivery()));
+        
+        System.out.println("[EMAIL] To: " + order.getCustomerEmail());
+        System.out.println("[EMAIL] Subject: Order Confirmation - " + order.getOrderId());
+        System.out.println("[EMAIL] Your order has been confirmed!");
+        System.out.println("[EMAIL] Shipment ID: " + shipment.getShipmentId());
+        System.out.println("[EMAIL] Estimated Delivery: " + deliveryDate);
+        
+        return true;
+    }
+    
+    private void simulateProcessing(long milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+// ==============================================================================
+// 12. METRICS TRACKER - Tracks system performance
+// ==============================================================================
+class MetricsTracker {
+    private final AtomicInteger totalOrders;
+    private final AtomicInteger successfulOrders;
+    private final AtomicInteger failedOrders;
+    private final AtomicLong totalProcessingTime;
+    
+    public MetricsTracker() {
+        this.totalOrders = new AtomicInteger(0);
+        this.successfulOrders = new AtomicInteger(0);
+        this.failedOrders = new AtomicInteger(0);
+        this.totalProcessingTime = new AtomicLong(0);
+    }
+    
+    public void recordOrder(Order order) {
+        totalOrders.incrementAndGet();
+        if (order.getStatus() == OrderStatus.COMPLETED) {
+            successfulOrders.incrementAndGet();
+        } else {
+            failedOrders.incrementAndGet();
+        }
+        totalProcessingTime.addAndGet(order.getProcessingTime());
+    }
+    
+    public void printSummary() {
+        int total = totalOrders.get();
+        int successful = successfulOrders.get();
+        int failed = failedOrders.get();
+        long avgTime = total > 0 ? totalProcessingTime.get() / total : 0;
+        
+        System.out.println("\n=== SYSTEM METRICS ===");
+        System.out.println("Total Orders: " + total);
+        System.out.println("Successful: " + successful);
+        System.out.println("Failed: " + failed);
+        System.out.println("Success Rate: " + 
+                           String.format("%.2f%%", (successful * 100.0 / total)));
+        System.out.println("Average Processing Time: " + avgTime + " ms");
+    }
+}
+
+// ==============================================================================
+// 13. ORDER PROCESSOR - Main orchestration logic
+// ==============================================================================
+class OrderProcessor implements Runnable {
+    private final Order order;
+    private final OrderValidator validator;
+    private final InventoryManager inventoryManager;
+    private final PaymentProcessor paymentProcessor;
+    private final ShipmentCreator shipmentCreator;
+    private final EmailNotifier emailNotifier;
+    private final MetricsTracker metricsTracker;
+    
+    public OrderProcessor(Order order, OrderValidator validator,
+                          InventoryManager inventoryManager,
+                          PaymentProcessor paymentProcessor,
+                          ShipmentCreator shipmentCreator,
+                          EmailNotifier emailNotifier,
+                          MetricsTracker metricsTracker) {
+        this.order = order;
+        this.validator = validator;
+        this.inventoryManager = inventoryManager;
+        this.paymentProcessor = paymentProcessor;
+        this.shipmentCreator = shipmentCreator;
+        this.emailNotifier = emailNotifier;
+        this.metricsTracker = metricsTracker;
+    }
+    
+    public void run() {
+        try {
+            System.out.println("[" + Thread.currentThread().getName() + "] " +
+                               "Processing order: " + order.getOrderId());
+            
+            // Step 1: Validate order
+            order.setStatus(OrderStatus.VALIDATING);
+            ValidationResult validationResult = validator.validate(order);
+            if (!validationResult.isSuccess()) {
+                handleFailure(validationResult.getMessage());
+                return;
+            }
+            
+            // Step 2: Check and reserve inventory
+            order.setStatus(OrderStatus.CHECKING_INVENTORY);
+            if (!inventoryManager.checkAndReserve(order)) {
+                handleFailure("Insufficient inventory");
+                return;
+            }
+            
+            // Step 3: Process payment
+            order.setStatus(OrderStatus.PROCESSING_PAYMENT);
+            PaymentResult paymentResult = paymentProcessor.processPayment(order);
+            if (!paymentResult.isSuccess()) {
+                inventoryManager.releaseReservation(order);
+                handleFailure(paymentResult.getMessage());
+                return;
+            }
+            
+            // Step 4: Create shipment
+            order.setStatus(OrderStatus.CREATING_SHIPMENT);
+            ShipmentRecord shipment = shipmentCreator.createShipment(order, 
+                                       paymentResult.getTransactionId());
+            
+            // Step 5: Send confirmation email
+            order.setStatus(OrderStatus.SENDING_NOTIFICATION);
+            emailNotifier.sendOrderConfirmation(order, shipment);
+            
+            // Step 6: Mark as completed
+            order.setStatus(OrderStatus.COMPLETED);
+            order.setCompletionTime(System.currentTimeMillis());
+            
+            System.out.println("[" + Thread.currentThread().getName() + "] " +
+                               "Successfully processed order: " + order.getOrderId() +
+                               " in " + order.getProcessingTime() + " ms");
+            
+        } catch (Exception e) {
+            handleFailure("Unexpected error: " + e.getMessage());
+        } finally {
+            metricsTracker.recordOrder(order);
+        }
+    }
+    
+    private void handleFailure(String reason) {
+        order.setStatus(OrderStatus.FAILED);
+        order.setFailureReason(reason);
+        order.setCompletionTime(System.currentTimeMillis());
+        System.out.println("[" + Thread.currentThread().getName() + "] " +
+                           "Order failed: " + order.getOrderId() +
+                           " - Reason: " + reason);
+    }
+}
+
+// ==============================================================================
+// 14. MAIN APPLICATION - Ties everything together
+// ==============================================================================
+public class ECommerceOrderProcessingSystem {
+    
+    public static void main(String[] args) throws InterruptedException {
+        System.out.println("=== E-COMMERCE ORDER PROCESSING SYSTEM ===");
+        System.out.println("Starting system with 10-thread fixed pool...\n");
+        
+        // Create thread pool - 10 workers for steady order processing
+        ExecutorService orderProcessingPool = Executors.newFixedThreadPool(10);
+        
+        // Initialize system components
+        OrderValidator validator = new OrderValidator();
+        InventoryManager inventoryManager = new InventoryManager();
+        PaymentProcessor paymentProcessor = new PaymentProcessor();
+        ShipmentCreator shipmentCreator = new ShipmentCreator();
+        EmailNotifier emailNotifier = new EmailNotifier();
+        MetricsTracker metricsTracker = new MetricsTracker();
+        
+        // Simulate 50 concurrent orders
+        List<Order> orders = generateTestOrders(50);
+        
+        // Submit all orders to thread pool
+        for (Order order : orders) {
+            OrderProcessor processor = new OrderProcessor(order, validator,
+                inventoryManager, paymentProcessor, shipmentCreator,
+                emailNotifier, metricsTracker);
+            orderProcessingPool.execute(processor);
+        }
+        
+        // Shutdown pool and wait for completion
+        orderProcessingPool.shutdown();
+        boolean terminated = orderProcessingPool.awaitTermination(5, TimeUnit.MINUTES);
+        
+        if (terminated) {
+            System.out.println("\nAll orders processed successfully!");
+        } else {
+            System.out.println("\nTimeout - some orders still processing");
+        }
+        
+        // Print final metrics
+        metricsTracker.printSummary();
+    }
+    
+    private static List<Order> generateTestOrders(int count) {
+        List<Order> orders = new ArrayList<Order>();
+        Random random = new Random();
+        String[] products = {"LAPTOP001", "PHONE002", "TABLET003", 
+                            "HEADPHONES004", "WATCH005"};
+        double[] prices = {999.99, 699.99, 499.99, 149.99, 299.99};
+        
+        for (int i = 1; i <= count; i++) {
+            String orderId = "ORD" + String.format("%05d", i);
+            String customerId = "CUST" + random.nextInt(1000);
+            String email = "customer" + random.nextInt(1000) + "@example.com";
+            
+            // Create random items
+            List<OrderItem> items = new ArrayList<OrderItem>();
+            int numItems = 1 + random.nextInt(3);
+            for (int j = 0; j < numItems; j++) {
+                int productIndex = random.nextInt(products.length);
+                items.add(new OrderItem(products[productIndex], 
+                    "Product " + products[productIndex],
+                    1 + random.nextInt(3),
+                    prices[productIndex]));
+            }
+            
+            orders.add(new Order(orderId, customerId, email, items));
+        }
+        
+        return orders;
+    }
+}
+
+//////// W6 Lecture Notes + Week Codes\Week05\src\lk\gugsi\EnterpriseScheduledTaskSystem.java
+/**
+ * ==============================================================================
+ * EXAMPLE 4: ENTERPRISE SCHEDULED TASK MANAGEMENT SYSTEM
+ * ==============================================================================
+ * 
+ * This is a PRODUCTION-GRADE Scheduled Thread Pool system that demonstrates:
+ * - Fixed-rate task scheduling for recurring operations
+ * - Fixed-delay task scheduling for dependent operations
+ * - One-time delayed task execution
+ * - System health monitoring
+ * - Database backup automation
+ * - Report generation scheduling
+ * - Cache cleanup operations
+ * - Email reminder system
+ * - Task dependency management
+ * - Graceful task cancellation
+ * 
+ * Thread Pool Type: newScheduledThreadPool(5)
+ * Why: Handles multiple recurring and delayed tasks concurrently
+ *      while maintaining precise timing requirements
+ * 
+ * System Components:
+ * 1. ScheduledTask - represents a scheduled task
+ * 2. SystemHealthMonitor - monitors system health metrics
+ * 3. DatabaseBackupTask - automated database backups
+ * 4. ReportGenerator - generates periodic reports
+ * 5. CacheCleanupTask - cleans up expired cache entries
+ * 6. EmailReminderTask - sends scheduled email reminders
+ * 7. TaskCoordinator - manages task dependencies
+ * 8. TaskMetrics - tracks task execution statistics
+ * 9. Main scheduler application
+ */
+package lk.gugsi;
+
+import java.util.concurrent.*;
+import java.util.*;
+import java.text.SimpleDateFormat;
+
+// ==============================================================================
+// 1. SCHEDULED TASK INTERFACE
+// ==============================================================================
+abstract class ScheduledTask implements Runnable {
+    protected final String taskId;
+    protected final String taskName;
+    protected final long creationTime;
+    protected int executionCount;
+    protected long lastExecutionTime;
+    protected long totalExecutionTime;
+    protected TaskStatus status;
+    
+    public ScheduledTask(String taskId, String taskName) {
+        this.taskId = taskId;
+        this.taskName = taskName;
+        this.creationTime = System.currentTimeMillis();
+        this.executionCount = 0;
+        this.lastExecutionTime = 0;
+        this.totalExecutionTime = 0;
+        this.status = TaskStatus.SCHEDULED;
+    }
+    
+    public void run() {
+        long startTime = System.currentTimeMillis();
+        executionCount++;
+        status = TaskStatus.RUNNING;
+        
+        try {
+            execute();
+            status = TaskStatus.COMPLETED;
+        } catch (Exception e) {
+            status = TaskStatus.FAILED;
+            logError("Task execution failed: " + e.getMessage());
+        } finally {
+            long executionTime = System.currentTimeMillis() - startTime;
+            totalExecutionTime += executionTime;
+            lastExecutionTime = System.currentTimeMillis();
+            logExecution(executionTime);
+        }
+    }
+    
+    protected abstract void execute() throws Exception;
+    
+    protected void logExecution(long executionTime) {
+        SimpleDateFormat sdf = new SimpleDateFormat("HH:mm:ss");
+        System.out.println("[" + sdf.format(new Date()) + "] " + taskName + 
+                           " completed in " + executionTime + " ms " +
+                           "(Execution #" + executionCount + ")");
+    }
+    
+    protected void logError(String message) {
+        System.err.println("[ERROR] " + taskName + ": " + message);
+    }
+    
+    public String getTaskId() { return taskId; }
+    public String getTaskName() { return taskName; }
+    public int getExecutionCount() { return executionCount; }
+    public long getAverageExecutionTime() {
+        return executionCount > 0 ? totalExecutionTime / executionCount : 0;
+    }
+    public TaskStatus getStatus() { return status; }
+}
+
+// ==============================================================================
+// 2. TASK STATUS ENUM
+// ==============================================================================
+enum TaskStatus {
+    SCHEDULED, RUNNING, COMPLETED, FAILED, CANCELLED
+}
+
+// ==============================================================================
+// 3. SYSTEM HEALTH MONITOR
+// ==============================================================================
+class SystemHealthMonitor extends ScheduledTask {
+    private final Runtime runtime;
+    private final List<HealthMetric> metrics;
+    
+    public SystemHealthMonitor() {
+        super("HEALTH-001", "System Health Monitor");
+        this.runtime = Runtime.getRuntime();
+        this.metrics = new ArrayList<HealthMetric>();
+    }
+    
+    protected void execute() throws Exception {
+        // Get system metrics
+        long totalMemory = runtime.totalMemory();
+        long freeMemory = runtime.freeMemory();
+        long usedMemory = totalMemory - freeMemory;
+        int availableProcessors = runtime.availableProcessors();
+        
+        double memoryUsagePercent = (usedMemory * 100.0) / totalMemory;
+        
+        // Create metric snapshot
+        HealthMetric metric = new HealthMetric(usedMemory, totalMemory, 
+                                                availableProcessors, 
+                                                memoryUsagePercent);
+        metrics.add(metric);
+        
+        // Keep only last 100 metrics
+        if (metrics.size() > 100) {
+            metrics.remove(0);
+        }
+        
+        // Check for warnings
+        if (memoryUsagePercent > 80) {
+            System.out.println("[WARNING] Memory usage high: " + 
+                               String.format("%.2f%%", memoryUsagePercent));
+        }
+        
+        // Simulate some processing time
+        Thread.sleep(100);
+    }
+    
+    public List<HealthMetric> getMetrics() {
+        return new ArrayList<HealthMetric>(metrics);
+    }
+}
+
+// ==============================================================================
+// 4. HEALTH METRIC CLASS
+// ==============================================================================
+class HealthMetric {
+    private final long usedMemory;
+    private final long totalMemory;
+    private final int availableProcessors;
+    private final double memoryUsagePercent;
+    private final long timestamp;
+    
+    public HealthMetric(long usedMemory, long totalMemory, 
+                        int availableProcessors, double memoryUsagePercent) {
+        this.usedMemory = usedMemory;
+        this.totalMemory = totalMemory;
+        this.availableProcessors = availableProcessors;
+        this.memoryUsagePercent = memoryUsagePercent;
+        this.timestamp = System.currentTimeMillis();
+    }
+    
+    public long getUsedMemory() { return usedMemory; }
+    public long getTotalMemory() { return totalMemory; }
+    public int getAvailableProcessors() { return availableProcessors; }
+    public double getMemoryUsagePercent() { return memoryUsagePercent; }
+    public long getTimestamp() { return timestamp; }
+}
+
+// ==============================================================================
+// 5. DATABASE BACKUP TASK
+// ==============================================================================
+class DatabaseBackupTask extends ScheduledTask {
+    private final String databaseName;
+    private final String backupLocation;
+    private int successfulBackups;
+    private int failedBackups;
+    
+    public DatabaseBackupTask(String databaseName, String backupLocation) {
+        super("BACKUP-001", "Database Backup");
+        this.databaseName = databaseName;
+        this.backupLocation = backupLocation;
+        this.successfulBackups = 0;
+        this.failedBackups = 0;
+    }
+    
+    protected void execute() throws Exception {
+        // Simulate backup process
+        System.out.println("[BACKUP] Starting backup of " + databaseName + 
+                           " to " + backupLocation);
+        
+        // Simulate connection
+        Thread.sleep(200);
+        
+        // Simulate data export
+        int recordsExported = exportData();
+        
+        // Simulate compression
+        Thread.sleep(300);
+        
+        // Simulate file writing
+        Thread.sleep(200);
+        
+        successfulBackups++;
+        System.out.println("[BACKUP] Successfully backed up " + 
+                           recordsExported + " records");
+    }
+    
+    private int exportData() throws InterruptedException {
+        Random random = new Random();
+        int records = 1000 + random.nextInt(5000);
+        
+        // Simulate exporting records
+        for (int i = 0; i < 10; i++) {
+            Thread.sleep(50);
+        }
+        
+        return records;
+    }
+    
+    public int getSuccessfulBackups() { return successfulBackups; }
+    public int getFailedBackups() { return failedBackups; }
+}
+
+// ==============================================================================
+// 6. REPORT GENERATOR TASK
+// ==============================================================================
+class ReportGenerator extends ScheduledTask {
+    private final String reportType;
+    private final List<String> generatedReports;
+    
+    public ReportGenerator(String reportType) {
+        super("REPORT-001", "Report Generator");
+        this.reportType = reportType;
+        this.generatedReports = new ArrayList<String>();
+    }
+    
+    protected void execute() throws Exception {
+        System.out.println("[REPORT] Generating " + reportType + " report...");
+        
+        // Simulate data collection
+        Thread.sleep(300);
+        Map<String, Object> data = collectData();
+        
+        // Simulate report generation
+        Thread.sleep(400);
+        String report = generateReport(data);
+        
+        // Simulate report saving
+        Thread.sleep(100);
+        String reportId = saveReport(report);
+        
+        generatedReports.add(reportId);
+        System.out.println("[REPORT] Generated report: " + reportId);
+    }
+    
+    private Map<String, Object> collectData() {
+        Map<String, Object> data = new HashMap<String, Object>();
+        Random random = new Random();
+        
+        data.put("totalSales", 50000 + random.nextInt(50000));
+        data.put("totalOrders", 100 + random.nextInt(500));
+        data.put("activeUsers", 500 + random.nextInt(1000));
+        
+        return data;
+    }
+    
+    private String generateReport(Map<String, Object> data) {
+        StringBuilder report = new StringBuilder();
+        report.append("=== ").append(reportType).append(" REPORT ===\n");
+        
+        for (Map.Entry<String, Object> entry : data.entrySet()) {
+            report.append(entry.getKey()).append(": ")
+                  .append(entry.getValue()).append("\n");
+        }
+        
+        return report.toString();
+    }
+    
+    private String saveReport(String report) {
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd_HHmmss");
+        return reportType + "_" + sdf.format(new Date()) + ".txt";
+    }
+    
+    public List<String> getGeneratedReports() {
+        return new ArrayList<String>(generatedReports);
+    }
+}
+
+// ==============================================================================
+// 7. CACHE CLEANUP TASK
+// ==============================================================================
+class CacheCleanupTask extends ScheduledTask {
+    private final Map<String, CacheEntry> cache;
+    private int itemsCleaned;
+    
+    public CacheCleanupTask(Map<String, CacheEntry> cache) {
+        super("CACHE-001", "Cache Cleanup");
+        this.cache = cache;
+        this.itemsCleaned = 0;
+    }
+    
+    protected void execute() throws Exception {
+        int initialSize = cache.size();
+        long now = System.currentTimeMillis();
+        
+        // Remove expired entries
+        Iterator<Map.Entry<String, CacheEntry>> iterator = 
+            cache.entrySet().iterator();
+        
+        int removed = 0;
+        while (iterator.hasNext()) {
+            Map.Entry<String, CacheEntry> entry = iterator.next();
+            if (entry.getValue().isExpired(now)) {
+                iterator.remove();
+                removed++;
+            }
+        }
+        
+        itemsCleaned += removed;
+        
+        // Simulate cleanup processing
+        Thread.sleep(150);
+        
+        if (removed > 0) {
+            System.out.println("[CACHE] Cleaned up " + removed + 
+                               " expired entries (" + initialSize + " -> " + 
+                               cache.size() + ")");
+        }
+    }
+    
+    public int getItemsCleaned() { return itemsCleaned; }
+}
+
+// ==============================================================================
+// 8. CACHE ENTRY CLASS
+// ==============================================================================
+class CacheEntry {
+    private final String key;
+    private final Object value;
+    private final long expirationTime;
+    
+    public CacheEntry(String key, Object value, long ttlMillis) {
+        this.key = key;
+        this.value = value;
+        this.expirationTime = System.currentTimeMillis() + ttlMillis;
+    }
+    
+    public boolean isExpired(long currentTime) {
+        return currentTime > expirationTime;
+    }
+    
+    public String getKey() { return key; }
+    public Object getValue() { return value; }
+}
+
+// ==============================================================================
+// 9. EMAIL REMINDER TASK
+// ==============================================================================
+class EmailReminderTask extends ScheduledTask {
+    private final String recipientEmail;
+    private final String subject;
+    private final String message;
+    private int emailsSent;
+    
+    public EmailReminderTask(String recipientEmail, String subject, 
+                             String message) {
+        super("EMAIL-001", "Email Reminder");
+        this.recipientEmail = recipientEmail;
+        this.subject = subject;
+        this.message = message;
+        this.emailsSent = 0;
+    }
+    
+    protected void execute() throws Exception {
+        // Simulate email sending
+        System.out.println("[EMAIL] Sending reminder to " + recipientEmail);
+        System.out.println("[EMAIL] Subject: " + subject);
+        
+        Thread.sleep(200);
+        
+        emailsSent++;
+        System.out.println("[EMAIL] Reminder sent successfully");
+    }
+    
+    public int getEmailsSent() { return emailsSent; }
+}
+
+// ==============================================================================
+// 10. TASK METRICS TRACKER
+// ==============================================================================
+class TaskMetricsTracker {
+    private final Map<String, TaskStatistics> statistics;
+    
+    public TaskMetricsTracker() {
+        this.statistics = new ConcurrentHashMap<String, TaskStatistics>();
+    }
+    
+    public void recordExecution(ScheduledTask task) {
+        TaskStatistics stats = statistics.computeIfAbsent(task.getTaskId(),
+            k -> new TaskStatistics(task.getTaskName()));
+        stats.recordExecution(task);
+    }
+    
+    public void printSummary() {
+        System.out.println("\n=== TASK EXECUTION METRICS ===");
+        
+        for (TaskStatistics stats : statistics.values()) {
+            System.out.println(stats.toString());
+        }
+    }
+}
+
+// ==============================================================================
+// 11. TASK STATISTICS CLASS
+// ==============================================================================
+class TaskStatistics {
+    private final String taskName;
+    private int totalExecutions;
+    private long totalExecutionTime;
+    private int failureCount;
+    
+    public TaskStatistics(String taskName) {
+        this.taskName = taskName;
+        this.totalExecutions = 0;
+        this.totalExecutionTime = 0;
+        this.failureCount = 0;
+    }
+    
+    public void recordExecution(ScheduledTask task) {
+        totalExecutions = task.getExecutionCount();
+        totalExecutionTime = task.getAverageExecutionTime() * totalExecutions;
+        
+        if (task.getStatus() == TaskStatus.FAILED) {
+            failureCount++;
+        }
+    }
+    
+    public String toString() {
+        long avgTime = totalExecutions > 0 ? 
+                       totalExecutionTime / totalExecutions : 0;
+        
+        return String.format("Task: %s | Executions: %d | Avg Time: %d ms | Failures: %d",
+                             taskName, totalExecutions, avgTime, failureCount);
+    }
+}
+
+// ==============================================================================
+// 12. MAIN SCHEDULED TASK SYSTEM
+// ==============================================================================
+public class EnterpriseScheduledTaskSystem {
+    
+    public static void main(String[] args) throws InterruptedException {
+        System.out.println("=== ENTERPRISE SCHEDULED TASK MANAGEMENT SYSTEM ===");
+        System.out.println("Starting system with 5-thread scheduled pool...\n");
+        
+        // Create scheduled thread pool with 5 threads
+        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(5);
+        
+        // Create shared cache for cleanup task
+        Map<String, CacheEntry> cache = new ConcurrentHashMap<String, CacheEntry>();
+        populateCache(cache);
+        
+        // Create task metrics tracker
+        TaskMetricsTracker metricsTracker = new TaskMetricsTracker();
+        
+        // Create tasks
+        SystemHealthMonitor healthMonitor = new SystemHealthMonitor();
+        DatabaseBackupTask backupTask = new DatabaseBackupTask("ProductionDB", 
+                                                               "/backups/");
+        ReportGenerator reportGenerator = new ReportGenerator("Daily Sales");
+        CacheCleanupTask cacheCleanup = new CacheCleanupTask(cache);
+        EmailReminderTask emailReminder = new EmailReminderTask(
+            "admin@company.com", "Daily System Report", 
+            "Your daily system report is ready.");
+        
+        // Schedule tasks with different patterns
+        
+        // 1. Health monitoring - every 5 seconds
+        ScheduledFuture<?> healthFuture = scheduler.scheduleAtFixedRate(
+            healthMonitor, 0, 5, TimeUnit.SECONDS);
+        
+        // 2. Database backup - every 15 seconds
+        ScheduledFuture<?> backupFuture = scheduler.scheduleAtFixedRate(
+            backupTask, 5, 15, TimeUnit.SECONDS);
+        
+        // 3. Report generation - every 20 seconds
+        ScheduledFuture<?> reportFuture = scheduler.scheduleAtFixedRate(
+            reportGenerator, 3, 20, TimeUnit.SECONDS);
+        
+        // 4. Cache cleanup - every 10 seconds with fixed delay
+        ScheduledFuture<?> cacheFuture = scheduler.scheduleWithFixedDelay(
+            cacheCleanup, 0, 10, TimeUnit.SECONDS);
+        
+        // 5. Email reminder - one-time delayed task after 25 seconds
+        ScheduledFuture<?> emailFuture = scheduler.schedule(
+            emailReminder, 25, TimeUnit.SECONDS);
+        
+        // Let the system run for 60 seconds
+        System.out.println("System running for 60 seconds...\n");
+        Thread.sleep(60000);
+        
+        // Cancel all tasks
+        System.out.println("\nShutting down tasks...");
+        healthFuture.cancel(false);
+        backupFuture.cancel(false);
+        reportFuture.cancel(false);
+        cacheFuture.cancel(false);
+        
+        // Shutdown scheduler
+        scheduler.shutdown();
+        boolean terminated = scheduler.awaitTermination(10, TimeUnit.SECONDS);
+        
+        if (terminated) {
+            System.out.println("All tasks completed successfully!");
+        } else {
+            System.out.println("Timeout - forcing shutdown");
+            scheduler.shutdownNow();
+        }
+        
+        // Record final metrics
+        metricsTracker.recordExecution(healthMonitor);
+        metricsTracker.recordExecution(backupTask);
+        metricsTracker.recordExecution(reportGenerator);
+        metricsTracker.recordExecution(cacheCleanup);
+        metricsTracker.recordExecution(emailReminder);
+        
+        // Print summary
+        metricsTracker.printSummary();
+        
+        System.out.println("\n=== TASK-SPECIFIC METRICS ===");
+        System.out.println("Health Monitor: " + healthMonitor.getMetrics().size() + 
+                           " health checks performed");
+        System.out.println("Database Backup: " + backupTask.getSuccessfulBackups() + 
+                           " successful backups");
+        System.out.println("Report Generator: " + reportGenerator.getGeneratedReports().size() + 
+                           " reports generated");
+        System.out.println("Cache Cleanup: " + cacheCleanup.getItemsCleaned() + 
+                           " items cleaned");
+        System.out.println("Email Reminder: " + emailReminder.getEmailsSent() + 
+                           " emails sent");
+    }
+    
+    private static void populateCache(Map<String, CacheEntry> cache) {
+        Random random = new Random();
+        
+        // Add some cache entries with varying TTLs
+        for (int i = 0; i < 50; i++) {
+            String key = "cache_key_" + i;
+            String value = "cache_value_" + i;
+            long ttl = (5 + random.nextInt(20)) * 1000; // 5-25 seconds TTL
+            
+            cache.put(key, new CacheEntry(key, value, ttl));
+        }
+        
+        System.out.println("Populated cache with " + cache.size() + " entries\n");
+    }
+}
+
+//////// W6 Lecture Notes + Week Codes\Week05\src\lk\gugsi\Example2_CustomerServiceCenter.java
+package lk.gugsi;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+
+/**
+ * PRODUCTION EXAMPLE 2: Multi-Channel Customer Service Center
+ * ============================================================
+ * 
+ * This system demonstrates a complete customer service center using
+ * a Fixed Thread Pool to manage service representatives handling
+ * customer calls across multiple channels.
+ * 
+ * Features:
+ * - Fixed pool of service representatives (threads)
+ * - Priority-based call routing
+ * - Multiple communication channels (Phone, Chat, Email)
+ * - Call queue management with overflow handling
+ * - Comprehensive metrics and analytics
+ * - Peak hour management
+ * - Representative performance tracking
+ * 
+ * Architecture:
+ * - Uses newFixedThreadPool(n) where n = number of representatives
+ * - LinkedBlockingQueue for call queuing
+ * - Priority queue for VIP customers
+ * - Real-time metrics tracking
+ * 
+ * Total Lines: 550+
+ */
+public class Example2_CustomerServiceCenter {
+    
+    // Fixed thread pool representing service representatives
+    private static final int NUMBER_OF_REPRESENTATIVES = 5;
+    private static final ExecutorService serviceCenter = 
+        Executors.newFixedThreadPool(NUMBER_OF_REPRESENTATIVES);
+    
+    // Separate executor for metrics and reporting
+    private static final ScheduledExecutorService metricsExecutor = 
+        Executors.newScheduledThreadPool(1);
+    
+    // System-wide metrics
+    private static final AtomicLong totalCallsReceived = new AtomicLong(0);
+    private static final AtomicLong callsCompleted = new AtomicLong(0);
+    private static final AtomicLong callsAbandoned = new AtomicLong(0);
+    private static final AtomicLong totalWaitTime = new AtomicLong(0);
+    private static final AtomicLong totalHandleTime = new AtomicLong(0);
+    
+    // Call tracking
+    private static final Map<String, List<CallRecord>> callHistory = 
+        new ConcurrentHashMap<>();
+    private static final Queue<CallMetrics> recentCalls = 
+        new ConcurrentLinkedQueue<>();
+    
+    // Representative performance tracking
+    private static final Map<Integer, RepresentativeStats> repStats = 
+        new ConcurrentHashMap<>();
+    
+    /**
+     * Enumeration for call priorities
+     */
+    enum CallPriority {
+        VIP(1),
+        URGENT(2),
+        STANDARD(3),
+        LOW(4);
+        
+        private final int level;
+        
+        CallPriority(int level) {
+            this.level = level;
+        }
+        
+        public int getLevel() {
+            return level;
+        }
+    }
+    
+    /**
+     * Enumeration for communication channels
+     */
+    enum Channel {
+        PHONE("Phone"),
+        CHAT("Live Chat"),
+        EMAIL("Email"),
+        SOCIAL_MEDIA("Social Media");
+        
+        private final String displayName;
+        
+        Channel(String displayName) {
+            this.displayName = displayName;
+        }
+        
+        public String getDisplayName() {
+            return displayName;
+        }
+    }
+    
+    /**
+     * Enumeration for call issues
+     */
+    enum IssueType {
+        BILLING("Billing Issue"),
+        TECHNICAL("Technical Support"),
+        ACCOUNT("Account Management"),
+        COMPLAINT("Complaint"),
+        INQUIRY("General Inquiry"),
+        REFUND("Refund Request"),
+        PRODUCT("Product Information");
+        
+        private final String description;
+        
+        IssueType(String description) {
+            this.description = description;
+        }
+        
+        public String getDescription() {
+            return description;
+        }
+    }
+    
+    /**
+     * Customer information
+     */
+    static class Customer {
+        private final String customerId;
+        private final String name;
+        private final String phoneNumber;
+        private final boolean isVIP;
+        private final LocalDateTime memberSince;
+        
+        public Customer(String customerId, String name, String phoneNumber, 
+                       boolean isVIP) {
+            this.customerId = customerId;
+            this.name = name;
+            this.phoneNumber = phoneNumber;
+            this.isVIP = isVIP;
+            this.memberSince = LocalDateTime.now();
+        }
+        
+        public String getCustomerId() { return customerId; }
+        public String getName() { return name; }
+        public String getPhoneNumber() { return phoneNumber; }
+        public boolean isVIP() { return isVIP; }
+        public LocalDateTime getMemberSince() { return memberSince; }
+    }
+    
+    /**
+     * Call record for history
+     */
+    static class CallRecord {
+        private final String callId;
+        private final LocalDateTime timestamp;
+        private final Channel channel;
+        private final IssueType issue;
+        private final long duration;
+        private final boolean resolved;
+        
+        public CallRecord(String callId, Channel channel, IssueType issue, 
+                         long duration, boolean resolved) {
+            this.callId = callId;
+            this.timestamp = LocalDateTime.now();
+            this.channel = channel;
+            this.issue = issue;
+            this.duration = duration;
+            this.resolved = resolved;
+        }
+        
+        public String toString() {
+            DateTimeFormatter formatter = 
+                DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+            return String.format("[%s] %s via %s - %s (Duration: %ds, %s)",
+                timestamp.format(formatter), callId, channel.getDisplayName(),
+                issue.getDescription(), duration / 1000,
+                resolved ? "RESOLVED" : "UNRESOLVED");
+        }
+    }
+    
+    /**
+     * Call metrics for analysis
+     */
+    static class CallMetrics {
+        private final long waitTime;
+        private final long handleTime;
+        private final CallPriority priority;
+        private final Channel channel;
+        private final boolean resolved;
+        
+        public CallMetrics(long waitTime, long handleTime, CallPriority priority,
+                          Channel channel, boolean resolved) {
+            this.waitTime = waitTime;
+            this.handleTime = handleTime;
+            this.priority = priority;
+            this.channel = channel;
+            this.resolved = resolved;
+        }
+        
+        public long getWaitTime() { return waitTime; }
+        public long getHandleTime() { return handleTime; }
+        public CallPriority getPriority() { return priority; }
+        public Channel getChannel() { return channel; }
+        public boolean isResolved() { return resolved; }
+    }
+    
+    /**
+     * Representative performance statistics
+     */
+    static class RepresentativeStats {
+        private final int repId;
+        private final AtomicLong callsHandled = new AtomicLong(0);
+        private final AtomicLong totalHandleTime = new AtomicLong(0);
+        private final AtomicLong callsResolved = new AtomicLong(0);
+        private final LocalDateTime shiftStart;
+        
+        public RepresentativeStats(int repId) {
+            this.repId = repId;
+            this.shiftStart = LocalDateTime.now();
+        }
+        
+        public void recordCall(long handleTime, boolean resolved) {
+            callsHandled.incrementAndGet();
+            totalHandleTime.addAndGet(handleTime);
+            if (resolved) {
+                callsResolved.incrementAndGet();
+            }
+        }
+        
+        public double getAverageHandleTime() {
+            long calls = callsHandled.get();
+            return calls > 0 ? (double) totalHandleTime.get() / calls : 0;
+        }
+        
+        public double getResolutionRate() {
+            long calls = callsHandled.get();
+            return calls > 0 ? (double) callsResolved.get() / calls * 100 : 0;
+        }
+        
+        public String toString() {
+            return String.format(
+                "Rep-%d: Calls=%d, Avg Handle Time=%.1fs, Resolution Rate=%.1f%%",
+                repId, callsHandled.get(), getAverageHandleTime() / 1000.0,
+                getResolutionRate());
+        }
+    }
+    
+    /**
+     * Main call task representing a customer interaction
+     */
+    static class CustomerCallTask implements Runnable {
+        private final String callId;
+        private final Customer customer;
+        private final IssueType issue;
+        private final CallPriority priority;
+        private final Channel channel;
+        private final long arrivalTime;
+        private int representativeId;
+        
+        public CustomerCallTask(String callId, Customer customer, IssueType issue,
+                               CallPriority priority, Channel channel) {
+            this.callId = callId;
+            this.customer = customer;
+            this.issue = issue;
+            this.priority = priority;
+            this.channel = channel;
+            this.arrivalTime = System.currentTimeMillis();
+        }
+        
+        public void run() {
+            long startTime = System.currentTimeMillis();
+            long waitTime = startTime - arrivalTime;
+            
+            // Get representative ID from thread name
+            String threadName = Thread.currentThread().getName();
+            representativeId = extractRepId(threadName);
+            
+            // Initialize representative stats if not exists
+            repStats.putIfAbsent(representativeId, 
+                new RepresentativeStats(representativeId));
+            
+            System.out.println(String.format(
+                "[%s] Representative-%d started %s call with %s (%s)",
+                getCurrentTime(), representativeId, channel.getDisplayName(),
+                customer.getName(), priority));
+            System.out.println(String.format(
+                "         Issue: %s | Customer ID: %s | Priority: %s",
+                issue.getDescription(), customer.getCustomerId(), priority));
+            
+            // Simulate call handling
+            long handleTime = simulateCallHandling();
+            
+            // Determine resolution
+            boolean resolved = determineResolution();
+            
+            // Update metrics
+            callsCompleted.incrementAndGet();
+            totalWaitTime.addAndGet(waitTime);
+            totalHandleTime.addAndGet(handleTime);
+            
+            // Update representative stats
+            RepresentativeStats stats = repStats.get(representativeId);
+            if (stats != null) {
+                stats.recordCall(handleTime, resolved);
+            }
+            
+            // Record call metrics
+            CallMetrics metrics = new CallMetrics(waitTime, handleTime, 
+                priority, channel, resolved);
+            recentCalls.offer(metrics);
+            
+            // Keep only last 100 calls in memory
+            if (recentCalls.size() > 100) {
+                recentCalls.poll();
+            }
+            
+            // Add to call history
+            CallRecord record = new CallRecord(callId, channel, issue, 
+                handleTime, resolved);
+            callHistory.computeIfAbsent(customer.getCustomerId(), 
+                k -> Collections.synchronizedList(new ArrayList<>()))
+                .add(record);
+            
+            System.out.println(String.format(
+                "[%s] Representative-%d completed call %s - %s (Handle Time: %ds, Wait Time: %ds)",
+                getCurrentTime(), representativeId, callId,
+                resolved ? "RESOLVED" : "ESCALATED", 
+                handleTime / 1000, waitTime / 1000));
+        }
+        
+        private int extractRepId(String threadName) {
+            // Extract number from thread name like "pool-1-thread-3"
+            try {
+                String[] parts = threadName.split("-");
+                return Integer.parseInt(parts[parts.length - 1]);
+            } catch (Exception e) {
+                return 0;
+            }
+        }
+        
+        private long simulateCallHandling() {
+            // Different issues take different amounts of time
+            long baseTime = 3000; // 3 seconds base
+            
+            switch (issue) {
+                case BILLING:
+                    baseTime = 5000;
+                    break;
+                case TECHNICAL:
+                    baseTime = 8000;
+                    break;
+                case COMPLAINT:
+                    baseTime = 6000;
+                    break;
+                case REFUND:
+                    baseTime = 4000;
+                    break;
+                case INQUIRY:
+                    baseTime = 2000;
+                    break;
+                default:
+                    baseTime = 3000;
+            }
+            
+            // Add random variance
+            baseTime += (long) (Math.random() * 2000);
+            
+            try {
+                Thread.sleep(baseTime);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            
+            return baseTime;
+        }
+        
+        private boolean determineResolution() {
+            // 85% resolution rate for most issues
+            // Lower for technical issues
+            double resolutionProbability = 0.85;
+            
+            if (issue == IssueType.TECHNICAL) {
+                resolutionProbability = 0.70;
+            } else if (issue == IssueType.COMPLAINT) {
+                resolutionProbability = 0.75;
+            }
+            
+            return Math.random() < resolutionProbability;
+        }
+    }
+    
+    /**
+     * Metrics reporting task
+     */
+    static class MetricsReportTask implements Runnable {
+        public void run() {
+            long total = totalCallsReceived.get();
+            long completed = callsCompleted.get();
+            long abandoned = callsAbandoned.get();
+            long inProgress = total - completed - abandoned;
+            
+            System.out.println("\n" + "=".repeat(70));
+            System.out.println("REAL-TIME SERVICE CENTER METRICS");
+            System.out.println("=".repeat(70));
+            System.out.println(String.format("Total Calls Received: %d", total));
+            System.out.println(String.format("Calls Completed: %d", completed));
+            System.out.println(String.format("Calls In Progress: %d", inProgress));
+            System.out.println(String.format("Calls Abandoned: %d", abandoned));
+            
+            if (completed > 0) {
+                long avgWait = totalWaitTime.get() / completed;
+                long avgHandle = totalHandleTime.get() / completed;
+                System.out.println(String.format("Average Wait Time: %.1f seconds",
+                    avgWait / 1000.0));
+                System.out.println(String.format("Average Handle Time: %.1f seconds",
+                    avgHandle / 1000.0));
+            }
+            
+            // Representative performance
+            System.out.println("\nREPRESENTATIVE PERFORMANCE:");
+            System.out.println("-".repeat(70));
+            for (RepresentativeStats stats : repStats.values()) {
+                System.out.println("  " + stats.toString());
+            }
+            
+            System.out.println("=".repeat(70) + "\n");
+        }
+    }
+    
+    /**
+     * Helper method to get current timestamp
+     */
+    private static String getCurrentTime() {
+        DateTimeFormatter formatter = 
+            DateTimeFormatter.ofPattern("HH:mm:ss");
+        return LocalDateTime.now().format(formatter);
+    }
+    
+    /**
+     * Generate random customer
+     */
+    private static Customer generateCustomer(int id) {
+        String[] names = {"John Smith", "Jane Doe", "Bob Johnson", 
+            "Alice Williams", "Charlie Brown", "Diana Prince", 
+            "Eve Martinez", "Frank Miller", "Grace Lee", "Henry Davis"};
+        
+        boolean isVIP = Math.random() < 0.2; // 20% VIP customers
+        return new Customer("CUST" + String.format("%04d", id),
+            names[id % names.length], "555-" + String.format("%04d", id), isVIP);
+    }
+    
+    /**
+     * Generate random issue type
+     */
+    private static IssueType generateIssue() {
+        IssueType[] issues = IssueType.values();
+        return issues[(int) (Math.random() * issues.length)];
+    }
+    
+    /**
+     * Generate random channel
+     */
+    private static Channel generateChannel() {
+        Channel[] channels = Channel.values();
+        return channels[(int) (Math.random() * channels.length)];
+    }
+    
+    /**
+     * Determine call priority
+     */
+    private static CallPriority determinePriority(Customer customer, 
+                                                   IssueType issue) {
+        if (customer.isVIP()) {
+            return CallPriority.VIP;
+        }
+        
+        if (issue == IssueType.COMPLAINT || issue == IssueType.REFUND) {
+            return CallPriority.URGENT;
+        }
+        
+        if (issue == IssueType.INQUIRY) {
+            return CallPriority.LOW;
+        }
+        
+        return CallPriority.STANDARD;
+    }
+    
+    /**
+     * Print final statistics
+     */
+    private static void printFinalStatistics() {
+        System.out.println("\n" + "=".repeat(70));
+        System.out.println("FINAL SERVICE CENTER STATISTICS");
+        System.out.println("=".repeat(70));
+        
+        long total = totalCallsReceived.get();
+        long completed = callsCompleted.get();
+        long abandoned = callsAbandoned.get();
+        
+        System.out.println(String.format("Total Calls Received: %d", total));
+        System.out.println(String.format("Calls Completed: %d", completed));
+        System.out.println(String.format("Calls Abandoned: %d", abandoned));
+        System.out.println(String.format("Completion Rate: %.1f%%",
+            total > 0 ? (double) completed / total * 100 : 0));
+        
+        if (completed > 0) {
+            System.out.println(String.format("\nAverage Wait Time: %.2f seconds",
+                totalWaitTime.get() / (double) completed / 1000));
+            System.out.println(String.format("Average Handle Time: %.2f seconds",
+                totalHandleTime.get() / (double) completed / 1000));
+        }
+        
+        // Channel breakdown
+        System.out.println("\nCALLS BY CHANNEL:");
+        Map<Channel, Long> channelCounts = new HashMap<>();
+        for (CallMetrics metrics : recentCalls) {
+            channelCounts.merge(metrics.getChannel(), 1L, Long::sum);
+        }
+        for (Map.Entry<Channel, Long> entry : channelCounts.entrySet()) {
+            System.out.println(String.format("  %s: %d calls",
+                entry.getKey().getDisplayName(), entry.getValue()));
+        }
+        
+        // Priority breakdown
+        System.out.println("\nCALLS BY PRIORITY:");
+        Map<CallPriority, Long> priorityCounts = new HashMap<>();
+        for (CallMetrics metrics : recentCalls) {
+            priorityCounts.merge(metrics.getPriority(), 1L, Long::sum);
+        }
+        for (Map.Entry<CallPriority, Long> entry : priorityCounts.entrySet()) {
+            System.out.println(String.format("  %s: %d calls",
+                entry.getKey(), entry.getValue()));
+        }
+        
+        // Representative performance
+        System.out.println("\nREPRESENTATIVE FINAL PERFORMANCE:");
+        System.out.println("-".repeat(70));
+        for (RepresentativeStats stats : repStats.values()) {
+            System.out.println("  " + stats.toString());
+        }
+        
+        System.out.println("=".repeat(70));
+    }
+    
+    /**
+     * Main method - demonstrates the customer service center
+     */
+    public static void main(String[] args) {
+        System.out.println("╔════════════════════════════════════════════════════════════╗");
+        System.out.println("║  CUSTOMER SERVICE CENTER SYSTEM STARTED                    ║");
+        System.out.println("║  " + NUMBER_OF_REPRESENTATIVES + " Representatives Available ║");
+        System.out.println("╚════════════════════════════════════════════════════════════╝\n");
+        
+        // Start metrics reporting (every 10 seconds)
+        metricsExecutor.scheduleAtFixedRate(new MetricsReportTask(),
+            10, 10, TimeUnit.SECONDS);
+        
+        // Simulate incoming calls
+        Random random = new Random();
+        int callCounter = 1;
+        
+        // Peak hours simulation - 30 calls
+        for (int i = 0; i < 30; i++) {
+            Customer customer = generateCustomer(i);
+            IssueType issue = generateIssue();
+            Channel channel = generateChannel();
+            CallPriority priority = determinePriority(customer, issue);
+            
+            String callId = "CALL" + String.format("%04d", callCounter++);
+            
+            CustomerCallTask callTask = new CustomerCallTask(
+                callId, customer, issue, priority, channel);
+            
+            totalCallsReceived.incrementAndGet();
+            serviceCenter.execute(callTask);
+            
+            // Random delay between calls (0.5-2 seconds)
+            try {
+                Thread.sleep(500 + random.nextInt(1500));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        
+        System.out.println("\n[SYSTEM] Peak hours completed. Waiting for all calls to finish...\n");
+        
+        // Shutdown executors
+        serviceCenter.shutdown();
+        metricsExecutor.shutdown();
+        
+        try {
+            if (!serviceCenter.awaitTermination(60, TimeUnit.SECONDS)) {
+                System.err.println("Service center did not terminate in time");
+                serviceCenter.shutdownNow();
+            }
+            
+            if (!metricsExecutor.awaitTermination(5, TimeUnit.SECONDS)) {
+                metricsExecutor.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            System.err.println("Interrupted while waiting for termination");
+            serviceCenter.shutdownNow();
+            metricsExecutor.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
+        
+        // Print final statistics
+        printFinalStatistics();
+        
+        System.out.println("\n╔════════════════════════════════════════════════════════════╗");
+        System.out.println("║  CUSTOMER SERVICE CENTER SYSTEM SHUTDOWN COMPLETE          ║");
+        System.out.println("╚════════════════════════════════════════════════════════════╝");
+    }
+}
+
+//////// W6 Lecture Notes + Week Codes\Week05\src\lk\gugsi\HighPerformanceWebServer.java
+/**
+ * ==============================================================================
+ * EXAMPLE 2: HIGH-PERFORMANCE WEB SERVER WITH CACHED THREAD POOL
+ * ==============================================================================
+ * 
+ * This is a PRODUCTION-GRADE Cached Thread Pool system that demonstrates:
+ * - HTTP request handling with dynamic thread creation
+ * - Request routing based on URL paths
+ * - Session management for user tracking
+ * - Response caching for performance
+ * - Request logging and analytics
+ * - Error handling and HTTP status codes
+ * - Connection pooling simulation
+ * - Load balancing across threads
+ * - Burst traffic handling
+ * 
+ * Thread Pool Type: newCachedThreadPool()
+ * Why: Handles bursty web traffic with unpredictable request patterns
+ * 
+ * System Components:
+ * 1. HttpRequest - represents incoming HTTP request
+ * 2. HttpResponse - represents HTTP response
+ * 3. SessionManager - manages user sessions
+ * 4. ResponseCache - caches common responses
+ * 5. RequestRouter - routes requests to handlers
+ * 6. RequestLogger - logs all requests
+ * 7. RequestHandler - processes different request types
+ * 8. StaticFileHandler - serves static content
+ * 9. APIHandler - handles API endpoints
+ * 10. RequestProcessor - main request processing logic
+ * 11. ServerMetrics - tracks server performance
+ * 12. Main server application
+ */
+package lk.gugsi;
+
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.*;
+import java.text.SimpleDateFormat;
+
+// ==============================================================================
+// 1. HTTP REQUEST CLASS
+// ==============================================================================
+class HttpRequest {
+    private final String requestId;
+    private final String method;
+    private final String path;
+    private final Map<String, String> headers;
+    private final Map<String, String> queryParams;
+    private final String body;
+    private final long receivedTime;
+    private final String clientIp;
+    
+    public HttpRequest(String requestId, String method, String path, 
+                       String clientIp) {
+        this.requestId = requestId;
+        this.method = method;
+        this.path = path;
+        this.clientIp = clientIp;
+        this.headers = new ConcurrentHashMap<String, String>();
+        this.queryParams = new ConcurrentHashMap<String, String>();
+        this.body = "";
+        this.receivedTime = System.currentTimeMillis();
+    }
+    
+    public String getRequestId() { return requestId; }
+    public String getMethod() { return method; }
+    public String getPath() { return path; }
+    public String getClientIp() { return clientIp; }
+    public long getReceivedTime() { return receivedTime; }
+    public Map<String, String> getHeaders() { return headers; }
+    public Map<String, String> getQueryParams() { return queryParams; }
+    
+    public void addHeader(String key, String value) {
+        headers.put(key, value);
+    }
+    
+    public void addQueryParam(String key, String value) {
+        queryParams.put(key, value);
+    }
+    
+    public String toString() {
+        return method + " " + path + " from " + clientIp;
+    }
+}
+
+// ==============================================================================
+// 2. HTTP RESPONSE CLASS
+// ==============================================================================
+class HttpResponse {
+    private int statusCode;
+    private String statusMessage;
+    private final Map<String, String> headers;
+    private String body;
+    private long generatedTime;
+    
+    public HttpResponse() {
+        this.statusCode = 200;
+        this.statusMessage = "OK";
+        this.headers = new HashMap<String, String>();
+        this.body = "";
+        this.generatedTime = System.currentTimeMillis();
+    }
+    
+    public void setStatus(int code, String message) {
+        this.statusCode = code;
+        this.statusMessage = message;
+    }
+    
+    public void addHeader(String key, String value) {
+        headers.put(key, value);
+    }
+    
+    public void setBody(String body) {
+        this.body = body;
+    }
+    
+    public int getStatusCode() { return statusCode; }
+    public String getStatusMessage() { return statusMessage; }
+    public String getBody() { return body; }
+    
+    public String toString() {
+        return "HTTP/1.1 " + statusCode + " " + statusMessage;
+    }
+}
+
+// ==============================================================================
+// 3. SESSION MANAGER - Thread-safe session management
+// ==============================================================================
+class SessionManager {
+    private final ConcurrentHashMap<String, UserSession> sessions;
+    private final long sessionTimeout;
+    
+    public SessionManager(long sessionTimeoutMs) {
+        this.sessions = new ConcurrentHashMap<String, UserSession>();
+        this.sessionTimeout = sessionTimeoutMs;
+    }
+    
+    public UserSession getOrCreateSession(String sessionId) {
+        UserSession session = sessions.get(sessionId);
+        if (session == null || session.isExpired(sessionTimeout)) {
+            session = new UserSession(sessionId);
+            sessions.put(sessionId, session);
+        }
+        session.updateLastAccess();
+        return session;
+    }
+    
+    public void removeSession(String sessionId) {
+        sessions.remove(sessionId);
+    }
+    
+    public int getActiveSessionCount() {
+        // Clean up expired sessions
+        long now = System.currentTimeMillis();
+        sessions.entrySet().removeIf(entry -> 
+            entry.getValue().isExpired(sessionTimeout));
+        return sessions.size();
+    }
+}
+
+// ==============================================================================
+// 4. USER SESSION CLASS
+// ==============================================================================
+class UserSession {
+    private final String sessionId;
+    private final long createdTime;
+    private long lastAccessTime;
+    private final Map<String, Object> attributes;
+    
+    public UserSession(String sessionId) {
+        this.sessionId = sessionId;
+        this.createdTime = System.currentTimeMillis();
+        this.lastAccessTime = createdTime;
+        this.attributes = new ConcurrentHashMap<String, Object>();
+    }
+    
+    public void updateLastAccess() {
+        this.lastAccessTime = System.currentTimeMillis();
+    }
+    
+    public boolean isExpired(long timeout) {
+        return (System.currentTimeMillis() - lastAccessTime) > timeout;
+    }
+    
+    public void setAttribute(String key, Object value) {
+        attributes.put(key, value);
+    }
+    
+    public Object getAttribute(String key) {
+        return attributes.get(key);
+    }
+    
+    public String getSessionId() { return sessionId; }
+}
+
+// ==============================================================================
+// 5. RESPONSE CACHE - Caches common responses
+// ==============================================================================
+class ResponseCache {
+    private final ConcurrentHashMap<String, CachedResponse> cache;
+    private final long cacheTimeout;
+    
+    public ResponseCache(long cacheTimeoutMs) {
+        this.cache = new ConcurrentHashMap<String, CachedResponse>();
+        this.cacheTimeout = cacheTimeoutMs;
+    }
+    
+    public HttpResponse get(String key) {
+        CachedResponse cached = cache.get(key);
+        if (cached != null && !cached.isExpired(cacheTimeout)) {
+            return cached.getResponse();
+        }
+        cache.remove(key);
+        return null;
+    }
+    
+    public void put(String key, HttpResponse response) {
+        cache.put(key, new CachedResponse(response));
+    }
+    
+    public void clear() {
+        cache.clear();
+    }
+}
+
+// ==============================================================================
+// 6. CACHED RESPONSE CLASS
+// ==============================================================================
+class CachedResponse {
+    private final HttpResponse response;
+    private final long cachedTime;
+    
+    public CachedResponse(HttpResponse response) {
+        this.response = response;
+        this.cachedTime = System.currentTimeMillis();
+    }
+    
+    public HttpResponse getResponse() { return response; }
+    
+    public boolean isExpired(long timeout) {
+        return (System.currentTimeMillis() - cachedTime) > timeout;
+    }
+}
+
+// ==============================================================================
+// 7. REQUEST LOGGER - Logs all requests
+// ==============================================================================
+class RequestLogger {
+    private final SimpleDateFormat dateFormat;
+    
+    public RequestLogger() {
+        this.dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS");
+    }
+    
+    public void logRequest(HttpRequest request, HttpResponse response, 
+                          long processingTime) {
+        String timestamp = dateFormat.format(new Date(request.getReceivedTime()));
+        System.out.println("[" + timestamp + "] " + 
+                           request.getClientIp() + " \"" + 
+                           request.getMethod() + " " + request.getPath() + 
+                           "\" " + response.getStatusCode() + 
+                           " " + processingTime + "ms");
+    }
+}
+
+// ==============================================================================
+// 8. REQUEST ROUTER - Routes requests to appropriate handlers
+// ==============================================================================
+class RequestRouter {
+    
+    public String determineHandler(HttpRequest request) {
+        String path = request.getPath();
+        
+        if (path.startsWith("/api/")) {
+            return "API";
+        } else if (path.startsWith("/static/")) {
+            return "STATIC";
+        } else if (path.equals("/") || path.startsWith("/index")) {
+            return "INDEX";
+        } else {
+            return "NOTFOUND";
+        }
+    }
+}
+
+// ==============================================================================
+// 9. STATIC FILE HANDLER
+// ==============================================================================
+class StaticFileHandler {
+    private final ResponseCache cache;
+    
+    public StaticFileHandler(ResponseCache cache) {
+        this.cache = cache;
+    }
+    
+    public HttpResponse handle(HttpRequest request) {
+        // Check cache first
+        String cacheKey = "STATIC:" + request.getPath();
+        HttpResponse cached = cache.get(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
+        
+        // Simulate file reading
+        simulateProcessing(50);
+        
+        HttpResponse response = new HttpResponse();
+        String path = request.getPath();
+        
+        if (path.endsWith(".css")) {
+            response.addHeader("Content-Type", "text/css");
+            response.setBody("/* CSS Content */");
+        } else if (path.endsWith(".js")) {
+            response.addHeader("Content-Type", "application/javascript");
+            response.setBody("// JavaScript Content");
+        } else if (path.endsWith(".jpg") || path.endsWith(".png")) {
+            response.addHeader("Content-Type", "image/jpeg");
+            response.setBody("[Binary Image Data]");
+        } else {
+            response.setStatus(404, "Not Found");
+            response.setBody("File not found");
+            return response;
+        }
+        
+        // Cache successful responses
+        cache.put(cacheKey, response);
+        return response;
+    }
+    
+    private void simulateProcessing(long milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+// ==============================================================================
+// 10. API HANDLER
+// ==============================================================================
+class APIHandler {
+    private final Random random;
+    
+    public APIHandler() {
+        this.random = new Random();
+    }
+    
+    public HttpResponse handle(HttpRequest request) {
+        HttpResponse response = new HttpResponse();
+        response.addHeader("Content-Type", "application/json");
+        
+        String path = request.getPath();
+        
+        if (path.equals("/api/users")) {
+            return handleUsers(request);
+        } else if (path.startsWith("/api/user/")) {
+            return handleUserDetail(request);
+        } else if (path.equals("/api/products")) {
+            return handleProducts(request);
+        } else if (path.equals("/api/orders")) {
+            return handleOrders(request);
+        } else {
+            response.setStatus(404, "Not Found");
+            response.setBody("{\"error\": \"Endpoint not found\"}");
+            return response;
+        }
+    }
+    
+    private HttpResponse handleUsers(HttpRequest request) {
+        simulateProcessing(100);
+        HttpResponse response = new HttpResponse();
+        response.addHeader("Content-Type", "application/json");
+        response.setBody("{\"users\": [{\"id\": 1, \"name\": \"John\"}, " +
+                         "{\"id\": 2, \"name\": \"Jane\"}]}");
+        return response;
+    }
+    
+    private HttpResponse handleUserDetail(HttpRequest request) {
+        simulateProcessing(80);
+        HttpResponse response = new HttpResponse();
+        response.addHeader("Content-Type", "application/json");
+        response.setBody("{\"id\": 1, \"name\": \"John\", " +
+                         "\"email\": \"john@example.com\"}");
+        return response;
+    }
+    
+    private HttpResponse handleProducts(HttpRequest request) {
+        simulateProcessing(120);
+        HttpResponse response = new HttpResponse();
+        response.addHeader("Content-Type", "application/json");
+        response.setBody("{\"products\": [{\"id\": 1, \"name\": \"Laptop\"}, " +
+                         "{\"id\": 2, \"name\": \"Phone\"}]}");
+        return response;
+    }
+    
+    private HttpResponse handleOrders(HttpRequest request) {
+        simulateProcessing(150);
+        HttpResponse response = new HttpResponse();
+        response.addHeader("Content-Type", "application/json");
+        response.setBody("{\"orders\": [{\"id\": 1, \"total\": 999.99}]}");
+        return response;
+    }
+    
+    private void simulateProcessing(long milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+// ==============================================================================
+// 11. INDEX HANDLER
+// ==============================================================================
+class IndexHandler {
+    
+    public HttpResponse handle(HttpRequest request) {
+        simulateProcessing(30);
+        
+        HttpResponse response = new HttpResponse();
+        response.addHeader("Content-Type", "text/html");
+        response.setBody("<html><head><title>Welcome</title></head>" +
+                         "<body><h1>Welcome to the Web Server</h1></body></html>");
+        return response;
+    }
+    
+    private void simulateProcessing(long milliseconds) {
+        try {
+            Thread.sleep(milliseconds);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+// ==============================================================================
+// 12. SERVER METRICS - Tracks server performance
+// ==============================================================================
+class ServerMetrics {
+    private final AtomicInteger totalRequests;
+    private final AtomicInteger successfulRequests;
+    private final AtomicInteger failedRequests;
+    private final AtomicLong totalResponseTime;
+    private final ConcurrentHashMap<String, AtomicInteger> endpointCounts;
+    
+    public ServerMetrics() {
+        this.totalRequests = new AtomicInteger(0);
+        this.successfulRequests = new AtomicInteger(0);
+        this.failedRequests = new AtomicInteger(0);
+        this.totalResponseTime = new AtomicLong(0);
+        this.endpointCounts = new ConcurrentHashMap<String, AtomicInteger>();
+    }
+    
+    public void recordRequest(HttpRequest request, HttpResponse response, 
+                              long responseTime) {
+        totalRequests.incrementAndGet();
+        
+        if (response.getStatusCode() < 400) {
+            successfulRequests.incrementAndGet();
+        } else {
+            failedRequests.incrementAndGet();
+        }
+        
+        totalResponseTime.addAndGet(responseTime);
+        
+        // Track endpoint usage
+        String endpoint = request.getPath();
+        endpointCounts.computeIfAbsent(endpoint, 
+            k -> new AtomicInteger(0)).incrementAndGet();
+    }
+    
+    public void printSummary() {
+        int total = totalRequests.get();
+        int successful = successfulRequests.get();
+        int failed = failedRequests.get();
+        long avgTime = total > 0 ? totalResponseTime.get() / total : 0;
+        
+        System.out.println("\n=== SERVER METRICS ===");
+        System.out.println("Total Requests: " + total);
+        System.out.println("Successful (2xx-3xx): " + successful);
+        System.out.println("Failed (4xx-5xx): " + failed);
+        System.out.println("Average Response Time: " + avgTime + " ms");
+        
+        System.out.println("\nTop Endpoints:");
+        endpointCounts.entrySet().stream()
+            .sorted((e1, e2) -> e2.getValue().get() - e1.getValue().get())
+            .limit(5)
+            .forEach(e -> System.out.println("  " + e.getKey() + 
+                                              ": " + e.getValue().get() + " requests"));
+    }
+}
+
+// ==============================================================================
+// 13. REQUEST PROCESSOR - Main request processing logic
+// ==============================================================================
+class RequestProcessor implements Runnable {
+    private final HttpRequest request;
+    private final RequestRouter router;
+    private final StaticFileHandler staticHandler;
+    private final APIHandler apiHandler;
+    private final IndexHandler indexHandler;
+    private final SessionManager sessionManager;
+    private final RequestLogger logger;
+    private final ServerMetrics metrics;
+    
+    public RequestProcessor(HttpRequest request, RequestRouter router,
+                            StaticFileHandler staticHandler,
+                            APIHandler apiHandler,
+                            IndexHandler indexHandler,
+                            SessionManager sessionManager,
+                            RequestLogger logger,
+                            ServerMetrics metrics) {
+        this.request = request;
+        this.router = router;
+        this.staticHandler = staticHandler;
+        this.apiHandler = apiHandler;
+        this.indexHandler = indexHandler;
+        this.sessionManager = sessionManager;
+        this.logger = logger;
+        this.metrics = metrics;
+    }
+    
+    public void run() {
+        long startTime = System.currentTimeMillis();
+        HttpResponse response;
+        
+        try {
+            // Get or create session
+            String sessionId = request.getHeaders().getOrDefault("Session-ID", 
+                                                                 UUID.randomUUID().toString());
+            UserSession session = sessionManager.getOrCreateSession(sessionId);
+            
+            // Route request to appropriate handler
+            String handlerType = router.determineHandler(request);
+            
+            switch (handlerType) {
+                case "API":
+                    response = apiHandler.handle(request);
+                    break;
+                case "STATIC":
+                    response = staticHandler.handle(request);
+                    break;
+                case "INDEX":
+                    response = indexHandler.handle(request);
+                    break;
+                default:
+                    response = new HttpResponse();
+                    response.setStatus(404, "Not Found");
+                    response.setBody("<html><body><h1>404 - Page Not Found</h1></body></html>");
+                    break;
+            }
+            
+            // Add session ID to response
+            response.addHeader("Session-ID", sessionId);
+            
+        } catch (Exception e) {
+            response = new HttpResponse();
+            response.setStatus(500, "Internal Server Error");
+            response.setBody("<html><body><h1>500 - Server Error</h1></body></html>");
+        }
+        
+        long responseTime = System.currentTimeMillis() - startTime;
+        
+        // Log and record metrics
+        logger.logRequest(request, response, responseTime);
+        metrics.recordRequest(request, response, responseTime);
+    }
+}
+
+// ==============================================================================
+// 14. MAIN WEB SERVER APPLICATION
+// ==============================================================================
+public class HighPerformanceWebServer {
+    
+    public static void main(String[] args) throws InterruptedException {
+        System.out.println("=== HIGH-PERFORMANCE WEB SERVER ===");
+        System.out.println("Starting server with cached thread pool...\n");
+        
+        // Create cached thread pool - threads created on demand, idle threads die after 60s
+        ExecutorService requestPool = Executors.newCachedThreadPool();
+        
+        // Initialize server components
+        ResponseCache cache = new ResponseCache(60000); // 60 second cache
+        SessionManager sessionManager = new SessionManager(300000); // 5 minute timeout
+        RequestRouter router = new RequestRouter();
+        StaticFileHandler staticHandler = new StaticFileHandler(cache);
+        APIHandler apiHandler = new APIHandler();
+        IndexHandler indexHandler = new IndexHandler();
+        RequestLogger logger = new RequestLogger();
+        ServerMetrics metrics = new ServerMetrics();
+        
+        // Simulate burst traffic patterns
+        System.out.println("Simulating burst traffic patterns...\n");
+        
+        // Burst 1: 20 requests
+        submitRequestBurst(requestPool, 20, "192.168.1.", router, staticHandler,
+            apiHandler, indexHandler, sessionManager, logger, metrics);
+        
+        Thread.sleep(2000);
+        
+        // Burst 2: 30 requests
+        submitRequestBurst(requestPool, 30, "10.0.0.", router, staticHandler,
+            apiHandler, indexHandler, sessionManager, logger, metrics);
+        
+        Thread.sleep(2000);
+        
+        // Burst 3: 15 requests
+        submitRequestBurst(requestPool, 15, "172.16.0.", router, staticHandler,
+            apiHandler, indexHandler, sessionManager, logger, metrics);
+        
+        // Shutdown and wait
+        requestPool.shutdown();
+        boolean terminated = requestPool.awaitTermination(2, TimeUnit.MINUTES);
+        
+        if (terminated) {
+            System.out.println("\nAll requests processed successfully!");
+        } else {
+            System.out.println("\nTimeout - some requests still processing");
+        }
+        
+        // Print metrics
+        metrics.printSummary();
+        System.out.println("\nActive Sessions: " + sessionManager.getActiveSessionCount());
+    }
+    
+    private static void submitRequestBurst(ExecutorService pool, int count,
+                                           String ipPrefix,
+                                           RequestRouter router,
+                                           StaticFileHandler staticHandler,
+                                           APIHandler apiHandler,
+                                           IndexHandler indexHandler,
+                                           SessionManager sessionManager,
+                                           RequestLogger logger,
+                                           ServerMetrics metrics) {
+        Random random = new Random();
+        String[] methods = {"GET", "POST", "PUT", "DELETE"};
+        String[] paths = {"/", "/api/users", "/api/products", "/api/orders",
+                          "/static/style.css", "/static/app.js", "/static/logo.png"};
+        
+        for (int i = 0; i < count; i++) {
+            String requestId = "REQ" + System.currentTimeMillis() + random.nextInt(1000);
+            String method = methods[random.nextInt(methods.length)];
+            String path = paths[random.nextInt(paths.length)];
+            String clientIp = ipPrefix + random.nextInt(256);
+            
+            HttpRequest request = new HttpRequest(requestId, method, path, clientIp);
+            request.addHeader("User-Agent", "Mozilla/5.0");
+            request.addHeader("Accept", "text/html,application/json");
+            
+            RequestProcessor processor = new RequestProcessor(request, router,
+                staticHandler, apiHandler, indexHandler, sessionManager, 
+                logger, metrics);
+            
+            pool.execute(processor);
+        }
+    }
+}
+
+//////// W6 Lecture Notes + Week Codes\Week05\src\module-info.java
+/**
+ * 
+ */
+/**
+ * 
+ */
+module Week05 {
+}

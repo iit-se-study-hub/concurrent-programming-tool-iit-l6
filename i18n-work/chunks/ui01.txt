@@ -1,0 +1,324 @@
+<<9001>>
+Open this page to check it
+<<9002>>
+page
+<<9003>>
+Page {0} of {1} · original PDF
+<<9004>>
+Page check: this page has a mistake
+<<9005>>
+Your browser's default voice
+<<9006>>
+Read this aloud
+<<9007>>
+Stop reading
+<<9008>>
+A semaphore holds permits. Acquire takes one, and release gives one back.
+<<9009>>
+Thread state diagram
+<<9010>>
+ThreadPoolExecutor decision flow
+<<9011>>
+new task
+<<9012>>
+threads < core?
+<<9013>>
+yes → new thread
+<<9014>>
+queue has room?
+<<9015>>
+yes → wait in queue
+<<9016>>
+threads < max?
+<<9017>>
+yes → extra thread
+<<9018>>
+reject
+<<9019>>
+policy
+<<9020>>
+The queue fills before extra threads are made. With an unbounded queue the pool never grows past core.
+<<9021>>
+Enlarge picture
+<<9022>>
+Picture slot
+<<9023>>
+topic {0} of {1}
+<<9024>>
+Redrawn from L03 slide 27
+<<9025>>
+What happens to each submitted task (Executors notes p.17)
+<<9026>>
+Try it in the Playground →
+<<9027>>
+Question: 
+<<9028>>
+Theory: 
+<<9029>>
+Answer worked out here, not printed on the sheet
+<<9030>>
+point {0} of {1}
+<<9031>>
+Show answer
+<<9032>>
+My own explanation or trick. Not printed on the slide, but the linked page backs the idea.
+<<9033>>
+extra
+<<9034>>
+Dock 
+<<9035>>
+Move these controls to the 
+<<9036>>
+Every topic
+<<9037>>
+{0} / {1} nailed
+<<9038>>
+Nothing left in this filter. Every question here is marked as nailed.
+<<9039>>
+needs practice
+<<9040>>
+Saved on this device
+<<9041>>
+Bug in the week code
+<<9042>>
+suggested fix, not in the file
+<<9043>>
+{0} marks
+<<9044>>
+about {0} minutes
+<<9045>>
+From: 
+<<9046>>
+Open the lesson
+<<9047>>
+Your answer (saved on this device)
+<<9048>>
+Write your answer as you would in the exam, then check it against the marking points
+<<9049>>
+{0} of {1} points · about {2} / {3} marks
+<<9050>>
+Clear
+<<9051>>
+Tick each point your answer clearly makes. Each is worth {0} marks.
+<<9052>>
+No word matches “{0}”.
+<<9053>>
+Recall: say each point out loud first, then press <kbd>Space</kbd> to check it.
+<<9054>>
+<kbd>Space</kbd> next point · <kbd>←</kbd><kbd>→</kbd> topics · <kbd>T</kbd> timer
+<<9055>>
+No practice questions for this topic yet. Use the "Check yourself" points.
+<<9056>>
+Answer worked out here, not printed on the sheet. Check it against the "Theory" page.
+<<9057>>
+Race condition: count++ is three steps
+<<9058>>
+Two threads each add 1 to «count» twice, so the answer should be 4. Step the threads yourself and try to lose an update. Then tick <b>synchronized</b> and try again.
+<<9059>>
+Try:
+<<9060>>
+Show a lost update
+<<9061>>
+Random run
+<<9062>>
+Reset
+<<9063>>
+Thread
+<<9064>>
+done
+<<9065>>
+Step {0}
+<<9066>>
+shared memory
+<<9067>>
+increments finished
+<<9068>>
+lock held by
+<<9069>>
+Lost update! {0} increments finished but count is {1}
+<<9070>>
+Correct: 4
+<<9071>>
+wants the lock but {0} holds it → BLOCKED
+<<9072>>
+acquires the lock
+<<9073>>
+reads count = {0}
+<<9074>>
+writes count = {0}
+<<9075>>
+releases the lock
+<<9076>>
+Thread life-cycle explorer
+<<9077>>
+Pick what happens to the thread and watch «getState()». Only the moves that are possible from the current state are offered.
+<<9078>>
+New thread
+<<9079>>
+Now: {0}. What happens next?
+<<9080>>
+Semaphore simulator
+<<9081>>
+Each thread card is a thread. Click one outside to call «acquire()», click one inside to call «release()». Watch the permits and the queue.
+<<9082>>
+permits
+<<9083>>
+fair (FIFO)
+<<9084>>
+use tryAcquire()
+<<9085>>
+main calls release() without acquire()
+<<9086>>
+outside
+<<9087>>
+waiting in acquire()
+<<9088>>
+inside (holding a permit)
+<<9089>>
+empty
+<<9090>>
+inside
+<<9091>>
+More permits than you started with: a release() without acquire()
+<<9092>>
+gets a permit
+<<9093>>
+left
+<<9094>>
+does something else (no waiting)
+<<9095>>
+no permit, joins the queue
+<<9096>>
+is blocked inside acquire() and can't do anything until it gets a permit
+<<9097>>
+wakes and takes the permit
+<<9098>>
+first in line
+<<9099>>
+unfair: not the first in line!
+<<9100>>
+without acquire() → permits = {0}
+<<9101>>
+Producer–consumer: a bounded buffer
+<<9102>>
+Producers make items and «put» them; consumers «take» them. A producer waits when the buffer is full, a consumer when it is empty. Change the speeds and the size and watch who waits.
+<<9103>>
+buffer size
+<<9104>>
+producers
+<<9105>>
+consumers
+<<9106>>
+produce time
+<<9107>>
+consume time
+<<9108>>
+written with
+<<9109>>
+Run
+<<9110>>
+in buffer
+<<9111>>
+produced
+<<9112>>
+consumed
+<<9113>>
+buffer full
+<<9114>>
+put
+<<9115>>
+buffer empty
+<<9116>>
+took
+<<9117>>
+Pause
+<<9118>>
+Dining philosophers: make a deadlock, then prevent it
+<<9119>>
+Each philosopher needs both neighbouring forks to eat. With the naive rule everyone takes the left fork first; press <b>Everyone grabs left</b> to see the circular wait.
+<<9120>>
+rule
+<<9121>>
+left fork, then right (naive)
+<<9122>>
+lower-numbered fork first (lock ordering)
+<<9123>>
+tryLock: give up after a while and back off
+<<9124>>
+Everyone grabs left
+<<9125>>
+Round table with five philosophers
+<<9126>>
+eats
+<<9127>>
+thinks
+<<9128>>
+1 fork
+<<9129>>
+hungry
+<<9130>>
+meals
+<<9131>>
+DEADLOCK: every philosopher holds one fork and waits for the next. Circular wait, nobody can move.
+<<9132>>
+takes
+<<9133>>
+and eats
+<<9134>>
+timed out → puts f{0} back and backs off
+<<9135>>
+Deadlock detected
+<<9136>>
+ThreadPoolExecutor simulator
+<<9137>>
+Submit tasks and watch the order: core threads first, then the queue, then extra threads up to max, then the rejection policy. Each task takes a few seconds.
+<<9138>>
+Presets:
+<<9139>>
+queue capacity (blank = unbounded)
+<<9140>>
+task time (s)
+<<9141>>
+rejection policy
+<<9142>>
+submit 5
+<<9143>>
+Apply settings / reset
+<<9144>>
+worker threads
+<<9145>>
+caller (main)
+<<9146>>
+main is busy running a task itself (CallerRuns), so it can't submit yet
+<<9147>>
+fewer than core threads → new thread {0}
+<<9148>>
+an idle thread takes it from the queue straight away ({0})
+<<9149>>
+core threads busy → waits in the queue
+<<9150>>
+queue full → extra thread {0} (up to max)
+<<9151>>
+silently dropped (DiscardPolicy)
+<<9152>>
+nothing queued to drop, so the new task is lost (DiscardOldestPolicy)
+<<9153>>
+drops the oldest queued task {0} and takes its place (DiscardOldestPolicy)
+<<9154>>
+main runs it itself (CallerRunsPolicy) and can't submit until it finishes
+<<9155>>
+finished task {0}
+<<9156>>
+idle longer than keepAlive → ends
+<<9157>>
+idle
+<<9158>>
+no threads yet (they are created as tasks arrive)
+<<9159>>
+queue (unbounded)
+<<9160>>
+queue (SynchronousQueue: holds nothing)
+<<9161>>
+queue ({0} slots)
+<<9162>>
+free to submit

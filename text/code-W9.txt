@@ -1,0 +1,363 @@
+
+===== W9 Lecture Notes + Week Codes/Lecture9PT/src/main/java/org/example/GroupProject.java =====
+package org.example;
+
+import java.util.concurrent.Phaser;
+
+public class GroupProject {
+    public static void main(String[] args) {
+        Phaser phaser= new Phaser(4);
+
+        for(int i=1; i<=4; i++){
+            int studentId=i;
+            Thread student= new Thread(()->{
+                // phase 1- collecting data
+                try {
+                System.out.println(Thread.currentThread().getName()+
+                        " started collecting data");
+
+                    Thread.sleep(500);// time to collect data
+                    System.out.println(Thread.currentThread().getName()+
+                            " completed collecting data");
+                    phaser.arriveAndAwaitAdvance();// puts the thread to wait until other threads reaches the phase
+                    // phase 2- preparing slides
+                    System.out.println(Thread.currentThread().getName()+
+                            " started preparing slides");
+
+                    Thread.sleep(200);// time to collect data
+                    System.out.println(Thread.currentThread().getName()+
+                            " completed preparing slides");
+                    phaser.arriveAndAwaitAdvance();// waits until all 4 student completes preparing slides
+                    if(studentId==1){
+                        phaser.arriveAndDeregister();
+                        System.out.println(Thread.currentThread().getName()+ " is leaving");
+                    }
+
+                    // phase 3- preparing for the presentation
+                    if(studentId!=1) {
+                        System.out.println(Thread.currentThread().getName() +
+                                " started preparing for presentation");
+                        Thread.sleep(500);
+                        System.out.println(Thread.currentThread().getName() +
+                                " completed preparing for presentation");
+                        phaser.arriveAndDeregister();
+                    }
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+            },"Student "+studentId);
+            student.start();
+        }
+    }
+}
+
+===== W9 Lecture Notes + Week Codes/Lecture9PT/src/main/java/org/example/LapRacer.java =====
+package org.example;
+
+import java.util.concurrent.BrokenBarrierException;
+import java.util.concurrent.CyclicBarrier;
+
+public class LapRacer {
+    public static void main(String[] args) {
+        CyclicBarrier barrier = new CyclicBarrier(3);
+
+        for (int i = 1; i <= 3; i++) {
+            int racerId = i;
+            int finalI = i;
+            int finalI1 = i;
+            Thread racer = new Thread(() -> {
+                try {
+                    System.out.println(Thread.currentThread().getName() + " getting ready");
+
+                    Thread.sleep(finalI * 200);// time to get ready
+                    System.out.println(Thread.currentThread().getName() +
+                            " ready to start");
+                    barrier.await();// waits for all racers to reach start point
+
+                    System.out.println(Thread.currentThread().getName() + " started race");
+
+                    for (int lap = 1; lap <= 3; lap++) {
+                        System.out.println(Thread.currentThread().getName() + " started the lap " + lap);
+                        Thread.sleep(finalI1 * 500);// time taken in each lap
+                        System.out.println(Thread.currentThread().getName() + " completed the lap " + lap);
+                        barrier.await();// waits until all threads reaches the lap
+                        System.out.println(Thread.currentThread().getName() + " moved to the next lap");
+
+                    }
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                } catch (BrokenBarrierException e) {
+                    throw new RuntimeException(e);
+                }
+            }, "Racer " + racerId);
+            racer.start();
+        }
+    }
+}
+
+===== W9 Lecture Notes + Week Codes/Lecture9PT/src/main/java/org/example/Main.java =====
+package org.example;
+
+//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
+// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+public class Main {
+    public static void main(String[] args) {
+        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
+        // to see how IntelliJ IDEA suggests fixing it.
+        System.out.printf("Hello and welcome!");
+
+        for (int i = 1; i <= 5; i++) {
+            //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
+            // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
+            System.out.println("i = " + i);
+        }
+    }
+}
+===== W9 Lecture Notes + Week Codes/Lecture9PT/src/main/java/org/example/ManagerApproval.java =====
+package org.example;
+
+import java.util.concurrent.CountDownLatch;
+
+public class ManagerApproval {
+    public static void main(String[] args) {
+        CountDownLatch latch= new CountDownLatch(3);
+
+        for(int i=1; i<=3; i++){
+            int employeeid=i;
+            Thread employee= new Thread(()->{
+                System.out.println(Thread.currentThread().getName()+
+                        " started working on Task ");
+                try {
+                    Thread.sleep(1000);// Working time
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+                System.out.println(Thread.currentThread().getName()+
+                        " has completed the Task ");
+                latch.countDown();// once task is completed countDown() method should be called
+
+            },"Employee "+ employeeid);
+            employee.start();
+        }
+        Thread manager= new Thread(()->{
+            try {
+                latch.await();// waits until count becomes 0
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            System.out.println(Thread.currentThread().getName()+ " Approved the project");
+        },"Manager");
+
+        manager.start();
+
+    }
+}
+
+===== W9 Lecture Notes + Week Codes/Lecture9PT/src/main/java/org/example/OrderDispatch.java =====
+package org.example;
+
+import java.util.concurrent.CountDownLatch;
+
+public class OrderDispatch {
+    public static void main(String[] args) {
+        CountDownLatch latch= new CountDownLatch(3);
+
+        Thread thread1= new Thread(()->{
+            System.out.println(Thread.currentThread().getName()+
+                    "started checking for availability");
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            System.out.println(Thread.currentThread().getName()+
+                    " product is available");
+            latch.countDown();
+        },"Thread 1");
+
+        Thread thread2= new Thread(()->{
+            System.out.println(Thread.currentThread().getName()+
+                    "started verifying the payment");
+            try {
+                Thread.sleep(800);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            System.out.println(Thread.currentThread().getName()+
+                    " verified payment");
+            latch.countDown();
+        },"Thread 2");
+
+        Thread thread3= new Thread(()->{
+            System.out.println(Thread.currentThread().getName()+
+                    " started verifying the location");
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            System.out.println(Thread.currentThread().getName()+
+                    " verified location");
+            latch.countDown();
+        },"Thread 3");
+        thread1.start();
+        thread2.start();
+        thread3.start();
+
+        try {
+            latch.await();
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+        System.out.println(" Order can be dispatched");
+    }
+}
+
+===== W9 Lecture Notes + Week Codes/Lecture9PT/src/main/java/org/example/PackageDelivery.java =====
+package org.example;
+
+import java.util.concurrent.Exchanger;
+
+public class PackageDelivery {
+    public static void main(String[] args) {
+        Exchanger<String> exchanger= new Exchanger();
+
+
+        Thread delivery1= new Thread(()->{
+            try {
+                String package1 = "Package B";
+                System.out.println(Thread.currentThread().getName() + " has: " + package1);
+                String received = exchanger.exchange(package1);
+                System.out.println(Thread.currentThread().getName() + " received " + received);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+
+        }, "Worker 1");
+
+        Thread delivery2= new Thread(()->{
+            try {
+                String package2 = "Package A";
+                System.out.println(Thread.currentThread().getName() + " has: " + package2);
+                String received = exchanger.exchange(package2);
+                System.out.println(Thread.currentThread().getName() + " received " + received);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+
+        },"Worker 2");
+        delivery1.start();
+        delivery2.start();
+    }
+}
+
+===== W9 Lecture Notes + Week Codes/Lecture9PT/src/main/java/org/example/Race.java =====
+package org.example;
+
+import java.util.concurrent.BrokenBarrierException;
+import java.util.concurrent.CyclicBarrier;
+
+public class Race {
+    public static void main(String[] args) {
+        CyclicBarrier barrier= new CyclicBarrier(3, ()->{
+            System.out.println("All the racers are ready to start the race");
+            // this action is performed when all threads reaches the common barrier
+        });
+        // 3 racers
+
+        for(int i=1; i<=3; i++){
+            int racerId=i;
+            Thread racer= new Thread(()->{
+                System.out.println(Thread.currentThread().getName()+ " getting ready");
+                try {
+                    Thread.sleep(1000);
+                    System.out.println(Thread.currentThread().getName()+
+                            " is ready to start the race");
+                    barrier.await();// make the thread to wait until other thread reaches common point
+                    System.out.println(Thread.currentThread().getName()+
+                            " have started the race");
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                } catch (BrokenBarrierException e) {
+                    throw new RuntimeException(e);
+                }
+            }, "Racer "+ racerId);
+            racer.start();
+        }
+    }
+}
+
+===== W9 Lecture Notes + Week Codes/Lecture9PT/src/main/java/org/example/UniversityProject.java =====
+package org.example;
+
+import java.util.concurrent.BrokenBarrierException;
+import java.util.concurrent.CyclicBarrier;
+
+public class UniversityProject {
+    public static void main(String[] args) {
+        CyclicBarrier barrier= new CyclicBarrier(3);
+
+        Thread student1= new Thread(()->{
+            System.out.println(Thread.currentThread().getName()+
+                    " started collecting data");
+            try {
+                Thread.sleep(1000);// time taken to collect data
+
+            System.out.println(Thread.currentThread().getName()+
+                    " finished collecting data");
+            barrier.await();
+            // executed once all the threads reaches the barrier
+                System.out.println(Thread.currentThread().getName()+
+                        " started preparing for presentation");
+
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }catch (BrokenBarrierException e){
+                throw new RuntimeException(e);
+            }
+        }, "Student 1");
+
+        Thread student2= new Thread(()->{
+            System.out.println(Thread.currentThread().getName()+
+                    " started refining the content");
+            try {
+                Thread.sleep(500);// time taken to collect data
+
+                System.out.println(Thread.currentThread().getName()+
+                        " finished refining the content");
+                barrier.await();
+                // executed once all the threads reaches the barrier
+                System.out.println(Thread.currentThread().getName()+
+                        " started preparing for presentation");
+
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }catch (BrokenBarrierException e){
+                throw new RuntimeException(e);
+            }
+        }, "Student 2");
+
+        Thread student3= new Thread(()->{
+            System.out.println(Thread.currentThread().getName()+
+                    " started preparing the slides");
+            try {
+                Thread.sleep(1000);// time taken to collect data
+
+                System.out.println(Thread.currentThread().getName()+
+                        " finished preparing slides");
+                barrier.await();
+                // executed once all the threads reaches the barrier
+                System.out.println(Thread.currentThread().getName()+
+                        " started preparing for presentation");
+
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }catch (BrokenBarrierException e){
+                throw new RuntimeException(e);
+            }
+        }, "Student 3");
+        student1.start();
+        student2.start();
+        student3.start();
+    }
+}

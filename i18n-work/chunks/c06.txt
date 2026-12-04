@@ -1,0 +1,78 @@
+<<236>>
+A [[semaphore]] is a gatekeeper with N passes. Arrive: if a pass is left, take it and go in. None left: join the queue and sleep (no constant asking). Leave: return the pass; the first person waiting gets it.
+<<237>>
+Invented by Edsger Dijkstra (1965). A non-negative integer S changed only by two [[atomic]] operations: **P(S)** waits while S = 0 then does S − 1; **V(S)** does S + 1 and wakes one waiting thread.
+<<238>>
+Names: P = Proberen ("to test"), V = Verhogen ("to increase"). Today: «acquire()» ≡ P ≡ down/wait and «release()» ≡ V ≡ up/signal.
+<<239>>
+The Java API (java.util.concurrent.Semaphore): «acquire()» blocks · «acquire(n)» takes n at once · «tryAcquire()» returns true/false immediately · «tryAcquire(2, TimeUnit.SECONDS)» waits up to 2 s · «release()» / «release(n)» never block · «availablePermits()», «getQueueLength()», «hasQueuedThreads()» for monitoring.
+<<240>>
+The safe shape: «sem.acquire(); try { useResource(); } finally { sem.release(); }». If the work throws, the permit still goes back.
+<<241>>
+Common bugs: · returning early before «release()» → permit **leaked**, eventually everyone waits · «release()» without «acquire()» → permits grow above N · «acquire(3)» with «release(1)» → leak · catching InterruptedException and only printing it → interrupt lost.
+<<242>>
+[[counting semaphore]] (N permits, e.g. 10 DB connections: the 11th thread waits) vs [[binary semaphore]] (1 permit: 0 or 1, used like a lock).
+<<243>>
+Week 5 car park: «Semaphore spaces = new Semaphore(5)»; each car thread does «spaces.acquire()» to park, sleeps, then «release()» in «finally» as it leaves. Car 6 waits until someone leaves.
+<<244>>
+A semaphore starts with 2 permits. Three threads call «acquire()». What happens?
+<<245>>
+The first two get permits (count 2 → 1 → 0) and continue. The third blocks until one of them calls «release()».
+<<246>>
+What is the difference between «tryAcquire()» and «tryAcquire(2, TimeUnit.SECONDS)»?
+<<247>>
+«tryAcquire()» never waits: true if a permit was free right now, else false. The timed version waits up to 2 s for a permit and returns false only if none came in that time.
+<<248>>
+Semaphore patterns: pools, signals, mutex and fairness
+<<249>>
+A railway semaphore arm: one side raises the signal, the train on the other side waits for it, and the signal stays up even if the train arrives later.
+<<250>>
+Counting semaphore = resource pool. Semaphore(0) = a signal that isn't lost. Binary semaphore ≈ mutex, but has **no owner** and isn't reentrant. Fair = FIFO, unfair = faster but can starve.
+<<251>>
+Semaphore(0) signalling
+<<252>>
+not reentrant
+<<253>>
+fair (true) vs barging
+<<254>>
+**Resource pool**: «new Semaphore(maxConnections, true)». Each request acquires a permit before using a connection and releases it after, so never more than max connections are in use (HTTP pool, DB pool, lab computers, washing machines).
+<<255>>
+**Signalling**: start at 0 permits. The waiter calls «acquire()» and blocks; the signaller calls «release()» when the event happens. Unlike «notify()», the signal is **remembered**: if «release()» comes first, the later «acquire()» passes straight through. No "missed signal".
+<<256>>
+**Lock**: «new Semaphore(1)» is a [[binary semaphore]] guarding a critical section. «new Semaphore(3)» is a "counting lock" letting exactly 3 threads in.
+<<257>>
+Binary semaphore vs [[mutex]]: · a mutex (synchronized / ReentrantLock) has an **owner**, only it can unlock · any thread can «release()» a semaphore · ReentrantLock is **reentrant**, a semaphore is not (acquiring twice with one permit blocks yourself) · semaphores have fairness and «tryAcquire(timeout)» built in.
+<<258>>
+**Fair** («new Semaphore(n, true)»): waiting threads get permits in arrival order (FIFO); nobody starves; ~10–20% slower. **Unfair** (default): a newcomer can "[[barge|barging]]" ahead of the queue; faster and better cache use, but a slow thread can [[starve|starvation]].
+<<259>>
+The starvation demo: a fast worker and a slow worker share an **unfair** Semaphore(1). After 5 s the fast one has 400+ turns and the slow one only 40–50.
+<<260>>
+Rule of thumb: start unfair for throughput; choose fair where users expect turn-taking (ticket booking, connection pools, downloads) or once starvation is seen.
+<<261>>
+Why is «new Semaphore(0)» better than «wait()»/«notify()» for "tell me when the data is ready"?
+<<262>>
+A semaphore remembers the release. If the producer calls «release()» before the consumer reaches «acquire()», the consumer still passes. With «notify()», a notification sent before anyone waits is lost and the waiter may sleep forever.
+<<263>>
+Give two differences between a binary semaphore and a mutex lock.
+<<264>>
+Any two: a mutex has an owner and only it may unlock, a semaphore can be released by any thread; ReentrantLock is reentrant, a semaphore isn't; a semaphore offers configurable fairness and timed «tryAcquire»; a semaphore can be used to signal between threads.
+<<265>>
+Producer-consumer and readers-writers with semaphores
+<<266>>
+Three counters at the warehouse door: empty shelves, full shelves, and one key to the stockroom.
+<<267>>
+Three semaphores: «empty» (starts at capacity), «full» (starts at 0), «mutex» (starts at 1). Producer: empty↓ mutex↓ add mutex↑ full↑. Consumer: full↓ mutex↓ remove mutex↑ empty↑.
+<<268>>
+wait for a slot before the mutex
+<<269>>
+first reader locks the room
+<<270>>
+«empty»: counts empty slots, starts at the buffer capacity; producers take, consumers give back. «full»: counts filled slots, starts at 0; producers give, consumers take. «mutex»: binary, starts at 1; protects the buffer itself.
+<<271>>
+Producer: «empty.acquire(); mutex.acquire(); add(item); mutex.release(); full.release();». Consumer: «full.acquire(); mutex.acquire(); item = remove(); mutex.release(); empty.release();».
+<<272>>
+Order matters. If a producer took «mutex» **before** «empty» and the buffer were full, it would sleep holding the mutex; no consumer could get in to make space: **deadlock**. Always wait for a slot/item first, then take the mutex.
+<<273>>
+Fair readers-writers with semaphores ([[turnstile]] pattern): «turnstile» (1, fair), «roomEmpty» (1), «readerMutex» (1) and an «activeReaders» count.
+<<274>>
+Reader: pass the turnstile (acquire then release at once), then under «readerMutex»: «activeReaders++», and the **first** reader does «roomEmpty.acquire()». On exit «activeReaders--»; the **last** reader does «roomEmpty.release()».

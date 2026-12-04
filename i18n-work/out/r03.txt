@@ -1,0 +1,44 @@
+<<30044>>
+[[turnstile]] pattern එක පාවිච්චි කරලා semaphores වලින් readers-writers fair කරන්නත් පුළුවන්. ඒකට ඕන: · «turnstile» (permit 1, fair): හැම thread එකක්ම පහු කරලා යන gate එකක්, බලාගෙන ඉන්න writer කෙනෙකුට ඒක වහලා තියාගන්න පුළුවන් · «roomEmpty» (permit 1): කවුරුහරි read හරි write හරි කරන අතරේ අල්ලගෙන ඉන්නවා · «readerMutex» (permit 1): reader count එක ආරක්ෂා කරනවා · «activeReaders»: දැන් ඇතුළේ readers කී දෙනෙක් ඉන්නවද.
+<<30045>>
+Reader කෙනෙක් මුලින්ම turnstile එක හරහා යනවා (acquire කරලා, එකපාරටම release කරනවා), ඒ නිසා එතන බලාගෙන ඉන්න writer කෙනෙක්ව පහු කරලා යන්න බැහැ. ඊට පස්සේ «readerMutex» අල්ලගෙන «activeReaders++» කරනවා, ඇතුළට එන **පළවෙනි** reader writers ලව ඇතුළට එන එක නවත්වන්න «roomEmpty.acquire()» කරනවා. එළියට යනකොට «activeReaders--» කරනවා, එළියට යන **අන්තිම** reader writers ලට ඇතුළට එන්න ඉඩ දෙන්න «roomEmpty.release()» කරනවා.
+<<30046>>
+Writer කෙනෙක් «turnstile.acquire(); roomEmpty.acquire();» කරලා, write කරලා, ඊට පස්සේ «roomEmpty.release(); turnstile.release();» කරනවා. Writer බලාගෙන ඉන්න අතරේ ඒක turnstile එක අල්ලගෙන ඉන්නවා, ඒ නිසා අලුතෙන් එන readers ඉස්සරහට රිංගන්නේ නැතුව ඒක පිටිපස්සේ පෝලිමේ ඉන්නවා. Writer starvation නවත්වන්නේ ඒකයි.
+<<30047>>
+Deadlock එකක් වෙන්න මේ හතරම එකම වෙලාවේ තියෙන්න ඕන: · **mutual exclusion**: resource එකක් අල්ලගෙන ඉන්න පුළුවන් එක thread එකකට විතරයි · **hold and wait**: thread එකක් තව දේවල් එනකම් බලාගෙන ඉද්දී තමන් අල්ලගෙන ඉන්න දේ තියාගන්නවා · **no preemption**: කාටවත් thread එකකින් resource එකක් උදුරගන්න බැහැ · **circular wait**: T1, T2 එනකම් බලාගෙන ඉන්නවා, T2, T3 එනකම් බලාගෙන ඉන්නවා, …, අන්තිම එක T1 එනකම් බලාගෙන ඉන්නවා. ඕනම එකක් කැඩුවොත් deadlock එකක් වෙන්න බැහැ.
+<<30048>>
+Deadlock වළක්වන ක්‍රම: · **lock ordering**: හැම thread එකක්ම locks ගන්නේ එකම global පිළිවෙළට, ඒ නිසා රවුමක් හැදෙන්න බැහැ · «tryLock(timeout)»: දෙවෙනි lock එක වෙලාවට ආවේ නැත්නම්, අත්හැරලා, අල්ලගෙන ඉන්න දේ release කරලා, පස්සේ ආයෙත් try කරන්න · හැම දෙයක්ම cover කරන එක ලොකු lock එකක් (සරලයි, හැබැයි concurrency අඩුයි) · කිසිම lock එකක් පාවිච්චි නොකරන «AtomicInteger» වගේ lock-free classes.
+<<30049>>
+0–4 දක්වා අංක දාපු philosophers පස් දෙනෙක් මේසයක් වටේ ඉඳගෙන ඉන්නවා, එක්කෙනාගේ වම් පැත්තේ fork i ද, දකුණු පැත්තේ fork (i+1) mod 5 ද තියෙනවා. හැම fork එකක්ම «Semaphore(1)» එකක්. හැමෝම මුලින්ම වම් පැත්තේ fork එක ගත්තොත්, හැමෝම fork එකක් අල්ලගෙන සදහටම බලාගෙන ඉන්නවා.
+<<30050>>
+විසඳුම: හැම philosopher කෙනෙක්ම මුලින්ම ගන්නේ **අඩු අංකය තියෙන** fork එක, «min(left, right)», ඊට පස්සේ «max(left, right)». දැන් Philosopher 4 fork 4 ට කලින් fork 0 ගන්නවා, අනිත් හැමෝටම විරුද්ධ පැත්තට, ඒ නිසා බලාගෙන ඉන්න රවුම වැහෙන්න බැහැ.
+<<30051>>
+Week 3 bank transfer demo: transfers තුනක් එකම වෙලාවේ run වෙනවා, account 1 සිට 2 ට, account 2 සිට 3 ට සහ account 3 සිට 1 ට. හැම «transfer» එකක්ම තමන්ගේම account එක lock කරලා, ඊට පස්සේ අනිත් එක lock කරනවා.
+<<30052>>
+Transfers තුන dining philosophers වගේම රවුමක් හදනවා: හැම එකක්ම එක account එකක lock එක අල්ලගෙන ඊළඟ account එක එනකම් බලාගෙන ඉන්නවා, ඒ නිසා තුනම deadlock වෙන්න පුළුවන්. විසඳුම: accounts දෙක හැමවෙලේම නියමිත පිළිවෙළකට lock කරන්න, උදාහරණයක් විදිහට අඩු account number එක මුලින්.
+<<30053>>
+හැම request එකකටම අලුත් thread එකක් පටන් ගන්න web server එකක් හිතන්න. Requests 10,000 කදී ඒක thread stacks වලට 12 GB විතර, ඒ වගේම threads අතර නොනවත්වා මාරු වෙනවා, අන්තිමට «OutOfMemoryError» එකකින් ඉවර වෙනවා. Threads 20ක [[thread pool]] එකක් ඒ load එකම handle කරන්නේ එකම threads 20 request එකෙන් request එකට **ආයෙත් පාවිච්චි කරලා**.
+<<30054>>
+«newCachedThreadPool()» idle වෙලා ඉන්නකොට කිසිම thread එකක් තියාගන්නේ නැහැ, task එකකට හැම thread එකක්ම busy කියලා දැනුණාම අලුත් එකක් හදනවා (කිසිම උපරිම සීමාවක් නැතුව), කිසිම වැඩක් නැතුව තත්පර 60ක් ගියාම thread එකක් මැරෙන්න දෙනවා. ඒකේ queue එකට («SynchronousQueue» එකකට) tasks ගබඩා කරන්න බැහැ, අතට අත දෙන්න විතරයි පුළුවන්. කෙටි, හදිසියේ ගොඩක් එන tasks වලට හොඳයි; අවදානම තමයි tasks දිගු නම් හරි ඉක්මනට එනවා නම් හරි threads දහස් ගණනක් හැදෙන එක.
+<<30055>>
+«newScheduledThreadPool(n)» tasks පස්සේ හරි නැවත නැවත හරි run කරනවා. ඒක return කරන්නේ මේවා තියෙන «ScheduledExecutorService» එකක්: · «schedule(task, delay, unit)»: delay එකකට පස්සේ එක පාරක් run කරනවා · «scheduleAtFixedRate(task, initial, period, unit)»: අන්තිම run එක **පටන් ගත්ත** වෙලාවේ ඉඳන් ගණන් කරලා, හැම period එකකටම අලුත් run එකක් පටන් ගන්නවා · «scheduleWithFixedDelay(task, initial, delay, unit)»: අන්තිම run එක **ඉවර වුණාට** පස්සේ delay එක බලාගෙන ඉන්නවා.
+<<30056>>
+Week 7 salary උදාහරණය: threads 3ක fixed pool එකකට employee කෙනෙකුට එක salary-calculation task එක ගානේ දෙනවා, threads වලට වඩා employees වැඩියි.
+<<30057>>
+Output එකේ «pool-1-thread-1», «pool-1-thread-2», «pool-1-thread-3» පෙන්නලා, ඊට පස්සේ 4 වෙනි employee ට ආයෙත් thread-1 පෙන්නනවා. Pool එක 4 වෙනි thread එකක් හැදුවේ නැහැ: thread-1 ඒකේ පළවෙනි task එක ඉවර කළාම ඒක **ආයෙත් පාවිච්චි කළා**.
+<<30058>>
+ඒකට ඇත්ත thread සීමාවක් නැහැ («Integer.MAX_VALUE»), ඒකේ SynchronousQueue එක කිසිම දෙයක් ගබඩා කරන්නේ නැහැ, ඒ නිසා idle thread එකක් හම්බ නොවෙන හැම task එකකටම අලුත්ම thread එකක් ලැබෙනවා. Tasks දිගු නම් හරි ඉක්මනට එනවා නම් හරි, ඒ කියන්නේ JVM එකේ memory ඉවර වෙනකම් («OutOfMemoryError»), තමන්ගේම stack එකක් තියෙන threads දහස් ගණනක්.
+<<30059>>
+ලෑස්ති කරපු pools ඔක්කොම ඇත්තටම «ThreadPoolExecutor» එකක්, optional «ThreadFactory» එකක් සහ «RejectedExecutionHandler» එකක් එක්ක «new ThreadPoolExecutor(core, max, keepAlive, unit, workQueue)» පාවිච්චි කරලා ඔයාටම එකක් හදන්න පුළුවන්. Settings වල තේරුම: · **core**: idle වෙලා හිටියත් pool එක ජීවත් කරලා තියාගන්න threads ගණන · **max**: ඒකට කවදාවත් තියෙන්න පුළුවන් උපරිම threads ගණන · **keepAlive**: idle වෙලා ඉන්න අමතර thread එකක් (core එකට වැඩි) අයින් කරන්න කලින් කොච්චර වෙලා ජීවත් වෙනවද · **workQueue**: submit කරපු tasks free thread එකක් එනකම් බලාගෙන ඉන්න තැන.
+<<30060>>
+core = max = threads 3 සහ «ArrayBlockingQueue(100)» එකක් තියෙන ThreadPoolExecutor එකක්, ඒකට slow tasks 200ක් එකපාරටම submit කරනවා.
+<<30061>>
+Tasks 1–3 threads 3 උඩ එකපාරටම පටන් ගන්නවා. Tasks 4–103 queue එකේ බලාගෙන ඉන්නවා (තැන් 100). Pool එකට ලොකු වෙන්න බැහැ (max 3), queue එකත් පිරිලා, ඒ නිසා tasks 104–200 **reject** වෙනවා.
+<<30062>>
+Week 7 «CustomThreadPool»: core threads 2ක්, max 4ක්, 5ක queue එකක්, «DiscardOldestPolicy» rejection policy එක, ඉක්මනට submit කරපු orders 15ක්.
+<<30063>>
+එක වෙලාවකට තියාගන්න පුළුවන් උපරිම orders 9යි: core threads උඩ 2ක්, queue එකේ 5ක්, queue එක පිරුණාම pool එක හදන අමතර threads උඩ තව 2ක්. Order 10 ආවාම, ඒකට ඉඩ හදන්න policy එක queue එකේ තාම බලාගෙන ඉන්න **පරණම** order එක අයින් කරනවා.
+<<30064>>
+«future.get()» කරන දේ task එක ගියපු විදිහ අනුව වෙනස් වෙනවා: · සාමාන්‍ය විදිහට ඉවර වුණා: value එක return කරනවා · exception එකක් throw කළා: «ExecutionException» throw කරනවා, «getCause()» මඟින් ඇත්ත error එක ලැබෙනවා · cancel කළා: «CancellationException» throw කරනවා · තාම run වෙනවා: ඒක ඉවර වෙනකම් බලාගෙන ඉන්නවා.
+<<30065>>
+Lecture එකේ data-search උදාහරණය: Callables තුනක් එකම data එක හොයනවා. Database එකට තත්පර 3ක් යනවා, fail වෙනවා, Cache එකට තත්පර 1ක් යනවා, සාර්ථක වෙනවා, WebService එකට තත්පර 2ක් යනවා. තුනම «invokeAny» එකට යනවා.

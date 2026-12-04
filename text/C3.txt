@@ -1,0 +1,252 @@
+#### C3 = W3 Lecture Notes + Week Codes/Thread Life Cycle.pdf (6 pages)
+
+=== C3-01 ===
+3. Thread Life Cycle
+
+=== C3-02 ===
+Java Thread Life-Cycle
+What is Thread Life-Cycle?
+Every thread in Java goes through different stages during its lifetime, just like how a person goes through different
+phases: birth, childhood, adulthood, and eventually death. Understanding these stages helps you write better
+multithreaded programs and debug issues when things go wrong.
+Thread States
+NEW
+ → 
+RUNNABLE
+ ⇄ 
+BLOCKED
+WAITING
+ ⇄ 
+TIMED_WAITING
+ → 
+TERMINATED
+The Six Thread States Explained
+NEW: The thread has been created but hasn't started yet. It's like a worker who has been hired but hasn't shown up for
+their first day of work.
+RUNNABLE: The thread is actively running or ready to run. Think of this as a worker who is either actively working or
+waiting for their turn to use a tool.
+BLOCKED: The thread is waiting to acquire a lock that another thread currently holds. It's like a worker waiting outside a
+locked room that someone else is using.
+WAITING: The thread is waiting indefinitely for another thread to perform a specific action. Like a worker waiting for their
+supervisor to tell them what to do next.
+TIMED_WAITING: The thread is waiting for a specified amount of time. Similar to a worker taking a timed break.
+TERMINATED: The thread has completed its execution. The worker has finished their job and gone home.
+Simple Thread State Demo
+Here's a basic example that shows how to check a thread's state:
+public class ThreadStateDemo {
+    public static void main(String[] args) {
+        Thread demoThread = new Thread(() -> {
+            try {
+                System.out.println("Thread is running");
+                Thread.sleep(2000); // TIMED_WAITING
+                System.out.println("Thread completed");
+            } catch (InterruptedException e) {
+                System.out.println("Thread interrupted");
+            }
+        });
+        
+        // NEW state
+        System.out.println("State after creation: " + demoThread.getState());
+        
+        // RUNNABLE state
+        demoThread.start();
+        System.out.println("State after start(): " + demoThread.getState());
+        
+        try {
+            Thread.sleep(100); // Give thread time to start
+            System.out.println("State during execution: " + demoThread.getState());
+            
+            demoThread.join(); // Wait for completion
+            System.out.println("State after completion: " + demoThread.getState());
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+    }
+}
+Common State Transitions
+Understanding how threads move between states is crucial for debugging. Here are the most common transitions:
+
+=== C3-03 ===
+Understanding how threads move between states is crucial for debugging. Here are the most common transitions:
+NEW → RUNNABLE: When you call start()
+RUNNABLE → BLOCKED: When trying to acquire a lock held by another thread
+RUNNABLE → WAITING: When calling wait() or join() without timeout
+RUNNABLE → TIMED_WAITING: When calling sleep(), wait(timeout), or join(timeout)
+BLOCKED → RUNNABLE: When the required lock becomes available
+WAITING → RUNNABLE: When notify() or notifyAll() is called
+TIMED_WAITING → RUNNABLE: When timeout expires or condition is met
+Any state → TERMINATED: When run() method completes
+Controlling Thread States
+Java provides several methods to control and influence thread states. Here are the key methods you need to know:
+Method
+Effect on State
+Description
+Usage Example
+start()
+NEW → RUNNABLE
+Starts thread execution
+thread.start()
+sleep(ms)
+RUNNABLE → TIMED_WAITING
+Pauses current thread for specified time
+Thread.sleep(1000)
+wait()
+RUNNABLE → WAITING
+Waits indefinitely for notification
+object.wait()
+wait(timeout)
+RUNNABLE → TIMED_WAITING
+Waits for notification or timeout
+object.wait(5000)
+notify()
+WAITING → RUNNABLE
+Notifies one waiting thread
+object.notify()
+join()
+Current thread → WAITING
+Wait for another thread to complete
+thread.join()
+Producer-Consumer Example
+Here's a practical example showing how threads coordinate using wait() and notify():
+public class ProducerConsumerExample {
+    private static final Object sharedResource = new Object();
+    private static boolean resourceReady = false;
+    
+    public static void main(String[] args) throws InterruptedException {
+        // Producer thread
+        Thread producer = new Thread(() -> {
+            try {
+                System.out.println("Producer: Preparing resource...");
+                Thread.sleep(2000); // Simulate work - TIMED_WAITING
+                
+                synchronized (sharedResource) {
+                    resourceReady = true;
+                    System.out.println("Producer: Resource ready, notifying consumers");
+                    sharedResource.notifyAll(); // Wake up waiting consumers
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, "Producer");
+        
+        // Consumer thread
+        Thread consumer = new Thread(() -> {
+            synchronized (sharedResource) {
+                while (!resourceReady) {
+                    try {
+                        System.out.println("Consumer: Resource not ready, waiting...");
+                        sharedResource.wait(); // WAITING state
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
+                }
+                System.out.println("Consumer: Consuming resource!");
+            }
+        }, "Consumer");
+        
+        // Start consumer first (it will wait)
+        consumer.start();
+        Thread.sleep(500); // Let consumer start waiting
+        
+        // Start producer
+        producer.start();
+        
+        // Wait for both threads to complete
+        producer.join(); // Main thread waits - WAITING state
+        consumer.join();
+
+=== C3-04 ===
+        
+        System.out.println("All threads completed");
+    }
+}
+Important Notes on wait() and notify():
+Must be in synchronized block: wait(), notify(), and notifyAll() must be called from within a synchronized context
+Always use in a loop: Check the condition in a while loop when using wait()
+Spurious wakeups: Threads can wake up without being notified, so always recheck conditions
+notify() vs notifyAll(): notify() wakes one thread, notifyAll() wakes all waiting threads
+Thread Priority
+Thread priority is a hint to the thread scheduler about how important a thread is. However, it's important to understand
+that priority behavior depends on your operating system and should not be relied upon for application correctness.
+Thread Priority Levels
+MIN_PRIORITY (1): Lowest priority
+NORM_PRIORITY (5): Default priority
+MAX_PRIORITY (10): Highest priority
+Thread Priority Example
+public class ThreadPriorityExample {
+    public static void main(String[] args) throws InterruptedException {
+        // Create threads with different priorities
+        Thread lowPriority = new Thread(new CountingTask("LOW"), "LowPriorityThread");
+        Thread normalPriority = new Thread(new CountingTask("NORMAL"), "NormalPriorityThr
+        Thread highPriority = new Thread(new CountingTask("HIGH"), "HighPriorityThread");
+        
+        // Set different priorities
+        lowPriority.setPriority(Thread.MIN_PRIORITY);    // 1
+        normalPriority.setPriority(Thread.NORM_PRIORITY); // 5 (default)
+        highPriority.setPriority(Thread.MAX_PRIORITY);   // 10
+        
+        // Print initial priorities
+        System.out.println("Thread Priorities:");
+        System.out.printf("Low: %d, Normal: %d, High: %d%n",
+            lowPriority.getPriority(),
+            normalPriority.getPriority(),
+            highPriority.getPriority());
+        
+        // Start all threads simultaneously
+        System.out.println("Starting all threads...");
+        lowPriority.start();
+        normalPriority.start();
+        highPriority.start();
+        
+        // Let them run for 3 seconds
+        Thread.sleep(3000);
+        
+        // Wait for completion
+        lowPriority.join();
+        normalPriority.join();
+        highPriority.join();
+        
+        System.out.println("All threads completed");
+    }
+}
+class CountingTask implements Runnable {
+    private String priority;
+    private long counter = 0;
+    
+    public CountingTask(String priority) {
+        this.priority = priority;
+    }
+    
+    @Override
+    public void run() {
+        long startTime = System.currentTimeMillis();
+        while (System.currentTimeMillis() - startTime < 3000) { // Run for 3 seconds
+            counter++;
+
+=== C3-05 ===
+
+
+            // Print count every 100,000 iterations
+            if (counter % 100000 == 0) {
+                System.out.printf("%s Priority Thread: Count = %d%n", priority, counter);
+            }
+        }
+        System.out.printf("%s Priority Thread FINAL COUNT: %d%n", priority, counter);
+    }
+}
+Thread Priority Best Practices
+Don't rely on priority for correctness: Priority is just a hint, not a guarantee
+Platform dependent: Priority behavior varies across different operating systems
+Use sparingly: Most applications should use default priority (NORM_PRIORITY)
+Consider alternatives: Use proper synchronization mechanisms instead of relying on priority
+Avoid thread starvation: Very low priority threads might never get CPU time
+Key Points About Thread Life-Cycle:
+Every thread goes through predictable states during its lifetime
+Use getState() to check a thread's current state for debugging
+Understanding state transitions helps you write better multithreaded code
+Always use wait() and notify() within synchronized blocks
+Thread priority is a hint, not a guarantee - don't rely on it for program correctness
+Proper synchronization is more important than thread priority for most applications
+
+=== C3-06 ===

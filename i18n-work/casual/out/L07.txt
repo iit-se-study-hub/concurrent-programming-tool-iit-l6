@@ -1,0 +1,60 @@
+<<208>>
+«tryAcquire()» කවදාවත් wait වෙන්නේ නෑ: ඒ වෙලාවෙම permit එකක් free නම් true return කරනවා, නැත්නම් false. Timed version එක permit එකක් එනකම් තත්පර 2 ක් වෙනකම් wait වෙලා, ඒ කාලය ඇතුළත එකක්වත් free වුණේ නැත්නම් විතරක් false return කරනවා.
+<<209>>
+Semaphore patterns: pools, signals, mutex සහ fairness
+<<210>>
+රේල් පාරක semaphore අතක් වගේ: එක පැත්තකින් signal එක උස්සනවා, අනිත් පැත්තේ ඉන්න කෝච්චිය ඒක එනකම් බලන් ඉන්නවා, කෝච්චිය පරක්කු වෙලා ආවත් signal එක උඩටම උස්සලා තියෙනවා.
+<<211>>
+Counting semaphore = resource pool එකක්. Semaphore(0) = මඟහැරෙන්නේ නැති signal එකක්. Binary semaphore ≈ mutex වගේ, හැබැයි **owner කෙනෙක් නෑ** වගේම reentrant නෙවෙයි. Fair = FIFO, unfair = වේගවත් හැබැයි starve වෙන්න පුළුවන්.
+<<212>>
+Semaphore(0) signalling
+<<213>>
+reentrant නෙවෙයි
+<<214>>
+fair (true) එදිරිව barging
+<<215>>
+**Resource pool**: «new Semaphore(maxConnections, true)». හැම request එකක්ම connection එකක් පාවිච්චි කරන්න කලින් permit එකක් acquire කරලා පාවිච්චි කළාට පස්සේ ඒක release කරනවා, ඒ නිසා කවදාවත් max connections ගාණට වඩා පාවිච්චි වෙන්නේ නෑ (HTTP pool, DB pool, lab computers, washing machines).
+<<216>>
+**Signalling**: permits 0 න් පටන් ගන්නවා. බලන් ඉන්න කෙනා «acquire()» call කරලා block වෙනවා; event එක වුණාම signal කරන කෙනා «release()» call කරනවා. «notify()» වගේ නෙවෙයි, මෙතනදී signal එක **මතක තියාගන්නවා**: «release()» එක මුලින් වුණොත්, පස්සේ එන «acquire()» එක කෙලින්ම pass වෙලා යනවා. "Missed signal" ප්‍රශ්නයක් නෑ.
+<<217>>
+**Lock**: «new Semaphore(1)» කියන්නේ critical section එකක් ආරක්ෂා කරන [[binary semaphore]] එකක්. «new Semaphore(3)» කියන්නේ හරියටම threads 3 කට විතරක් ඇතුළට එන්න දෙන "counting lock" එකක්.
+<<218>>
+Binary semaphore එදිරිව [[mutex]]: · mutex (synchronized / ReentrantLock) එකකට **owner** කෙනෙක් ඉන්නවා, unlock කරන්න පුළුවන් එයාට විතරයි · ඕනෑම thread එකකට semaphore එකක් «release()» කරන්න පුළුවන් · ReentrantLock කියන්නේ **reentrant**, semaphore එකක් එහෙම නෑ (එක permit එකක් තියෙද්දී දෙපාරක් acquire කළොත් ඔයාම block වෙනවා) · semaphores වල fairness සහ «tryAcquire(timeout)» built in එනවා.
+<<219>>
+**Fair** («new Semaphore(n, true)»): wait වෙලා ඉන්න threads වලට එයාලා ආපු පිළිවෙළට (FIFO) permits ලැබෙනවා; කවුරුත් starve වෙන්නේ නෑ; ~10–20% ක් විතර slow. **Unfair** (default): අලුතෙන් එන කෙනෙක්ට පෝලිමට උඩින් පැනලා ("[[barge|barging]]") ඉස්සරහට යන්න පුළුවන්; වේගවත් වගේම cache use එකත් හොඳයි, හැබැයි slow thread එකක් [[starve|starvation]] වෙන්න පුළුවන්.
+<<220>>
+Lecture එකේ තිබුණු starvation demo එක: worker threads දෙකක් එක **unfair** «Semaphore(1)» එකක් share කරගන්නවා. Fast worker release කරපු ගමන් ආයෙත් ඉල්ලනවා; slow worker වාර අතර පොඩ්ඩක් wait වෙනවා. මේක තත්පර 5 ක් run වෙනවා.
+<<221>>
+ප්‍රතිඵලය: fast worker ට වාර 400+ ක් ලැබෙනවා, slow කෙනාට ලැබෙන්නේ 40–50 ක් විතරයි. Semaphore එක unfair නිසා, permit එක release කරන ක්ෂණිකවම slow worker ගේ වාරය එන්න කලින් fast worker ආයෙත් ඒක ඩැහැගන්නවා.
+<<222>>
+සාමාන්‍ය නීතිය: throughput එක ගන්න unfair විදියට පටන් ගන්න; users ලා පිළිවෙළකට වාරය එනකම් බලාපොරොත්තු වෙන තැන්වලදී (ticket booking, connection pools, downloads) හෝ starvation එකක් දැක්ක ගමන් fair තෝරගන්න.
+<<223>>
+"Data එක ready වුණාම මට කියන්න" වගේ වැඩකට «wait()»/«notify()» වලට වඩා «new Semaphore(0)» හොඳ ඇයි?
+<<224>>
+Semaphore එක release එක මතක තියාගන්නවා. Consumer «acquire()» එකට එන්න කලින් producer «release()» call කළත්, consumer තාමත් pass වෙනවා. «notify()» එක්ක, කවුරුත් wait වෙන්න කලින් යවන notification එකක් නැති වෙලා යන නිසා wait වෙන කෙනා හැමදාටම sleep වෙලා ඉන්න පුළුවන්.
+<<225>>
+Binary semaphore එකක් සහ mutex lock එකක් අතර වෙනස්කම් දෙකක් දෙන්න.
+<<226>>
+මේ ඕනෑම දෙකක්: mutex එකකට owner කෙනෙක් ඉන්නවා වගේම unlock කරන්න පුළුවන් එයාට විතරයි, semaphore එකක් ඕනෑම thread එකකට release කරන්න පුළුවන්; ReentrantLock කියන්නේ reentrant, semaphore එකක් එහෙම නෑ; semaphore එකකට වෙනස් කළ හැකි fairness සහ timed «tryAcquire» තියෙනවා; threads අතර signal කරන්න semaphore එකක් පාවිච්චි කරන්න පුළුවන්.
+<<227>>
+Semaphores එක්ක Producer-consumer සහ readers-writers
+<<228>>
+Warehouse එකේ දොර ළඟ තියෙන counters තුනක්: හිස් රාක්ක, පිරුණු රාක්ක, සහ stockroom එකේ එක යතුරක්.
+<<229>>
+Semaphores තුනක්: «empty» (capacity එකෙන් පටන් ගන්නවා), «full» (0 න් පටන් ගන්නවා), «mutex» (1 න් පටන් ගන්නවා). Producer: empty↓ mutex↓ add mutex↑ full↑. Consumer: full↓ mutex↓ remove mutex↑ empty↑.
+<<230>>
+mutex එකට කලින් slot එකක් එනකම් wait වෙන්න
+<<231>>
+පළවෙනි reader room එක lock කරනවා
+<<232>>
+සාමාන්‍ය producer-consumer විසඳුමේදී එක bounded buffer එකක් වටේ semaphores තුනක් පාවිච්චි කරනවා: · «empty» වලින් free slots ගණන් කරනවා; ඒක buffer එකේ capacity එකෙන් පටන් ගන්නවා, producers ලා ඒකෙන් ගන්නවා, consumers ලා ආපහු දෙනවා · «full» වලින් පිරුණු slots ගණන් කරනවා; ඒක 0 න් පටන් ගන්නවා, producers ලා ඒකට දෙනවා, consumers ලා ගන්නවා · «mutex» කියන්නේ 1 න් පටන් ගන්න [[binary semaphore]] එකක්, ඒකෙන් එක පාරකට එක thread එකකට විතරයි buffer එක අල්ලන්න දෙන්නේ.
+<<233>>
+Producer කෙනෙක් free slot එකක් එනකම් wait වෙලා, buffer එක lock කරලා, add කරලා, unlock කරලා, ඊට පස්සේ අලුත් item එකක් ආවා කියලා දැනුම් දෙනවා: «empty.acquire(); mutex.acquire(); add(item); mutex.release(); full.release();». Consumer ඒකේ අනිත් පැත්ත: item එකක් එනකම් wait වෙලා, lock කරලා, remove කරලා, unlock කරලා, free slot එකක් තියෙනවා කියලා දැනුම් දෙනවා: «full.acquire(); mutex.acquire(); item = remove(); mutex.release(); empty.release();».
+<<234>>
+පිළිවෙළ ගොඩක් වැදගත්. Producer කෙනෙක් «empty» වලට **කලින්** «mutex» එක ගත්තොත්, buffer එකත් full වෙලා තිබුණොත්, එයා mutex එකත් අල්ලගෙනම sleep වෙනවා; එතකොට ඉඩ හදන්න කිසිම consumer කෙනෙක්ට ඇතුළට එන්න බැරි වෙනවා: **deadlock**. හැමතිස්සෙම මුලින් slot/item එකක් එනකම් wait වෙලා, ඊට පස්සේ mutex එක ගන්න.
+<<235>>
+[[turnstile]] pattern එක පාවිච්චි කරලා semaphores එක්ක readers-writers වුණත් fair කරන්න පුළුවන්. ඒකට මේවා ඕන වෙනවා: · «turnstile» (1 permit, fair): හැම thread එකක්ම හරහා යන ගේට්ටුවක්, wait වෙලා ඉන්න writer කෙනෙක්ට මේක වහගෙන ඉන්න පුළුවන් · «roomEmpty» (1 permit): කවුරුහරි read කරනකම් හෝ write කරනකම් අල්ලගෙන ඉන්නවා · «readerMutex» (1 permit): reader count එක ආරක්ෂා කරනවා · «activeReaders»: දැනට ඇතුළේ readers ලා කී දෙනෙක් ඉන්නවද කියන එක.
+<<236>>
+Reader කෙනෙක් මුලින්ම turnstile එක හරහා ඇවිදගෙන යනවා (acquire කරලා, ඒ ගමන්ම release කරනවා), ඒ නිසා එතන wait වෙලා ඉන්න writer කෙනෙක්ව පහු කරගෙන යන්න බෑ. ඊට පස්සේ, «readerMutex» අල්ලගෙන, එයා «activeReaders++» කරනවා, ඒ වගේම ඇතුළට එන **පළවෙනි** reader, writers ලව එළියෙන් තියන්න «roomEmpty.acquire()» කරනවා. එළියට යන ගමන් එයා «activeReaders--» කරනවා, ඒ වගේම එළියට යන **අන්තිම** reader, writers ලට ඇතුළට එන්න දෙන්න «roomEmpty.release()» කරනවා.
+<<237>>
+Writer කෙනෙක් «turnstile.acquire(); roomEmpty.acquire();» කරලා, write කරලා, ඊට පස්සේ «roomEmpty.release(); turnstile.release();» කරනවා. Writer කෙනෙක් wait වෙලා ඉන්න අතරතුර එයා turnstile එක අල්ලගෙන ඉන්න නිසා, අලුතෙන් එන readers ලා ඉස්සරහට රිංගන්නේ නැතුව එයාගේ පිටිපස්සෙන් පෝලිම් ගැහෙනවා. අන්න ඒකෙන් තමයි writer starvation නවතින්නේ.

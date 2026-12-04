@@ -1,0 +1,98 @@
+<<20001>>
+Java basics · concurrency වලට කලින්
+<<20002>>
+Classes, objects, fields සහ constructors
+<<20003>>
+Class එකක් කියන්නේ blueprint එකකට; objects කියන්නේ ඒකෙන් හදන ගෙවල් වලට. හැම ගෙදරකටම ඒකටම ආවේණික කාමර (fields) තියෙනවා, හැබැයි ඒ හැම එකක්ම හැදෙන්නේ එකම plan එකකට අනුවයි.
+<<20004>>
+**class** එකකින් data (fields) සහ behaviour (methods) විස්තර කරනවා. «new» මඟින් ඒකෙන් **object** එකක් හදන අතර, **constructor** එකෙන් ආරම්භක අගයන් පුරවනවා.
+<<20005>>
+this = දැනට තියෙන object එක
+<<20006>>
+static = class එක විසින් share කරගන්නා
+<<20007>>
+Class එකක් කියන්නේ plan එකක්, object එකක් කියන්නේ ඒ plan එකෙන් හදපු දෙයක්. «class Employee» මඟින් හැම employee කෙනෙක්වම විස්තර කරනවා; «new Employee(1, "Karthik", 10000, 20)» මඟින් memory එක ඇතුළේ ඇත්තම employee කෙනෙක්ව හදනවා.
+<<20008>>
+Fields මඟින් object එකේ data තියාගන්නවා («private double basicSalary;»). Methods කියන්නේ ඒකට කරන්න පුළුවන් දේවල් («calculateSalary()»). Constructor එකකට class එකේම නම තියෙන අතර කිසිම return type එකක් නැහැ, ඒ වගේම «new» call කරන වෙලාවේදී එක පාරක් run වෙනවා.
+<<20009>>
+«this» කියන්නේ "මේ code එක run වෙන object එක" කියන එකයි. «this.name = name;» මඟින් parameter එක ඒ නමින්ම තියෙන field එකට copy කරනවා.
+<<20010>>
+Access modifiers: «private» = මේ class එකට විතරයි access කරන්න පුළුවන් · «public» = ඕනෑම කෙනෙකුට පුළුවන්. Concurrency code වලදී shared data «private» විදිහට තියාගන්නවා, එතකොට හැම access එකක්ම වෙන්නේ lock කරන්න පුළුවන් methods හරහායි.
+<<20011>>
+«static» අයිති වෙන්නේ **class** එකට මිසක් එක object එකකට නෙවෙයි: එක «static int totalCount» අගයක් හැම object එකක් විසින්ම share කරගන්නවා. Instance fields («static» නැති ඒවා) හැම object එකකටම එක බැගින් තියෙනවා.
+<<20012>>
+ඉදිරියට මේක වැදගත් වෙන්නේ ඇයි: «synchronized» instance method එකකින් **එක object එකක්** lock කරනවා, «static synchronized» method එකකින් **මුළු class එකම** lock කරනවා. මේක තේරුම් ගන්න පුළුවන් වෙන්නේ instance vs static හරියටම දැනගත්තොත් විතරයි.
+<<20013>>
+Field එකක «final» තියෙනවා කියන්නේ ඒකට අගයක් assign කරන්නේ එක පාරක් විතරයි සහ ආයේ කවදාවත් re-pointed වෙන්නේ නැහැ කියන එකයි: «private final Object lock = new Object();». Lock objects «private final» වෙන්නේ ඒ නිසයි.
+<<20014>>
+«Counter c1 = new Counter(); Counter c2 = new Counter();» හැම Counter එකකම «int count» සහ «static int total» තියෙනවා. මෙතන «count» variables කීයක් සහ «total» variables කීයක් හැදෙනවද?
+<<20015>>
+«count» variables දෙකක් (එක් object එකකට එක බැගින්) සහ එක «total» එකක් විතරක් (static, class එක විසින් share කරගන්නා).
+<<20016>>
+Inheritance, interfaces සහ @Override
+<<20017>>
+Interface එකක් කියන්නේ රැකියා ගිවිසුමක් (job contract) වගේ දෙයක්: "අත්සන් කරන ඕනෑම කෙනෙකුට run() කරන්න පුළුවන් වෙන්න ඕනේ". Class එකකට ගිවිසුම් ගොඩක් අත්සන් කරන්න පුළුවන්, හැබැයි ඉන්නේ එක parent කෙනෙක් විතරයි.
+<<20018>>
+«extends» = **එක** parent class එකකින් inherit කරගන්නවා. «implements» = interface එකක methods ලබාදෙන්න පොරොන්දු වෙනවා (ඔයාට **ගොඩක්** ඒවා implement කරන්න පුළුවන්). «@Override» මඟින් parent ගේ හෝ interface එකේ method එකක් replace කරනවා.
+<<20019>>
+extends: එක parent කෙනෙක් විතරයි
+<<20020>>
+implements: interfaces ගොඩක්
+<<20021>>
+@Override run()
+<<20022>>
+Inheritance මඟින් class එකකට තවත් class එකක් reuse කරන්න පුළුවන්: «class MyThread extends Thread» මඟින් Thread එකකට තියෙන හැමදේම අරගෙන, තමන්ට අවශ්‍ය කොටස් වෙනස් කරගන්නවා.
+<<20023>>
+«@Override public void run() {…}» මඟින් parent ගේ «run()» එක replace කරනවා. ඇත්තටම override වෙනවද කියලා compiler එක ලවා check කරගන්න තමයි මේ annotation එක පාවිච්චි කරන්නේ («Run()» වගේ spelling mistake එකක් ආවොත් ඒක error එකක් වෙනවා).
+<<20024>>
+[[interface]] එකක තියෙන්නේ bodies නැති methods ලැයිස්තුවක්. «Runnable» එකට තියෙන්නේ එක method එකයි: «void run()». «class MyRunnable implements Runnable» එකෙන් අනිවාර්යයෙන්ම «run()» ලබාදිය යුතුයි.
+<<20025>>
+Java වල පුළුවන් **එක** parent class එකක් සහ interfaces **ගොඩක්** විතරයි. කලින්ම «extends Employee» කරපු class එකකට ආයේ «Thread» extend කරන්න බැහැ, හැබැයි තාමත් ඒකට «implements Runnable» කරන්න පුළුවන්. Runnable වලට වැඩි කැමැත්තක් දක්වන්න ප්‍රධානම හේතුව ඒකයි.
+<<20026>>
+ඔයාලට හමුවෙන interfaces: «Runnable» (run), «Callable<V>» (call), «Executor» / «ExecutorService», «Lock», «BlockingQueue<E>», «ThreadFactory». මුලින් interface එකට program කරලා පස්සේ class එකක් තෝරාගන්නවා («ExecutorService ex = Executors.newFixedThreadPool(3)»).
+<<20027>>
+Polymorphism: «Thread» variable එකකට «MyThread» object එකක් තියාගන්න පුළුවන්, ඒ වගේම «start()» call කරාම run වෙන්නේ **MyThread** එකේ «run()» එකයි. Run වෙන්නේ මොන method එකද කියලා තීරණය කරන්නේ object එකේ නියම class එකයි.
+<<20028>>
+«class Report extends Document» එකට තමන්ගේම thread එකක run වෙන්න අවශ්‍යයි. ඒකට «extends Thread» කරන්න පුළුවන්ද? ඒක කරන්න ඕනේ මොකක්ද?
+<<20029>>
+බැහැ, Java වල පුළුවන් එක superclass එකක් විතරයි, ඒ වගේම ඒක දැනටමත් Document extend කරලයි තියෙන්නේ. ඒක කරන්න ඕනේ «implements Runnable» කරලා, පස්සේ «new Thread(report)» එකට pass කරන එකයි.
+<<20030>>
+Anonymous classes සහ lambdas
+<<20031>>
+නමක් තියෙන class එකක් කියන්නේ මුද්‍රිත manual එකකට; lambda එකක් කියන්නේ මේ වෙලාවේ ඔයාට අවශ්‍ය එකම උපදෙස විතරක් තියෙන sticky note එකකට.
+<<20032>>
+Anonymous class එකක් කියන්නේ එක සැරයක් විතරක් පාවිච්චි වෙන class එකක් inline ලියන එකටයි. Lambda එකක් «() -> {…}» කියන්නේ Runnable හෝ Callable වගේ **එක** method එකක් විතරක් තියෙන interface එකක කෙටි ආකාරයයි.
+<<20033>>
+new Runnable() {…}
+<<20034>>
+එක method එකක් තියෙන interface
+<<20035>>
+effectively final
+<<20036>>
+Anonymous class: «Runnable task = new Runnable() { public void run() { … } };» මඟින් එක පාරෙන්ම නමක් නැති class එකක් define කරලා create කරනවා. පොඩි, එක වතාවක් විතරක් කරන වැඩ වලට මේක ගොඩක් ප්‍රයෝජනවත්.
+<<20037>>
+[[lambda|lambda]]: «Runnable task = () -> System.out.println("hi");». «()» කියන්නේ parameter list එකට (මොකුත් නැහැ), «->» කියන්නේ "කරනවා" කියන එකට, දකුණු පැත්තේ තියෙන්නේ body එකයි. Statements කිහිපයක් තියෙනවා නම් «{ }» පාවිච්චි කරන්න.
+<<20038>>
+Lambdas වැඩ කරන්නේ **functional interface** එකකට විතරයි: ඒ කියන්නේ හරියටම එක abstract method එකක් තියෙන interface එකකට. Runnable («run») සහ Callable («call») මේකට අයිති වෙන නිසා, ඒ දෙකටම lambdas පාවිච්චි කරන්න පුළුවන්.
+<<20039>>
+අගයක් return කරන lambda එකක් Callable එකක් වෙනවා: «executor.submit(() -> 6 * 7)» මඟින් «Future<Integer>» එකක් return කරනවා. Return අගයක් නැති lambda body එකක් සලකන්නේ Runnable එකක් විදිහටයි.
+<<20040>>
+Lambdas වලට පාවිච්චි කරන්න පුළුවන් **effectively final** (ආයේ කවදාවත් reassign නොකරපු) local variables විතරයි. Loops වලදී counter එක මුලින්ම copy කරගන්නේ ඒ නිසයි: «final int n = i; new Thread(() -> print(n)).start();».
+<<20041>>
+මේක compile නොවෙන්නේ ඇයි? «for (int i = 0; i < 3; i++) new Thread(() -> System.out.println(i)).start();»
+<<20042>>
+හැම loop step එකකදීම «i» වෙනස් වෙනවා, ඒ නිසා ඒක effectively final නැහැ. මුලින්ම ඒක copy කරගන්න: «int n = i;» ඊටපස්සේ lambda එක ඇතුළේ «n» print කරන්න.
+<<20043>>
+Exceptions: try, catch, finally සහ throws
+<<20044>>
+try කියන්නේ සර්කස් එකේ trapeze පැනුම වගේ, catch කියන්නේ safety net එක, finally කියන්නේ වැටුණත් නැතත් පස්සේ ඇවිත් හැමදේම අස්පස් කරන කණ්ඩායම වගේ.
+<<20045>>
+Fail වෙන්න පුළුවන් code දාන්නේ «try» ඇතුළටයි. «catch» මඟින් අදාළ නිශ්චිත exception එක handle කරනවා. «finally» එක **අනිවාර්යයෙන්ම** run වෙනවා, unlocks සහ releases ඒකට දාන්නේ ඒ නිසයි. Checked exceptions අනිවාර්යයෙන්ම catch කරන්න ඕනේ, නැත්නම් «throws» පාවිච්චි කරලා declare කරන්න ඕනේ.
+<<20046>>
+finally හැමවිටම run වෙනවා
+<<20047>>
+throws InterruptedException
+<<20048>>
+«try { Thread.sleep(1000); } catch (InterruptedException e) { … }». «try» ඇතුළේ මොකක් හරි throw වුණොත්, Java කෙළින්ම අදාළ «catch» එකට පනිනවා, ඒ වගේම «try» එකේ ඉතිරි කොටස skip කරනවා.
+<<20049>>
+**Checked** exceptions («InterruptedException», «ExecutionException» වගේ ඒවා) අනිවාර්යයෙන්ම catch කරන්න ඕනේ නැත්නම් declare කරන්න ඕනේ: «void work() throws InterruptedException». **Unchecked** ඒවාට («RuntimeException», «IllegalStateException», «NullPointerException») එහෙම කරන්න අවශ්‍ය නැහැ.

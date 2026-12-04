@@ -1,0 +1,301 @@
+#### T3 = W3 Lecture Notes + Week Codes/Week_3_Tutorial.pdf (12 pages)
+
+=== T3-01 ===
+CONCURRENT PROGRAMMING  |  WEEK 3  |  TUTORIAL | Prepared by Giga
+Week 3 tutorial  •  1
+Week 3 Concurrent Programming Tutorial
+Thread lifecycle and producer consumer coordination
+Build a small restaurant order system and compare three ways to coordinate threads. Complete the 
+missing concurrency code, run each version, and record your observations. Questions 2 to 4 use the same 
+order counter and the same test program.
+Learning outcomes
+●Identify Java thread states and explain how start, sleep and join affect execution.
+●Implement a bounded buffer with several slots using synchronized and wait and notifyAll.
+●Use BlockingQueue and ReentrantLock with Condition for the same producer consumer problem.
+●Choose a suitable mechanism for a small real world scenario.
+
+=== T3-02 ===
+CONCURRENT PROGRAMMING  |  WEEK 3  |  TUTORIAL | Prepared by Giga
+Week 3 tutorial  •  2
+Question 1 Observe a kitchen worker thread
+A kitchen worker prepares one order, pauses for two seconds, and then finishes. Complete the main 
+method to observe the worker at different points in its lifecycle.
+class KitchenWorker extends Thread {
+    @Override
+    public void run() {
+        System.out.println("Preparing an order");
+        try {
+            Thread.sleep(2000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        System.out.println("Order completed");
+    }
+}
+ 
+public class LifecycleDemo {
+    public static void main(String[] args)
+            throws InterruptedException {
+        KitchenWorker worker = new KitchenWorker();
+        // TODO 1: Print the worker state before starting.
+        // TODO 2: Start the worker.
+        // TODO 3: Print the worker state immediately.
+        Thread.sleep(500);
+        // TODO 4: Print the worker state again.
+        // TODO 5: Wait for the worker to finish.
+        // TODO 6: Print the final worker state.
+    }
+}
+Tasks and observations
+1. Complete the TODOs using getState, start and join. Run the program twice and record the four 
+observed states.
+2. Explain why the states sampled after start and after the 500 ms delay can vary. A delay helps 
+observation but does not guarantee that the worker is sleeping when sampled.
+3. After the worker has finished, try calling start on the same worker again. Record the exception. Then 
+remove this extra call.
+
+=== T3-03 ===
+CONCURRENT PROGRAMMING  |  WEEK 3  |  TUTORIAL | Prepared by Giga
+Week 3 tutorial  •  3
+Identify the remaining states
+Choose from NEW, RUNNABLE, BLOCKED, WAITING, TIMED_WAITING and TERMINATED. 
+Give the state for each situation and briefly explain your choice.
+●A second chef cannot enter a synchronized block because another chef owns that monitor.
+●A chef has called wait with no timeout on an empty counter and has not yet been notified.
+●The main thread is waiting in join with no timeout for an unfinished worker. Which thread is waiting?
+Use getState only for observation. Do not use it to decide whether another thread is allowed to access 
+shared data.
+
+=== T3-04 ===
+CONCURRENT PROGRAMMING  |  WEEK 3  |  TUTORIAL | Prepared by Giga
+Week 3 tutorial  •  4
+Question 2 Build a multi slot order counter
+ •  Use synchronized
+Waiters place orders on a counter with three slots. Chefs remove orders in first in first out order. A waiter 
+must wait while the counter is full; a chef must wait while it is empty. All access to the shared queue must 
+use the same counter monitor.
+import java.util.LinkedList;
+import java.util.Queue;
+ 
+class OrderCounter {
+    private final Queue<String> orders = new LinkedList<>();
+    private static final int CAPACITY = 3;
+ 
+    public synchronized void placeOrder(String order)
+            throws InterruptedException {
+        // TODO 1: Wait while the queue is full.
+        // TODO 2: Add the order to the queue.
+        System.out.println("Added: " + order);
+        // TODO 3: Notify all waiting threads.
+    }
+ 
+    public synchronized String takeOrder()
+            throws InterruptedException {
+        // TODO 4: Wait while the queue is empty.
+        // TODO 5: Remove and store the next order.
+        // TODO 6: Notify all waiting threads.
+        // TODO 7: Return the removed order.
+        throw new UnsupportedOperationException("Complete TODOs");
+    }
+}
+Coding tasks
+1. Complete both methods using while loops, wait and notifyAll. Use orders.size and orders.isEmpty to 
+check the buffer conditions.
+2. Add and remove orders only while holding the counter monitor. Return the removed order rather than 
+null.
+3. Run the shared test program on page 4. Confirm that all six orders are processed once and the program 
+finishes.
+
+=== T3-05 ===
+CONCURRENT PROGRAMMING  |  WEEK 3  |  TUTORIAL | Prepared by Giga
+Week 3 tutorial  •  5
+4. Change CAPACITY to 1 and run again. Compare how far the waiter can get ahead of the chef. Restore 
+the capacity to 3.
+Check your understanding
+●Why must a waiting thread recheck the condition in a while loop rather than an if statement?
+●When a chef calls wait, what happens to the counter monitor? Does Thread.sleep release a monitor?
+●Why is notifyAll useful when producers and consumers share one monitor wait set?
+●How does a multi slot buffer differ from a single slot buffer? Does a larger buffer make the chef 
+process each order faster?
+Keep order preparation outside the synchronized counter methods. The counter protects the queue; it does 
+not need to stay locked while a chef prepares food.
+
+=== T3-06 ===
+CONCURRENT PROGRAMMING  |  WEEK 3  |  TUTORIAL | Prepared by Giga
+Week 3 tutorial  •  6
+Shared test program for Questions 2 to 4
+Copy this unchanged as RestaurantDemo.java beside the current OrderCounter.java. The waiter creates 
+six orders, and the chef consumes six orders. This fixed workload lets both threads finish without adding 
+shutdown logic.
+public class RestaurantDemo {
+    public static void main(String[] args)
+            throws InterruptedException {
+        OrderCounter counter = new OrderCounter();
+        final int totalOrders = 6;
+ 
+        Thread waiter = new Thread(() -> {
+            try {
+                for (int i = 1; i <= totalOrders; i++) {
+                    counter.placeOrder("Order-" + i);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, "Waiter");
+ 
+        Thread chef = new Thread(() -> {
+            try {
+                for (int i = 1; i <= totalOrders; i++) {
+                    String order = counter.takeOrder();
+                    System.out.println("Preparing: " + order);
+                    Thread.sleep(300);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, "Chef");
+ 
+        chef.start();
+        waiter.start();
+        waiter.join();
+        chef.join();
+        System.out.println("All orders processed");
+    }
+}
+
+=== T3-07 ===
+CONCURRENT PROGRAMMING  |  WEEK 3  |  TUTORIAL | Prepared by Giga
+Week 3 tutorial  •  7
+Run and check
+Run RestaurantDemo from your IDE, or use the following commands in the folder containing both files.
+javac OrderCounter.java RestaurantDemo.java
+java RestaurantDemo
+You should see each order prepared once, in order from Order-1 to Order-6, followed by All orders 
+processed. Added and Preparing messages may interleave differently between runs. A chef can print 
+Preparing before the corresponding Added message in the BlockingQueue version because printing occurs 
+after the queue operation.
+The catch blocks sit outside the loops so an interrupted thread exits its loop. This small harness is for an 
+uninterrupted tutorial run; it does not coordinate cancellation of both workers if one is interrupted.
+
+=== T3-08 ===
+CONCURRENT PROGRAMMING  |  WEEK 3  |  TUTORIAL | Prepared by Giga
+Week 3 tutorial  •  8
+Question 3 Use a BlockingQueue
+The restaurant replaces its manually coordinated queue with a bounded, thread safe queue. Keep the same 
+capacity and method signatures so RestaurantDemo can run without changes.
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+ 
+class OrderCounter {
+    private final BlockingQueue<String> orders =
+            new ArrayBlockingQueue<>(3);
+ 
+    public void placeOrder(String order)
+            throws InterruptedException {
+        // TODO 1: Insert the order, waiting if necessary.
+        System.out.println("Added: " + order);
+    }
+ 
+    public String takeOrder() throws InterruptedException {
+        // TODO 2: Remove and return an order,
+        //         waiting if necessary.
+        throw new UnsupportedOperationException("Complete TODOs");
+    }
+}
+Coding tasks
+1. Complete placeOrder using put and takeOrder using take. Run the same RestaurantDemo and check 
+that all six orders are processed.
+2. Compare the amount of concurrency code with Question 2. Explain which responsibilities the queue 
+implementation now handles.
+3. Do not add synchronized around the wrapper methods. Explain how holding an extra shared monitor 
+while a queue operation waits could prevent the other worker from making progress.
+Predict and observe
+Use the shared runner for these two short experiments. Add the delay between the two start calls in main, 
+not inside a counter method. Restore the original runner after each experiment.
+1. Start the chef, pause main for 1000 ms, then start the waiter. Predict what the chef does before any 
+orders exist, then observe the output.
+
+=== T3-09 ===
+CONCURRENT PROGRAMMING  |  WEEK 3  |  TUTORIAL | Prepared by Giga
+Week 3 tutorial  •  9
+2. Start the waiter, pause main for 1000 ms, then start the chef. Predict how many orders fit and what 
+happens to the next insertion, then observe the output.
+To make the pause, use Thread.sleep(1000). Console timing can vary. Explain the blocking behavior 
+using the queue capacity and operations, rather than relying only on the order of printed messages.
+Discussion
+●Why does this version need neither wait nor notifyAll in your own code?
+●Would calling add on a full ArrayBlockingQueue behave like put? Check the API documentation.
+●Does every BlockingQueue implementation necessarily have a fixed capacity?
+
+=== T3-10 ===
+CONCURRENT PROGRAMMING  |  WEEK 3  |  TUTORIAL | Prepared by Giga
+Week 3 tutorial  •  10
+Question 4 Use ReentrantLock and Condition
+The restaurant now uses an explicit lock and separate conditions for producers and consumers. Complete 
+the same three slot buffer. Keep all queue access inside the protected sections.
+import java.util.LinkedList;
+import java.util.Queue;
+import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.ReentrantLock;
+ 
+class OrderCounter {
+    private final Queue<String> orders = new LinkedList<>();
+    private static final int CAPACITY = 3;
+    private final ReentrantLock lock = new ReentrantLock();
+    private final Condition notFull = lock.newCondition();
+    private final Condition notEmpty = lock.newCondition();
+ 
+    public void placeOrder(String order)
+            throws InterruptedException {
+        lock.lock();
+        try {
+            // TODO 1: Wait while the queue is full.
+            // TODO 2: Add the order.
+            System.out.println("Added: " + order);
+            // TODO 3: Signal waiting consumers.
+        } finally {
+            // TODO 4: Release the lock.
+        }
+    }
+ 
+    public String takeOrder() throws InterruptedException {
+        lock.lock();
+        try {
+            // TODO 5: Wait while the queue is empty.
+            // TODO 6: Remove and store the next order.
+            // TODO 7: Signal waiting producers.
+            // TODO 8: Return the removed order.
+            throw new UnsupportedOperationException("Complete TODOs");
+        } finally {
+            // TODO 9: Release the lock.
+        }
+    }
+}
+
+=== T3-11 ===
+CONCURRENT PROGRAMMING  |  WEEK 3  |  TUTORIAL | Prepared by Giga
+Week 3 tutorial  •  11
+Tasks
+Use while loops and these operations where appropriate: notFull.await(), notEmpty.await(), 
+notFull.signalAll(), notEmpty.signalAll() and lock.unlock(). Run RestaurantDemo again and check the six 
+orders.
+●Why does unlock belong in finally, even when takeOrder returns inside try?
+●What happens to the lock during await and before await returns?
+●Why use two conditions here? Which one should each operation signal?
+
+=== T3-12 ===
+CONCURRENT PROGRAMMING  |  WEEK 3  |  TUTORIAL | Prepared by Giga
+Week 3 tutorial  •  12
+Question 5 Compare and choose
+Choose synchronized, BlockingQueue or ReentrantLock for each scenario. Give a one sentence reason 
+based on the stated requirement. More than one approach can be correct; choose the one that directly 
+meets the need with suitable complexity.
+Three real world scenarios
+A. Bank account - Several threads update a balance. The requirement is simple mutual exclusion around 
+each update, with automatic release when the protected code ends.
+B. Online food orders - Customer threads submit orders and chef threads process them. At most 20 orders 
+may wait. Producers must wait when full and consumers must wait when empty.
+C. Airport runway simulation - An aircraft thread must try to acquire exclusive access and give up if it 
+cannot acquire the lock within two seconds. Which mechanism exposes a timed lock acquisition 
+operation?

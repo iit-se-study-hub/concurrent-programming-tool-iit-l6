@@ -1,0 +1,160 @@
+<<805>>
+Explain why thread pools are needed and describe the four built-in pool types created by «Executors», with their internal configuration and when to use each.
+<<806>>
+thread creation is costly: stack memory, system call
+<<807>>
+context switching cost with many threads
+<<808>>
+thread-per-task can exhaust memory
+<<809>>
+pools reuse a bounded set of threads
+<<810>>
+fixed: n core = n max
+<<811>>
+fixed: unbounded LinkedBlockingQueue
+<<812>>
+fixed: steady load; risk of queue growth
+<<813>>
+cached: 0 core, unlimited max
+<<814>>
+cached: SynchronousQueue, 60 s keep-alive
+<<815>>
+cached: bursty short tasks; risk of too many threads
+<<816>>
+single: one thread, FIFO order
+<<817>>
+single: ordered processing, no extra locking
+<<818>>
+scheduled: delays and periodic tasks
+<<819>>
+scheduleAtFixedRate vs scheduleWithFixedDelay
+<<820>>
+Executor → ExecutorService → ThreadPoolExecutor hierarchy
+<<821>>
+Executors is a factory class
+<<822>>
+submit returns a Future
+<<823>>
+shutdown vs shutdownNow
+<<824>>
+awaitTermination
+<<825>>
+always shut down the pool
+<<826>>
+Write and explain a custom ThreadPoolExecutor configuration with a bounded queue and a rejection policy. Describe exactly what happens as more and more tasks are submitted.
+<<827>>
+constructor with core, max, keepAlive, unit, queue
+<<828>>
+bounded «ArrayBlockingQueue»
+<<829>>
+optional ThreadFactory
+<<830>>
+a named rejection policy
+<<831>>
+explain corePoolSize
+<<832>>
+explain maximumPoolSize
+<<833>>
+explain keepAliveTime for extra threads
+<<834>>
+below core → new thread
+<<835>>
+at core → task goes to the queue
+<<836>>
+queue full → new thread up to max
+<<837>>
+max reached and queue full → rejection
+<<838>>
+AbortPolicy throws RejectedExecutionException
+<<839>>
+CallerRunsPolicy runs in the caller (throttles)
+<<840>>
+DiscardPolicy drops silently
+<<841>>
+DiscardOldestPolicy drops the oldest queued
+<<842>>
+bounded queue prevents OutOfMemoryError
+<<843>>
+gives backpressure
+<<844>>
+prestartAllCoreThreads option
+<<845>>
+shutdown() at the end
+<<846>>
+awaitTermination / handle InterruptedException
+<<847>>
+Compare Runnable and Callable, explain the Future interface, and show how invokeAll() and invokeAny() are used.
+<<848>>
+Runnable: void run()
+<<849>>
+Runnable can't throw checked exceptions
+<<850>>
+Callable<V>: V call() throws Exception
+<<851>>
+Callable returns a result
+<<852>>
+submit(Callable) returns Future<V>
+<<853>>
+Future = result of an async computation
+<<854>>
+get() blocks until done
+<<855>>
+get(timeout) → TimeoutException
+<<856>>
+isDone()
+<<857>>
+cancel(mayInterruptIfRunning)
+<<858>>
+isCancelled()
+<<859>>
+task exception → ExecutionException (getCause)
+<<860>>
+cancelled → CancellationException
+<<861>>
+submit all first, then get (don't block early)
+<<862>>
+invokeAll: runs all, waits for all
+<<863>>
+invokeAll returns futures in task order
+<<864>>
+invokeAny: returns first successful result
+<<865>>
+invokeAny cancels the rest
+<<866>>
+invokeAny throws if all fail
+<<867>>
+example code with an ExecutorService and shutdown
+<<868>>
+What are virtual threads? Compare them with platform threads, explain carrier threads and pinning, and show two ways to create them.
+<<869>>
+lightweight threads managed by the JVM
+<<870>>
+preview in 19, stable in Java 21
+<<871>>
+still java.lang.Thread
+<<872>>
+many virtual mapped onto few OS threads
+<<873>>
+platform: 1:1 OS thread, heavy
+<<874>>
+virtual: cheap, millions possible
+<<875>>
+best for I/O-bound, not CPU-bound
+<<876>>
+scale, not speed
+<<877>>
+run mounted on carrier threads
+<<878>>
+unmount when blocking, remount later (any carrier)
+<<879>>
+pinning inside synchronized / native code
+<<880>>
+avoid pinning with ReentrantLock
+<<881>>
+«Thread.ofVirtual().start(task)»
+<<882>>
+«Executors.newVirtualThreadPerTaskExecutor()»
+<<883>>
+don't pool virtual threads
+<<884>>
+join() to wait for completion

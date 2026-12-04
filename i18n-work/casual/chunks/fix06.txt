@@ -1,0 +1,48 @@
+<<522>>
+Five producer threads send orders to two consumer threads. Exchanger or BlockingQueue?
+<<523>>
+**BlockingQueue**. It stores items and supports many producers and consumers with one-way hand-off. Exchanger pairs exactly two threads swapping objects.
+<<524>>
+Choosing the right synchronizer
+<<525>>
+Different jobs, different tools: a stopwatch, a meeting bell, a turnstile, a swap tray. Picking the wrong one still "works" until it hangs.
+<<526>>
+Thread ends → «join()». N signals → **latch**. Same group meets every round → **barrier**. Group changes between rounds → **Phaser**. Two threads swap → **Exchanger**. At most k at once → **Semaphore**. Hand items along → **BlockingQueue**.
+<<527>>
+latch = one-shot count
+<<528>>
+barrier = fixed group, rounds
+<<529>>
+phaser = changing group
+<<530>>
+exchanger = pair swap
+<<531>>
+Ask "what am I waiting for?". A thread to **end**: «join()». A number of **signals**: CountDownLatch. Each other, **every round**: CyclicBarrier. Each other, but the **group changes**: Phaser. **One partner** to swap with: Exchanger.
+<<532>>
+Two more from earlier weeks complete the set: "no more than k at a time" is a [[Semaphore|semaphore]], and "pass items from producers to consumers" is a [[BlockingQueue|blockingqueue]].
+<<533>>
+The four synchronizers side by side: · main call: a latch uses «countDown()» and «await()», a barrier «await()», a phaser «arrive…()», an exchanger «exchange()» · reusable: a latch **no**; a barrier yes; a phaser yes, until it terminates; an exchanger yes · can the group size change: **only a Phaser** · does it pass data: **only an Exchanger**.
+<<534>>
+Who signals? Latch: **any** thread can count down. Barrier: only the waiting threads themselves (arriving is the signal). Semaphore: any thread can release.
+<<535>>
+All of them live in «java.util.concurrent»: latch, barrier and exchanger since Java 5, Phaser since Java 7. Under the hood the latch is built on the same waiting-queue framework as ReentrantLock (called AQS, AbstractQueuedSynchronizer), and the barrier simply uses a ReentrantLock with a Condition.
+<<536>>
+They all fail the same way: a count that never reaches its target (wrong count, a missed «countDown»/«arrive», a partner that never comes) means waiting **forever**. Cure: signal in «finally», match the counts, prefer timed waits in real code.
+<<537>>
+The web server must start only after the database, cache and message queue threads have each finished starting up.
+<<538>>
+«CountDownLatch(3)»: each service counts down in «finally»; the server thread «await()»s. It happens once, and the services don't need to wait for each other.
+<<539>>
+Four fixed workers compute one matrix in 10 iterations; nobody may start iteration k+1 until all finished iteration k.
+<<540>>
+«CyclicBarrier(4)» (optionally with an action that merges the results). Same group, repeated rounds, and it resets automatically.
+<<541>>
+A building job: 2 foundation workers leave after phase 0; 3 wall workers join from phase 1; a foreman coordinates all phases.
+<<542>>
+**Phaser**: the set of parties changes between phases («register()» to join, «arriveAndDeregister()» to leave).
+<<543>>
+A renderer fills one image buffer while a display thread shows the other; then they trade.
+<<544>>
+**Exchanger**: exactly two threads swapping buffer references (double buffering).
+<<545>>
+ConcurrentHashMap: a map many threads can share

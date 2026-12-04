@@ -1,0 +1,109 @@
+#### T2 = W2 Lecture Notes + Week Codes/CP Week 02 Tutorial.pdf (4 pages)
+
+=== T2-01 ===
+Thread synchronization 
+ 
+ 
+ 
+
+=== T2-02 ===
+The Scenario 
+• 
+Producer: Generates data items and puts them into a shared buffer (queue). 
+• 
+Consumer: Takes data items out of the shared buffer and processes them. 
+• 
+The Problem: 
+1. The producer must wait if the buffer is full. 
+2. The consumer must wait if the buffer is empty. 
+3. Both threads must not access the buffer simultaneously in a way that corrupts the data. 
+Key Concepts 
+• 
+synchronized keyword: Restricts execution of a block or method to a single thread at a time 
+(obtaining an intrinsic lock). 
+• 
+wait(): Causes the current thread to release the lock and wait until another thread invokes notify() 
+or notifyAll(). 
+• 
+notify(): Wakes up a single thread that is waiting on the object's monitor lock. 
+ 
+ 
+ 
+ 
+
+=== T2-03 ===
+import java.util.LinkedList; 
+import java.util.Queue; 
+public class SharedBuffer { 
+    private final Queue<Integer> buffer = new LinkedList<>(); 
+    private final int capacity; 
+ 
+    public SharedBuffer(int capacity) { 
+        this.capacity = capacity;  } 
+ 
+    // Producer calls this method 
+    public synchronized void produce(int item) throws InterruptedException { 
+        // Wait while the buffer is full 
+        while (buffer.size() == capacity) { 
+            System.out.println("Buffer is FULL. Producer is waiting..."); 
+            wait();  } 
+ 
+        buffer.add(item); 
+        System.out.println("Produced: " + item + " | Buffer size: " + buffer.size()); 
+ 
+        // Notify the consumer thread that an item is available 
+        notify(); 
+    } 
+ 
+    // Consumer calls this method 
+    public synchronized int consume() throws InterruptedException { 
+        // Wait while the buffer is empty 
+        while (buffer.isEmpty()) { 
+            System.out.println("Buffer is EMPTY. Consumer is waiting..."); 
+            wait(); 
+        } 
+ 
+        int item = buffer.poll(); 
+        System.out.println("Consumed: " + item + " | Buffer size: " + buffer.size()); 
+ 
+        // Notify the producer thread that space is available 
+        notify(); 
+ 
+        return item; 
+    } 
+} 
+ 
+
+=== T2-04 ===
+public class ProducerConsumer { 
+    public static void main(String[] args) { 
+        SharedBuffer sharedBuffer = new SharedBuffer(3); // Buffer capacity of 3 
+ 
+        // Producer Thread 
+        Thread producer = new Thread(() -> { 
+            try { 
+                for (int i = 1; i <= 6; i++) { 
+                    sharedBuffer.produce(i); 
+                    Thread.sleep(500); // Simulate delay in production 
+                } 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } 
+        }, "Producer"); 
+ 
+        // Consumer Thread 
+        Thread consumer = new Thread(() -> { 
+            try { 
+                for (int i = 1; i <= 6; i++) { 
+                    sharedBuffer.consume(); 
+                    Thread.sleep(1000); // Simulate delay in processing (slower than producer) 
+                } 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+            } 
+        }, "Consumer"); 
+ 
+        producer.start(); 
+        consumer.start(); 
+    } 
+} 

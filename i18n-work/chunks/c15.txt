@@ -1,0 +1,272 @@
+<<669>>
+fix: «Semaphore(N)»
+<<670>>
+«Semaphore(3)» lets exactly 3 in
+<<671>>
+Explain deadlock, livelock and starvation: definition, necessary conditions, examples, prevention/detection and recovery.
+<<672>>
+deadlock: threads blocked forever, circular waiting
+<<673>>
+example: A holds L1 wants L2, B holds L2 wants L1
+<<674>>
+dining philosophers example
+<<675>>
+system halts; needs intervention
+<<676>>
+mutual exclusion
+<<677>>
+hold and wait
+<<678>>
+no preemption
+<<679>>
+circular wait
+<<680>>
+prevent: lock ordering
+<<681>>
+prevent: tryLock with timeout and back off
+<<682>>
+prevent: single lock
+<<683>>
+prevent: lock-free atomics
+<<684>>
+livelock: active but no progress
+<<685>>
+differs from deadlock: not blocked, uses CPU
+<<686>>
+hallway analogy
+<<687>>
+example: transactions repeatedly abort/retry
+<<688>>
+livelock fix: random back-off
+<<689>>
+livelock fix: priorities
+<<690>>
+starvation: rarely gets the resource
+<<691>>
+cause: unfair locks
+<<692>>
+cause: readers starving writers
+<<693>>
+cause: low CPU priority
+<<694>>
+fix: fair locks (FIFO)
+<<695>>
+fix: ageing
+<<696>>
+detect: wait-for graph / cycle
+<<697>>
+detect: thread dump shows BLOCKED cycle
+<<698>>
+recover: preempt (interrupt) a thread
+<<699>>
+recover: terminate a thread (last resort)
+<<700>>
+Explain the monitor concept as implemented in Java: components, intrinsic vs explicit locks, condition variables and wait/notify, invariants, and how monitors compare with semaphores.
+<<701>>
+monitor = mutual exclusion + condition synchronization
+<<702>>
+only one thread runs monitor methods at a time
+<<703>>
+threads can wait for conditions and be signalled
+<<704>>
+components: lock, condition queues, shared data, methods
+<<705>>
+every Java object is a monitor (intrinsic lock + wait set)
+<<706>>
+synchronized uses the intrinsic lock
+<<707>>
+entry set: threads BLOCKED waiting to enter
+<<708>>
+wait set: threads WAITING after wait()
+<<709>>
+notify moves one waiter to the entry set
+<<710>>
+notifyAll moves all
+<<711>>
+intrinsic: simple, auto-release
+<<712>>
+intrinsic: no timeout/tryLock/fairness, one condition
+<<713>>
+explicit: tryLock, lockInterruptibly, fairness, many Conditions
+<<714>>
+explicit: must unlock in finally
+<<715>>
+wait() atomically releases lock and waits
+<<716>>
+spurious wakeups → while loop
+<<717>>
+IllegalMonitorStateException without the lock
+<<718>>
+signal-and-continue semantics
+<<719>>
+invariant: true before and after each method
+<<720>>
+e.g. 0 ≤ size ≤ capacity
+<<721>>
+monitors higher-level, semaphores low-level
+<<722>>
+monitor lock has an owner, semaphore doesn't
+<<723>>
+monitors have named conditions
+<<724>>
+semaphores better for counting resources / signals
+<<725>>
+Explain the concept of semaphores with a detailed analysis of how they work.
+<<726>>
+synchronization primitive controlling access to shared resources
+<<727>>
+Dijkstra, 1965, critical section problem
+<<728>>
+name: Greek "sema" (sign) + "phore" (bearer)
+<<729>>
+integer counter of available permits
+<<730>>
+operations are atomic
+<<731>>
+waiting without busy-waiting
+<<732>>
+P() = proberen (to test)
+<<733>>
+V() = verhogen (to increment)
+<<734>>
+acquire: counter > 0 → decrement and go
+<<735>>
+acquire: counter = 0 → join queue and block
+<<736>>
+release: increment and wake one waiter
+<<737>>
+gatekeeper analogy with N tickets
+<<738>>
+arrive: get ticket if available
+<<739>>
+no ticket: wait in queue, sleeping
+<<740>>
+leave: return ticket
+<<741>>
+returned ticket goes to the next waiter
+<<742>>
+invariant S ≥ 0
+<<743>>
+happens-before gives memory visibility
+<<744>>
+prevents races, resource exhaustion, overload
+<<745>>
+Java: built on AbstractQueuedSynchronizer (AQS)
+<<746>>
+Compare binary and counting semaphores, then explain the differences between a binary semaphore and a mutex lock.
+<<747>>
+counting: any non-negative count
+<<748>>
+range 0 … Integer.MAX_VALUE
+<<749>>
+controls a pool of identical resources
+<<750>>
+uses: connection pools, rate limits, bounded buffers
+<<751>>
+decrement on acquire, increment on release, block at 0
+<<752>>
+e.g. 10 DB connections, 11th waits
+<<753>>
+binary: exactly one permit (0 or 1)
+<<754>>
+two states: available/locked
+<<755>>
+works like a mutex
+<<756>>
+uses: critical sections, signalling
+<<757>>
+no ownership
+<<758>>
+can be released by another thread (signalling)
+<<759>>
+mutex has an owner, only it unlocks
+<<760>>
+any thread can release a semaphore
+<<761>>
+semaphore fairness configurable
+<<762>>
+semaphore has tryAcquire(timeout)
+<<763>>
+ReentrantLock reentrant, semaphore not
+<<764>>
+synchronized slightly faster
+<<765>>
+semaphore more flexible API
+<<766>>
+choose mutex for simple exclusion, semaphore for fairness/timeouts/signals
+<<767>>
+Explain the producer-consumer problem and the three-semaphore solution: the role of each semaphore, the algorithm, and how it stays safe and deadlock-free.
+<<768>>
+producers put into, consumers take from, a shared buffer
+<<769>>
+buffer has fixed capacity
+<<770>>
+producers wait when full
+<<771>>
+consumers wait when empty
+<<772>>
+concurrent access must not race
+<<773>>
+empty: counts empty slots, starts at capacity
+<<774>>
+producers decrement, consumers increment empty
+<<775>>
+full: counts filled slots, starts at 0
+<<776>>
+producers increment, consumers decrement full
+<<777>>
+mutex: binary, starts at 1
+<<778>>
+mutex protects the buffer
+<<779>>
+producer: empty.acquire()
+<<780>>
+producer: mutex.acquire()
+<<781>>
+producer: add item
+<<782>>
+producer: mutex.release() then full.release()
+<<783>>
+consumer: full.acquire()
+<<784>>
+consumer: mutex.acquire()
+<<785>>
+consumer: remove item
+<<786>>
+consumer: mutex.release() then empty.release()
+<<787>>
+no circular wait: counting semaphore before mutex; release in finally
+<<788>>
+Explain the readers-writers problem: constraints, why simple mutual exclusion is insufficient, how ReentrantReadWriteLock solves it, and starvation/fairness issues.
+<<789>>
+readers and writers share data
+<<790>>
+many readers may read together
+<<791>>
+writers need exclusive access
+<<792>>
+goal: concurrency with correctness
+<<793>>
+synchronized lets only one thread in
+<<794>>
+readers block each other needlessly
+<<795>>
+hurts read-heavy throughput
+<<796>>
+library analogy
+<<797>>
+readLock() and writeLock() from one lock
+<<798>>
+read lock shared; blocked by a writer
+<<799>>
+write lock exclusive
+<<800>>
+no upgrade read → write
+<<801>>
+write release happens-before read acquire
+<<802>>
+writers can starve under constant readers
+<<803>>
+fair mode (true) gives FIFO
+<<804>>
+fair costs some throughput

@@ -1,0 +1,78 @@
+<<236>>
+[[semaphore]] එකක් කියන්නේ permits N ප්‍රමාණයක් තියෙන gatekeeper කෙනෙක් වගේ. ආවම: permit එකක් ඉතුරු වෙලා තියෙනවා නම්, ඒක අරගෙන ඇතුළට යන්න. එකක්වත් නැත්නම්: queue එකට එකතු වෙලා sleep වෙන්න (නැවත නැවත අහ අහ කරදර කරන්නේ නෑ). පිටවෙද්දී: permit එක ආපහු දෙන්න; queue එකේ මුලින්ම wait කරන කෙනාට ඒක ලැබෙනවා.
+<<237>>
+Edsger Dijkstra විසින් (1965 දී) නිර්මාණය කරන ලද්දක්. මෙහි ඇත්තේ [[atomic]] operations දෙකකින් පමණක් වෙනස් වන ඍණ නොවන පූර්ණ සංඛ්‍යාවක් (non-negative integer) වන S අගයකි: **P(S)** මඟින් S = 0 වන තෙක් wait කර පසුව S − 1 සිදු කරයි; **V(S)** මඟින් S + 1 සිදු කර wait කරමින් සිටින එක් thread එකක් wake කරයි.
+<<238>>
+නම් හැදුණු හැටි: P = Proberen ("test කිරීම"), V = Verhogen ("වැඩි කිරීම"). අද කාලයේ: «acquire()» ≡ P ≡ down/wait සහ «release()» ≡ V ≡ up/signal.
+<<239>>
+Java API එක (java.util.concurrent.Semaphore): «acquire()» blocks වෙනවා · «acquire(n)» එකවර n ප්‍රමාණයක් ලබා ගන්නවා · «tryAcquire()» වහාම true/false ලබා දෙනවා · «tryAcquire(2, TimeUnit.SECONDS)» තත්පර 2ක් දක්වා wait කරනවා · «release()» / «release(n)» කවදාවත් block වෙන්නේ නැහැ · monitoring සඳහා «availablePermits()», «getQueueLength()», «hasQueuedThreads()».
+<<240>>
+ආරක්ෂිතම ක්‍රමය (safe shape): «sem.acquire(); try { useResource(); } finally { sem.release(); }». වැඩේ අතරමගදී exception එකක් throw වුණත්, permit එක ආපහු ලැබෙනවා.
+<<241>>
+නිතර වෙන වැරදි (common bugs): · «release()» කරන්න කලින් early return වීම → permit එක **leak වෙනවා**, අන්තිමට හැමෝටම wait කරන්න වෙනවා · «acquire()» නොකර «release()» කිරීම → permits ගණන N වලට වඩා වැඩි වෙනවා · «acquire(3)» කර «release(1)» කිරීම → leak වෙනවා · InterruptedException එක catch කර print විතරක් කිරීම → interrupt එක නැති වෙනවා (lost).
+<<242>>
+[[counting semaphore]] (permits N ප්‍රමාණයක්, උදා. DB connections 10ක්: 11 වන thread එක wait කරනවා) vs [[binary semaphore]] (1 permit එකක්: 0 හෝ 1, lock එකක් වගේ පාවිච්චි කරන්නේ).
+<<243>>
+Week 5 car park එක: «Semaphore spaces = new Semaphore(5)»; එක් එක් car thread එක park කරන්න «spaces.acquire()» කරනවා, sleep වෙනවා, පසුව පිටවෙද්දී «finally» එකේ «release()» කරනවා. කවුරුහරි පිටවන තුරු 6 වන car එක wait කරනවා.
+<<244>>
+semaphore එකක් permits 2 කින් පටන් ගන්නවා. threads තුනක් «acquire()» call කරනවා. මොකද වෙන්නේ?
+<<245>>
+පළමු threads දෙකට permits ලැබෙනවා (count එක 2 → 1 → 0) සහ run වෙනවා. තුන්වැන්නා ඔවුන්ගෙන් කෙනෙක් «release()» call කරන තුරු block වෙනවා.
+<<246>>
+«tryAcquire()» සහ «tryAcquire(2, TimeUnit.SECONDS)» අතර වෙනස මොකක්ද?
+<<247>>
+«tryAcquire()» කවදාවත් wait කරන්නේ නැහැ: මේ වෙලාවේ permit එකක් free නම් true, නැත්නම් false. timed version එක permit එකක් ලැබෙනකල් 2 s දක්වා wait කරනවා, ඒ වෙලාව ඇතුළත නොලැබුණොත් විතරක් false return කරනවා.
+<<248>>
+Semaphore patterns: pools, signals, mutex සහ fairness
+<<249>>
+දුම්රිය semaphore arm එකක් වගේ: එක පැත්තකින් signal එක උස්සනවා, අනිත් පැත්තේ train එක ඒ වෙනුවෙන් wait කරනවා, train එක පස්සේ ආවත් signal එක උස්සපු ගමන්ම තියෙනවා.
+<<250>>
+Counting semaphore = resource pool එකක්. Semaphore(0) = නැති වෙන්නේ නැති signal එකක්. Binary semaphore ≈ mutex, හැබැයි **owner කෙනෙක් නැහැ** වගේම reentrant ද නැහැ. Fair = FIFO, unfair = speed එක වැඩියි හැබැයි starve වෙන්න පුළුවන්.
+<<251>>
+Semaphore(0) signalling
+<<252>>
+reentrant නොවේ
+<<253>>
+fair (true) vs barging
+<<254>>
+**Resource pool**: «new Semaphore(maxConnections, true)». connection එකක් පාවිච්චි කරන්න කලින් හැම request එකක්ම permit එකක් acquire කරගෙන පසුව release කරනවා, ඒ නිසා max connections වලට වඩා කවදාවත් use වෙන්නේ නැහැ (HTTP pool, DB pool, lab computers, washing machines).
+<<255>>
+**Signalling**: permits 0 කින් පටන් ගන්නවා. wait කරන thread එක «acquire()» call කරලා block වෙනවා; event එක වුණාම signal දෙන thread එක «release()» call කරනවා. «notify()» වගේ නෙවෙයි, මෙතනදී signal එක **මතක තබා ගන්නවා**: මුලින් «release()» වුණත්, පසුව එන «acquire()» එක කිසි අවහිරයක් නැතුව කෙලින්ම පාස් වෙනවා. "missed signal" වෙන්නේ නැහැ.
+<<256>>
+**Lock**: «new Semaphore(1)» කියන්නේ critical section එකක් guard කරන [[binary semaphore]] එකක්. «new Semaphore(3)» කියන්නේ හරියටම threads 3 කට ඇතුල් වෙන්න දෙන "counting lock" එකක්.
+<<257>>
+Binary semaphore vs [[mutex]]: · mutex එකකට (synchronized / ReentrantLock) **owner කෙනෙක්** ඉන්නවා, unlock කරන්න පුළුවන් එයාට විතරයි · ඕනෑම thread එකකට semaphore එකක් «release()» කරන්න පුළුවන් · ReentrantLock කියන්නේ **reentrant**, semaphore එකක් එහෙම නැහැ (එක permit එකක් තියෙද්දී දෙපාරක් acquire කරන්න ගියොත් තමන්ම block වෙනවා) · semaphores වලට fairness සහ «tryAcquire(timeout)» built in විදිහටම තියෙනවා.
+<<258>>
+**Fair** («new Semaphore(n, true)»): wait කරන threads වලට permits ලැබෙන්නේ ආපු පිළිවෙළට (FIFO); කිසිම thread එකක් starve වෙන්නේ නැහැ; ~10–20% විතර slower. **Unfair** (default): අලුතින් එන කෙනෙකුට queue එක ඉස්සරහට "[[barge|barging]]" වෙලා යන්න පුළුවන්; speed එක වැඩියි වගේම cache use එක හොඳයි, හැබැයි slow thread එකක් [[starve|starvation]] වෙන්න පුළුවන්.
+<<259>>
+starvation demo එක: fast worker කෙනෙක් සහ slow worker කෙනෙක් **unfair** Semaphore(1) එකක් share කරගන්නවා. 5 s කට පස්සේ fast කෙනාට වාර 400+ කුත්, slow කෙනාට වාර 40–50 කුත් විතරයි ලැබෙන්නේ.
+<<260>>
+Rule of thumb: throughput වැඩි කරගන්න unfair වලින් පටන් ගන්න; user ලා පිළිවෙළට වාරය එනකල් ඉන්න තැන්වලදී (ticket booking, connection pools, downloads) හෝ starvation එකක් දැක්කොත් fair තෝරාගන්න.
+<<261>>
+"data ready වුණාම මට කියන්න" කියන එකට «wait()»/«notify()» වලට වඩා «new Semaphore(0)» හොඳ ඇයි?
+<<262>>
+semaphore එකක් release කරපු එක මතක තියාගන්නවා. consumer «acquire()» එකට එන්න කලින් producer «release()» call කළත්, consumer පාස් වෙලා යනවා. «notify()» එක්ක නම්, කවුරුත් wait කරන්න කලින් යවන notification එක නැති වෙනවා (lost), ඒ නිසා waiter සදහටම sleep වෙන්න පුළුවන්.
+<<263>>
+binary semaphore එකක් සහ mutex lock එකක් අතර වෙනස්කම් දෙකක් කියන්න.
+<<264>>
+ඕනෑම දෙකක්: mutex එකකට owner කෙනෙක් ඉන්නවා වගේම unlock කරන්න පුළුවන් එයාට විතරයි, semaphore එකක් ඕනෑම thread එකකින් release කරන්න පුළුවන්; ReentrantLock කියන්නේ reentrant, semaphore එකක් එහෙම නැහැ; semaphore එකකින් configurable fairness සහ timed «tryAcquire» ලබා දෙනවා; threads අතර signal කරන්න semaphore එකක් පාවිච්චි කරන්න පුළුවන්.
+<<265>>
+semaphores සමඟ producer-consumer සහ readers-writers
+<<266>>
+ගබඩාවේ දොර ළඟ counters තුනක්: empty shelves, full shelves, සහ stockroom එකට එක යතුරක්.
+<<267>>
+semaphores තුනක්: «empty» (capacity එකෙන් පටන් ගන්නවා), «full» (0 න් පටන් ගන්නවා), «mutex» (1 න් පටන් ගන්නවා). Producer: empty↓ mutex↓ add mutex↑ full↑. Consumer: full↓ mutex↓ remove mutex↑ empty↑.
+<<268>>
+mutex එකට කලින් slot එකක් එනකල් wait කරන්න
+<<269>>
+පළමු reader කාමරය lock කරනවා
+<<270>>
+«empty»: empty slots ගණන් කරනවා, buffer capacity එකෙන් පටන් ගන්නවා; producers ලා ගන්නවා, consumers ලා ආපසු දෙනවා. «full»: පිරුණු slots ගණන් කරනවා, 0 න් පටන් ගන්නවා; producers ලා දෙනවා, consumers ලා ගන්නවා. «mutex»: binary, 1 න් පටන් ගන්නවා; buffer එකම protect කරනවා.
+<<271>>
+Producer: «empty.acquire(); mutex.acquire(); add(item); mutex.release(); full.release();». Consumer: «full.acquire(); mutex.acquire(); item = remove(); mutex.release(); empty.release();».
+<<272>>
+පිළිවෙළ ගොඩක් වැදගත්. producer කෙනෙක් «empty» එකට **කලින්** «mutex» එක අරගෙන buffer එක පිරිලා තිබ්බොත්, එයා mutex එක තියාගෙනම sleep වෙනවා; ඉඩ හදන්න කිසිම consumer කෙනෙකුට ඇතුල් වෙන්න බැරි වෙනවා: **deadlock**. හැමවිටම මුලින් slot/item එකක් එනකල් wait කරලා, ඊටපස්සේ mutex එක ගන්න.
+<<273>>
+semaphores සහිත Fair readers-writers ([[turnstile]] pattern එක): «turnstile» (1, fair), «roomEmpty» (1), «readerMutex» (1) සහ «activeReaders» count එකක්.
+<<274>>
+Reader: turnstile එකෙන් පාස් වෙනවා (acquire කරලා එවලේම release කරනවා), ඊටපස්සේ «readerMutex» යටතේ: «activeReaders++», සහ **පළමු** reader විසින් «roomEmpty.acquire()» කරනවා. exit වෙද්දී «activeReaders--»; **අවසාන** reader විසින් «roomEmpty.release()» කරනවා.

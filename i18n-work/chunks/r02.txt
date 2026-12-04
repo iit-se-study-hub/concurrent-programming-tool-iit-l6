@@ -1,0 +1,46 @@
+<<30021>>
+A multi-slot (bounded) buffer is one shared buffer that holds several items, not just one. With capacity 3: «[1][2][ ]» there is still room, so a producer can add; «[1][2][3]» it is full, so a producer must wait; «[ ][ ][ ]» it is empty, so a consumer must wait.
+<<30022>>
+The buffer is usually an array used in a circle, with one index for the next free slot and one for the next item to take. Putting: «buffer[putIndex] = v; putIndex = (putIndex + 1) % buffer.length; count++;». Taking is the mirror with «takeIndex» and «count--». The «%» makes the index wrap from the last slot back to 0.
+<<30023>>
+How consumers know to stop without a [[poison pill]] (a special "stop" item): the buffer counts «activeProducers». Each producer calls «producerDone()» when it has finished, which subtracts one and calls «signalAll()» so sleeping consumers re-check. «take()» returns «null» once «activeProducers == 0» and the buffer is empty, and the consumer exits on «null».
+<<30024>>
+A bounded buffer gives **backpressure**: a fast producer can't bury a slow consumer under work, because it has to wait whenever the buffer is full. (The lecture's example is a fast producer who has to pause until the slow consumer catches up.)
+<<30025>>
+Java's answer is a [[ReadWriteLock|readwritelock]]: one object holding two linked locks, a shared read lock and an exclusive write lock. Make it with «ReadWriteLock rw = new ReentrantReadWriteLock(true);». A reader does «rw.readLock().lock(); try { return value; } finally { rw.readLock().unlock(); }». A writer does the same with «writeLock()».
+<<30026>>
+When to use which. Use a ReadWriteLock when the data is read far more than it is written (80% or more reads) **and** each read takes real time, so letting readers overlap actually saves time. Use plain «synchronized» when writes are common, when every operation is very short, or when keeping the code simple matters most.
+<<30027>>
+A [[semaphore]] is a gatekeeper holding N passes for a shared resource. Arrive: if a pass is left, take it and go in. None left: join the queue and sleep (no constant asking). Leave: hand the pass back, and the first person waiting gets it.
+<<30028>>
+It limits how many threads use something at once (N database connections, N parking spaces), which a plain lock (always exactly one) can't do.
+<<30029>>
+Edsger Dijkstra invented it in 1965 as a counter S that never goes below zero and is changed only by two [[atomic]] (all-at-once) operations. **P(S)**: wait while S is 0, then take one away. **V(S)**: add one back and wake a waiting thread, if there is one.
+<<30030>>
+The letters come from Dutch: P = Proberen ("to test"), V = Verhogen ("to increase"). Books also call them down/up or wait/signal. In Java, P is «acquire()» and V is «release()»: four names for the same two operations.
+<<30031>>
+The Java class is «java.util.concurrent.Semaphore», made with «new Semaphore(3)» for 3 permits. Its methods: · «acquire()» takes a permit, waiting if none are free · «acquire(n)» takes n at once · «tryAcquire()» never waits: true if it got one, false if not · «tryAcquire(2, TimeUnit.SECONDS)» waits at most 2 s · «release()» / «release(n)» give permits back and never wait · «availablePermits()», «getQueueLength()», «hasQueuedThreads()» let you look at its state.
+<<30032>>
+Always write it in this shape: «sem.acquire(); try { useResource(); } finally { sem.release(); }». The «finally» block runs even if «useResource()» throws, so the permit always goes back.
+<<30033>>
+A permit that is never returned is gone for good. Lose enough of them and every thread waits forever.
+<<30034>>
+Four common semaphore bugs: · returning early (or throwing) before «release()»: the permit is **leaked** and the count shrinks for good, until everyone waits · calling «release()» without an «acquire()» first: the count grows above N, so more than N threads get in · «acquire(3)» paired with «release(1)»: two permits leak each time · catching «InterruptedException» and only printing it: the interrupt request is lost.
+<<30035>>
+Two kinds by starting count. A [[counting semaphore]] starts at N: with 10 database connections, 10 threads can work and the 11th waits. A [[binary semaphore]] starts at 1, so the count is only ever 0 or 1 and it works like a lock (one thread inside at a time).
+<<30036>>
+Week 5 lecture activity: a car park with **5 spaces** and more car threads than spaces. Each car parks for a short time, then leaves.
+<<30037>>
+The car park is «Semaphore spaces = new Semaphore(5)». Each car thread calls «spaces.acquire()» to park, sleeps while parked, then «spaces.release()» in a «finally» block as it leaves. The 6th car waits in «acquire()» until some car leaves and frees a space.
+<<30038>>
+The first two get permits (the count goes 2 → 1 → 0) and carry on. The third waits inside «acquire()» until one of the first two calls «release()».
+<<30039>>
+«tryAcquire()» never waits: it returns true if a permit was free right now, otherwise false. The timed version waits up to 2 seconds for a permit and returns false only if none came free in that time.
+<<30040>>
+The lecture's starvation demo: two worker threads share one **unfair** «Semaphore(1)». The fast worker releases and immediately asks again; the slow worker waits a little between turns. It runs for 5 seconds.
+<<30041>>
+Result: the fast worker gets 400+ turns and the slow one only 40–50. Because the semaphore is unfair, the fast worker keeps grabbing the permit back the instant it is released, before the slow worker's turn comes round.
+<<30042>>
+The classic producer-consumer solution uses three semaphores around one bounded buffer: · «empty» counts the free slots; it starts at the buffer's capacity, producers take from it and consumers give back · «full» counts the filled slots; it starts at 0, producers give to it and consumers take · «mutex» is a [[binary semaphore]] starting at 1 that lets only one thread touch the buffer at a time.
+<<30043>>
+The producer waits for a free slot, locks the buffer, adds, unlocks, then announces a new item: «empty.acquire(); mutex.acquire(); add(item); mutex.release(); full.release();». The consumer is the mirror: wait for an item, lock, remove, unlock, announce a free slot: «full.acquire(); mutex.acquire(); item = remove(); mutex.release(); empty.release();».

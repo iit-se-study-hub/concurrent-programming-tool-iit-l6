@@ -1,0 +1,766 @@
+#### V8 = W8 Lecture Notes + Week Codes/Java Virtual Threads.pdf (17 pages)
+
+=== V8-01 ===
+Java Virtual Threads 
+Available since Java 19 (Preview) • Stable since Java 21 
+• 
+What Are Virtual Threads? 
+Virtual threads are lightweight threads that dramatically reduce the effort of 
+writing, maintaining, and debugging high-throughput concurrent applications. 
+They are instances of java.lang.Thread but operate fundamentally differently 
+from traditional platform threads. Like a platform thread, a virtual thread is 
+also an instance of java.lang.Thread. However, a virtual thread isn't tied to a 
+specific OS thread. A virtual thread still runs code on an OS thread. However, 
+when code running in a virtual thread calls a blocking I/O operation, the Java 
+runtime suspends the virtual thread until it can be resumed. The OS thread 
+associated with the suspended virtual thread is now free to perform 
+operations for other virtual threads. Virtual threads are implemented in a 
+similar way to virtual memory. To simulate a lot of memory, an operating 
+system maps a large virtual address space to a limited amount of RAM. 
+Similarly, to simulate a lot of threads, the Java runtime maps a large number of 
+virtual threads to a small number of OS threads. Unlike platform threads, 
+virtual threads typically have a shallow call stack, performing as few as a single 
+HTTP client call or a single JDBC query. Although virtual threads support 
+thread-local variables and inheritable thread-local variables, you should 
+carefully consider using them because a single JVM might support millions of 
+virtual threads. Virtual threads are suitable for running tasks that spend most 
+of the time blocked, often waiting for I/O operations to complete. However, 
+they aren't intended for long-running CPU-intensive operations. 
+Key Insight: Virtual threads are like virtual memory for threads. Just as an 
+operating system maps a large virtual address space to limited RAM, Java 
+runtime maps millions of virtual threads to a small number of OS threads. 
+• 
+Platform Threads vs Virtual Threads 
+
+=== V8-02 ===
+Platform Threads 
+• Thin wrapper around OS threads 
+• 1:1 mapping to OS threads 
+• Large thread stack and OS resources 
+• Limited by OS thread count 
+• Suitable for all tasks but resource-heavy 
+• Expensive context switching 
+Virtual Threads 
+• Managed by Java runtime 
+• Many-to-few mapping to OS threads 
+• Shallow call stack, minimal resources 
+• Millions can exist simultaneously 
+• Ideal for I/O-bound tasks 
+• Efficient suspension and resumption 
+Characteristic 
+Platform Threads 
+Virtual Threads
+Creation Cost 
+High 
+Very Low 
+Memory Usage 
+~2MB per thread 
+~200 bytes per t
+Typical Count 
+Hundreds to low thousands 
+Millions 
+Best Use Case 
+CPU-intensive tasks 
+I/O-bound tasks
+
+=== V8-03 ===
+Important: Virtual threads are not faster threads—they don't run code any 
+faster than platform threads. They exist to provide scale (higher throughput), 
+not speed (lower latency). 
+• 
+When to Use Virtual Threads 
+Ideal Scenarios 
+• High-throughput concurrent applications with many simultaneous 
+tasks 
+• I/O-bound operations: database queries, HTTP requests, file operations 
+• Server applications: handling many client requests simultaneously 
+• Tasks that spend time waiting: blocking operations, network calls 
+Not Suitable For 
+Virtual threads are not intended for long-running CPU-intensive operations. 
+Use platform threads for compute-heavy tasks. 
+• 
+Creating Virtual Threads 
+Method 1: Using Thread.ofVirtual() 
+Simple Virtual Thread Creation: 
+// Create and start a virtual thread 
+Thread thread = Thread.ofVirtual().start(() -> { 
+    System.out.println("Hello from virtual thread!"); 
+}); 
+thread.join(); // Wait for completion 
+             
+Named Virtual Threads: 
+// Create a named virtual thread 
+Thread.Builder builder = Thread.ofVirtual().name("MyVirtualThread"); 
+Runnable task = () -> { 
+    System.out.println("Running in: " + Thread.currentThread().getName()); 
+}; 
+Thread t = builder.start(task); 
+t.join(); 
+             
+Multiple Virtual Threads with Pattern Naming: 
+Thread.Builder builder = Thread.ofVirtual().name("worker-", 0); 
+Runnable task = () -> { 
+
+=== V8-04 ===
+    System.out.println("Thread ID: " + Thread.currentThread().threadId()); 
+}; 
+ 
+// Creates "worker-0" 
+Thread t1 = builder.start(task); 
+t1.join(); 
+ 
+// Creates "worker-1"   
+Thread t2 = builder.start(task); 
+t2.join(); 
+             
+Method 2: Using ExecutorService 
+Why Use ExecutorService with Virtual Threads? 
+ExecutorService provides a higher-level abstraction for thread management, 
+making it easier to: 
+• Submit multiple tasks without manually creating threads 
+• Handle task results with Future objects 
+• Manage thread lifecycle automatically 
+• Integrate with existing concurrent code patterns 
+Basic Virtual Thread Executor: 
+// Creates a new virtual thread for EACH task submitted 
+try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) 
+{ 
+     
+    // Submit a task - creates and starts a new virtual thread 
+    Future<?> future = executor.submit(() -> { 
+        System.out.println("Task running in: " + 
+Thread.currentThread().getName()); 
+         
+        // Simulate some I/O work (database query, API call, etc.) 
+        try { 
+            Thread.sleep(1000); // Virtual thread will unmount during this 
+sleep 
+        } catch (InterruptedException e) { 
+            Thread.currentThread().interrupt(); 
+        } 
+         
+        System.out.println("Task completed in: " + 
+Thread.currentThread().getName()); 
+    }); 
+     
+    // Wait for the task to complete and get result 
+    future.get(); // This blocks until the virtual thread finishes 
+    System.out.println("Main thread: Task is done!"); 
+} 
+
+=== V8-05 ===
+// ExecutorService automatically closes and cleans up resources 
+             
+Key Points About This Pattern: 
+• One Virtual Thread Per Task: Unlike traditional thread pools that reuse 
+threads, this creates a fresh virtual thread for each submitted task 
+• Try-with-resources: ExecutorService implements AutoCloseable, so it 
+automatically shuts down when leaving the try block 
+• Future.get(): Blocks the calling thread until the task completes, allowing 
+you to wait for results 
+• No Thread Limit: You can submit thousands of tasks without worrying 
+about thread pool exhaustion 
+Multiple Concurrent Tasks Example: 
+try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) 
+{ 
+     
+    // Submit multiple I/O-bound tasks concurrently 
+    List<Future<String>> futures = new ArrayList<>(); 
+     
+    for (int i = 1; i <= 5; i++) { 
+        final int taskId = i; 
+        Future<String> future = executor.submit(() -> { 
+            // Simulate different I/O operations 
+            try { 
+                System.out.println("Task " + taskId + " starting..."); 
+                Thread.sleep(1000 + (taskId * 500)); // Different delays 
+                return "Task " + taskId + " completed"; 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+                return "Task " + taskId + " interrupted"; 
+            } 
+        }); 
+        futures.add(future); 
+    } 
+     
+    // Collect all results 
+    System.out.println("Waiting for all tasks to complete..."); 
+    for (Future<String> future : futures) { 
+        System.out.println("Result: " + future.get()); 
+    } 
+} 
+System.out.println("All tasks finished!"); 
+             
+Traditional Thread Pool 
+// Limited number of threads (e.g., 10) 
+ExecutorService executor =  
+
+=== V8-06 ===
+    Executors.newFixedThreadPool(10); 
+ 
+// Can only handle 10 concurrent tasks 
+// Task 11+ must wait in queue 
+for (int i = 0; i < 1000; i++) { 
+    executor.submit(ioTask); 
+} 
+// Only 10 platform threads working 
+                 
+Virtual Thread Executor 
+// No thread limit! 
+ExecutorService executor =  
+    Executors.newVirtualThreadPerTaskExecutor(); 
+ 
+// Can handle 1000 concurrent virtual threads 
+// All tasks start immediately 
+for (int i = 0; i < 1000; i++) { 
+    executor.submit(ioTask); 
+} 
+// 1000 virtual threads on few carriers 
+                 
+Real-World Web Server Example: 
+public class WebServerWithVirtualThreads { 
+    private static final ExecutorService executor =  
+        Executors.newVirtualThreadPerTaskExecutor(); 
+     
+    public static void handleHttpRequest(HttpRequest request) { 
+        // Submit each request to a new virtual thread 
+        executor.submit(() -> { 
+            try { 
+                // Parse request 
+                System.out.println("Processing request: " + 
+request.getPath()); 
+                 
+                // Database query (I/O operation) 
+                String data = fetchFromDatabase(request.getQuery()); 
+                 
+                // External API call (another I/O operation) 
+                String apiResponse = callExternalAPI(data); 
+                 
+                // Send response 
+                sendResponse(apiResponse); 
+                 
+            } catch (Exception e) { 
+                sendErrorResponse(e); 
+            } 
+        }); 
+    } 
+     
+    private static String fetchFromDatabase(String query) throws 
+InterruptedException { 
+        // Simulate database I/O - virtual thread will unmount here 
+        Thread.sleep(100); 
+
+=== V8-07 ===
+        return "Database result for: " + query; 
+    } 
+     
+    private static String callExternalAPI(String data) throws 
+InterruptedException { 
+        // Simulate API call - virtual thread will unmount here too 
+        Thread.sleep(200); 
+        return "API response for: " + data; 
+    } 
+     
+    private static void sendResponse(String response) { 
+        System.out.println("Sending response: " + response); 
+    } 
+     
+    private static void sendErrorResponse(Exception e) { 
+        System.out.println("Error: " + e.getMessage()); 
+    } 
+} 
+             
+Performance Benefits: 
+• Scalability: Handle 10,000+ concurrent requests with minimal memory 
+overhead 
+• Simplicity: One thread per request - easy to reason about 
+• Resource Efficiency: Virtual threads unmount during I/O, freeing 
+carriers for other work 
+• No Thread Pool Tuning: No need to guess optimal thread pool sizes 
+• 
+Real-World Example: Echo Server 
+Here's a complete example showing how virtual threads enable handling 
+thousands of concurrent connections efficiently: 
+public class EchoServer { 
+    public static void main(String[] args) throws IOException { 
+        int portNumber = Integer.parseInt(args[0]); 
+         
+        try (ServerSocket serverSocket = new ServerSocket(portNumber)) { 
+            while (true) { 
+                Socket clientSocket = serverSocket.accept(); 
+                 
+                // Start a new virtual thread for each connection 
+                Thread.ofVirtual().start(() -> { 
+                    try (PrintWriter out = new PrintWriter( 
+                            clientSocket.getOutputStream(), true); 
+                         BufferedReader in = new BufferedReader( 
+                            new 
+InputStreamReader(clientSocket.getInputStream()))) { 
+                         
+
+=== V8-08 ===
+                        String inputLine; 
+                        while ((inputLine = in.readLine()) != null) { 
+                            System.out.println("Received: " + inputLine); 
+                            out.println("Echo: " + inputLine); 
+                        } 
+                    } catch (IOException e) { 
+                        e.printStackTrace(); 
+                    } 
+                }); 
+            } 
+        } 
+    } 
+} 
+             
+This server can handle thousands of concurrent clients because each virtual 
+thread uses minimal resources and efficiently yields when waiting for I/O 
+operations. 
+• 
+Virtual Thread Scheduling 
+How Virtual Threads Work 
+1. Mounting: Java runtime assigns a virtual thread to a platform thread 
+(carrier) 
+2. Execution: Virtual thread runs on the carrier thread 
+3. Blocking I/O: Virtual thread suspends and unmounts from carrier 
+4. Carrier Free: Platform thread becomes available for other virtual threads 
+5. Resume: When I/O completes, virtual thread remounts on an available 
+carrier 
+Key Advantage: While one virtual thread waits for I/O, its carrier thread can 
+execute other virtual threads, maximizing CPU utilization. 
+Interactive Demo: Virtual Thread Lifecycle 
+This demo shows exactly how virtual threads mount, unmount, and remount 
+during I/O operations. Watch the console output to see the scheduling in 
+action! 
+import java.time.LocalTime; 
+import java.time.format.DateTimeFormatter; 
+import java.util.concurrent.Executors; 
+ 
+
+=== V8-09 ===
+public class VirtualThreadDemo { 
+    private static final DateTimeFormatter TIME_FORMAT =  
+        DateTimeFormatter.ofPattern("HH:mm:ss.SSS"); 
+     
+    public static void main(String[] args) throws InterruptedException { 
+        System.out.println("=== Virtual Thread Lifecycle Demo ===\n"); 
+         
+        // Create 3 virtual threads that will compete for carriers 
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) { 
+             
+            // Each task simulates different I/O operations 
+            executor.submit(() -> simulateWebRequest("VT-1", 
+"https://api.github.com", 2000)); 
+            executor.submit(() -> simulateWebRequest("VT-2", 
+"https://api.stackoverflow.com", 1500)); 
+            executor.submit(() -> simulateWebRequest("VT-3", 
+"https://api.reddit.com", 3000)); 
+             
+            Thread.sleep(5000); // Let all tasks complete 
+        } 
+         
+        System.out.println("\n=== Demo Complete ==="); 
+    } 
+     
+    private static void simulateWebRequest(String threadName, String url, int 
+delayMs) { 
+        // Phase 1: MOUNTING - Virtual thread gets assigned to a carrier 
+        logWithCarrier(threadName, "🔗 MOUNTED to carrier - Starting request 
+to " + url); 
+         
+        // Phase 2: EXECUTION - Some CPU work before I/O 
+        logWithCarrier(threadName, "⚡ EXECUTING - Preparing HTTP request"); 
+         
+        try { 
+            // Simulate some quick CPU work 
+            Thread.sleep(100); 
+             
+            // Phase 3: BLOCKING I/O - This causes UNMOUNTING 
+            logWithCarrier(threadName, "📡 BLOCKING I/O - Sending request 
+(unmounting from carrier...)"); 
+             
+            // This sleep simulates network I/O - virtual thread will unmount 
+here 
+            Thread.sleep(delayMs); 
+             
+            // Phase 4: RESUME - Virtual thread remounts (possibly on 
+different carrier) 
+            logWithCarrier(threadName, "✅ REMOUNTED - I/O complete, 
+processing response"); 
+             
+            // Phase 5: Final execution 
+            logWithCarrier(threadName, "🏁 FINISHING - Request completed 
+successfully"); 
+             
+        } catch (InterruptedException e) { 
+            Thread.currentThread().interrupt(); 
+
+=== V8-10 ===
+        } 
+    } 
+     
+    private static void logWithCarrier(String threadName, String message) { 
+        Thread currentThread = Thread.currentThread(); 
+        String time = LocalTime.now().format(TIME_FORMAT); 
+         
+        // Show which platform thread (carrier) is being used 
+        String carrierInfo = 
+currentThread.toString().contains("CarrierThread")  
+            ? currentThread.toString().split("CarrierThread-
+")[1].split("@")[0] 
+            : "Unknown"; 
+             
+        System.out.printf("[%s] %s on Carrier-%s: %s%n",  
+            time, threadName, carrierInfo, message); 
+    } 
+} 
+             
+Expected Output Pattern: 
+=== Virtual Thread Lifecycle Demo === 
+ 
+[14:23:15.123] VT-1 on Carrier-1: MOUNTED to carrier - Starting request to 
+https://api.github.com 
+[14:23:15.124] VT-2 on Carrier-2: MOUNTED to carrier - Starting request to 
+https://api.stackoverflow.com 
+[14:23:15.125] VT-3 on Carrier-1: MOUNTED to carrier - Starting request to 
+https://api.reddit.com 
+[14:23:15.225] VT-1 on Carrier-1: EXECUTING - Preparing HTTP request 
+[14:23:15.226] VT-2 on Carrier-2: EXECUTING - Preparing HTTP request 
+[14:23:15.227] VT-3 on Carrier-1: EXECUTING - Preparing HTTP request 
+[14:23:15.325] VT-1 on Carrier-1: BLOCKING I/O - Sending request (unmounting 
+from carrier...) 
+[14:23:15.326] VT-2 on Carrier-2: BLOCKING I/O - Sending request (unmounting 
+from carrier...) 
+[14:23:15.327] VT-3 on Carrier-1: BLOCKING I/O - Sending request (unmounting 
+from carrier...) 
+[14:23:16.830] VT-2 on Carrier-1: REMOUNTED - I/O complete, processing 
+response 
+[14:23:16.831] VT-2 on Carrier-1: FINISHING - Request completed successfully 
+[14:23:17.330] VT-1 on Carrier-2: REMOUNTED - I/O complete, processing 
+response 
+[14:23:17.331] VT-1 on Carrier-2: FINISHING - Request completed successfully 
+[14:23:18.330] VT-3 on Carrier-1: REMOUNTED - I/O complete, processing 
+response 
+[14:23:18.331] VT-3 on Carrier-1: FINISHING - Request completed successfully 
+                 
+What to Observe: 
+• Mounting: Each virtual thread starts on a carrier (platform thread) 
+• Carrier Reuse: Notice how VT-3 might start on Carrier-1 after VT-1 
+begins I/O 
+
+=== V8-11 ===
+• Unmounting: During Thread.sleep() (simulating I/O), virtual threads 
+release their carriers 
+• Remounting: When I/O completes, virtual threads resume on any 
+available carrier (not necessarily the same one!) 
+• Efficiency: With only 2-3 carriers, we can handle many more virtual 
+threads 
+Coffee Shop Analogy 
+Think of it like a coffee shop: 
+• Baristas = Platform threads (carriers) - Limited number of actual 
+workers 
+• Customer orders = Virtual threads - Can have hundreds of orders 
+• Taking order = CPU work - Barista actively working 
+• Brewing coffee = I/O operation - Machine does the work, barista waits 
+When a barista starts brewing coffee (I/O), they don't just stand there waiting. 
+They help other customers (mount other virtual threads). When the coffee is 
+ready, any available barista can handle that order's completion (remount on 
+different carrier). 
+Result: A few baristas can efficiently handle many more orders than if each 
+barista waited by each coffee machine! 
+Thread Pinning 
+Pinning Scenarios: Virtual threads cannot unmount from their carrier in these 
+situations: 
+• Inside synchronized blocks or methods 
+• Executing native methods or foreign functions 
+Impact: Pinning doesn't break applications but can reduce scalability by 
+preventing carrier threads from being freed. 
+Avoiding Pinning: 
+// Instead of synchronized blocks that cause pinning: 
+synchronized(lock) { 
+    // Long I/O operation - causes pinning! 
+
+=== V8-12 ===
+    performDatabaseQuery(); 
+} 
+ 
+// Use ReentrantLock instead: 
+ReentrantLock lock = new ReentrantLock(); 
+lock.lock(); 
+try { 
+    // Long I/O operation - no pinning 
+    performDatabaseQuery(); 
+} finally { 
+    lock.unlock(); 
+} 
+             
+• 
+Best Practices 
+Do's 
+• Use virtual threads for I/O-bound, blocking operations 
+• Create millions of virtual threads without worry 
+• Use ExecutorService with virtual threads for task management 
+• Replace synchronized with ReentrantLock for long operations 
+• Monitor pinning events in production 
+Don'ts 
+• Don't use virtual threads for CPU-intensive tasks 
+• Don't pool virtual threads (they're cheap to create) 
+• Avoid heavy use of thread-local variables 
+• Don't assume virtual threads are faster (they provide scale, not speed) 
+Migration Tip: In many cases, you can 
+replace Executors.newFixedThreadPool() with Executors.newVirtualThreadPerTaskE
+xecutor() for immediate benefits in I/O-heavy applications. 
+• 
+Hands-On Tutorial Exercises 
+Complete these 5 exercises to practice virtual threads. Fill in the blanks to 
+make each program work correctly. 
+Exercise 1: Create Your First Virtual Thread 
+
+=== V8-13 ===
+Task: Create a virtual thread that prints your name and waits for it to 
+complete. 
+public class Exercise1 { 
+    public static void main(String[] args) throws InterruptedException { 
+        // TODO: Create a virtual thread that prints "Hello from [YourName]" 
+        Thread thread = Thread.______().____(() -> { 
+            System.out.println("Hello from _______!"); 
+        }); 
+         
+        // TODO: Wait for the thread to complete 
+        thread.______(); 
+         
+        System.out.println("Main thread finished"); 
+    } 
+} 
+ 
+// Expected output: 
+// Hello from [YourName]! 
+// Main thread finished 
+             
+Fill in the blanks: ofVirtual(), start, [your name], join() 
+Exercise 2: Virtual Thread Executor Service 
+Task: Use ExecutorService to run multiple virtual threads that simulate 
+downloading files. 
+public class Exercise2 { 
+    public static void main(String[] args) throws InterruptedException, 
+ExecutionException { 
+        // TODO: Create a virtual thread executor service 
+        try (ExecutorService executor = Executors.______()) { 
+             
+            String[] files = {"photo.jpg", "document.pdf", "video.mp4"}; 
+             
+            for (String file : files) { 
+                // TODO: Submit a task to download each file 
+                Future<?> future = executor.______(createDownloadTask(file)); 
+                 
+                // TODO: Wait for this download to complete 
+                future.______(); 
+            } 
+        } 
+        System.out.println("All downloads completed!"); 
+    } 
+     
+    private static Runnable createDownloadTask(String filename) { 
+        return () -> { 
+            System.out.println("Starting download: " + filename); 
+            try { 
+                // Simulate download time 
+                Thread.sleep(1000); 
+            } catch (InterruptedException e) { 
+                Thread.currentThread().interrupt(); 
+
+=== V8-14 ===
+            } 
+            System.out.println("Finished download: " + filename); 
+        }; 
+    } 
+} 
+ 
+// Expected output (order may vary): 
+// Starting download: photo.jpg 
+// Starting download: document.pdf   
+// Starting download: video.mp4 
+// Finished download: photo.jpg 
+// Finished download: document.pdf 
+// Finished download: video.mp4 
+// All downloads completed! 
+             
+Fill in the blanks: newVirtualThreadPerTaskExecutor(), submit, get() 
+Exercise 3: Chat Room Simulator 
+Task: Create virtual threads for multiple users sending messages 
+simultaneously. 
+public class Exercise3 { 
+    public static void main(String[] args) throws InterruptedException { 
+        String[] users = {"Alice", "Bob", "Charlie"}; 
+        String[][] messages = { 
+            {"Hello everyone!", "How's your day?"}, 
+            {"Hi Alice!", "Great weather today"}, 
+            {"Hey folks!", "Anyone up for coffee?"} 
+        }; 
+         
+        // TODO: Create a thread builder for virtual threads named "ChatUser" 
+        Thread.Builder builder = Thread.______().name("ChatUser-", 0); 
+         
+        List chatThreads = new ArrayList<>(); 
+         
+        for (int i = 0; i < users.length; i++) { 
+            final String user = users[i]; 
+            final String[] userMessages = messages[i]; 
+             
+            // TODO: Start a virtual thread for each user 
+            Thread thread = builder.______(createChatTask(user, 
+userMessages)); 
+            chatThreads.add(thread); 
+        } 
+         
+        // TODO: Wait for all chat threads to finish 
+        for (Thread thread : chatThreads) { 
+            thread.______(); 
+        } 
+         
+        System.out.println("Chat session ended"); 
+    } 
+     
+    private static Runnable createChatTask(String user, String[] messages) { 
+
+=== V8-15 ===
+        return () -> { 
+            for (String message : messages) { 
+                System.out.println("[" + user + "]: " + message); 
+                try { 
+                    Thread.sleep(500); // Simulate typing delay 
+                } catch (InterruptedException e) { 
+                    Thread.currentThread().interrupt(); 
+                    break; 
+                } 
+            } 
+        }; 
+    } 
+} 
+             
+Fill in the blanks: ofVirtual(), start, join() 
+Exercise 4: Restaurant Order Processing 
+Task: Simulate a restaurant where each order is processed by a virtual thread. 
+public class Exercise4 { 
+    public static void main(String[] args) { 
+        String[] orders = {"Pizza Margherita", "Chicken Burger", "Caesar 
+Salad", "Pasta Carbonara"}; 
+         
+        // TODO: Create virtual thread executor 
+        try (ExecutorService kitchen = Executors.______()) { 
+             
+            List<future> orderResults = new ArrayList<>(); 
+             
+            for (String order : orders) { 
+                // TODO: Submit each order for processing 
+                Future result = kitchen.______(cookOrder(order)); 
+                orderResults.add(result); 
+            } 
+             
+            // TODO: Collect all completed orders 
+            System.out.println("Orders ready:"); 
+            for (Future result : orderResults) { 
+                try { 
+                    System.out.println("- " + result.______()); 
+                } catch (InterruptedException | ExecutionException e) { 
+                    System.out.println("Order failed: " + e.getMessage()); 
+                } 
+            } 
+        } 
+    } 
+     
+    private static Callable cookOrder(String orderName) { 
+        return () -> { 
+            System.out.println("Cooking: " + orderName); 
+             
+            // Simulate cooking time 
+            Thread.sleep(1000 + (int)(Math.random() * 2000)); 
+             
+
+=== V8-16 ===
+            return orderName + " (ready to serve)"; 
+        }; 
+    } 
+} 
+            </future 
+Fill in the blanks: newVirtualThreadPerTaskExecutor(), submit, get() 
+Exercise 5: Weather Station Data Collector 
+Task: Create virtual threads to collect weather data from different cities 
+simultaneously. 
+public class Exercise5 { 
+    public static void main(String[] args) throws InterruptedException { 
+        String[] cities = {"New York", "London", "Tokyo", "Sydney"}; 
+         
+        // TODO: Create executor service for virtual threads 
+        try (ExecutorService weatherService = Executors.______()) { 
+             
+            for (String city : cities) { 
+                // TODO: Submit weather collection task for each city 
+                weatherService.______(collectWeatherData(city)); 
+            } 
+             
+            // Give time for all data collection to complete 
+            Thread.sleep(3000); 
+        } // TODO: Executor automatically shuts down here 
+         
+        System.out.println("Weather data collection completed!"); 
+    } 
+     
+    private static Runnable collectWeatherData(String city) { 
+        return () -> { 
+            try { 
+                System.out.println("Connecting to weather station in " + city 
++ "..."); 
+                 
+                // TODO: Simulate network delay for data fetching 
+                Thread.______((int)(Math.random() * 1000) + 500); 
+                 
+                // Simulate weather data 
+                int temperature = (int)(Math.random() * 30) + 5; 
+                System.out.println(city + ": " + temperature + "°C, " +  
+                    (Math.random() > 0.5 ? "Sunny" : "Cloudy")); 
+                 
+            } catch (InterruptedException e) { 
+                // TODO: Properly handle thread interruption 
+                Thread.currentThread().______(); 
+                System.out.println("Weather collection interrupted for " + 
+city); 
+            } 
+        }; 
+    } 
+} 
+ 
+
+=== V8-17 ===
+// Expected output (order and values may vary): 
+// Connecting to weather station in New York... 
+// Connecting to weather station in London... 
+// Connecting to weather station in Tokyo... 
+// Connecting to weather station in Sydney... 
+// London: 18°C, Cloudy 
+// Tokyo: 25°C, Sunny 
+// New York: 22°C, Sunny 
+// Sydney: 28°C, Cloudy 
+// Weather data collection completed! 
+             
+Fill in the blanks: newVirtualThreadPerTaskExecutor(), submit, sleep, 
+interrupt() 
+Learning Objectives: 
+• Exercise 1: Basic virtual thread creation and lifecycle 
+• Exercise 2: ExecutorService fundamentals with virtual threads 
+• Exercise 3: Thread builders and concurrent execution patterns 
+• Exercise 4: Callable vs Runnable and result collection 
+• Exercise 5: Real-world simulation and proper exception handling 
+• 
+Summary 
+Virtual threads represent a paradigm shift in Java concurrency, enabling 
+applications to handle massive numbers of concurrent tasks efficiently. They're 
+particularly powerful for: 
+• Web servers handling many simultaneous requests 
+• Database applications with high connection counts 
+• Microservices making many external API calls 
+• Any application with blocking I/O operations 
+Bottom Line: Virtual threads make it practical to create a thread per task, 
+even for applications handling millions of concurrent operations, 
+fundamentally simplifying concurrent programming in Java. 
+ 

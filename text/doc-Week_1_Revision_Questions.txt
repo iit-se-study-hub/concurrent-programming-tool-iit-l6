@@ -1,0 +1,434 @@
+#### W1 Lecture Notes + Week Codes\Week 1 Revision Questions.docx
+Week 1 Revision Questions 
+SECTION A: FOUNDATIONAL THEORY 
+Question A1: Process vs Thread (5 marks)
+Q: Explain the difference between a process and a thread in Java. Why are threads considered "lightweight"?
+Model Answer:
+Process Definition: A process is a program in execution with its own dedicated memory address space and system resources (0.5 marks)
+Thread Definition: A thread is a lightweight execution unit within a process that shares the process's memory space (0.5 marks)
+Memory Isolation: Each process has completely separate memory spaces, preventing direct data sharing between processes (0.5 marks)
+Memory Sharing: Threads within the same process share heap memory, method area, and code segments (0.5 marks)
+Resource Overhead: Processes require separate system resources including memory allocation, file descriptors, and security contexts (0.5 marks)
+Lightweight Nature: Threads only need separate stack space and program counter, sharing other resources (0.5 marks)
+Context Switching Cost: Process context switching involves expensive operations like memory map changes and TLB flushes (0.5 marks)
+Thread Switching Efficiency: Thread context switching only requires saving/loading CPU registers and stack pointers (0.5 marks)
+Creation Overhead: Creating new processes is expensive due to memory allocation and initialization requirements (0.5 marks)
+Thread Creation Speed: Thread creation is faster as it reuses existing process memory and resources (0.5 marks)
+Question A2: start() vs run() Method (5 marks)
+Q: Explain the critical difference between calling start() and run() on a Thread object. Why is this distinction important?
+Model Answer:
+start() Method Purpose: Creates new OS thread and calls run() method within that new thread context (0.5 marks)
+run() Method Purpose: Contains the actual code to be executed but is just a regular method call (0.5 marks)
+Thread Creation: start() triggers OS thread creation with separate stack and execution context (0.5 marks)
+Sequential Execution: Calling run() directly executes code sequentially in current thread, no concurrency (0.5 marks)
+Concurrency Achievement: start() enables true concurrent execution with multiple threads running simultaneously (0.5 marks)
+Thread State Management: start() transitions thread from NEW to RUNNABLE state automatically (0.5 marks)
+One-time Execution: start() can only be called once per Thread object, subsequent calls throw exception (0.5 marks)
+Multiple run() Calls: run() can be called multiple times but won't create multiple threads (0.5 marks)
+JVM Thread Scheduler: start() makes thread eligible for JVM thread scheduler to allocate CPU time (0.5 marks)
+Common Beginner Mistake: Calling run() directly is frequent error that prevents multithreaded behavior (0.5 marks)
+SECTION B: THREAD CREATION METHODS
+Question B1: Four Thread Creation Approaches (8 marks)
+Q: Demonstrate four different ways to create and start threads in Java with complete code examples.
+Model Answer:
+// Method 1: Extending Thread Class
+class MyThread extends Thread {
+    private String threadName;
+    
+    public MyThread(String name) {
+        this.threadName = name;
+    }
+    
+    @Override
+    public void run() {
+        for(int i = 1; i <= 3; i++) {
+            System.out.println(threadName + ": " + i);
+            try {
+                Thread.sleep(500);
+            } catch(InterruptedException e) {
+                System.out.println(threadName + " interrupted");
+            }
+        }
+    }
+}
+
+// Method 2: Implementing Runnable Interface
+class MyRunnable implements Runnable {
+    private String taskName;
+    
+    public MyRunnable(String name) {
+        this.taskName = name;
+    }
+    
+    @Override
+    public void run() {
+        for(int i = 1; i <= 3; i++) {
+            System.out.println(taskName + ": " + i);
+            try {
+                Thread.sleep(500);
+            } catch(InterruptedException e) {
+                System.out.println(taskName + " interrupted");
+            }
+        }
+    }
+}
+
+public class ThreadCreationDemo {
+    public static void main(String[] args) {
+        // Method 1: Using Thread subclass
+        MyThread t1 = new MyThread("Thread-1");
+        t1.start();
+        
+        // Method 2: Using Runnable implementation
+        MyRunnable task2 = new MyRunnable("Task-2");
+        Thread t2 = new Thread(task2);
+        t2.start();
+        
+        // Method 3: Anonymous Runnable
+        Thread t3 = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                for(int i = 1; i <= 3; i++) {
+                    System.out.println("Anonymous-Task: " + i);
+                    try {
+                        Thread.sleep(500);
+                    } catch(InterruptedException e) {
+                        System.out.println("Anonymous task interrupted");
+                    }
+                }
+            }
+        });
+        t3.start();
+        
+        // Method 4: Lambda Expression (Java 8+)
+        Thread t4 = new Thread(() -> {
+            for(int i = 1; i <= 3; i++) {
+                System.out.println("Lambda-Task: " + i);
+                try {
+                    Thread.sleep(500);
+                } catch(InterruptedException e) {
+                    System.out.println("Lambda task interrupted");
+                }
+            }
+        });
+        t4.start();
+        
+        System.out.println("Main thread finished creating all threads");
+    }
+}
+Marking Breakdown:
+Thread Extension Method: Correctly extends Thread class with proper constructor and run() override (2 marks)
+Runnable Implementation: Properly implements Runnable interface with run() method (2 marks)
+Anonymous Class Usage: Demonstrates anonymous Runnable class creation and usage (2 marks)
+Lambda Expression: Shows modern lambda syntax for creating thread tasks (1 mark)
+Proper start() Calls: All threads started using start() method, not run() (1 mark)
+Question B2: Thread Naming and Identification (5 marks)
+Q: Write code that demonstrates thread naming, getting current thread information, and thread identification.
+Model Answer:
+public class ThreadNamingDemo {
+    public static void main(String[] args) {
+        // Get current thread (main thread) information
+        Thread mainThread = Thread.currentThread();
+        System.out.println("Current thread name: " + mainThread.getName());
+        System.out.println("Current thread ID: " + mainThread.getId());
+        
+        // Create named threads
+        Thread worker1 = new Thread(() -> {
+            Thread current = Thread.currentThread();
+            System.out.println("Worker1 - Thread name: " + current.getName());
+            System.out.println("Worker1 - Thread ID: " + current.getId());
+            
+            for(int i = 1; i <= 3; i++) {
+                System.out.println(current.getName() + " working: " + i);
+                try {
+                    Thread.sleep(1000);
+                } catch(InterruptedException e) {
+                    System.out.println(current.getName() + " interrupted");
+                }
+            }
+        }, "Worker-Thread-1");
+        
+        // Create another named thread
+        Thread worker2 = new Thread(() -> {
+            String threadName = Thread.currentThread().getName();
+            for(int i = 1; i <= 3; i++) {
+                System.out.println(threadName + " processing: " + i);
+                try {
+                    Thread.sleep(800);
+                } catch(InterruptedException e) {
+                    System.out.println(threadName + " interrupted");
+                }
+            }
+        }, "Worker-Thread-2");
+        
+        // Start threads
+        worker1.start();
+        worker2.start();
+        
+        // Display thread information from main thread
+        System.out.println("Started thread: " + worker1.getName());
+        System.out.println("Started thread: " + worker2.getName());
+        System.out.println("Main thread continues...");
+    }
+}
+Marking Breakdown:
+Current Thread Access: Correctly uses Thread.currentThread() to get executing thread reference (1 mark)
+Thread Naming: Properly names threads using Thread constructor with name parameter (1 mark)
+getName() Usage: Correctly retrieves and displays thread names using getName() method (1 mark)
+Thread ID Access: Demonstrates getId() method for unique thread identification (1 mark)
+Multiple Thread Demonstration: Shows multiple named threads working concurrently (1 mark)
+SECTION C: THREAD MANAGEMENT
+Question C1: Thread Sleep and InterruptedException (5 marks)
+Q: Implement a countdown timer using Thread.sleep() with proper exception handling.
+Model Answer:
+class CountdownTimer implements Runnable {
+    private int seconds;
+    private String timerName;
+    
+    public CountdownTimer(int seconds, String name) {
+        this.seconds = seconds;
+        this.timerName = name;
+    }
+    
+    @Override
+    public void run() {
+        System.out.println(timerName + " starting countdown from " + seconds);
+        
+        try {
+            for(int i = seconds; i >= 1; i--) {
+                System.out.println(timerName + ": " + i + " seconds remaining");
+                Thread.sleep(1000); // Sleep for 1 second
+            }
+            System.out.println(timerName + ": Time's up!");
+            
+        } catch(InterruptedException e) {
+            System.out.println(timerName + " was interrupted during countdown!");
+            Thread.currentThread().interrupt(); // Restore interrupted status
+        }
+    }
+}
+
+public class TimerDemo {
+    public static void main(String[] args) {
+        // Create two countdown timers
+        Thread timer1 = new Thread(new CountdownTimer(5, "Timer-1"));
+        Thread timer2 = new Thread(new CountdownTimer(3, "Timer-2"));
+        
+        System.out.println("Starting countdown timers...");
+        timer1.start();
+        timer2.start();
+        
+        // Let timers run for a bit, then interrupt one
+        try {
+            Thread.sleep(2000);
+            System.out.println("Interrupting Timer-1...");
+            timer1.interrupt();
+        } catch(InterruptedException e) {
+            System.out.println("Main thread interrupted");
+        }
+    }
+}
+Marking Breakdown:
+Thread.sleep() Usage: Correctly uses Thread.sleep() with millisecond parameter (1 mark)
+InterruptedException Handling: Proper try-catch block around sleep() call (1 mark)
+Interrupt Status Restoration: Calls Thread.currentThread().interrupt() in catch block (1 mark)
+Practical Implementation: Creates meaningful countdown functionality with clear output (1 mark)
+Interrupt Demonstration: Shows how thread interruption works with interrupt() method (1 mark)
+Question C2: Daemon Threads (5 marks)
+Q: Explain daemon threads and implement an example showing daemon thread behavior.
+Model Answer:
+Theory Explanation:
+Daemon Thread Definition: Background service threads that run only while main application is running (0.5 marks)
+Automatic Termination: JVM terminates daemon threads automatically when all non-daemon threads finish (0.5 marks)
+Background Services: Used for housekeeping tasks like garbage collection, monitoring, cleanup (0.5 marks)
+JVM Shutdown: JVM can exit even if daemon threads are still running (0.5 marks)
+setDaemon() Method: Must be called before start() to configure thread as daemon (0.5 marks)
+Code Implementation:
+class BackgroundWorker implements Runnable {
+    private String workerName;
+    
+    public BackgroundWorker(String name) {
+        this.workerName = name;
+    }
+    
+    @Override
+    public void run() {
+        int count = 1;
+        try {
+            while(true) {
+                System.out.println(workerName + " doing background work - " + count++);
+                Thread.sleep(1000);
+            }
+        } catch(InterruptedException e) {
+            System.out.println(workerName + " interrupted");
+        }
+    }
+}
+
+public class DaemonDemo {
+    public static void main(String[] args) {
+        // Create regular thread
+        Thread regularWorker = new Thread(() -> {
+            for(int i = 1; i <= 5; i++) {
+                System.out.println("Regular worker: " + i);
+                try {
+                    Thread.sleep(500);
+                } catch(InterruptedException e) {
+                    System.out.println("Regular worker interrupted");
+                }
+            }
+            System.out.println("Regular worker finished");
+        }, "Regular-Worker");
+        
+        // Create daemon thread
+        Thread daemonWorker = new Thread(new BackgroundWorker("Daemon-Worker"));
+        daemonWorker.setDaemon(true); // Must be set before start()
+        
+        System.out.println("Starting threads...");
+        System.out.println("Daemon thread: " + daemonWorker.isDaemon());
+        System.out.println("Regular thread: " + regularWorker.isDaemon());
+        
+        regularWorker.start();
+        daemonWorker.start();
+        
+        System.out.println("Main thread finishing...");
+        // JVM will exit when regular worker finishes, stopping daemon
+    }
+}
+Marking Breakdown: 6. setDaemon() Usage: Correctly sets thread as daemon before starting (0.5 marks) 7. Timing Demonstration: Shows daemon thread terminating when main program ends (0.5 marks) 8. isDaemon() Check: Verifies daemon status using isDaemon() method (0.5 marks) 9. Practical Example: Demonstrates realistic background worker scenario (0.5 marks) 10. JVM Behavior: Shows JVM shutdown behavior with daemon vs regular threads (0.5 marks)
+SECTION D: PRACTICAL DEBUGGING
+Question D1: Fix the Broken Code (5 marks)
+Q: Identify and fix all problems in this code:
+class BrokenThread extends Thread {
+    public void run() {
+        System.out.println("Thread running");
+    }
+}
+
+public class BrokenDemo {
+    public static void main(String[] args) {
+        BrokenThread t1 = new BrokenThread();
+        BrokenThread t2 = new BrokenThread();
+        
+        t1.run();
+        t2.run();
+        t1.start();
+        t2.start();
+        t1.start();
+        
+        System.out.println("Done");
+    }
+}
+Model Answer:
+Problems Identified:
+Sequential Execution: Calling run() directly executes in main thread, not creating concurrency (1 mark)
+Double start() Call: Attempting to start t1 twice will throw IllegalThreadStateException (1 mark)
+Thread Reuse: Cannot restart terminated threads, each needs new object (1 mark)
+Corrected Code:
+class FixedThread extends Thread {
+    private String threadName;
+    
+    public FixedThread(String name) {
+        super(name);
+        this.threadName = name;
+    }
+    
+    @Override
+    public void run() {
+        for(int i = 1; i <= 3; i++) {
+            System.out.println(threadName + " running: " + i);
+            try {
+                Thread.sleep(100);
+            } catch(InterruptedException e) {
+                System.out.println(threadName + " interrupted");
+            }
+        }
+    }
+}
+
+public class FixedDemo {
+    public static void main(String[] args) {
+        FixedThread t1 = new FixedThread("Thread-1");
+        FixedThread t2 = new FixedThread("Thread-2");
+        
+        // Only call start() once per thread
+        t1.start();
+        t2.start();
+        
+        // If need to run again, create new thread objects
+        FixedThread t3 = new FixedThread("Thread-3");
+        t3.start();
+        
+        System.out.println("All threads started");
+    }
+}
+Marking Breakdown: 4. Problem Identification: Correctly identifies all three major issues (1 mark) 5. Solution Implementation: Provides working corrected version with proper thread management (1 mark)
+Question D2: Non-deterministic Execution (5 marks)
+Q: Explain why thread execution order is unpredictable and demonstrate this with code.
+Model Answer:
+Theory Explanation:
+Non-deterministic Nature: Thread execution order depends on OS scheduler and cannot be predicted (0.5 marks)
+CPU Scheduling: Operating system decides which thread gets CPU time based on various factors (0.5 marks)
+Time Slicing: Threads share CPU time through rapid switching, creating illusion of simultaneity (0.5 marks)
+System Load: Other processes and system activities affect thread scheduling decisions (0.5 marks)
+Hardware Factors: Number of cores, CPU speed, memory access patterns influence execution order (0.5 marks)
+Demonstration Code:
+class OrderDemo extends Thread {
+    private String threadName;
+    
+    public OrderDemo(String name) {
+        this.threadName = name;
+    }
+    
+    @Override
+    public void run() {
+        for(int i = 1; i <= 5; i++) {
+            System.out.println(threadName + ": " + i + " [" + System.currentTimeMillis() + "]");
+            // Small delay to increase chance of interleaving
+            try {
+                Thread.sleep(10);
+            } catch(InterruptedException e) {
+                break;
+            }
+        }
+    }
+}
+
+public class ExecutionOrderDemo {
+    public static void main(String[] args) {
+        System.out.println("=== Run 1 ===");
+        runDemo();
+        
+        try {
+            Thread.sleep(100);
+        } catch(InterruptedException e) {}
+        
+        System.out.println("\n=== Run 2 ===");
+        runDemo();
+    }
+    
+    private static void runDemo() {
+        Thread t1 = new OrderDemo("First");
+        Thread t2 = new OrderDemo("Second");
+        Thread t3 = new OrderDemo("Third");
+        
+        // Start in order, but execution order will vary
+        t1.start();
+        t2.start();
+        t3.start();
+        
+        // Wait for threads to complete
+        try {
+            t1.join();
+            t2.join();
+            t3.join();
+        } catch(InterruptedException e) {
+            System.out.println("Interrupted while waiting");
+        }
+    }
+}
+6. Scheduler Explanation: Describes role of OS thread scheduler in execution order (0.5 marks) 
+7. Practical Demonstration: Code shows different execution orders across multiple runs (1 mark) 
+8. Timestamp Usage: Includes timestamps to show actual execution timing (0.5 marks) 9. Multiple Run Comparison: Demonstrates variability by running same code multiple times (0.5 marks) 
+10. join() Usage: Shows proper way to wait for thread completion (0.5 marks)
+

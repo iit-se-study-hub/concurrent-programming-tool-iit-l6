@@ -1,0 +1,262 @@
+
+//////// W4 Lecture Notes + Week Codes\Lecture4PT1\src\BankAccount.java
+import java.math.BigDecimal;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+
+public class BankAccount {
+    private String accountNo;
+    private BigDecimal balance;
+    private final ReadWriteLock lock= new ReentrantReadWriteLock();
+    private final Lock readerLock= lock.readLock();// used by the readers
+    private final Lock writerLock= lock.writeLock();// used by the writers
+
+
+    public BankAccount(String accountNo, BigDecimal balance){
+        this.accountNo=accountNo;
+        this.balance=balance;
+    }
+
+    public BigDecimal getBalance(){
+        readerLock.lock(); // reader will acquire the lock
+        try{
+            // read the balance
+            System.out.println(Thread.currentThread().getName()+ " Reading....");
+            Thread.sleep(100);
+            return balance;
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        } finally {
+            readerLock.unlock();//
+        }
+    }
+
+    public void deposit(BigDecimal amount){
+        writerLock.lock();// writer will acquire the lock
+        try{
+            if(amount.doubleValue()>0){// check if amount is > 0
+                this.balance= this.balance.add(amount);
+                System.out.println(Thread.currentThread().getName()+ " Deposited "+ amount+ " Current Balance= "+balance);
+            }else{
+                System.out.println("Invalid Amount");
+            }
+        }finally {
+            writerLock.unlock();
+        }
+    }
+
+    public void withdraw(BigDecimal amount){
+        writerLock.lock();
+        try{
+            if(balance.compareTo(amount)>=0){// balance greater than or equal to zero
+                this.balance= this.balance.subtract(amount);
+                System.out.println(Thread.currentThread().getName()+ " Withdrawn "+ amount+ " Current Balance= "+balance);
+
+            }else{
+                System.out.println("Insufficient Balance");
+            }
+        }finally {
+            writerLock.unlock();
+        }
+    }
+}
+
+//////// W4 Lecture Notes + Week Codes\Lecture4PT1\src\BankAccountMain.java
+import java.math.BigDecimal;
+
+public class BankAccountMain {
+    public static void main(String[] args) {
+        BankAccount bankAccount= new BankAccount("463640",new BigDecimal(10000));
+        Thread[] readers= new Thread[5];
+
+        for(int i=0; i<readers.length; i++) {
+            readers[i] = new Thread(() -> {
+                bankAccount.getBalance();
+            }, "Reader " + i);
+            readers[i].start();
+        }
+
+            Thread writer1= new Thread(()->{
+                bankAccount.deposit(new BigDecimal(1000));
+            }, "Writer 1");
+
+            Thread writer2= new Thread(()->{
+                bankAccount.withdraw(new BigDecimal(2000));
+            }, "Writer 2");
+            Thread writer3= new Thread(()->{
+                bankAccount.deposit(new BigDecimal(500));
+            }, "Writer 3");
+
+            writer1.start();
+            writer2.start();
+            writer3.start();
+            try {
+                for (Thread reader : readers) {
+                    reader.join();
+                }
+                writer1.join();
+                writer2.join();
+                writer3.join();
+            }catch (InterruptedException e){
+                throw new RuntimeException(e);
+            }
+        System.out.println("Final Balance = "+ bankAccount.getBalance());
+    }
+}
+
+//////// W4 Lecture Notes + Week Codes\Lecture4PT1\src\BlockingQueueMain.java
+public class BlockingQueueMain {
+    public static void main(String[] args) {
+        PCBlockingQueue pcBlockingQueue = new PCBlockingQueue(5);
+        Thread producer = new Thread(() -> {
+            for (int i = 0; i < 10; i++) {
+                pcBlockingQueue.placeOrder("Food " + i);
+            }
+        }, "Producer");
+
+        Thread consumer = new Thread(() -> {
+            for (int i = 0; i < 10; i++) {
+                pcBlockingQueue.takeOrder();
+            }
+        }, "Consumer");
+        producer.start();
+        consumer.start();
+    }
+}
+
+//////// W4 Lecture Notes + Week Codes\Lecture4PT1\src\Main.java
+//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
+// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+public class Main {
+    public static void main(String[] args) {
+        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
+        // to see how IntelliJ IDEA suggests fixing it.
+        System.out.printf("Hello and welcome!");
+
+        for (int i = 1; i <= 5; i++) {
+            //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
+            // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
+            System.out.println("i = " + i);
+        }
+    }
+}
+//////// W4 Lecture Notes + Week Codes\Lecture4PT1\src\MultiOrder.java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantLock;
+
+public class MultiOrder {
+    private List<String> orders;
+    private int capacity;
+    private final Lock lock = new ReentrantLock(true);
+    private final Condition notFull = lock.newCondition();
+    private final Condition notEmpty = lock.newCondition();
+
+    public MultiOrder(int capacity) {
+        this.capacity = capacity;
+        orders = new ArrayList<>(capacity);
+    }
+
+    public void placeOrder(String food) {
+        lock.lock();// acquire the lock
+        try {
+            while (orders.size() == capacity) {
+                System.out.println(Thread.currentThread().getName() + " Waiting...");
+                notFull.await();// producer will wait until list is not full
+            }
+            // oder can be placed
+            orders.add(food);// placing the order
+            System.out.println(Thread.currentThread().getName() + " Placed the order " + food);
+            notEmpty.signalAll(); // notifies all waiting consumer thread
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        } finally {
+            lock.unlock();// release the lock
+        }
+    }
+
+    public void takeOrder() {
+        lock.lock();// acquire the lock
+        try {
+            while (orders.isEmpty()){
+                System.out.println(Thread.currentThread().getName()+ " Waiting... ");
+                notEmpty.await();// Consumer should wait until list is not empty
+            }
+            // list is not empty consumer can consume
+            String food= orders.remove(0);
+            System.out.println(Thread.currentThread().getName()+ " Took the order "+ food );
+            notFull.signalAll();// notifies all producer threads that are waiting
+        }catch (InterruptedException e){
+            throw new RuntimeException(e);
+        }finally {
+            lock.unlock();// release the lock
+        }
+    }
+}
+
+//////// W4 Lecture Notes + Week Codes\Lecture4PT1\src\MultiOrderMain.java
+public class MultiOrderMain {
+    public static void main(String[] args) {
+        MultiOrder multiOrder= new MultiOrder(5);
+        Thread[] producers= new Thread[5];
+        Thread[] consumers = new Thread[5];
+
+        for(int i=0; i< producers.length; i++){
+            producers[i]= new Thread(()->{
+                for(int j=0; j<5; j++){
+                    multiOrder.placeOrder("Food "+j);
+                }
+            },"Producer "+i);
+            producers[i].start();
+        }
+
+        for(int i=0; i< consumers.length; i++){
+            consumers[i]= new Thread(()->{
+                for(int j=0; j<5; j++){
+                    multiOrder.takeOrder();
+                }
+            },"Consumer "+i);
+            consumers[i].start();
+        }
+    }
+}
+
+//////// W4 Lecture Notes + Week Codes\Lecture4PT1\src\PCBlockingQueue.java
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+
+public class PCBlockingQueue {
+    private BlockingQueue<String> orders;
+
+    private int capacity;
+
+
+    public PCBlockingQueue(int capacity) {
+        this.capacity = capacity;
+        orders = new ArrayBlockingQueue<>(capacity);
+    }
+
+    public void placeOrder(String food) {
+        try {
+            System.out.println(Thread.currentThread().getName() + " Placed Order " + food);
+            orders.put(food);
+
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void takeOrder() {
+        try {
+           String order= orders.take();
+            System.out.println(Thread.currentThread().getName() + " Took the order  " + order);
+
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}

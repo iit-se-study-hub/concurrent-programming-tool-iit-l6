@@ -1,0 +1,72 @@
+<<393>>
+Generics are labels on storage boxes: a box marked "Integer" only takes Integers, so you never pull out a surprise.
+<<394>>
+«List<Integer>» means "a list that only holds Integers". Collections («ArrayList», «ArrayDeque», «HashMap») store objects, so primitives are boxed: «int» ↔ «Integer».
+<<395>>
+Generics put the element type in angle brackets: «BlockingQueue<Integer> queue = new ArrayBlockingQueue<>(10);». The empty «<>» (diamond) lets Java fill in «Integer» for you.
+<<396>>
+A class can be generic too: «class MultiSlotMailbox<T>» works for any type «T»; «MultiSlotMailbox<String>» then only accepts Strings.
+<<397>>
+Collections you will see: · «List» / «ArrayList»: ordered, index-based · «Queue» / «ArrayDeque» / «LinkedList»: add at the back, remove from the front · «Map» / «HashMap»: key → value. None of these are thread-safe on their own.
+<<398>>
+Collections hold objects, so primitives get wrapper classes: «int» → «Integer», «double» → «Double», «boolean» → «Boolean». Java converts automatically (autoboxing). «Callable<Integer>» returns an «Integer», not an «int».
+<<399>>
+«==» compares **references** (same object?), «equals()» compares **values**. «Integer» −128…127 are cached, so «==» seems to work for small numbers and then fails for 128. The same caching is why locking on an Integer or String literal is dangerous.
+<<400>>
+«Integer a = 127, b = 127; Integer c = 128, d = 128;» What do «a == b» and «c == d» print?
+<<401>>
+«true» then «false». 127 comes from the shared Integer cache (same object); 128 creates two different objects. Use «equals()» to compare values.
+<<402>>
+Stack, heap and references
+<<403>>
+Each worker (thread) has a private desk (stack) for scratch work; the office filing cabinet (heap) is shared by everyone.
+<<404>>
+Local variables live on a thread's **own stack**. Objects live on the **shared heap**. Two threads holding a reference to the same object are sharing it, and that sharing is where races come from.
+<<405>>
+stack: one per thread
+<<406>>
+variables hold references
+<<407>>
+Every thread gets its own [[stack]]: its method calls and local variables. All threads in a program share one [[heap]], where every object made with «new» lives.
+<<408>>
+A variable of a class type holds a **reference** (an address), not the object. «Counter a = new Counter(); Counter b = a;» gives one object and two references to it.
+<<409>>
+Rule of thumb: local primitives and objects nobody else can reach are safe. Fields of an object two threads can reach (or «static» fields) are **shared** and need synchronization.
+<<410>>
+Each CPU core may also cache heap values, so one thread can miss another's write. That is the **visibility** problem that «synchronized» and «volatile» solve in Week 2.
+<<411>>
+Two threads both run «void work() { int n = 0; n++; counter.count++; }» on the same «counter» object. Which variable can race?
+<<412>>
+Only «counter.count»: the Counter object is on the shared heap. «n» is a local on each thread's own stack, so each thread has its own copy.
+<<413>>
+Virtual threads in practice: five ways to make them, and when they help
+<<414>>
+A waiter takes an order to the kitchen and serves other tables while it cooks. A virtual thread waiting for I/O gives its carrier to someone else the same way.
+<<415>>
+A virtual thread only holds a carrier while it **runs**; at blocking I/O it unmounts. Create one per task (five ways), «join()» it because it's a daemon, and cap scarce resources with a **Semaphore**, not with fewer threads.
+<<416>>
+only uses a carrier while running
+<<417>>
+five ways to create
+<<418>>
+semaphore caps the service
+<<419>>
+A [[platform thread]] keeps its OS thread for its whole life. A [[virtual thread]] borrows a [[carrier thread]] only while it is actually running, so 1,000 virtual threads can take turns on a handful of carriers.
+<<420>>
+Sending an HTTP request. Platform thread: sends, then sits **occupied** until the reply comes. Virtual thread: sends, hits blocking I/O, the JVM [[unmounts|unmount]] it, the carrier runs another virtual thread, and when the reply arrives it is scheduled again (maybe on another carrier).
+<<421>>
+They are lightweight because their stack and state are kept by the JVM and they share a few carriers, so making one is cheap and millions are possible. The win is **scalability, not raw speed**: CPU-heavy work still needs real cores.
+<<422>>
+Five ways: «Thread.startVirtualThread(r)» · «Thread.ofVirtual().start(r)» · «Thread.ofVirtual().unstarted(r)» then «start()» · «Executors.newVirtualThreadPerTaskExecutor()» · «Thread.ofVirtual().factory()» (a ThreadFactory).
+<<423>>
+Which start straight away? «startVirtualThread» and «ofVirtual().start» start at once; «unstarted» and «factory().newThread» only **create** the thread; the per-task executor starts one new virtual thread each time you «submit». The builder («ofVirtual()») is the one that lets you set «name(...)» first.
+<<424>>
+Week 8 code, «VirtualThread2.java»: it starts a virtual thread with «Thread.startVirtualThread(task)» and only afterwards calls «setName(…)» on it. The task prints its thread's name.
+<<425>>
+Virtual threads have **no name** by default: «getName()» returns an empty string. Because the name is set after the thread has already started, the first lines may print with no name. Set the name before it starts, with the builder: «Thread.ofVirtual().name("VT-1").start(task)».
+<<426>>
+«Thread.currentThread().isVirtual()» tells you which kind is running. Platform threads have a matching builder: «Thread.ofPlatform().name("Platform").start(r)».
+<<427>>
+Virtual threads are always [[daemon threads|daemon thread]]. If main doesn't «join()» them, the JVM can exit as soon as main ends and their output never appears.
+<<428>>
+Tutorial 9: an online shop must run 24 order checks. Each check calls a slow delivery service and waits 250 ms for the reply, doing almost no calculation.

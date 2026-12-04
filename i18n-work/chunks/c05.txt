@@ -1,0 +1,90 @@
+<<191>>
+[[ReentrantLock|reentrantlock]] does what «synchronized» does, plus: multiple [[condition]] objects, optional fairness, «tryLock()» (with or without timeout) and interruptible waiting.
+<<192>>
+An explicit lock is **not** released for you. Always «lock.lock(); try { work(); } finally { lock.unlock(); }», otherwise an exception leaves it locked forever.
+<<193>>
+«Condition notFull = lock.newCondition();» · «notFull.await()» is like «wait()» · «notEmpty.signalAll()» is like «notifyAll()» but wakes only threads waiting on **that** condition.
+<<194>>
+Mailbox with Conditions: «put» waits on «notFull» then signals «notEmpty»; «get» waits on «notEmpty» then signals «notFull». The «while» loop rule still applies.
+<<195>>
+[[BlockingQueue|blockingqueue]] is the production answer: no manual locking. «ArrayBlockingQueue» (fixed size), «LinkedBlockingQueue» (optionally bounded), «PriorityBlockingQueue» (unbounded, ordered), «SynchronousQueue» (zero capacity, direct hand-off).
+<<196>>
+Its methods: · «put(x)» / «take()» **block** when full / empty · «offer(x)» / «poll()» return «false» / «null» at once · «offer(x, 5, SECONDS)» / «poll(5, SECONDS)» wait up to a time limit.
+<<197>>
+synchronized vs ReentrantLock: simpler syntax vs more verbose · automatic vs manual unlock · no fairness vs optional · one wait set vs many Conditions · no try-lock/timeout vs «tryLock(timeout)».
+<<198>>
+Your Week 3 «SingleSlotReentrant» uses **one** Condition for both sides with «signalAll()». It works, but two Conditions («notFull», «notEmpty») would wake only the side that can actually proceed.
+<<199>>
+What is the difference between «queue.put(x)» and «queue.offer(x)» on a full ArrayBlockingQueue?
+<<200>>
+«put» blocks (the thread goes WAITING) until there is space. «offer» returns «false» immediately and adds nothing.
+<<201>>
+Give two things ReentrantLock can do that synchronized cannot.
+<<202>>
+Any two of: «tryLock()» without blocking, «tryLock(timeout)», a fair FIFO mode («new ReentrantLock(true)»), several Condition objects, interruptible lock waiting («lockInterruptibly()»).
+<<203>>
+Bounded buffers: many producers, many consumers
+<<204>>
+The coffee-shop order rail: customers pin orders, baristas take them. When the rail is full customers wait; when it's empty baristas wait.
+<<205>>
+A circular buffer of N slots: producers wait while «count == N», consumers wait while «count == 0». Stop consumers cleanly with a "producers done" counter or a poison pill.
+<<206>>
+natural termination
+<<207>>
+buffer size matters
+<<208>>
+Multi-slot = one shared buffer that holds several items. Capacity 3: «[1][2][ ]» producer adds; «[1][2][3]» full → producer waits; «[ ][ ][ ]» empty → consumer waits.
+<<209>>
+Circular buffer: «buffer[putIndex] = v; putIndex = (putIndex + 1) % buffer.length; count++;» and the mirror for taking. The «%» wraps the index back to 0.
+<<210>>
+Natural termination (no [[poison pill]]): track «activeProducers». Each producer calls «producerDone()» which decrements it and «signalAll()»s. «take()» returns «null» when «activeProducers == 0» and the queue is empty.
+<<211>>
+A bounded buffer gives **backpressure**: a fast producer (the "career-minded wife") can't bury a slow consumer, because she has to wait when the queue is full.
+<<212>>
+Buffer size matters: capacity 1 with 5 producers is a bottleneck; 10,000 wastes memory and hides problems; around the number of threads is a sensible balance.
+<<213>>
+In a bounded buffer, when must the producer wait and when must the consumer wait?
+<<214>>
+Producer waits while the buffer is **full** («count == capacity»). Consumer waits while it is **empty** («count == 0»).
+<<215>>
+How can consumers know when to stop, without a special "poison" item?
+<<216>>
+Count active producers. Each producer calls «producerDone()» at the end (decrement + «signalAll()»). A consumer that finds the queue empty and «activeProducers == 0» returns «null» and exits.
+<<217>>
+The readers-writers problem
+<<218>>
+A library reading room: any number of people can read the same book together, but the editor rewriting it needs the room to themselves.
+<<219>>
+Many readers at once **or** one writer alone. «ReentrantReadWriteLock» gives a shared read lock and an exclusive write lock.
+<<220>>
+readers share
+<<221>>
+writer starvation
+<<222>>
+Readers only look at the data, writers change it. Readers don't conflict with each other, so letting them in together is safe. A writer must be alone: no other writer and no reader.
+<<223>>
+With «synchronized» on everything, five threads checking a balance queue up one by one even though reading is harmless. That wastes concurrency in read-heavy programs.
+<<224>>
+«ReadWriteLock rw = new ReentrantReadWriteLock(true);» · readers: «rw.readLock().lock(); try { return value; } finally { rw.readLock().unlock(); }» · writers: the same with «writeLock()».
+<<225>>
+Rules: many threads may hold the read lock together · only one may hold the write lock · readers and writers exclude each other · writers exclude writers.
+<<226>>
+You cannot **upgrade** a read lock to a write lock: a thread holding the read lock that asks for the write lock waits forever. Release the read lock first, then take the write lock.
+<<227>>
+The simple ("first") readers-writers solution lets readers keep arriving, so a writer can wait forever: **writer starvation**. A fair lock or a [[turnstile]] fixes it.
+<<228>>
+When to use which: read-heavy (80%+ reads) with reads that take real time → ReadWriteLock. Write-heavy, very short operations, or simplicity first → «synchronized».
+<<229>>
+Your Week 4 «BankAccount» uses a ReadWriteLock: «getBalance()» takes the read lock, «deposit()» and «withdraw()» take the write lock, each unlocked in «finally».
+<<230>>
+Can several readers hold the read lock at the same time? Can a reader enter while a writer holds the write lock?
+<<231>>
+Yes to the first: the read lock is shared. No to the second: the write lock is exclusive, so readers wait (BLOCKED/WAITING) until the writer unlocks.
+<<232>>
+Semaphores: permits, acquire and release
+<<233>>
+A nightclub gatekeeper with N passes: you enter with a pass, hand it back as you leave, and when passes run out you wait in line.
+<<234>>
+A semaphore holds a count of permits. «acquire()» takes one (waits at 0); «release()» gives one back and wakes a waiter. N permits = at most N threads inside.
+<<235>>
+counter never below 0

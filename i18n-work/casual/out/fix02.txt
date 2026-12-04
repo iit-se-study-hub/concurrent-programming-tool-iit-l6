@@ -1,0 +1,38 @@
+<<447>>
+Count එකේ නීති: · latch එක හදන වෙලාවට ඒක fixed වෙනවා, ආයේ කවදාවත් වැඩි කරන්න බෑ · 0 තියෙද්දි «countDown()» කළාට මුකුත් වෙන්නේ නෑ (count එක කවදාවත් negative වෙන්නේ නෑ) · negative starting count එකක් දුන්නොත් «IllegalArgumentException» එකක් throw වෙනවා · **ඕනෑම** thread එකකට count down කරන්න පුළුවන්, ඒ වගේම එකම latch එකට threads ගොඩකට wait වෙලා ඉන්නත් පුළුවන්.
+<<448>>
+«countDown()» එක «finally» block එකක් ඇතුළේ දාන්න. එතනට එන්න කලින් worker කෙනෙක් exception එකක් throw කළොත්, count එක කවදාවත් 0 වෙන්නේ නෑ, එතකොට wait වෙලා ඉන්න thread එක **සදහටම** බලන් ඉන්නවා.
+<<449>>
+මේකේ එක side effect එකක් (N9-17): fail වුණ task එකක් වුණත් «finally» එකෙන් "done" විදියට count කරනවා. වැඩේ සාර්ථක වුණාද කියන එක වැදගත් නම්, failures ටික වෙනම record කරගන්න, උදාහරණයක් විදියට shared flag එකක.
+<<450>>
+පටන් ගන්න count එක, සිද්ධ වෙන්න නියමිත «countDown()» calls ගාණට සමාන වෙන්න ඕන. Workers ලා 3 දෙනෙක් විතරක් ඉද්දි «new CountDownLatch(5)» දැම්මොත් ඒක කවදාවත් ඇරෙන්නේ නෑ. ඒ වගේම මේකේ «reset()» එකකුත් නෑ: latch එකක් එක පාරක් 0 වුණාම ඒක open වෙලාම තියෙනවා, ඒ නිසා දෙවැනි batch එකකට අලුත් latch එකක් ඕන වෙනවා (නැත්නම් තනියම reset වෙන «CyclicBarrier» එකක් පාවිච්චි කරන්න පුළුවන්).
+<<451>>
+මේක පාවිච්චි වෙන ප්‍රධාන විදි දෙකක් තියෙනවා. **Workers ලා N දෙනෙක් එනකම් බලන් ඉන්න එක**: main එකෙන් N ගාණක latch එකක් හදනවා, හැම worker කෙනෙක්ම තමන්ගේ වැඩේ ඉවර වුණාම count down කරනවා, ඊට පස්සේ main එකෙන් «await()» call කරනවා. **Starting gun එක**: **1** ක latch එකක්; හැම runner thread එකක්ම «await()» call කරනවා, ඊට පස්සේ එක "official" thread එකක් එක පාරක් «countDown()» call කළාම ඔක්කොම එකම මොහොතේ දුවන්න පටන් ගන්නවා. Notes වල example එකේ (N9-17) මේ දෙකම පාවිච්චි කරනවා: runners ලා 5 දෙනාම ready ද කියලා official ට දැනගන්න «readyLatch(5)» එකත්, ඊට පස්සේ start එක fire කරන්න «startLatch(1)» එකත්.
+<<452>>
+Week 9 lecture code එක, «ManagerApproval.java»: manager කෙනෙක් project එකක් approve කරන්න කලින් employees ලා තුන්දෙනෙක්ගෙන් sign-off එක ඕන. එයාලා එක «CountDownLatch(3)» එකක් share කරගන්නවා.
+<<453>>
+ඒ employee threads තුනෙන් හැම එකක්ම 1 s sleep වෙලා (එයාලගේ review එක කරන ගමන්) ඊට පස්සේ «countDown()» call කරනවා. වෙනම Manager thread එකක් «await()» call කරලා තුන්දෙනාම count down කළාට පස්සේ විතරක් "Approved the project" කියලා print කරනවා. «OrderDispatch.java» එකෙත් තියෙන්නේ ඒ අදහසමයි: order එක ship වෙන්නේ stock, payment සහ location checks කියන තුනම වෙන වෙනම count down කළාට පස්සේ විතරයි.
+<<454>>
+ඇයි නිකම්ම «join()» පාවිච්චි කරන්නේ නැත්තේ? «join()» එකෙන් බලන් ඉන්නේ **thread එකක් ඉවර වෙනකම්**. Latch එකකින් බලන් ඉන්නේ **event එකක්** වෙනකම්: worker කෙනෙක්ට count down කරලා ඊට පස්සෙත් දිගටම run වෙන්න පුළුවන්, threads කිහිපයකට එකම latch එකට wait වෙලා ඉන්න පුළුවන්, ඒ වගේම ඔයාට Thread objects අතේ නැති සහ pool threads කවදාවත් ඉවර නොවෙන executors එක්කත් මේක වැඩ කරනවා.
+<<455>>
+«new CountDownLatch(5)» එකකින් latch එකක් හදලා තියෙනවා, හැබැයි worker threads 3 දෙනෙක් විතරයි «countDown()» call කරන්නේ. එතකොට main එකේ «latch.await()» එකට මොකද වෙන්නේ, සහ ඒකෙන් බේරෙන්න ඔයාට මොනවද කරන්න පුළුවන්?
+<<456>>
+ඒක **සදහටම** බලන් ඉන්නවා: count එක 2 දී හිර වෙනවා. Count එක workers ලා ගාණට match වෙන්න හදන්න, «countDown()» එක «finally» ඇතුළේ දාන්න, ඒ වගේම «await(timeout, unit)» පාවිච්චි කරලා ඒකෙන් return කරන true/false එක check කරන්න.
+<<457>>
+ඔයා threads 3 ක fixed pool එකකට tasks 10 ක් submit කරනවා. ඒවා ඉවරද කියලා දැනගන්න නිකම්ම «join()» කරන්න බැරි ඇයි?
+<<458>>
+Tasks වලට ඔයා ගාව Thread objects නෑ, ඒ වගේම pool threads ඊළඟ task එක ගන්න දිගටම run වෙන නිසා ඒවා කවදාවත් "ඉවර" වෙන්නේ නෑ. හැම task එකකටම shared «CountDownLatch(10)» එකක «countDown()» එකක් දීලා ඒක «await()» කරන්න (නැත්නම් Futures ටික එකතු කරගන්න).
+<<459>>
+CyclicBarrier: හැමෝම එක තැනකට එකතු වෙනවා, ඊට පස්සේ ඔක්කොම ඉස්සරහට යනවා
+<<460>>
+Tour group එකක් හැම museum room එකකම exit එක ගාවට එකතු වෙනවා. ඉක්මනට ආපු visitors ලා හෙමින් එන අය එනකම් බලන් ඉන්නවා, ඊට පස්සේ මුළු group එකම ඊළඟ room එකට ඇවිදගෙන යනවා. හැම room එකකටම එකම නීතිය.
+<<461>>
+«new CyclicBarrier(parties, action)»: හැම thread එකක්ම «await()» call කරනවා; අන්තිම එක්කෙනා ආවම optional action එක එක පාරක් run වෙලා ඔක්කොම නිදහස් වෙනවා. ඊට පස්සේ ඊළඟ වටයට ඒක **තනියම reset වෙනවා**. එකක් fail වුණොත් හැමෝටම ඒක කැඩෙනවා.
+<<462>>
+threads එකිනෙකා එනකම් බලන් ඉන්නවා
+<<463>>
+අන්තිමට එන කෙනා action එක run කරනවා
+<<464>>
+ඉබේම reset වෙනවා (cyclic)
+<<465>>
+parties ගාණ match වෙන්න ඕන

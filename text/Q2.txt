@@ -1,0 +1,661 @@
+#### Q2 = W2 Lecture Notes + Week Codes/Lecture 02 Synchronisation Revision Question and Answer.pdf (16 pages)
+
+=== Q2-01 ===
+Lecture 02: Synchronization - Revision 
+Questions & Answer Guide
+THEORETICAL QUESTIONS
+Question 1 (8 Marks): Thread States and Lifecycle
+Question: Explain the six thread states in Java. For each state, describe how a thread enters 
+that state and how it exits. Include a state transition diagram.
+Answer Guide (16 points × 0.5 marks each):
+Point 1: NEW state - Thread object created but not yet started Point 2: Thread enters NEW 
+by calling new Thread(...)constructor Point 3: Thread exits NEW by 
+calling start() method Point 4: RUNNABLE state - Thread ready to run or currently 
+executing Point 5: Thread enters RUNNABLE when start() is called Point 6: Thread exits 
+RUNNABLE when blocked, waiting, or execution completes Point 7: BLOCKED state - 
+Thread waiting to acquire a monitor lockPoint 8: Thread enters BLOCKED when trying to 
+enter synchronized block held by another thread Point 9: Thread exits BLOCKED when lock 
+becomes available Point 10: WAITING state - Thread waiting indefinitely for another 
+thread's action Point 11: Thread enters WAITING by calling wait(), join() without 
+timeout Point 12: Thread exits WAITING when notify()/notifyAll() is called or joined 
+thread completes Point 13: TIMED_WAITING state - Thread waiting for specified time 
+period Point 14: Thread enters TIMED_WAITING by calling sleep(), wait(timeout), 
+or join(timeout) Point 15: Thread exits TIMED_WAITING when time expires or 
+interrupted Point 16: TERMINATED state - Thread execution completed, cannot be restarted
+Question 2 (8 Marks): Four Forms of Synchronized
+Question: Java provides four distinct ways to use the synchronized keyword. Explain each 
+form with its lock object, scope, and appropriate use case. Provide code examples.
+Answer Guide (16 points × 0.5 marks each):
+Point 1: Form 1 is Synchronized Instance Method Point 2: Lock object is this (the current 
+instance) Point 3: Scope covers entire method body Point 4: Use case: simple operations on 
+instance variables Point 5: Example: public synchronized void add(int value) 
+{ this.count += value; } Point 6: Form 2 is Synchronized Static MethodPoint 7: Lock 
+object is ClassName.class (the Class object) Point 8: Scope covers entire static method 
+body Point 9:Use case: operations on class-level shared data Point 10: Example: public 
+static synchronized void addToTotal(int value) { totalCount += 
+value; } Point 11: Form 3 is Synchronized Instance Block Point 12: Lock object can be 
+any object (typically this or dedicated lock object) Point 13: Scope covers only specified 
+
+=== Q2-02 ===
+code block Point 14: Use case: fine-grained control over critical sections Point 15: Form 4 is 
+Synchronized Static Block Point 16: Lock object is ClassName.class, scope is specified 
+block, use case: fine-grained class-level synchronization
+Question 3 (12 Marks): synchronized vs volatile
+Question: Compare and contrast synchronized and volatile keywords in Java. Explain 
+what guarantees each provides, when to use each, and provide examples of correct and 
+incorrect usage.
+Answer Guide (24 points × 0.5 marks each):
+Point 1: synchronized provides mutual exclusion guarantee Point 
+2: synchronized ensures only one thread executes critical section at a time Point 
+3: synchronized provides memory visibility guarantee Point 4: synchronized creates 
+happens-before relationship between threads Point 5: synchronized supports compound 
+operations atomically (e.g., count++) Point 6: volatile does NOT provide mutual 
+exclusion Point 7: volatile provides memory visibility guarantee only Point 
+8: volatile ensures changes are immediately visible to all threads Point 
+9: volatile prevents CPU cache staleness by forcing reads/writes to main memory Point 
+10: volatile does NOT make compound operations atomic Point 11: Use volatile for 
+simple flags or status variables Point 12: Example: private volatile boolean 
+stopRequested = false; is correct for stop flag Point 13: Use synchronized when 
+atomicity is needed Point 14:Example: public synchronized void increment() 
+{ count++; } is correct for counter Point 15: INCORRECT usage: private volatile 
+int count = 0; public void increment() { count++; } Point 16: This is wrong 
+because count++ is three operations: read, add, write Point 17: Race conditions occur even 
+with volatile for compound operations Point 18: volatile is lightweight with minimal 
+overhead Point 19: synchronized has overhead due to lock acquisition/release Point 
+20: volatile is sufficient for double-checked locking pattern Point 21: Example: private 
+static volatile Singleton instance; prevents partial construction visibility Point 
+22: Without volatile, another thread might see partially constructed object Point 
+23: Alternative to synchronized for 
+counters: AtomicInteger with incrementAndGet() Point 24: Summary: synchronized = 
+atomicity + visibility; volatile = visibility only
+Question 4 (8 Marks): wait() and notify() Mechanism
+Question: Explain the wait() and notify() mechanism in Java. What are the critical rules 
+for using them, and why must while be used instead of if when checking conditions?
+Answer Guide (16 points × 0.5 marks each):
+Point 1: wait() causes thread to release lock and enter WAITING state Point 
+2: wait() must be called inside synchronized block/method Point 3: Thread 
+
+=== Q2-03 ===
+calling wait() stops executing until notified Point 4: When notified, thread must reacquire 
+lock before continuing Point 5: notify() wakes up one arbitrary waiting thread Point 
+6: notifyAll()wakes up all waiting threads on same object Point 7: All awakened threads 
+compete to reacquire the lock Point 8: Only one thread succeeds in reacquiring lock, others 
+go to BLOCKED Point 9: Rule 1: Must hold object's monitor lock when calling 
+wait/notify Point 10: Rule 2: Always use while loop, never if statement Point 11: Reason 
+for while: handles spurious wakeups from operating system Point 12: Reason for while: 
+handles case where another thread consumed data before this thread reacquires lock Point 
+13: Example WRONG: if (!condition) wait(); - condition may be false after 
+waking Point 14: Example CORRECT: while (!condition) wait(); - rechecks condition 
+after each wakeupPoint 15: Prefer notifyAll() over notify() for safety Point 
+16: notify() only safe when all waiting threads are equivalent and one should proceed
+Question 5 (12 Marks): Limitations of synchronized
+Question: Discuss four key limitations of the synchronized keyword. For each limitation, 
+explain the problem, provide an example scenario, and suggest an alternative solution.
+Answer Guide (24 points × 0.5 marks each):
+Point 1: Limitation 1: Only one thread at a time, even for read operations Point 2: Problem: 
+Multiple readers could safely read simultaneously but are serialized Point 3: Example: Bank 
+account balance checks - all readers wait for each otherPoint 4: Performance impact: Read-
+heavy workloads become bottleneck Point 5: Solution: Use ReentrantReadWriteLock to 
+allow concurrent readers Point 6: ReadWriteLock provides separate read and write 
+locksPoint 7: Limitation 2: No control over waiting order (no fairness) Point 8: Problem: No 
+guarantee which waiting thread acquires lock next Point 9: Example: Service queue where 
+threads might not be served in arrival order Point 10: Could lead to thread starvation in high-
+contention scenarios Point 11: Solution: Use ReentrantLock(true) with fairness 
+parameter Point 12: Fair lock ensures longest-waiting thread gets lock next Point 
+13: Limitation 3: No timeout capabilityPoint 14: Problem: Thread waits indefinitely if lock 
+holder hangs Point 15: Example: Thread waiting for lock when lock holder encounters 
+infinite loop Point 16: No way to say "wait 5 seconds then give up" Point 17: Solution: 
+Use ReentrantLock.tryLock(timeout, TimeUnit) Point 18: Allows graceful handling of 
+timeout scenarios Point 19:Limitation 4: Cannot allow exactly N threads (no semaphore 
+capability) Point 20: Problem: synchronized allows either 1 thread or unlimited 
+threads Point 21: Example: Resource pool with exactly 3 available connections Point 
+22: Need to limit concurrent access to specific number Point 23: Solution: 
+Use Semaphore(N) to control permits Point 24: Example: Semaphore(3) allows exactly 3 
+threads to proceed concurrently
+Question 6 (12 Marks): Reader-Writer Problem
+Question: Explain the Reader-Writer synchronization problem using a bank account 
+example. Compare the performance of 
+
+=== Q2-04 ===
+using synchronized versus ReentrantReadWriteLock. When should each approach be 
+used?
+Answer Guide (24 points × 0.5 marks each):
+Point 1: Reader-Writer problem: multiple threads reading and writing shared data Point 
+2: Example: Bank account with balance read (getBalance) and write (deposit/withdraw) 
+operations Point 3: Reads are thread-safe if no writes occurring simultaneously Point 
+4: Multiple reads can happen concurrently without conflicts Point 5: Writes require exclusive 
+access to prevent data corruption Point 6: Simple synchronized approach: all operations 
+mutually exclusive Point 7:Problem with synchronized: readers block other readers 
+unnecessarily Point 8: Example: 5 threads checking balance must wait for each other 
+sequentially Point 9: Performance impact: read-heavy workload becomes bottleneck Point 
+10:ReentrantReadWriteLock provides separate read and write locks Point 11: Rule 1: 
+Multiple readers can hold read lock simultaneously Point 12: Rule 2: Only one writer can 
+hold write lock (exclusive) Point 13: Rule 3: Readers and writers are mutually 
+exclusive Point 14: Rule 4: Writers and writers are mutually exclusive Point 
+15: Implementation: rwLock.readLock() for read operations Point 
+16: Implementation: rwLock.writeLock() for write operations Point 17:Performance 
+comparison: synchronized ~2500ms, ReadWriteLock ~1200ms (2.1x faster) Point 
+18: Speedup comes from concurrent reader execution Point 19: Use synchronized when: 
+write-heavy workloads (>30% writes) Point 20: Use synchronized when: operations very 
+short (<10μs) Point 21: Use synchronized when: simplicity more important than 
+performance Point 22: Use ReentrantReadWriteLock when: read-heavy workloads (80%+ 
+reads) Point 23: Use ReentrantReadWriteLock when: read operations take meaningful time 
+(>100μs) Point 24: Use ReentrantReadWriteLock when: multiple concurrent readers exist
+
+=== Q2-05 ===
+PRACTICAL PROGRAMMING QUESTIONS
+Question 1 (12 Marks): Implement Producer-Consumer
+Question: Implement a thread-safe Producer-Consumer pattern 
+using synchronized, wait(), and notify(). Your implementation should include a 
+bounded buffer with capacity 5, producers that add items, and consumers that remove items. 
+Include proper error handling.
+Answer Guide (24 points × 0.5 marks each):
+// BoundedBuffer class
+public class BoundedBuffer {
+    private final int[] buffer;
+    private int count = 0;
+    private int putIndex = 0;
+    private int takeIndex = 0;
+  
+    public BoundedBuffer(int capacity) {
+        buffer = new int[capacity];
+    }
+  
+    public synchronized void put(int value) throws InterruptedException {
+        while (count == buffer.length) {
+            wait();
+        }
+        buffer[putIndex] = value;
+        putIndex = (putIndex + 1) % buffer.length;
+        count++;
+        notifyAll();
+    }
+  
+    public synchronized int take() throws InterruptedException {
+        while (count == 0) {
+            wait();
+        }
+        int value = buffer[takeIndex];
+        takeIndex = (takeIndex + 1) % buffer.length;
+        count--;
+        notifyAll();
+        return value;
+    }
+}
+Point 1: Declare final buffer array for bounded capacity Point 2: Maintain count variable for 
+number of items in bufferPoint 3: Maintain putIndex for circular buffer insertion point Point 
+4: Maintain takeIndex for circular buffer removal point Point 5: Constructor initializes buffer 
+with specified capacity Point 6: put() method declared synchronized for thread safety Point 
+7: put() throws InterruptedException for proper interrupt handling Point 8: Use while loop 
+to check if buffer is full (count == buffer.length) Point 9: Call wait() if buffer full to release 
+lock and wait Point 10: Insert value at putIndex position Point 11: Increment putIndex with 
+modulo for circular wrapping Point 12: Increment count to track number of items Point 
+13: Call notifyAll() to wake waiting consumers Point 14: take() method declared 
+
+=== Q2-06 ===
+synchronized for thread safety Point 15: take() throws InterruptedException for proper 
+interrupt handling Point 16: Use while loop to check if buffer is empty (count == 0) Point 
+17: Call wait() if buffer empty to release lock and wait Point 18: Read value from 
+takeIndex position Point 19: Increment takeIndex with modulo for circular wrapping Point 
+20:Decrement count to track number of items Point 21: Call notifyAll() to wake waiting 
+producers Point 22: Return the taken value Point 23: Critical: Use while not if to handle 
+spurious wakeups Point 24: Critical: Use notifyAll() not notify() for multiple 
+producers/consumers
+Question 2 (8 Marks): Fix Race Condition
+Question: The following code has a race condition. Identify the problem, explain why it's 
+unsafe, and provide a corrected version using appropriate synchronization.
+public class Counter {
+    private int count = 0;
+  
+    public void increment() {
+        count++;
+    }
+  
+    public int getCount() {
+        return count;
+    }
+}
+Answer Guide (16 points × 0.5 marks each):
+Point 1: Problem identified: count++ is not atomic operation Point 2: count++ actually 
+consists of three separate operations Point 3: Step 1: Read current value of count from 
+memory Point 4: Step 2: Add 1 to the value Point 5: Step 3: Write result back to count Point 
+6: Race condition scenario: Two threads can interleave these operations Point 7:Example: 
+Thread A reads count=0, Thread B reads count=0 Point 8: Both calculate result=1, both write 
+count=1 Point 9:Expected result: count=2, Actual result: count=1 (lost update) Point 
+10: getCount() also needs synchronization for visibility guarantee Point 11: Without 
+synchronization, may read stale cached value
+Corrected Version:
+public class Counter {
+    private int count = 0;
+  
+    public synchronized void increment() {
+        count++;
+    }
+  
+    public synchronized int getCount() {
+        return count;
+    }
+}
+
+=== Q2-07 ===
+Point 12: Add synchronized keyword to increment() method Point 13: This ensures only 
+one thread executes increment at a time Point 14: Makes read-modify-write operation 
+atomic Point 15: Add synchronized keyword to getCount() method Point 16: Ensures 
+memory visibility - reads fresh value from main memory
+Question 3 (12 Marks): Implement ReadWriteLock Bank Account
+Question: Implement a thread-safe BankAccount class using ReentrantReadWriteLock. 
+The class should support deposit, withdraw, and getBalance operations. Demonstrate proper 
+lock acquisition and release.
+Answer Guide (24 points × 0.5 marks each):
+import java.math.BigDecimal;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.concurrent.locks.Lock;
+public class BankAccount {
+    private BigDecimal balance;
+    private final ReadWriteLock rwLock = new ReentrantReadWriteLock(true);
+    private final Lock readLock = rwLock.readLock();
+    private final Lock writeLock = rwLock.writeLock();
+  
+    public BankAccount(BigDecimal initialBalance) {
+        this.balance = initialBalance;
+    }
+  
+    public BigDecimal getBalance() {
+        readLock.lock();
+        try {
+            return balance;
+        } finally {
+            readLock.unlock();
+        }
+    }
+  
+    public void deposit(BigDecimal amount) {
+        writeLock.lock();
+        try {
+            balance = balance.add(amount);
+        } finally {
+            writeLock.unlock();
+        }
+    }
+  
+    public boolean withdraw(BigDecimal amount) {
+        writeLock.lock();
+        try {
+            if (balance.compareTo(amount) >= 0) {
+                balance = balance.subtract(amount);
+                return true;
+            }
+            return false;
+        } finally {
+
+=== Q2-08 ===
+            writeLock.unlock();
+        }
+    }
+}
+Point 1: Import necessary classes from java.util.concurrent.locks Point 2: Declare private 
+balance field using BigDecimal for precision Point 3: Declare final ReadWriteLock instance 
+with fairness enabled (true) Point 4: Extract readLock from rwLock for read 
+operations Point 5: Extract writeLock from rwLock for write operations Point 6: Constructor 
+initializes balance with provided initial value Point 7: getBalance() is read operation - use 
+readLock Point 8: Acquire readLock before accessing balance Point 9: Use try-finally block 
+to ensure lock always released Point 10: Return balance in try block Point 11: Release 
+readLock in finally block (executed even if exception) Point 12: deposit() is write 
+operation - use writeLock Point 13: Acquire writeLock before modifying balance Point 
+14: Use try-finally block for guaranteed unlock Point 15: Perform addition using 
+BigDecimal.add() in try block Point 16: Release writeLock in finally blockPoint 
+17: withdraw() is write operation - use writeLock Point 18: Acquire writeLock before 
+modifying balance Point 19: Use try-finally block for guaranteed unlock Point 20: Check if 
+sufficient funds using compareTo() Point 21: Perform subtraction if funds available Point 
+22: Return true if withdrawal successful, false otherwise Point 23: Release writeLock in 
+finally block Point 24: Critical: Always unlock in finally to prevent deadlock on exceptions
+Question 4 (8 Marks): Fine-Grained Locking
+Question: Refactor the following code to use fine-grained locking with separate lock objects 
+for independent resources. Explain the benefits of this approach.
+public class BankAccount {
+    private BigDecimal balance;
+    private String accountHolder;
+  
+    public synchronized void deposit(BigDecimal amount) {
+        balance = balance.add(amount);
+    }
+  
+    public synchronized void changeAccountHolder(String name) {
+        accountHolder = name;
+    }
+}
+Answer Guide (16 points × 0.5 marks each):
+Point 1: Problem: Single lock on this for all operations Point 2: deposit() and 
+changeAccountHolder() lock each other unnecessarily Point 3: These operations access 
+independent data (balance vs accountHolder) Point 4: Solution: Create separate lock objects 
+for each resource
+Refactored Code:
+public class BankAccount {
+    private BigDecimal balance;
+
+=== Q2-09 ===
+    private String accountHolder;
+  
+    private final Object balanceLock = new Object();
+    private final Object nameLock = new Object();
+  
+    public void deposit(BigDecimal amount) {
+        synchronized(balanceLock) {
+            balance = balance.add(amount);
+        }
+    }
+  
+    public void changeAccountHolder(String name) {
+        synchronized(nameLock) {
+            accountHolder = name;
+        }
+    }
+  
+    public BigDecimal getBalance() {
+        synchronized(balanceLock) {
+            return balance;
+        }
+    }
+  
+    public String getAccountHolder() {
+        synchronized(nameLock) {
+            return accountHolder;
+        }
+    }
+}
+Point 5: Create dedicated lock object for balance operations (private final) Point 6: Create 
+dedicated lock object for name operations (private final) Point 7: Both locks declared 
+as private final for safety Point 8: deposit() synchronizes only on balanceLock Point 
+9: Smaller critical section - only balance modification locked Point 
+10: changeAccountHolder() synchronizes only on nameLock Point 11: Smaller critical 
+section - only name modification locked Point 12: Benefit 1: Increased concurrency - 
+operations don't block each other Point 13: Benefit 2: Better throughput - deposit and name 
+change can happen simultaneously Point 14: Benefit 3: Reduced contention - each lock 
+protects smaller resource setPoint 15: Add getBalance() with balanceLock for 
+consistency Point 16: Add getAccountHolder() with nameLock for consistency
+Question 5 (12 Marks): BlockingQueue Producer-Consumer
+Question: Implement a complete Producer-Consumer system using BlockingQueue. Create 
+a producer that generates numbers, a consumer that processes them, and a main class to 
+coordinate. Include proper thread management and shutdown.
+Answer Guide (24 points × 0.5 marks each):
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ArrayBlockingQueue;
+class Producer implements Runnable {
+    private final BlockingQueue<Integer> queue;
+
+=== Q2-10 ===
+    private final int count;
+  
+    public Producer(BlockingQueue<Integer> queue, int count) {
+        this.queue = queue;
+        this.count = count;
+    }
+  
+    @Override
+    public void run() {
+        try {
+            for (int i = 1; i <= count; i++) {
+                queue.put(i);
+                System.out.println("Produced: " + i);
+                Thread.sleep(100);
+            }
+            queue.put(-1); // Poison pill
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+class Consumer implements Runnable {
+    private final BlockingQueue<Integer> queue;
+  
+    public Consumer(BlockingQueue<Integer> queue) {
+        this.queue = queue;
+    }
+  
+    @Override
+    public void run() {
+        try {
+            while (true) {
+                int value = queue.take();
+                if (value == -1) break; // Poison pill
+                System.out.println("Consumed: " + value);
+                Thread.sleep(150);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+public class ProducerConsumerDemo {
+    public static void main(String[] args) throws InterruptedException {
+        BlockingQueue<Integer> queue = new ArrayBlockingQueue<>(10);
+  
+        Thread producer = new Thread(new Producer(queue, 20));
+        Thread consumer = new Thread(new Consumer(queue));
+  
+        producer.start();
+        consumer.start();
+  
+        producer.join();
+        consumer.join();
+  
+        System.out.println("All done");
+    }
+}
+
+=== Q2-11 ===
+Point 1: Import BlockingQueue interface and ArrayBlockingQueue implementation Point 
+2: Producer class implements Runnable for thread execution Point 3: Producer holds 
+reference to shared BlockingQueue Point 4: Producer constructor accepts queue and item 
+count parameters Point 5: Producer's run() method wrapped in try-catch for 
+InterruptedExceptionPoint 6: Loop produces specified number of items Point 7: Use 
+queue.put() which blocks if queue full Point 8: Print produced item for visibility Point 
+9: Sleep to simulate production time Point 10: Send poison pill (-1) to signal 
+completion Point 11: Catch InterruptedException and restore interrupt status Point 
+12: Consumer class implements Runnable for thread execution Point 13: Consumer holds 
+reference to shared BlockingQueue Point 14: Consumer constructor accepts queue 
+parameter Point 15: Consumer's run() method wrapped in try-catch Point 16: Infinite loop 
+continues until poison pill received Point 17: Use queue.take() which blocks if queue 
+empty Point 18: Check for poison pill (-1) to break loop Point 19: Print consumed item for 
+visibility Point 20: Sleep to simulate consumption time Point 21: Main method creates 
+ArrayBlockingQueue with capacity 10 Point 22: Create and start producer thread Point 
+23:Create and start consumer thread Point 24: Use join() to wait for both threads to complete
+Question 6 (8 Marks): Reentrant Lock Behavior
+Question: Write a Java class that demonstrates reentrant lock behavior. Include a recursive 
+method and an example of calling one synchronized method from another. Explain what 
+would happen without reentrancy.
+Answer Guide (16 points × 0.5 marks each):
+public class ReentrantDemo {
+    private int count = 0;
+  
+    // Example 1: Calling synchronized method from another
+    public synchronized void outerMethod() {
+        System.out.println("In outer method");
+        count++;
+        innerMethod(); // Reentrant call
+    }
+  
+    public synchronized void innerMethod() {
+        System.out.println("In inner method");
+        count++;
+    }
+  
+    // Example 2: Recursive synchronized method
+    public synchronized void countdown(int n) {
+        if (n <= 0) {
+            System.out.println("Done!");
+            return;
+        }
+        System.out.println("Count: " + n);
+        countdown(n - 1); // Recursive reentrant call
+    }
+  
+    public synchronized int getCount() {
+        return count;
+    }
+
+=== Q2-12 ===
+}
+Point 1: Reentrancy means thread can acquire same lock multiple times Point 2: Thread 
+already holding lock can enter other synchronized methods Point 3: Example 1: 
+outerMethod() declared synchronized on this Point 4: Thread acquires lock on this when 
+entering outerMethod() Point 5: outerMethod() calls innerMethod() which is also 
+synchronized on this Point 6: Thread already holds the lock, so enters innerMethod() 
+without blocking Point 7: This is reentrant behavior - no deadlock occurs Point 8: Example 
+2: countdown() is recursive synchronized method Point 9: First call acquires lock 
+on this Point 10: Each recursive call reenters same synchronized method Point 11: Thread 
+reuses lock it already holds multiple times Point 12: Java maintains lock counter - 
+incremented on each entry Point 13: Lock counter decremented on each exit Point 14: Lock 
+released only when counter reaches zero Point 15: Without reentrancy: thread would 
+deadlock itself Point 16: Would try to acquire lock it already holds - permanent blocking
+
+=== Q2-13 ===
+SCENARIO-BASED QUESTIONS
+Question 1 (12 Marks): Debug and Fix
+Question: The following multi-threaded program has several concurrency bugs. Identify all 
+issues, explain why they're problems, and provide a corrected version.
+public class DataProcessor {
+    private List<Integer> data = new ArrayList<>();
+    public volatile boolean processing = false;
+  
+    public void addData(int value) {
+        data.add(value);
+    }
+  
+    public void process() {
+        if (processing) {
+            return;
+        }
+        processing = true;
+        for (Integer value : data) {
+            System.out.println(value * 2);
+        }
+        processing = false;
+    }
+}
+Answer Guide (24 points × 0.5 marks each):
+Issue 1 - Point 1: ArrayList is not thread-safe Point 2: Multiple threads calling addData() 
+can corrupt internal array Point 3: Concurrent modifications can cause 
+ArrayIndexOutOfBoundsException Point 4: Solution: Synchronize addData() or use 
+ConcurrentLinkedQueue
+Issue 2 - Point 5: Check-then-act race condition on processing flag Point 6: Multiple threads 
+can pass the if (processing) check simultaneously Point 7: Both threads then set 
+processing=true and execute concurrently Point 8:volatile alone doesn't make compound 
+operations atomic
+Issue 3 - Point 9: ConcurrentModificationException risk in process() Point 10: Thread 
+iterating over data while another adds to it Point 11: Iterator fails fast and throws 
+exception Point 12: Need to synchronize or take snapshot
+Corrected Version:
+import java.util.ArrayList;
+import java.util.List;
+public class DataProcessor {
+    private final List<Integer> data = new ArrayList<>();
+    private boolean processing = false;
+  
+
+=== Q2-14 ===
+    public synchronized void addData(int value) {
+        data.add(value);
+    }
+  
+    public void process() {
+        List<Integer> snapshot;
+  
+        synchronized(this) {
+            if (processing) {
+                return;
+            }
+            processing = true;
+            snapshot = new ArrayList<>(data);
+        }
+  
+        try {
+            for (Integer value : snapshot) {
+                System.out.println(value * 2);
+            }
+        } finally {
+            synchronized(this) {
+                processing = false;
+            }
+        }
+    }
+}
+Point 13: Synchronize addData() to protect ArrayList modifications Point 14: Remove 
+volatile as synchronization provides visibility guarantee Point 15: Synchronize the check-
+and-set of processing flag Point 16: This makes the compound operation atomic Point 
+17: Create snapshot of data inside synchronized block Point 18: Ensures consistent view of 
+data at point in time Point 19: Iterate over snapshot outside synchronized block Point 
+20: Reduces lock holding time for better concurrency Point 21: Use try-finally to ensure 
+processing flag reset Point 22: Synchronize the flag reset to ensure visibility Point 
+23: Alternative: Use ConcurrentLinkedQueue instead of ArrayList Point 24: Alternative: Use 
+ReentrantLock for more control
+
+=== Q2-15 ===
+CONCEPT APPLICATION QUESTIONS
+Question 1 (12 Marks): Design Thread-Safe Singleton
+Question: Design a thread-safe Singleton class using double-checked locking. Explain 
+why volatile is required and what problems occur without it. Include an alternative 
+implementation using static initialization.
+Answer Guide (24 points × 0.5 marks each):
+Double-Checked Locking Implementation:
+public class Singleton {
+    private static volatile Singleton instance;
+  
+    private Singleton() {
+        // Private constructor
+    }
+  
+    public static Singleton getInstance() {
+        if (instance == null) {              // Check 1: No locking
+            synchronized(Singleton.class) {
+                if (instance == null) {      // Check 2: With lock
+                    instance = new Singleton();
+                }
+            }
+        }
+        return instance;
+    }
+}
+Point 1: Instance variable declared static for class-level sharing Point 2: Instance variable 
+declared volatile for memory visibility Point 3: Private constructor prevents direct 
+instantiation Point 4: getInstance() is static factory method Point 5:First check (outside lock) 
+- fast path for existing instance Point 6: Avoids synchronization overhead after 
+initializationPoint 7: Enter synchronized block only if instance is null Point 8: Second check 
+(inside lock) - ensures only one thread creates instance Point 9: Necessary because multiple 
+threads may pass first check Point 10: Without volatile: Instruction reordering problem Point 
+11: JVM may reorder: (1) allocate memory, (2) assign reference, (3) call constructor Point 
+12:Another thread may see non-null reference to partially constructed object Point 
+13: volatile prevents reordering - ensures construction completes before reference 
+assignment Point 14: volatile creates happens-before relationship for memory visibility
+Alternative: Static Initialization
+public class Singleton {
+    private static final Singleton INSTANCE = new Singleton();
+  
+    private Singleton() {
+        // Private constructor
+    }
+  
+
+=== Q2-16 ===
+    public static Singleton getInstance() {
+        return INSTANCE;
+    }
+}
+Point 15: Static initialization is thread-safe by JVM guarantee Point 16: Class loading 
+mechanism provides synchronization Point 17: Instance created when class first 
+loaded Point 18: Only one thread loads class at a time Point 19: No explicit synchronization 
+needed - simpler implementation Point 20: Trade-off: Eager initialization vs lazy 
+initialization Point 21: Eager: Instance created at class load even if never used Point 
+22: Lazy (double-checked): Instance created only when first requested Point 23: Lazy 
+initialization better for expensive objects Point 24: Static initialization better for simplicity 
+and guaranteed thread safety
+EXAM PREPARATION TIPS
+1. Fundamentals First: Master thread states, creation methods, and lifecycle
+2. Understand Mechanisms: Know how wait/notify, locks, and memory visibility work
+3. Practice Patterns: Producer-Consumer and Reader-Writer are common questions
+4. Code by Hand: Practice writing synchronized code without IDE
+5. Debug Skills: Be able to spot race conditions and fix them
+6. Know Trade-offs: Understand when to use each synchronization mechanism
+7. Memory Model: Understand happens-before and visibility guarantees
+8. Common Mistakes: Study the common pitfalls section thoroughly

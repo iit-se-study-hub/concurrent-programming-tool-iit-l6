@@ -1,0 +1,90 @@
+<<348>>
+මේක පස්සේ වැදගත් වෙන්නේ ඇයි: «synchronized» instance method එකකින් lock වෙන්නේ **එක object එකක්** විතරයි, ඒත් «static synchronized» method එකකින් lock වෙන්නේ **මුළු class එකමයි**. ඒක හරියට තේරුම් ගන්න පුළුවන් වෙන්නේ instance සහ static අතර වෙනස දන්නවා නම් විතරයි.
+<<349>>
+Field එකකට «final» දැම්මම ඒකට එක පාරක් විතරයි value එකක් assign කරන්න පුළුවන්, ආයේ වෙන object එකකට point කරන්න බෑ: «private final Object lock = new Object();». අන්න ඒ නිසයි lock objects «private final» විදියට හදන්නේ.
+<<350>>
+«Counter c1 = new Counter(); Counter c2 = new Counter();» හැම Counter එකකටම «int count» සහ «static int total» තියෙනවා. එතකොට «count» variables කීයක් තියෙනවද, «total» variables කීයක් තියෙනවද?
+<<351>>
+«count» variables දෙකක් (හැම object එකකටම එක ගානේ) සහ «total» එකක් විතරයි (static නිසා මුළු class එකටම පොදුයි).
+<<352>>
+Inheritance, interfaces සහ @Override
+<<353>>
+Interface එකක් කියන්නේ හරියට job contract එකක් වගේ: "අත්සන් කරන ඕනම කෙනෙක්ට run() කරන්න පුළුවන් වෙන්න ඕනේ". Class එකකට contracts ගොඩකට අත්සන් කරන්න පුළුවන් වුණාට ඉන්න පුළුවන් එක parent කෙනෙක් විතරයි.
+<<354>>
+«extends» = **එක** parent class එකකින් inherit වෙනවා. «implements» = interface එකක තියෙන methods ටික දෙනවා කියලා පොරොන්දු වෙනවා (ඔයාට **ගොඩක්** interfaces implement කරන්න පුළුවන්). «@Override» කියන්නේ parent ගේ හරි interface එකේ හරි තියෙන method එකක් වෙනුවට අලුත් එකක් දාන එක.
+<<355>>
+extends: එක parent කෙනෙක් විතරයි
+<<356>>
+implements: interfaces ගොඩක් පුළුවන්
+<<357>>
+@Override run()
+<<358>>
+Inheritance නිසා එක class එකකට තව class එකක දේවල් ආයේ පාවිච්චි කරන්න පුළුවන්: «class MyThread extends Thread» කිව්වම Thread එකක තියෙන හැමදේම එයාටත් ලැබෙනවා, ඊට පස්සේ ඕන තැන් විතරක් වෙනස් කරගන්න පුළුවන්.
+<<359>>
+«@Override public void run() {…}» කියන එකෙන් parent ගේ «run()» එක replace කරනවා. මේ annotation එකෙන් compiler ට කියනවා ඔයා ඇත්තටම override කරනවද කියලා check කරන්න කියලා (එතකොට «Run()» වගේ typo එකක් වුණොත් ඒක error එකක් විදියට පෙන්නනවා).
+<<360>>
+[[interface]] එකක තියෙන්නේ body එකක් නැති methods ලිස්ට් එකක් විතරයි. «Runnable» එකේ තියෙන්නේ එක method එකයි: «void run()». «class MyRunnable implements Runnable» කියලා ලිව්වොත් අනිවාර්යයෙන්ම «run()» method එක දෙන්න ඕනේ.
+<<361>>
+Java වලදී අවසර තියෙන්නේ **එක** parent class එකකට විතරයි, ඒත් interfaces **ගොඩක්** පුළුවන්. දැනටමත් «extends Employee» කරලා තියෙන class එකකට ආයේ «Thread» extend කරන්න බෑ, හැබැයි එයාට තාමත් «implements Runnable» කරන්න පුළුවන්. අන්න ඒක තමයි Runnable වලට වැඩි කැමැත්තක් දක්වන්න ප්‍රධානම හේතුව.
+<<362>>
+ඔයාට හම්බවෙන interfaces ටිකක්: «Runnable» (run), «Callable<V>» (call), «Executor» / «ExecutorService», «Lock», «BlockingQueue<E>», «ThreadFactory». ඔයා program එක ලියන්නේ interface එකට අනුව, ඊට පස්සේ අදාළ class එක තෝරගන්නවා («ExecutorService ex = Executors.newFixedThreadPool(3)»).
+<<363>>
+Polymorphism: «Thread» variable එකකට «MyThread» object එකක් දාගෙන ඉන්න පුළුවන්, ඊට පස්සේ «start()» call කළාම run වෙන්නේ **MyThread එකේ** «run()» method එකයි. මොන method එකද run වෙන්නේ කියලා තීරණය කරන්නේ object එකේ ඇත්තම class එකයි.
+<<364>>
+«class Report extends Document» එකට එයාගෙම thread එකක run වෙන්න ඕන වෙලා තියෙනවා. එයාට «extends Thread» කරන්න පුළුවන්ද? එයා මොකක්ද කරන්න ඕනේ?
+<<365>>
+බෑ, Java වලදී අවසර තියෙන්නේ එක superclass එකකට විතරයි, එයා දැනටමත් Document extend කරලයි තියෙන්නේ. එයා කරන්න ඕනේ «implements Runnable» දාලා «new Thread(report)» එකට pass කරන එකයි.
+<<366>>
+Anonymous classes සහ lambdas
+<<367>>
+Named class එකක් කියන්නේ print කරපු manual එකක් වගේ; lambda එකක් කියන්නේ මේ දැන් ඕන කරන එකම එක උපදෙස ලියපු sticky note එකක් වගේ.
+<<368>>
+Anonymous class එකකින් කරන්නේ එක පාරක් විතරක් පාවිච්චි කරන class එකක් එතනම inline ලියන එක. Lambda «() -> {…}» කියන්නේ Runnable හරි Callable හරි වගේ **එක** method එකක් විතරක් තියෙන interface එකක කෙටි ක්‍රමය.
+<<369>>
+new Runnable() {…}
+<<370>>
+එක method එකක් තියෙන interface එක
+<<371>>
+effectively final
+<<372>>
+Anonymous class: «Runnable task = new Runnable() { public void run() { … } };» කියන එකෙන් නමක් නැති class එකක් එක පාරින්ම define කරලා හදනවා. පොඩි, එක පාරක් විතරක් කරන වැඩ වලට මේක හරිම ලේසියි.
+<<373>>
+[[lambda|lambda]]: «Runnable task = () -> System.out.println("hi");». «()» කියන්නේ parameter list එක (මොකුත් නෑ), «->» කියන්නේ "කරනවා" කියන එක, දකුණු පැත්තේ තියෙන්නේ body එක. Statements කිහිපයක් තියෙනවා නම් «{ }» පාවිච්චි කරන්න.
+<<374>>
+Lambdas වැඩ කරන්නේ **functional interface** එකකට විතරයි: ඒ කියන්නේ හරියටම එක abstract method එකක් විතරක් තියෙන interface එකකට. Runnable («run») සහ Callable («call») දෙකම ඒකට ගැලපෙන නිසා දෙකම lambdas විදියට ලියන්න පුළුවන්.
+<<375>>
+Value එකක් return කරන lambda එකක් Callable එකක් වෙනවා: «executor.submit(() -> 6 * 7)» එකෙන් «Future<Integer>» එකක් return කරනවා. Return value එකක් නැති lambda body එකක් සලකන්නේ Runnable එකක් විදියටයි.
+<<376>>
+Lambdas වලට පාවිච්චි කරන්න පුළුවන් **effectively final** (කවදාවත් ආයේ value එක වෙනස් කරන්නේ නැති) local variables විතරයි. ඒ නිසයි loops ඇතුළේ මුලින්ම counter එක copy කරගන්නේ: «final int n = i; new Thread(() -> print(n)).start();».
+<<377>>
+ඇයි මේක compile වෙන්නේ නැත්තේ? «for (int i = 0; i < 3; i++) new Thread(() -> System.out.println(i)).start();»
+<<378>>
+Loop එකේ හැම පියවරකදීම «i» වෙනස් වෙනවා, ඒ නිසා ඒක effectively final නෙවෙයි. මුලින්ම ඒක copy කරගන්න: «int n = i;» කියලා දාලා lambda එක ඇතුළේ «n» print කරන්න.
+<<379>>
+Exceptions: try, catch, finally සහ throws
+<<380>>
+try කියන්නේ සර්කස් එකේ කඹේ උඩ යන වැඩේ වගේ, catch කියන්නේ යටින් දාලා තියෙන safety net එක, finally කියන්නේ වැටුණත් නැතත් හැමදාම අන්තිමට ඇවිත් පිට්ටනිය අස් කරන crew එක.
+<<381>>
+Fail වෙන්න ඉඩ තියෙන code එක දාන්නේ «try» ඇතුළට. «catch» එකෙන් අදාළ exception එක handle කරනවා. «finally» **හැමවෙලේම** run වෙනවා, ඒ නිසයි unlocks සහ releases ඒක ඇතුළට දාන්නේ. Checked exceptions අනිවාර්යයෙන්ම catch කරන්න ඕනේ නැත්නම් «throws» දාලා declare කරන්න ඕනේ.
+<<382>>
+finally හැමවෙලේම run වෙනවා
+<<383>>
+throws InterruptedException
+<<384>>
+«try { Thread.sleep(1000); } catch (InterruptedException e) { … }». «try» ඇතුළේ තියෙන දෙයක් throw කළොත්, Java කෙලින්ම ගැලපෙන «catch» එකට පනිනවා, «try» එකේ ඉතුරු ටික skip කරනවා.
+<<385>>
+**Checked** exceptions («InterruptedException», «ExecutionException» වගේ ඒවා) අනිවාර්යයෙන්ම catch කරන්න ඕනේ නැත්නම් declare කරන්න ඕනේ: «void work() throws InterruptedException». **Unchecked** ඒවා («RuntimeException», «IllegalStateException», «NullPointerException») එහෙම කරන්නම ඕනේ නෑ.
+<<386>>
+«try» එක සාමාන්‍ය විදියට ඉවර වුණත්, throw කළත්, කලින්ම return වුණත් «finally { … }» run වෙනවා. අන්න ඒ නිසයි හැම «lock.unlock()» සහ «sem.release()» එකක්ම «finally» ඇතුළේ තියෙන්නේ.
+<<387>>
+හිස් «catch» එකක් දාන එකෙන් හරි print විතරක් කරන එකෙන් හරි ප්‍රශ්නේ හැංගෙනවා. «InterruptedException» එකක් ආවොත් signal එක තියාගන්න «Thread.currentThread().interrupt();» call කරන්න.
+<<388>>
+Wrapping: task එකක් ඇතුළේ throw වෙන exception එකක් «future.get()» එකෙන් ආපහු එන්නේ «ExecutionException» එකක් ඇතුළේ wrap වෙලා. «e.getCause()» එකෙන් මුල් exception එක ගන්න පුළුවන්.
+<<389>>
+try-with-resources: «try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) { … }» කියන එකෙන් exception එකක් ආවත් block එක ඉවර වෙද්දී resource එක ඉබේම close වෙනවා.
+<<390>>
+«lock.lock(); doWork(); lock.unlock();» මෙතන «doWork()» throw කළොත් මොකක්ද වරදින්නේ, ඒක හදන්නේ කොහොමද?
+<<391>>
+«unlock()» එක skip වෙනවා, එතකොට lock එක හැමදාටම අල්ලගෙන ඉන්න නිසා අනිත් හැම thread එකක්ම block වෙනවා. විසඳුම: «lock.lock(); try { doWork(); } finally { lock.unlock(); }».
+<<392>>
+Generics, collections සහ wrapper types

@@ -1,0 +1,98 @@
+<<20001>>
+Java basics · before concurrency
+<<20002>>
+Classes, objects, fields and constructors
+<<20003>>
+A class is the blueprint; objects are the houses built from it. Each house has its own rooms (fields), but they all follow one plan.
+<<20004>>
+A **class** describes data (fields) and behaviour (methods). «new» builds an **object** from it, and the **constructor** fills in its starting values.
+<<20005>>
+this = the current object
+<<20006>>
+static = shared by the class
+<<20007>>
+A class is a plan, an object is a thing built from the plan. «class Employee» describes every employee; «new Employee(1, "Karthik", 10000, 20)» makes one real employee in memory.
+<<20008>>
+Fields hold the object's data («private double basicSalary;»). Methods are what it can do («calculateSalary()»). A constructor has the class's name and no return type, and runs once when «new» is called.
+<<20009>>
+«this» means "the object this code is running on". «this.name = name;» copies the parameter into the field of the same name.
+<<20010>>
+Access modifiers: «private» = only this class can touch it · «public» = anyone can. Concurrency code keeps shared data «private» so every access goes through methods you can lock.
+<<20011>>
+«static» belongs to the **class**, not to one object: one «static int totalCount» is shared by every object. Instance fields (no «static») exist once per object.
+<<20012>>
+Why it matters later: a «synchronized» instance method locks **one object**, a «static synchronized» method locks the **whole class**. You can only follow that if you know instance vs static.
+<<20013>>
+«final» on a field means it is assigned once and never re-pointed: «private final Object lock = new Object();». That is why lock objects are «private final».
+<<20014>>
+«Counter c1 = new Counter(); Counter c2 = new Counter();» Each Counter has «int count» and «static int total». How many «count» variables and how many «total» variables exist?
+<<20015>>
+Two «count» variables (one per object) and only one «total» (static, shared by the class).
+<<20016>>
+Inheritance, interfaces and @Override
+<<20017>>
+An interface is a job contract: "whoever signs must be able to do run()". A class can sign many contracts but has only one parent.
+<<20018>>
+«extends» = inherit from **one** parent class. «implements» = promise to provide an interface's methods (you may implement **many**). «@Override» replaces a parent's or interface's method.
+<<20019>>
+extends: one parent only
+<<20020>>
+implements: many interfaces
+<<20021>>
+@Override run()
+<<20022>>
+Inheritance lets a class reuse another: «class MyThread extends Thread» gets everything a Thread has, then changes the parts it needs.
+<<20023>>
+«@Override public void run() {…}» replaces the parent's «run()». The annotation asks the compiler to check you really are overriding (a typo like «Run()» would then be an error).
+<<20024>>
+An [[interface]] lists methods without bodies. «Runnable» has one method: «void run()». «class MyRunnable implements Runnable» must provide «run()».
+<<20025>>
+Java allows only **one** parent class but **many** interfaces. A class that already «extends Employee» cannot also extend «Thread», but it can still «implements Runnable». That is the main reason Runnable is preferred.
+<<20026>>
+Interfaces you will meet: «Runnable» (run), «Callable<V>» (call), «Executor» / «ExecutorService», «Lock», «BlockingQueue<E>», «ThreadFactory». You program to the interface and pick a class later («ExecutorService ex = Executors.newFixedThreadPool(3)»).
+<<20027>>
+Polymorphism: a «Thread» variable can hold a «MyThread» object, and calling «start()» runs **MyThread's** «run()». The object's real class decides which method runs.
+<<20028>>
+«class Report extends Document» needs to run on its own thread. Can it «extends Thread»? What should it do?
+<<20029>>
+No, Java allows only one superclass and it already extends Document. It should «implements Runnable» and be passed to «new Thread(report)».
+<<20030>>
+Anonymous classes and lambdas
+<<20031>>
+A named class is a printed manual; a lambda is a sticky note with the one instruction you need right now.
+<<20032>>
+An anonymous class writes a one-off class inline. A lambda «() -> {…}» is the short form for an interface with **one** method, such as Runnable or Callable.
+<<20033>>
+new Runnable() {…}
+<<20034>>
+one-method interface
+<<20035>>
+effectively final
+<<20036>>
+Anonymous class: «Runnable task = new Runnable() { public void run() { … } };» defines and creates a nameless class in one go. Handy for small, one-time jobs.
+<<20037>>
+[[lambda|lambda]]: «Runnable task = () -> System.out.println("hi");». «()» is the parameter list (none), «->» means "does", the right side is the body. Use «{ }» for several statements.
+<<20038>>
+Lambdas work only for a **functional interface**: an interface with exactly one abstract method. Runnable («run») and Callable («call») qualify, so both can be lambdas.
+<<20039>>
+A lambda that returns a value becomes a Callable: «executor.submit(() -> 6 * 7)» returns a «Future<Integer>». A lambda body without a return value is treated as a Runnable.
+<<20040>>
+Lambdas can only use local variables that are **effectively final** (never reassigned). That is why loops copy the counter first: «final int n = i; new Thread(() -> print(n)).start();».
+<<20041>>
+Why does this not compile? «for (int i = 0; i < 3; i++) new Thread(() -> System.out.println(i)).start();»
+<<20042>>
+«i» changes on every loop step, so it is not effectively final. Copy it first: «int n = i;» and print «n» inside the lambda.
+<<20043>>
+Exceptions: try, catch, finally and throws
+<<20044>>
+try is the trapeze act, catch is the safety net, and finally is the crew that always tidies the ring afterwards, fall or no fall.
+<<20045>>
+Code that can fail goes in «try». «catch» handles a specific exception. «finally» **always** runs, which is why unlocks and releases go there. Checked exceptions must be caught or declared with «throws».
+<<20046>>
+finally always runs
+<<20047>>
+throws InterruptedException
+<<20048>>
+«try { Thread.sleep(1000); } catch (InterruptedException e) { … }». If something in «try» throws, Java jumps to the matching «catch» and skips the rest of the «try».
+<<20049>>
+**Checked** exceptions (like «InterruptedException», «ExecutionException») must be caught or declared: «void work() throws InterruptedException». **Unchecked** ones («RuntimeException», «IllegalStateException», «NullPointerException») don't have to be.

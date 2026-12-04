@@ -1,0 +1,96 @@
+<<20050>>
+«finally { … }» runs whether the «try» finished normally, threw, or returned early. That is why every «lock.unlock()» and «sem.release()» lives in «finally».
+<<20051>>
+An empty «catch» or one that only prints hides the problem. For «InterruptedException» call «Thread.currentThread().interrupt();» to keep the signal.
+<<20052>>
+Wrapping: an exception thrown inside a task comes back from «future.get()» wrapped in «ExecutionException». «e.getCause()» gives the original one.
+<<20053>>
+try-with-resources: «try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) { … }» closes the resource automatically at the end of the block, even after an exception.
+<<20054>>
+«lock.lock(); doWork(); lock.unlock();» What goes wrong if «doWork()» throws, and how do you fix it?
+<<20055>>
+«unlock()» is skipped, so the lock stays held forever and every other thread blocks. Fix: «lock.lock(); try { doWork(); } finally { lock.unlock(); }».
+<<20056>>
+Generics, collections and wrapper types
+<<20057>>
+Generics are labels on storage boxes: a box marked "Integer" only takes Integers, so you never pull out a surprise.
+<<20058>>
+«List<Integer>» means "a list that only holds Integers". Collections («ArrayList», «ArrayDeque», «HashMap») store objects, so primitives are boxed: «int» ↔ «Integer».
+<<20059>>
+Generics put the element type in angle brackets: «BlockingQueue<Integer> queue = new ArrayBlockingQueue<>(10);». The empty «<>» (diamond) lets Java fill in «Integer» for you.
+<<20060>>
+A class can be generic too: «class MultiSlotMailbox<T>» works for any type «T»; «MultiSlotMailbox<String>» then only accepts Strings.
+<<20061>>
+Collections you will see: · «List» / «ArrayList»: ordered, index-based · «Queue» / «ArrayDeque» / «LinkedList»: add at the back, remove from the front · «Map» / «HashMap»: key → value. None of these are thread-safe on their own.
+<<20062>>
+Collections hold objects, so primitives get wrapper classes: «int» → «Integer», «double» → «Double», «boolean» → «Boolean». Java converts automatically (autoboxing). «Callable<Integer>» returns an «Integer», not an «int».
+<<20063>>
+«==» compares **references** (same object?), «equals()» compares **values**. «Integer» −128…127 are cached, so «==» seems to work for small numbers and then fails for 128. The same caching is why locking on an Integer or String literal is dangerous.
+<<20064>>
+«Integer a = 127, b = 127; Integer c = 128, d = 128;» What do «a == b» and «c == d» print?
+<<20065>>
+«true» then «false». 127 comes from the shared Integer cache (same object); 128 creates two different objects. Use «equals()» to compare values.
+<<20066>>
+Stack, heap and references
+<<20067>>
+Each worker (thread) has a private desk (stack) for scratch work; the office filing cabinet (heap) is shared by everyone.
+<<20068>>
+Local variables live on a thread's **own stack**. Objects live on the **shared heap**. Two threads holding a reference to the same object are sharing it, and that sharing is where races come from.
+<<20069>>
+stack: one per thread
+<<20070>>
+variables hold references
+<<20071>>
+Every thread gets its own [[stack]]: its method calls and local variables. All threads in a program share one [[heap]], where every object made with «new» lives.
+<<20072>>
+A variable of a class type holds a **reference** (an address), not the object. «Counter a = new Counter(); Counter b = a;» gives one object and two references to it.
+<<20073>>
+Rule of thumb: local primitives and objects nobody else can reach are safe. Fields of an object two threads can reach (or «static» fields) are **shared** and need synchronization.
+<<20074>>
+Each CPU core may also cache heap values, so one thread can miss another's write. That is the **visibility** problem that «synchronized» and «volatile» solve in Week 2.
+<<20075>>
+Two threads both run «void work() { int n = 0; n++; counter.count++; }» on the same «counter» object. Which variable can race?
+<<20076>>
+Only «counter.count»: the Counter object is on the shared heap. «n» is a local on each thread's own stack, so each thread has its own copy.
+<<20077>>
+What is the difference between a class and an object?
+<<20078>>
+A class is the blueprint (fields + methods). An object is one instance built from it with «new», with its own copy of the instance fields.
+<<20079>>
+What does «static» mean on a field or method?
+<<20080>>
+It belongs to the class, not to any one object: one shared copy. Static methods can be called as «ClassName.method()» without an object, and a «static synchronized» method locks the class.
+<<20081>>
+In a constructor, why write «this.name = name;»?
+<<20082>>
+The parameter «name» hides the field «name». «this.name» refers to the object's field, so the line copies the parameter into the field.
+<<20083>>
+Difference between «extends» and «implements»?
+<<20084>>
+«extends» inherits from one parent class (code and fields come with it). «implements» promises to provide an interface's methods; a class may implement many interfaces.
+<<20085>>
+What does «@Override» do, and what happens if you write «public void Run()» in a Thread subclass?
+<<20086>>
+It tells the compiler you mean to replace an inherited method. With «Run()» (capital R) and «@Override», compilation fails because no such method exists to override; without the annotation it quietly becomes a new method and «start()» runs the empty original «run()».
+<<20087>>
+Rewrite as a lambda:
+
+«Runnable r = new Runnable() {»
+«    public void run() { System.out.println("Hello"); }»
+«};»
+<<20088>>
+«Runnable r = () -> System.out.println("Hello");»
+<<20089>>
+Why can both Runnable and Callable be written as lambdas, but not a class like Thread?
+<<20090>>
+A lambda needs a functional interface: an interface with exactly one abstract method. Runnable («run») and Callable («call») are; Thread is a class, so you pass a lambda to its constructor instead.
+<<20091>>
+Is «InterruptedException» checked or unchecked, and what does that force you to do?
+<<20092>>
+Checked. Any call that can throw it («sleep», «join», «wait», «take», «acquire») must be inside a «try/catch» or in a method that declares «throws InterruptedException».
+<<20093>>
+A method has «try { return 5; } finally { System.out.println("done"); }». Is "done" printed?
+<<20094>>
+Yes. «finally» runs even when the «try» block returns, right before the method actually returns 5.
+<<20095>>
+What does «BlockingQueue<Integer> q = new ArrayBlockingQueue<>(5);» declare?

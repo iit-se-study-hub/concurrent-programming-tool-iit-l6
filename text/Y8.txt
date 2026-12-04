@@ -1,0 +1,57 @@
+#### Y8 = W8 Lecture Notes + Week Codes/Week 8 Exercise.pdf (3 pages)
+
+=== Y8-01 ===
+Exercise 1
+Create a class named BookingTicket that implements Runnable.
+Each booking task should contain a customer ID.
+Implement the run() method to:
+Display the thread name and customer ID when booking starts.
+Simulate the booking process using Thread.sleep(1000).
+Display the thread name and customer ID when booking finishes.
+In the main class, create a ThreadPoolExecutor with the following 
+configuration:
+Core pool size: 2
+Maximum pool size: 4
+Keep-alive time: 5 seconds
+Time unit: SECONDS
+Work queue: ArrayBlockingQueue with capacity 5
+Rejection policy: CallerRunsPolicy
+Submit 20 booking tasks to the executor, using customer IDs from 0 to 19.
+After submitting all tasks:
+Initiate a graceful shutdown.
+Make the main thread wait for a maximum of 2 seconds for executor 
+termination.w
+Display whether the executor terminated within the given time.
+Exercise 2
+Part 1: Create the Electricity class
+
+=== Y8-02 ===
+Create a class named Electricity.
+Declare the following instance variables:
+houseID – integer
+unit – integer
+ratePerUnit – double
+Create a parameterized constructor to initialize these variables.
+Create a method named calculateTotalBill() that returns the total electricity 
+bill.
+Formula:
+Total Bill = Units Consumed × Rate Per Unit
+Part 2: Create the BillCalculation class
+Create a class named BillCalculation.
+Implement Callable<Double>.
+Pass an Electricity object through the constructor.
+
+=== Y8-03 ===
+Override the call() method.
+Inside the call() method, calculate and return the electricity bill using the 
+calculateTotalBill() method.
+Part 3: Create the ElectricityMain class
+Create an array of 10 Electricity objects.
+Initialize the objects using the random values:
+Create an ExecutorService using Executors.newFixedThreadPool(3).
+Create a List<Future<Double>> to store the results.
+Submit each BillCalculation task to the executor using submit().
+Store every returned Future object in the list.
+Retrieve each electricity bill using the get() method of Future.
+Display the electricity bill for each house.
+Shut down the ExecutorService after retrieving the results.s

@@ -1,0 +1,1001 @@
+#### W1 Lecture Notes + Week Codes\Week 01 Code\6SENG006C_Concurrent_Programming_Week_01 (1).docx
+6SENG006C Concurrent Programming
+Week 1 - Creating Concurrency
+Detailed Lecture Notes, Tutorials, Practical Exercises and Model Answers
+
+
+
+1. Four-Hour Teaching and Tutorial Plan
+The session should move in a deliberate sequence: first understand concurrency, then create simple Java threads, then observe unpredictable scheduling, and finally demonstrate why shared data requires synchronisation. The practical exercises are intentionally small so students can focus on one concurrency concept at a time.
+
+
+2. Week 1 Learning Outcomes
+1.  Explain concurrent programming and why it is used.
+2.  Distinguish sequential programming from concurrent programming.
+3.  Distinguish concurrency from parallelism.
+4.  Explain the difference between a process and a thread.
+5.  Describe key thread characteristics, including shared heap memory and separate call stacks.
+6.  Identify the Java main thread and obtain the current thread name.
+7.  Create a thread by extending the Thread class.
+8.  Explain the difference between start() and run().
+9.  Create a task by implementing Runnable.
+10.  Create a Runnable using an anonymous class and a lambda expression.
+11.  Explain why implementing Runnable is generally preferable to extending Thread.
+12.  Explain the role of Callable and Future for result-producing tasks.
+13.  Explain thread scheduling, time slicing, context switching and preemptive scheduling.
+14.  Explain why thread priority does not guarantee execution order.
+15.  Explain why start order is not the same as execution order.
+16.  Identify a shared resource and explain how a race condition can occur.
+17.  Identify a critical section and explain mutual exclusion.
+18.  Use synchronized to protect a simple shared operation.
+19.  Use join() to wait for worker threads to finish.
+
+PART A - DETAILED LECTURE NOTES
+3. Introduction to Concurrent Programming
+3.1 What is Concurrent Programming?
+Concurrent programming is the design of software in which multiple tasks can make progress during overlapping periods of time. The important word is progress: concurrency does not require every task to be physically executing at the exact same instant.
+
+A single processor core can support concurrency by switching between runnable threads. On a multi-core processor, some of those threads may also execute in parallel.
+3.2 Why Do We Need Concurrency?
+• To keep interactive applications responsive while background work is performed.
+• To allow servers to handle multiple requests or clients.
+• To overlap independent activities instead of forcing every activity to wait for unrelated work.
+• To make useful progress while one activity is waiting for I/O such as files, networks or databases.
+• To use multiple CPU cores where the workload can genuinely run in parallel.
+Examples include web servers, banking systems, messaging applications, games, mobile applications, database systems and background file processing.
+
+4. Sequential vs Concurrent Programming
+4.1 Sequential Programming
+A sequential program performs work according to ordinary control flow. One operation normally completes before the next operation begins.
+
+
+In this program, taskTwo() cannot begin until taskOne() returns. The ordering is therefore straightforward to reason about.
+4.2 Concurrent Programming
+In a concurrent design, independent tasks may be represented by separate threads. Their operations can overlap and may be interleaved.
+
+The exact output order may differ between runs. The program should therefore not depend on an accidental thread schedule.
+Exercise 1 - Sequential Number and Letter Tasks
+Create two ordinary methods. The first method should print the numbers 1 to 5. The second method should print the letters A to E. Call both methods from main().
+
+Answer these questions:
+1.  Which method always executes first?
+2.  Can printLetters() begin before printNumbers() finishes?
+3.  Is the program concurrent?
+
+5. Concurrency vs Parallelism
+5.1 Concurrency
+Concurrency means that several tasks are active and can make progress during overlapping periods. On a single core, the CPU may switch rapidly among them.
+
+5.2 Parallelism
+Parallelism means that multiple tasks are physically executing at the same time, normally on different CPU cores or processing units.
+
+
+6. Process vs Thread
+6.1 Process
+A process is an executing instance of a program. A browser, an IDE, a database server and a Java application may each execute in one or more processes. A process normally has its own address space and operating-system resources.
+6.2 Thread
+A thread is a unit or path of execution inside a process. A single Java process can contain the main thread and many worker threads.
+
+
+
+
+7. Thread Characteristics
+• Threads are generally lighter weight than processes.
+• Threads in the same Java process share heap objects and many process resources.
+• Each thread has its own call stack and execution state.
+• Threads execute independently once started.
+• Runnable threads are scheduled by the JVM together with the underlying operating system.
+• The exact interleaving of independent threads should normally be treated as nondeterministic.
+• Shared mutable state requires coordination when correctness depends on atomic or ordered access.
+7.1 The Java Main Thread
+Every ordinary Java application begins execution with at least one thread. The main() method is executed by the main thread.
+
+Typical output:
+
+8. Creating a Thread by Extending Thread
+One direct way to create a thread is to create a class that extends Thread and override run(). The run() method contains the work performed by the thread.
+
+Create and start the thread:
+
+8.1 Understanding run()
+run() describes the work that the thread performs. Calling run() directly is still only a normal Java method call on the current thread.
+8.2 Understanding start()
+start() asks the JVM to start a new thread of execution. The JVM then arranges for that new thread to invoke run().
+
+8.3 start() vs run()
+
+Mini Exercise 2 - Your First Worker Thread
+Create a class called HelloThread that extends Thread. Its run() method should print the current thread name and the message "Hello from the worker" three times. Start it from main().
+
+Then replace thread.start() with thread.run() and compare the displayed thread name.
+BREAK 1 - 15 MINUTES
+
+9. Creating a Task Using Runnable
+Runnable separates the task from the Thread object that executes the task. The class implements Runnable and provides a run() method.
+
+Create a Runnable object and give it to a Thread:
+
+
+10. Why Extending Thread is Usually Not Recommended
+10.1 Java Has Single Class Inheritance
+If a class already extends another class, it cannot also extend Thread. Implementing Runnable avoids consuming the single class-inheritance option.
+
+10.2 Better Separation of Responsibilities
+Runnable represents the task, while Thread represents an execution mechanism. This separation normally produces a cleaner object-oriented design and makes the task easier to reuse.
+10.3 Better Fit with Higher-Level Concurrency APIs
+Task objects can later be submitted to executors and thread pools. Therefore, final-year students should understand Thread subclassing, but should normally prefer task-based designs when practical.
+
+11. Creating a Thread Using an Anonymous Runnable
+For a small one-off task, an anonymous class can implement Runnable without creating a separately named class.
+
+The object implements Runnable, but the implementing class does not have an explicit source-level class name.
+12. Creating a Thread Using a Lambda Expression
+Runnable is a functional interface, so a short Runnable task can be expressed using a lambda expression.
+
+For introductory examples, lambda syntax makes short tasks compact. Students must still understand that the lambda represents a Runnable task; Thread is still the execution mechanism.
+Exercise 3 - Two Very Simple Concurrent Tasks
+Create two threads. The first prints "Java" five times. The second prints "Concurrency" five times. Use Runnable or lambda syntax and start both threads.
+
+Run the program several times. Do not try to force a particular order. Observe whether the output interleaves differently.
+13. Callable and Future - A Simple Introduction
+Runnable does not return a result because run() returns void. For a task that produces a value, Java provides Callable<V>. Its call() method returns a value and may throw checked exceptions.
+
+
+A simple class-based example avoids unnecessary functional-programming syntax:
+
+The task can be submitted to an ExecutorService and represented by a Future:
+
+For Week 1, students only need the relationship: Callable defines a result-producing task; Future represents its eventual result; get() obtains the result and may wait until it is available. ExecutorService is shown only because Callable cannot be started directly using new Thread(callable).
+14. Thread Scheduling and Time Slicing
+When several threads are runnable, the JVM and the operating system determine which threads receive processing time. A Java program should not normally assume one exact scheduling sequence.
+
+14.1 Time Slicing
+A scheduler may allow a thread to run for a period of time and then allow another runnable thread to execute. Rapid switching creates the appearance that many activities are progressing at once on one processor core.
+14.2 Context Switching
+When execution moves from one thread to another, the system must preserve and later restore execution state. This is a context switch. Context switching has overhead, so creating more threads does not automatically make an application faster.
+BREAK 2 - 15 MINUTES
+
+15. Thread Priority and Preemptive Scheduling
+15.1 Thread Priority
+Java exposes thread priorities from 1 to 10. The standard constants are:
+
+
+
+15.2 Preemptive Scheduling
+Modern operating systems normally use preemptive scheduling. A running thread can lose the processor so another runnable thread can execute. The first thread can later resume.
+
+16. Order of Thread Execution
+Calling start() in a particular order does not guarantee that the threads will execute or finish in that order.
+
+Possible observed orders include t1-t2-t3, t2-t1-t3, t3-t2-t1, or heavily interleaved output. The application must not depend on one accidental ordering unless explicit coordination is introduced.
+Exercise 4 - Observe Execution Order
+Create three threads named Thread-A, Thread-B and Thread-C. Each thread prints its name five times. Start them in A-B-C order. Run the program at least three times and compare the output.
+
+Questions: Did Thread-A always print first? Did it always finish first? Was every run identical?
+17. Resource Sharing
+Threads in the same process can share objects. For example, two threads can hold a reference to the same Counter, BankAccount or collection. This is efficient, but shared mutable state introduces correctness risks.
+
+17.1 Race Condition
+A race condition occurs when program correctness depends on the relative timing or interleaving of concurrent operations on shared state. One common example is a lost update.
+Consider the statement:
+
+Conceptually, this operation requires a read, a calculation and a write. It is not one indivisible read-modify-write operation.
+
+Suppose count starts at 10:
+
+
+18. Demonstration - Counter Without Synchronisation
+
+
+The logical expected result is 200000. Without safe coordination, some executions may produce a lower result because increments can overlap and updates can be lost. A race condition is timing dependent, so one correct-looking run does not prove that the code is thread-safe.
+19. Critical Section and Mutual Exclusion
+19.1 Critical Section
+A critical section is a region of code that accesses shared mutable state and requires controlled concurrent access for correctness. In the counter example, count++ is the critical operation.
+19.2 Mutual Exclusion
+Mutual exclusion means that only one thread at a time is allowed to execute a protected critical section associated with the same lock.
+
+19.3 Using synchronized
+Java can provide mutual exclusion using synchronized. For a synchronized instance method, the intrinsic monitor associated with the object is acquired before the method body executes and released when the synchronized method exits.
+
+When both worker threads use the same Counter object, only one thread at a time can execute the synchronized increment() method on that object.
+19.4 synchronized Block
+Instead of synchronising the entire method, a specific section can be protected:
+
+A narrower critical section can reduce unnecessary contention, but the locking strategy must still protect all accesses that participate in the same shared-state invariant.
+Exercise 5 - Make the Counter Thread-Safe
+Use the earlier unsafe Counter program. Run it first without synchronized. Then add synchronized to increment() and run the same program again. Keep t1.join() and t2.join() so main prints the result only after both worker threads have finished.
+1.  What is the shared resource?
+2.  Which statement is the critical operation?
+3.  Why can an update be lost without synchronisation?
+4.  What does synchronized change?
+5.  What result should be obtained after both threads complete?
+20. Waiting for Threads with join()
+Starting worker threads does not cause the main thread to wait automatically. If main must use a final result only after workers finish, it can call join() on those threads.
+
+join() causes the current thread to wait for the target thread to terminate. In this example, main waits for t1 and t2.
+
+21. Week 1 Conceptual Flow
+
+
+
+PART B - TUTORIALS AND PRACTICAL ACTIVITIES
+The exercises remain deliberately simple. Students should run concurrent programs several times and compare observations rather than assuming that a single run represents guaranteed behaviour.
+Tutorial 1 - Sequential or Concurrent?
+A university application performs these activities: calculate results, generate attendance reports, send notifications and generate summary statistics.
+1.  Which activities might be independent?
+2.  Which activities could potentially execute concurrently?
+3.  Which activities may have a dependency on another activity?
+4.  Would concurrency automatically make the application faster?
+5.  What risk appears if two tasks modify the same student record?
+Tutorial 2 - Concurrency vs Parallelism
+Classify each scenario as sequential, concurrent, parallel, or potentially both concurrent and parallel.
+1.  One cashier serves five customers one after another.
+2.  One chef works on several meals, switching whenever one meal is waiting.
+3.  Four chefs prepare four meals at the same time.
+4.  A web server handles requests from many users.
+5.  A four-core machine performs four independent calculations simultaneously.
+Practical 1 - Identify the Main Thread
+
+1.  What thread name is displayed? main
+2.  Which method is executing? main() method 
+3.  Did this code explicitly create an additional worker thread? No and every java application has atleast one thread 
+Practical 2 - Create a Thread by Extending Thread
+Create NumberPrinter extends Thread. Print 1 to 5 and include the current thread name. Create two NumberPrinter objects and start both. Run the program at least three times.
+
+Which constructor creates the Thread object? Thread()
+1.  Does the same worker always print first? No
+2.  Does one worker always finish first? No different time when you run different thread will finish first
+3.  Can start order be treated as execution order? No, Order of the thread cannot be determine
+Practical 3 - start() vs run()
+Use a Worker class whose run() method prints Thread.currentThread().getName(). First call worker.run(). Then create another Worker and call worker.start(). Compare the output.
+1.  Which thread executes run() when it is called directly? – main()
+2.  Which thread executes after start()? – worker thread
+3.  Which call actually creates concurrent execution? start()
+
+package lk.gugsi.cp.pt.week01;
+public class Practice3 {
+public static void main(String[] args) throws InterruptedException {
+Thread worker1 = new Thread(new Task(), "Task01");// NEW state 
+// NEW state doesnt make a thread alive
+System.out.println(worker1.isAlive());
+worker1.run();
+worker1.start();
+System.out.println(worker1.getState());
+System.out.println(worker1.isAlive());
+Thread.sleep(1000);
+System.out.println(worker1.getState());
+System.out.println(worker1.isAlive());
+}
+}
+
+Practical 4 - Runnable
+Rewrite NumberPrinter using Runnable. 
+class NumberPrinter implements Runnable {
+@Override
+public void run() {
+for (int i = 1; i <= 500; i++) {
+System.out.println(Thread.currentThread().getName() + " : " + i);
+}
+}
+}
+
+Create three Thread objects using the same Runnable task. Name them Worker-A, Worker-B and Worker-C.
+
+package lk.gugsi.cp.pt.week01;
+public class NumberPrinterTest {
+public static void main(String[] args) {
+Thread workerA = new Thread(new NumberPrinter(), "Worker-A");
+// Thread(Runnable target, String name)
+Thread workerB = new Thread(new NumberPrinter(), "Worker-B");
+Thread workerC = new Thread(new NumberPrinter(), "Worker-C");
+workerA.start();
+workerB.start();
+workerC.start();
+}
+}
+class NumberPrinter implements Runnable {
+@Override
+public void run() {
+for (int i = 1; i <= 5; i++) {
+System.out.println(Thread.currentThread().getName() + " : " + i);
+}
+}
+}
+
+Practical 5 - Anonymous Runnable
+Create one Thread using an anonymous Runnable. It should print "Anonymous task" three times together with the thread name.
+//Anonymous Inner Class
+Thread workerD = new Thread(new Runnable() {
+@Override
+public void run() {
+for(int i = 1; i <= 3; i++) {
+System.out.println(Thread.currentThread().getName()+" : Anonymous task");
+}
+}
+}, "Worker-D");
+workerD.start();
+
+Practical 6 - Lambda Runnable
+Create two lambda-based threads. One prints "A" five times and the other prints "B" five times. Start both and run the program repeatedly.
+// implementing the runnable and overriding the run method 
+// using Lambda function
+Runnable r1 = ()-> {
+// run method - body of the thread 
+for(int i = 1; i <= 5; i++) {
+System.out.println(Thread.currentThread().getName()+" : A");
+}
+};
+Thread workerE = new Thread(r1, "Worker E");
+Thread workerF = new Thread(()-> {
+// run method - body of the thread 
+for(int i = 1; i <= 5; i++) {
+System.out.println(Thread.currentThread().getName()+" : B");
+}
+}, "Worker F");
+
+workerE.start();
+workerF.start();
+
+
+Practical 7 - Simple Callable
+Create a class implementing Callable<Integer> that receives a number and returns its square. Use a single-thread ExecutorService, submit the task, obtain the result through Future<Integer>, print it and shut down the executor.
+
+Practical 8 - Thread Priority Experiment
+Create two threads that each print their name many times. Give one MIN_PRIORITY and the other MAX_PRIORITY. Run the program several times. Record whether the maximum-priority thread always starts or finishes first.
+The correct conclusion should be based on observation and the specification: priority must not be treated as a guarantee of execution order.
+Practical 9 - Race Condition
+Use one shared Counter and two worker threads. Each worker increments the counter 100,000 times. Wait for both using join() and print the final value. Run the program several times.
+1.  What result is logically expected?
+2.  Do all runs necessarily produce that result?
+3.  Why is count++ vulnerable to a lost update?
+Practical 10 - Make the Counter Thread-Safe
+Modify only the Counter class so that increment() is synchronized. Run exactly the same test again.
+1.  What is the critical section?
+2.  What lock is used by a synchronized instance method?
+3.  What does mutual exclusion mean here?
+4.  Why is join() still needed before printing the final result?
+Week 1 Integrated Challenge - Branch Processing
+A company has three branches: Colombo, Kandy and Galle. Each branch has five simple orders to process.
+1.  Represent the branch-processing activity using Runnable.
+2.  Create a separate thread for each branch.
+3.  Give each thread a meaningful name.
+4.  Print the branch name, order number and current thread name.
+5.  Run the program several times and record how the ordering changes.
+6.  Do not force a particular execution order.
+
+Extension question: if all three branch threads were updating one shared total-orders counter, what concurrency problem could occur and how might synchronized help?
+End-of-Week Review Questions
+1.  What is concurrent programming?
+2.  What is sequential programming?
+3.  What is the difference between concurrency and parallelism?
+4.  What is a process?
+5.  What is a thread?
+6.  What memory/resources can threads in the same process share?
+7.  What is the purpose of run()?
+8.  What is the purpose of start()?
+9.  What happens when run() is called directly?
+10.  What does Runnable represent?
+11.  Why is Runnable often preferable to extending Thread?
+12.  What is an anonymous Runnable?
+13.  Why can Runnable be represented by a lambda?
+14.  What problem does Callable solve compared with Runnable?
+15.  What does Future represent?
+16.  What is thread scheduling?
+17.  What is time slicing?
+18.  What is a context switch?
+19.  What is preemptive scheduling?
+20.  Does a higher thread priority guarantee earlier execution?
+21.  Does start order guarantee execution order?
+22.  What is a shared resource?
+23.  What is a race condition?
+24.  Why is count++ not safe when several threads update the same counter?
+25.  What is a critical section?
+26.  What is mutual exclusion?
+27.  What does synchronized provide in the counter example?
+28.  What does join() do?
+29.  Why is one successful run not proof that concurrent code is thread-safe?
+30.  Does concurrency automatically make a program faster?
+
+PART C - MODEL ANSWERS AND TEACHING KEY
+These are model responses. Equivalent answers should be accepted where the reasoning is technically correct and clearly justified.
+Answer Key - Exercise 1
+1.  printNumbers() executes first because it is called first from main().
+2.  No. In the sequential version, printLetters() is not called until printNumbers() returns.
+3.  No. This version uses ordinary sequential method calls.
+Answer Key - Mini Exercise 2
+When start() is used, the worker thread executes run(). When run() is called directly from main(), no new thread is created and the current main thread executes the method like an ordinary method call.
+Answer Key - Exercise 3
+The outputs from the two threads may interleave. One thread may print several messages before the other receives processor time. Students should not expect the same pattern on every run. Starting t1 before t2 does not define a guaranteed execution sequence.
+Answer Key - Exercise 4
+1.  Thread-A does not have to print first simply because it was started first.
+2.  Thread-A does not have to finish first.
+3.  Different runs may produce different interleavings.
+4.  Thread scheduling is influenced by the JVM and operating-system scheduler; the program should not assume an exact order without coordination.
+Answer Key - Exercise 5
+1.  The shared resource is the Counter object and, specifically, its mutable count field.
+2.  The critical operation is the read-modify-write represented by count++.
+3.  Two threads can read the same old value and then both write derived values, causing one update to be lost.
+4.  synchronized requires a thread to obtain the Counter object's intrinsic monitor before executing the synchronized instance method. This gives mutual exclusion for threads using the same Counter object and also establishes the relevant Java memory-visibility guarantees.
+5.  After both threads complete, the expected final value is 200000 when each increments 100000 times.
+Answer Key - Tutorial 1
+1.  Result calculation, attendance-report generation and summary statistics may be independent if they do not depend on one another or modify conflicting shared state. Notifications may depend on information produced by another task.
+2.  Independent activities can potentially execute concurrently.
+3.  For example, a result notification must wait until the required result exists.
+4.  No. Concurrency adds scheduling, coordination and context-switching overhead and may be limited by the workload and hardware.
+5.  If tasks modify the same record without safe coordination, race conditions, lost updates or inconsistent state may occur.
+Answer Key - Tutorial 2
+
+Answer Key - Practical 1
+1.  The default application thread is normally named main.
+2.  main() is being executed.
+3.  No additional worker thread was explicitly created; the program only inspected the current thread.
+Answer Key - Practical 2
+The two NumberPrinter threads may interleave differently between executions. The key conclusion is that start() makes the threads independently schedulable; it does not guarantee a fixed execution order or completion order.
+Answer Key - Practical 3
+1.  worker.run() is normally executed by the current main thread when called directly from main().
+2.  worker.start() starts a separate worker thread that later invokes run().
+3.  start() is the call that creates independent thread execution.
+Answer Key - Practical 4
+All three Thread objects can use the same Runnable object. The Runnable defines the common task logic, while Worker-A, Worker-B and Worker-C remain separate threads with separate execution contexts.
+Answer Key - Practical 5
+
+Answer Key - Practical 6
+
+The exact sequence of A and B messages is not guaranteed.
+Answer Key - Practical 7
+
+Expected output: 25.
+Answer Key - Practical 8
+The higher-priority thread is not guaranteed to start first or finish first. Java priority is a scheduling hint whose effect depends on the runtime environment and operating system. It must not be used to establish program correctness.
+Answer Key - Practical 9
+1.  The logical expected value is 200000.
+2.  Without synchronisation, some runs may produce a lower result because updates can be lost. The exact behaviour is timing dependent.
+3.  count++ conceptually performs a read, modification and write. Two threads can interleave those operations and overwrite one another's updates.
+Answer Key - Practical 10
+1.  The critical section is the update of the shared count value.
+2.  A synchronized instance method uses the intrinsic monitor associated with the particular Counter object.
+3.  Mutual exclusion means at most one thread at a time can execute that protected synchronized section using the same monitor.
+4.  join() is still required because synchronized protects the update but does not make main automatically wait for the worker threads to terminate.
+Answer Key - Integrated Branch Challenge
+
+The three branch outputs may interleave in different orders. If the threads also updated one shared counter, that update would need a thread-safety strategy such as synchronized, an atomic variable or another appropriate coordination mechanism.
+Answer Key - End-of-Week Review
+1. Concurrent programming: Designing software so multiple tasks can make progress during overlapping periods.
+2. Sequential programming: Executing operations one after another according to normal control flow.
+3. Concurrency vs parallelism: Concurrency is overlapping progress; parallelism is simultaneous execution.
+4. Process: An executing program with its own process-level execution environment and resources.
+5. Thread: A unit/path of execution inside a process.
+6. Shared resources: Threads in the same process can share heap objects and many process resources; each still has its own stack/execution context.
+7. run(): Defines the task code executed by the thread/task.
+8. start(): Requests a new thread of execution; the new thread later invokes run().
+9. Direct run() call: Acts like an ordinary method call on the current thread; no new thread is created.
+10. Runnable: A task abstraction whose run() method contains the work.
+11. Why Runnable: Separates task from execution, preserves class inheritance and integrates naturally with higher-level execution mechanisms.
+12. Anonymous Runnable: A Runnable implementation created without a separately named source-level implementation class.
+13. Lambda Runnable: Runnable has one abstract method, so it can be represented by a lambda expression.
+14. Callable: Represents a task that returns a value and may throw checked exceptions.
+15. Future: Represents the eventual result of an asynchronous computation.
+16. Scheduling: Runtime/OS selection of which runnable thread receives processor time.
+17. Time slicing: Sharing processor time among runnable threads by switching execution.
+18. Context switch: Switching processor execution state from one thread to another.
+19. Preemption: The scheduler interrupts a running thread so another can execute.
+20. Priority guarantee: No. Priority is not a reliable execution-order guarantee.
+21. start order: Does not guarantee execution or completion order.
+22. Shared resource: Data or an object accessible by more than one thread.
+23. Race condition: Timing-dependent incorrect behaviour caused by unsafe concurrent access to shared state.
+24. count++: It is a read-modify-write operation and can suffer lost updates when interleaved.
+25. Critical section: Code accessing shared mutable state that requires controlled concurrent access.
+26. Mutual exclusion: Allowing at most one thread at a time into a protected critical section associated with the same lock.
+27. synchronized: Acquires/releases an intrinsic monitor to coordinate access and provides the corresponding memory-visibility guarantees.
+28. join(): Makes the current thread wait for the target thread to finish.
+29. One correct run: Does not prove thread safety because race conditions depend on timing and may not occur in every execution.
+30. Performance: Concurrency does not automatically improve performance; it can also add overhead, contention and complexity.
+22. Week 1 Summary
+• Sequential execution and concurrent execution are different execution models.
+• Concurrency is not the same as parallelism.
+• A process can contain multiple threads.
+• Threads in the same process can share objects and application resources.
+• start() creates independent thread execution; calling run() directly does not.
+• Runnable normally provides a cleaner separation between task and execution than extending Thread.
+• Anonymous classes and lambda expressions are alternative ways to define simple Runnable tasks.
+• Callable is useful when a concurrent task needs to return a result.
+• Thread scheduling and execution order should normally be treated as nondeterministic.
+• Thread priority does not guarantee execution order.
+• Shared mutable state can create race conditions and lost updates.
+• A critical section may require mutual exclusion.
+• synchronized can protect a simple shared critical section.
+• join() waits for another thread to finish and solves a different problem from locking.
+
+23. Preparation for the Next Session
+Students should revise Thread, Runnable, anonymous Runnable, lambda Runnable, Callable/Future, start(), run(), Thread.currentThread(), thread names, sequential vs concurrent execution, concurrency vs parallelism, process vs thread, scheduling, priorities, race conditions, synchronized and join(). The next session can build on this foundation with thread lifecycle and more deliberate thread coordination.
+| Module | 6SENG006C - Concurrent Programming
+| Level | Final Year Undergraduate
+| Session Duration | 4 Hours, including two 15-minute breaks
+| Teaching Focus | Concurrent programming fundamentals, Java thread creation, scheduling, shared resources, race conditions and basic synchronisation
+| Week Structure | Lecture + live demonstrations + very simple practical exercises + review
+| Week 1 goal: Students should understand how simple Java concurrency is created, why execution order cannot be assumed, how shared mutable data causes race conditions, and how basic synchronisation can make a shared operation thread-safe.
+| Time | Session | Coverage | Mode
+| 0:00-0:15 | Introduction | What is concurrent programming? Why concurrency is needed; real-world examples | Lecture + discussion
+| 0:15-0:30 | Execution styles | Sequential vs concurrent programming; concurrency vs parallelism | Lecture + comparison
+| 0:30-0:40 | Exercise 1 | Sequential number and letter tasks; identify why execution is sequential | Guided exercise
+| 0:40-0:55 | Execution model | Process vs thread; memory sharing; process isolation | Lecture + diagram
+| 0:55-1:05 | Thread basics | Thread characteristics; main thread; currentThread() | Lecture + live demonstration
+| 1:05-1:20 | Java Thread | Extending Thread; run(); start(); start() vs run() | Live coding
+| 1:20-1:25 | Mini Exercise 2 | Create a first worker thread and display the thread name | Guided exercise
+| 1:25-1:40 | BREAK 1 | 15-minute break - after the first Thread implementation | BREAK
+| 1:40-1:55 | Runnable | Implementing Runnable; task vs execution mechanism | Lecture + live coding
+| 1:55-2:05 | Design choice | Why extending Thread is normally not recommended | Lecture + discussion
+| 2:05-2:15 | Alternative syntax | Anonymous Runnable and lambda Runnable | Live coding
+| 2:15-2:25 | Exercise 3 | Create two very simple Runnable/lambda threads and observe interleaving | Guided exercise
+| 2:25-2:35 | Callable | Callable, Future and returning a value - simple introduction | Lecture + demonstration
+| 2:35-2:45 | Scheduling | Thread scheduler; time slicing; context switching | Lecture + diagram
+| 2:45-3:00 | BREAK 2 | 15-minute break - before priority, execution order and shared-state problems | BREAK
+| 3:00-3:15 | Scheduling behaviour | Thread priority; preemptive scheduling; no guaranteed execution order | Lecture + demonstration
+| 3:15-3:25 | Exercise 4 | Run three threads repeatedly and compare execution order | Investigation
+| 3:25-3:35 | Shared resources | Shared objects; race condition; lost update | Lecture + walkthrough
+| 3:35-3:45 | Unsafe demonstration | Two threads increment one counter without synchronisation | Live demonstration
+| 3:45-3:55 | Synchronisation | Critical section; mutual exclusion; synchronized; thread-safe counter | Lecture + guided modification
+| 3:55-4:00 | join() + recap | Wait for worker completion; recap key Week 1 rules | Demonstration + questioning
+| Break placement: Break 1 is from 1:25 to 1:40, immediately after students create their first Thread. Break 2 is from 2:45 to 3:00, after thread creation and basic scheduling, just before shared-state and synchronisation concepts.
+| Task A:  execute ---- pause ---- execute
+Task B:       execute ---- pause ---- execute
+Task C:             execute --------
+| Creating a thread is easy. Designing a correct concurrent program is harder because execution order and shared data must be handled carefully.
+| Task A  ->  Task B  ->  Task C  ->  Finish
+| public class SequentialExample {
+
+    public static void taskOne() {
+        for (int i = 1; i <= 5; i++) {
+            System.out.println("Task One: " + i);
+        }
+    }
+
+    public static void taskTwo() {
+        for (int i = 1; i <= 5; i++) {
+            System.out.println("Task Two: " + i);
+        }
+    }
+
+    public static void main(String[] args) {
+        taskOne();
+        taskTwo();
+    }
+}
+| Main Program
+   |
+   +---- Thread A -> Task One
+   |
+   +---- Thread B -> Task Two
+| printNumbers();
+printLetters();
+| Expected observation: this version is sequential. The order is controlled by ordinary method-call order.
+| Single core
+Time ->
+Thread A:  AAAA        AAAA
+Thread B:      BBBB        BBBB
+| Core 1 -> Thread A: AAAAAAAAAAAA
+Core 2 -> Thread B: BBBBBBBBBBBB
+| Concurrency | Parallelism
+| Several tasks make progress during overlapping periods. | Several tasks execute simultaneously.
+| Can exist on a single CPU core. | Requires multiple execution resources for simultaneous CPU execution.
+| Focuses on organising and coordinating activities. | Focuses on simultaneous computation.
+| Does not automatically make a program faster. | Can reduce execution time for suitable parallel workloads.
+| Java Application Process
+|-- Main Thread
+|-- Worker Thread 1
+|-- Worker Thread 2
+`-- Worker Thread 3
+| Process | Thread
+| An executing program. | A unit of execution inside a process.
+| Normally has a separate address space. | Shares process memory with other threads in the same process.
+| Generally more expensive to create/manage. | Generally lighter weight.
+| Stronger isolation. | Less isolation from other threads in the same process.
+| Communication may require IPC mechanisms. | Can directly access shared objects in the process.
+| Shared memory makes threads efficient, but shared mutable memory is also the source of many concurrency bugs.
+| public class MainThreadExample {
+
+    public static void main(String[] args) {
+        System.out.println(Thread.currentThread().getName());
+    }
+}
+| main
+| class MyThread extends Thread {
+
+    @Override
+    public void run() {
+        System.out.println("Hello from worker thread");
+    }
+}
+| public class Main {
+
+    public static void main(String[] args) {
+        MyThread thread = new MyThread();
+        thread.start();
+    }
+}
+| Main Thread
+    |
+    |  thread.start()
+    |
+    +----------------------> New Worker Thread
+                               |
+                               +--> run()
+| Calling run() directly | Calling start()
+| Executes run() on the current thread. | Starts a new thread of execution.
+| No new concurrent thread is created. | The new thread is independently scheduled.
+| If called from main(), main performs the task. | The new thread invokes run().
+| System.out.println(Thread.currentThread().getName() + " : Hello from the worker");
+| Break time in the 4-hour session: 1:25-1:40
+| Give this break after: extending Thread, run(), start(), and the first worker-thread exercise
+| class NumberPrinter implements Runnable {
+
+    @Override
+    public void run() {
+        for (int i = 1; i <= 5; i++) {
+            System.out.println(Thread.currentThread().getName() + " : " + i);
+        }
+    }
+}
+| NumberPrinter task = new NumberPrinter();
+Thread thread = new Thread(task, "Worker-1");
+thread.start();
+| Runnable  ->  defines the task
+Thread    ->  provides an execution mechanism
+| class Employee {
+}
+
+class Worker extends Employee implements Runnable {
+
+    @Override
+    public void run() {
+        System.out.println("Working");
+    }
+}
+| Teaching rule: know how extending Thread works, but prefer separating the task from the execution mechanism.
+| Thread thread = new Thread(new Runnable() {
+
+    @Override
+    public void run() {
+        System.out.println("Anonymous Runnable executed by "
+                + Thread.currentThread().getName());
+    }
+});
+
+thread.start();
+| Thread thread = new Thread(() -> {
+    System.out.println("Lambda task executed by "
+            + Thread.currentThread().getName());
+});
+
+thread.start();
+| Thread t1 = new Thread(() -> {
+    for (int i = 1; i <= 5; i++) {
+        System.out.println("Java");
+    }
+});
+
+Thread t2 = new Thread(() -> {
+    for (int i = 1; i <= 5; i++) {
+        System.out.println("Concurrency");
+    }
+});
+
+t1.start();
+t2.start();
+| Runnable | Callable
+| run() | call()
+| Returns void. | Returns a value.
+| Cannot declare checked exceptions in run(). | call() may throw checked exceptions.
+| Suitable for a task with no direct result. | Suitable for a result-producing task.
+| Important: Callable does not create a thread by itself. It represents a task that must be executed by an appropriate execution mechanism.
+| import java.util.concurrent.Callable;
+
+class SquareTask implements Callable<Integer> {
+
+    private final int number;
+
+    public SquareTask(int number) {
+        this.number = number;
+    }
+
+    @Override
+    public Integer call() {
+        return number * number;
+    }
+}
+| import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+public class CallableExample {
+
+    public static void main(String[] args) throws Exception {
+
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+
+        SquareTask task = new SquareTask(5);
+        Future<Integer> future = executor.submit(task);
+
+        System.out.println("Result = " + future.get());
+
+        executor.shutdown();
+    }
+}
+| Runnable threads: A, B, C
+
+Possible CPU sequence:
+A A A B B C C A B C C B
+| Break time in the 4-hour session: 2:45-3:00
+| Give this break after: thread creation techniques, Callable/Future introduction, and the basic scheduling/time-slicing explanation
+| Thread.MIN_PRIORITY   // 1
+Thread.NORM_PRIORITY  // 5
+Thread.MAX_PRIORITY   // 10
+| thread1.setPriority(Thread.MIN_PRIORITY);
+thread2.setPriority(Thread.MAX_PRIORITY);
+| Thread priority is a scheduling hint, not a correctness mechanism. A priority-10 thread is not guaranteed to execute first or finish first.
+| Thread A running
+      |
+      +--> preempted
+              |
+              +--> Thread B runs
+                      |
+                      +--> scheduler switches again
+                              |
+                              +--> Thread A resumes
+| t1.start();
+t2.start();
+t3.start();
+| Runnable task = new Runnable() {
+    @Override
+    public void run() {
+        for (int i = 1; i <= 5; i++) {
+            System.out.println(Thread.currentThread().getName());
+        }
+    }
+};
+
+Thread a = new Thread(task, "Thread-A");
+Thread b = new Thread(task, "Thread-B");
+Thread c = new Thread(task, "Thread-C");
+
+a.start();
+b.start();
+c.start();
+|              Shared Counter
+                  ^
+                 / \
+                /   \
+           Thread A Thread B
+| count++;
+| 1. Read count
+2. Add 1
+3. Write the new value
+| Thread A reads 10
+Thread B reads 10
+Thread A calculates 11
+Thread B calculates 11
+Thread A writes 11
+Thread B writes 11
+
+Expected after two increments: 12
+Observed value:            11
+| The lost update happened because both threads operated on the same shared value without coordinating the read-modify-write operation.
+| class Counter {
+
+    private int count = 0;
+
+    public void increment() {
+        count++;
+    }
+
+    public int getCount() {
+        return count;
+    }
+}
+| public class RaceConditionDemo {
+
+    public static void main(String[] args) throws InterruptedException {
+
+        Counter counter = new Counter();
+
+        Runnable task = new Runnable() {
+            @Override
+            public void run() {
+                for (int i = 0; i < 100000; i++) {
+                    counter.increment();
+                }
+            }
+        };
+
+        Thread t1 = new Thread(task);
+        Thread t2 = new Thread(task);
+
+        t1.start();
+        t2.start();
+
+        t1.join();
+        t2.join();
+
+        System.out.println("Final Count = " + counter.getCount());
+    }
+}
+| Thread A -> acquire lock -> critical section -> release lock
+Thread B ->      wait      -> acquire lock -> critical section -> release lock
+| class Counter {
+
+    private int count = 0;
+
+    public synchronized void increment() {
+        count++;
+    }
+
+    public synchronized int getCount() {
+        return count;
+    }
+}
+| public void increment() {
+    synchronized (this) {
+        count++;
+    }
+}
+| t1.start();
+t2.start();
+
+t1.join();
+t2.join();
+
+System.out.println("Final Count = " + counter.getCount());
+| synchronized | join()
+| Protects access to a critical section/shared state. | Waits for another thread to finish.
+| Provides mutual exclusion for the same lock. | Provides completion ordering between threads.
+| Does not mean the worker has finished. | Does not protect shared mutable state by itself.
+| Sequential Programming
+        |
+        v
+Concurrent Programming
+        |
+        v
+Processes and Threads
+        |
+        v
+Creating Java Threads
+(Thread / Runnable / Anonymous / Lambda / Callable)
+        |
+        v
+Scheduling and Unpredictable Execution Order
+        |
+        v
+Shared Resources
+        |
+        v
+Race Conditions
+        |
+        v
+Critical Sections and Mutual Exclusion
+        |
+        v
+synchronized
+        |
+        v
+Thread-Safe Shared Operation
+        |
+        v
+join() for Completion Coordination
+| The central Week 1 message: creating threads is straightforward; correct coordination becomes essential as soon as threads share mutable state.
+| public class MainThreadPractical {
+    public static void main(String[] args) {
+        System.out.println(Thread.currentThread().getName());
+    }
+}
+| class NumberPrinter extends Thread {
+    @Override
+    public void run() {
+        for (int i = 1; i <= 5; i++) {
+            System.out.println(Thread.currentThread().getName() + " : " + i);
+        }
+    }
+}
+| class NumberPrinterTask implements Runnable {
+    @Override
+    public void run() {
+        for (int i = 1; i <= 5; i++) {
+            System.out.println(Thread.currentThread().getName() + " : " + i);
+        }
+    }
+}
+| Keep this practical small. The purpose is to understand Callable -> Future -> returned result, not to teach executor architecture in depth.
+| class BranchOrderProcessor implements Runnable {
+
+    private final String branch;
+
+    public BranchOrderProcessor(String branch) {
+        this.branch = branch;
+    }
+
+    @Override
+    public void run() {
+        for (int order = 1; order <= 5; order++) {
+            System.out.println(Thread.currentThread().getName()
+                    + " processing " + branch + " order " + order);
+        }
+    }
+}
+| Scenario | Classification | Reason
+| One cashier serves customers one after another. | Sequential | Each customer waits for the previous customer to finish.
+| One chef switches among several meals. | Concurrent | Several meals make progress during overlapping periods, although one immediate action is done at a time.
+| Four chefs prepare four meals simultaneously. | Parallel | Different workers perform tasks at the same physical time.
+| A web server handles many users. | Concurrent; potentially parallel | Many requests can be active; on multiple cores some request processing may also run simultaneously.
+| Four cores run four calculations simultaneously. | Parallel | Independent computations physically execute at the same time on different cores.
+| Thread thread = new Thread(new Runnable() {
+    @Override
+    public void run() {
+        for (int i = 1; i <= 3; i++) {
+            System.out.println(Thread.currentThread().getName()
+                    + " : Anonymous task");
+        }
+    }
+}, "Anonymous-Worker");
+
+thread.start();
+| Thread t1 = new Thread(() -> {
+    for (int i = 1; i <= 5; i++) {
+        System.out.println("A");
+    }
+});
+
+Thread t2 = new Thread(() -> {
+    for (int i = 1; i <= 5; i++) {
+        System.out.println("B");
+    }
+});
+
+t1.start();
+t2.start();
+| import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+class SquareTask implements Callable<Integer> {
+    private final int value;
+
+    public SquareTask(int value) {
+        this.value = value;
+    }
+
+    @Override
+    public Integer call() {
+        return value * value;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        Future<Integer> result = executor.submit(new SquareTask(5));
+        System.out.println(result.get());
+        executor.shutdown();
+    }
+}
+| public class Main {
+
+    public static void main(String[] args) {
+
+        Thread colombo = new Thread(
+                new BranchOrderProcessor("Colombo"),
+                "Colombo-Processor");
+
+        Thread kandy = new Thread(
+                new BranchOrderProcessor("Kandy"),
+                "Kandy-Processor");
+
+        Thread galle = new Thread(
+                new BranchOrderProcessor("Galle"),
+                "Galle-Processor");
+
+        colombo.start();
+        kandy.start();
+        galle.start();
+    }
+}
+| Students should leave Week 1 able to create, run, observe and reason about simple Java threads, and able to explain why shared-state concurrency needs protection.

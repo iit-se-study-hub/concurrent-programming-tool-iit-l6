@@ -1,0 +1,22 @@
+<<20096>>
+Integer විතරක් තියාගන්න පුළුවන් «BlockingQueue» interface type එකේ variable එකක්; මේක 5 ක ඉඩක් තියෙන «ArrayBlockingQueue» එකකට point කරනවා. «<>» මඟින් Java වලට «Integer» කියන එක infer කරගන්න ඉඩ දෙනවා.
+<<20097>>
+String දෙකක් සසඳද්දි «==» වෙනුවට «equals()» පාවිච්චි කරන්නේ ඇයි?
+<<20098>>
+«==» වලින් බලන්නේ reference දෙකෙන්ම point කරන්නේ එකම object එකටද කියලයි; «equals()» වලින් බලන්නේ text එක සමානද කියලයි. Runtime එකේදි හැදෙන සමාන strings දෙකක් බොහෝ විට වෙන වෙනම objects වෙන්න පුළුවන්.
+<<20099>>
+Method එකක් ඇතුළෙ declare කරපු local «int i» එක, «new ArrayList<>()» එකෙන් හැදෙන object එක, සහ «list» කියන reference variable එක කියන මේවයින් shared heap එකේ තියෙන්නෙ මොනවද, thread එකේම stack එකේ තියෙන්නෙ මොනවද?
+<<20100>>
+«i» සහ «list» කියන reference එක locals නිසා, ඒව තියෙන්නෙ thread එකේ stack එකේ. හැබැයි ArrayList object එක තියෙන්නේ shared heap එකේ; වෙනත් thread එකකට ඒ reference එක ලැබුණොත්, ඒ list එක share වෙනවා.
+<<20101>>
+Body එකක් නැති methods ලැයිස්තුවක්. ඒක «implements» කරන class එකක් මඟින් ඒ methods ලබාදෙන්න පොරොන්දු වෙනවා. එක class එකකට interfaces ගණනාවක් implement කරන්න පුළුවන්.
+<<20102>>
+එක method එකක් තියෙන object එකක් කෙටියෙන් ලියන ක්‍රමයක්: «() -> doWork()». Runnable සහ Callable වගේ හරියටම එක method එකක් තියෙන interfaces සඳහා මේක වැඩ කරනවා.
+<<20103>>
+Compiler එක මඟින් අනිවාර්යයෙන්ම handle කරන්න කියන exception එකක්: ඒක catch කරන්න ඕනෙ, නැත්නම් «throws» මඟින් declare කරන්න ඕනෙ. «InterruptedException» කියන්නෙ ඒ වගේ එකක්.
+<<20104>>
+Class එකක හෝ collection එකක අඩංගු වෙන්නේ මොනවාද කියලා දක්වන, «List<Integer>» වගේ angle brackets ඇතුළේ තියෙන type parameters.
+<<20105>>
+සියලුම objects තියෙන memory ප්‍රදේශය. සෑම thread එකකටම මේක share වෙන නිසා, එතන තියෙන objects මත race conditions ඇති වෙන්න පුළුවන්.
+<<20106>>
+Method calls සහ local variables සඳහා එක් එක් thread එකටම වෙන්වුණු private memory එක. අනිත් threads වලට මේක පේන්නේ නැහැ.

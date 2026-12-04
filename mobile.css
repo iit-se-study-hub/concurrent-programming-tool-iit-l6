@@ -1,0 +1,56 @@
+/* Phone layout, shared by CP Rehearsal and FM Rehearsal. Loaded after the page's own styles.
+   Goals: the top bar takes three short rows instead of half the screen and scrolls away with the page,
+   and the lesson controls are compact icon buttons that always fit the screen width. */
+@media (max-width: 640px) {
+  .wrap { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)) }
+
+  /* ── Top bar: not pinned on phones, so the lesson gets the whole screen once you scroll ── */
+  header.top { position: static }
+  .bar { gap: 6px 8px; padding-block: 6px }
+  .brand { flex: 1 1 0; margin-right: 0 }
+  .brand b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .brand span { display: none }
+  .prefs { flex: 0 0 auto; flex-wrap: nowrap; gap: 5px }
+  .prefs .theme, .prefs .lang, .prefs .fs { padding: 2px }
+  .prefs .theme button, .prefs .fs button { width: 26px; height: 26px }
+  .prefs .theme .sw { width: 14px; height: 14px }
+  .prefs .lang button { padding: 4px 8px; font-size: 12px }
+
+  .modes { flex: 1 1 100%; scrollbar-width: none }
+  .modes::-webkit-scrollbar, .strip::-webkit-scrollbar { display: none }
+  .modes button { padding: 5px 11px; font-size: 13px }
+
+  .clock { flex: 1 1 100%; gap: 6px; min-width: 0 }
+  .clock .btn { padding: 5px 10px; font-size: 12.5px; white-space: nowrap }
+  .clock .t { padding: 4px 8px }
+  .clock .rp-open { margin-left: auto }
+
+  .strip { padding-block: 0 6px; scrollbar-width: none }
+  .seg { min-width: 34px }
+  .seg i { height: 6px }
+  .seg span { font-size: 10px; padding-top: 2px }
+
+  /* ── Lesson controls, docked at the bottom: one row of icons, with the main button taking the spare width ── */
+  .nav { gap: 6px; padding: 6px }
+  .nav svg { width: 20px; height: 20px }
+  .nav[data-dock="bottom"] { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); transform: none;
+    width: auto; max-width: none; bottom: max(8px, env(safe-area-inset-bottom, 0px)); border-radius: 14px }
+  .nav[data-dock="bottom"] .btn { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border-radius: 10px }
+  .nav[data-dock="bottom"] .ic { display: block }
+  .nav[data-dock="bottom"] .lb, .nav[data-dock="bottom"] .hint { display: none }
+  .nav[data-dock="bottom"] #next { flex: 1 1 auto; width: auto; min-width: 0; padding: 0 12px }
+  .nav[data-dock="bottom"] #next .lb { display: inline; white-space: nowrap }
+  .nav[data-dock="bottom"] #next .ic { display: none }
+  .nav[data-dock="bottom"] #dock { flex-basis: 38px; width: 38px; margin-left: 2px }
+  .nav[data-dock="bottom"] #dock svg { width: 18px; height: 18px }
+  body[data-dock="bottom"] #v-learn { padding-bottom: 68px }
+
+  /* ── Docked at the side: a slimmer pill, and only as much page margin as it needs ── */
+  .nav[data-dock="right"], .nav[data-dock="left"] { padding: 5px; gap: 6px }
+  .nav[data-dock="right"] { right: max(6px, env(safe-area-inset-right, 0px)) }
+  .nav[data-dock="left"] { left: max(6px, env(safe-area-inset-left, 0px)) }
+  .nav[data-dock="right"] .btn, .nav[data-dock="left"] .btn { width: 40px; height: 40px }
+  .nav[data-dock="right"] #dock, .nav[data-dock="left"] #dock { width: 34px; height: 34px; margin-top: 2px }
+  body[data-dock="right"] main.wrap { padding-right: max(64px, env(safe-area-inset-right, 0px)) }
+  body[data-dock="left"] main.wrap { padding-left: max(64px, env(safe-area-inset-left, 0px)) }
+}

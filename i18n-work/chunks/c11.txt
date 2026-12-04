@@ -1,0 +1,79 @@
+<<431>>
+«public synchronized void put(Event e) throws InterruptedException { while (queue.size() == CAPACITY) wait(); queue.add(e); notifyAll(); }». The consumer's «take» mirrors it: «while (queue.isEmpty()) wait(); Event e = queue.remove(); notifyAll(); return e;».
+<<432>>
+Tutorial 3 Q2: you change CAPACITY from 5 to 1 and run again. What changes in the output?
+<<433>>
+Producers block much more often ("waiting (buffer full)"), and producers and consumers alternate almost one item at a time. Throughput drops because the buffer can't absorb bursts.
+<<434>>
+Explain the readers-writers problem and why plain mutual exclusion is a poor fit.
+<<435>>
+Some threads only read shared data, others write it. Readers can safely share; a writer needs exclusive access (no readers, no writers). «synchronized» treats everyone the same, so readers needlessly block each other, which is a bottleneck when reads dominate. «ReentrantReadWriteLock» allows many readers or one writer.
+<<436>>
+A thread holds the read lock of a «ReentrantReadWriteLock» and then calls «writeLock().lock()». What happens?
+<<437>>
+It waits forever (deadlocks itself): the write lock can't be granted while any read lock is held, including its own. Upgrading isn't supported; release the read lock first.
+<<438>>
+In the "first readers-writers" solution (readers wait only if a writer is writing), what can happen to a writer?
+<<439>>
+Writer starvation: as long as readers keep arriving, «readCount» never reaches 0, so the writer may wait indefinitely.
+<<440>>
+Semaphore theory Q1 (short): what is a semaphore and what do P() and V() do?
+<<441>>
+A synchronization primitive (Dijkstra, 1965) holding a non-negative count of permits, changed only by atomic operations. P / «acquire()»: if count > 0, decrement and continue; if 0, block in a queue. V / «release()»: increment and wake one waiting thread. The count never goes below 0.
+<<442>>
+Find the bug:
+
+«void badMethod() throws InterruptedException {»
+«    sem.acquire();»
+«    if (condition) return;»
+«    work();»
+«    sem.release();»
+«}»
+<<443>>
+When «condition» is true the method returns without releasing, so a permit leaks. After enough leaks every thread blocks forever. Fix: «sem.acquire(); try { if (condition) return; work(); } finally { sem.release(); }».
+<<444>>
+Week 5 activity: a car park with 5 spaces and 8 cars arriving at once. Write «parkCar(String car)».
+<<445>>
+«private final Semaphore spaces = new Semaphore(5);» · «void parkCar(String car) throws InterruptedException { spaces.acquire(); try { print(car + " parked"); Thread.sleep(1000); } finally { print(car + " leaving"); spaces.release(); } }». Five cars park; cars 6–8 wait until someone leaves.
+<<446>>
+Week 5 tutorial: 2 spaces, 5 cars arrive together, each parks 1 second. Roughly how long until all have left?
+<<447>>
+About 3 seconds: cars park in waves of 2, 2 and 1 (⌈5 / 2⌉ = 3 rounds of 1 s).
+<<448>>
+Semaphore theory Q2: compare counting and binary semaphores, then binary semaphore vs mutex.
+<<449>>
+Counting: any non-negative count, guards a pool of identical resources (10 connections → 11th waits). Binary: count 0 or 1, used for mutual exclusion or signalling. Binary semaphore vs mutex: a mutex has an owner and only it may unlock; any thread can release a semaphore; ReentrantLock is reentrant, a semaphore isn't; semaphores offer fairness and timed «tryAcquire»; plain mutual exclusion is simpler and slightly faster with a mutex.
+<<450>>
+Semaphore theory Q3: fair vs unfair semaphores.
+<<451>>
+Fair «new Semaphore(n, true)»: FIFO queue, permits go in arrival order, no starvation, predictable, ~10–20% slower; for booking systems, pools, user-facing turns. Unfair (default): newcomers may barge ahead, higher throughput and cache locality, possible starvation, harder to reproduce; for internal high-performance code. Rule of thumb: start unfair, switch to fair if starvation appears.
+<<452>>
+Week 6 tutorial (study-room key): «keyNotAvailable» starts at «new Semaphore(0)». What does the first call to «keyNotAvailable.acquire()» do if nobody has released it yet?
+<<453>>
+It blocks: with 0 permits the thread waits until another thread calls «release()». A Semaphore(0) is a "wait for a signal" gate.
+<<454>>
+Laundry task: 2 machines; a resident gives up if no machine is free within 3 seconds. Which call?
+<<455>>
+«if (machines.tryAcquire(3, TimeUnit.SECONDS)) { try { wash(); } finally { machines.release(); } } else { print("gave up"); }».
+<<456>>
+Semaphore theory Q4: give the producer and consumer steps of the three-semaphore bounded buffer.
+<<457>>
+Producer: «empty.acquire()» (wait for a free slot) → «mutex.acquire()» → add item → «mutex.release()» → «full.release()». Consumer: «full.acquire()» (wait for an item) → «mutex.acquire()» → remove item → «mutex.release()» → «empty.release()». Initial: empty = capacity, full = 0, mutex = 1.
+<<458>>
+A student swaps the producer's first two lines to «mutex.acquire(); empty.acquire();». When does this deadlock?
+<<459>>
+When the buffer is full: the producer holds «mutex» and sleeps on «empty». Consumers can't get «mutex» to remove an item, so «empty» is never released. Everyone waits forever.
+<<460>>
+In the turnstile readers-writers lock, why does the **first** reader acquire «roomEmpty» and the **last** reader release it?
+<<461>>
+Readers as a group hold the room: the first one in locks writers out, later readers just increase the count, and when the count drops to 0 the last one out lets writers in. «readerMutex» protects the count while this happens.
+<<462>>
+Thread A: «synchronized(L1) { synchronized(L2) {…} }». Thread B: «synchronized(L2) { synchronized(L1) {…} }». What can happen and how do you fix it?
+<<463>>
+Deadlock: A holds L1 and waits for L2 while B holds L2 and waits for L1. Fix with lock ordering: both threads take L1 then L2. (Or use «tryLock» with a timeout and back off.)
+<<464>>
+Dining philosophers: how does "pick up the lower-numbered fork first" prevent deadlock?
+<<465>>
+It breaks circular wait. Philosophers 0–3 take left then right, but philosopher 4 takes fork 0 first. Someone always finds their second fork free, so the circle of everyone holding one fork can't form.
+<<466>>
+Define starvation and give two causes and one fix.

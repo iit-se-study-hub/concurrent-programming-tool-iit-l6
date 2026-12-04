@@ -1,0 +1,350 @@
+#### K4 = W4 Lecture Notes + Week Codes/Semaphore Tutorial Tasks.pdf (9 pages)
+
+=== K4-01 ===
+Semaphore Tutorial Tasks 
+These tutorial tasks will help you understand semaphores through practical, 
+everyday scenarios. Each task builds your understanding step by step, from 
+basic concepts to real-world applications. 
+1. 
+Task 1: Coffee Shop Seating System 
+🍕 Scenario: Busy Coffee Shop 
+Problem: You manage a small coffee shop with only 4 tables. Customers can 
+order coffee anytime, but they can only sit down if a table is available. When 
+all tables are occupied, customers must wait for someone to leave. 
+Your Goal: Create a Java program that simulates this coffee shop using 
+semaphores to manage table access. 
+Step-by-Step Instructions: 
+2. Create a class called CoffeeShop 
+3. Add a semaphore with 4 permits (for 4 tables) 
+4. Create a method visitCoffeeShop(String customerName) 
+5. Inside the method: 
+o Print that the customer arrived 
+o Use acquire() to get a table 
+o Print that the customer is sitting and drinking 
+o Simulate drinking time with Thread.sleep() 
+o Use release() to free the table 
+o Print that the customer left 
+6. In main method, create 8 customer threads (more than available tables) 
+7. Start all threads and observe the waiting behavior 
+
+=== K4-02 ===
+🎯 Challenge Requirements: 
+• Use proper try-finally blocks 
+• Handle InterruptedException correctly 
+• Show available tables count using availablePermits() 
+• Make drinking time random (1-3 seconds) 
+💡 Solution Template: 
+import java.util.concurrent.Semaphore; 
+ 
+public class CoffeeShop { 
+    // TODO: Create semaphore with 4 permits 
+    private static Semaphore __________ = new Semaphore(____); 
+     
+    public static void visitCoffeeShop(String customerName) { 
+        try { 
+            System.out.println(customerName + " arrived at coffee shop"); 
+            System.out.println("Available tables: " + 
+tables.availablePermits()); 
+             
+            // TODO: Acquire a table 
+            __________.acquire(); 
+             
+            System.out.println(customerName + " found a table and is drinking 
+coffee"); 
+             
+            // TODO: Simulate drinking time (1-3 seconds randomly) 
+            int drinkingTime = __________ + (int)(Math.random() * 
+__________); 
+            Thread.sleep(drinkingTime); 
+             
+            System.out.println(customerName + " finished coffee"); 
+             
+        } catch (InterruptedException e) { 
+            // TODO: Handle interruption properly 
+             
+        } finally { 
+            // TODO: Release the table 
+             
+            System.out.println(customerName + " left the coffee shop"); 
+            System.out.println("Available tables: " + 
+tables.availablePermits()); 
+        } 
+    } 
+     
+    public static void main(String[] args) { 
+        // TODO: Create 8 customer threads 
+        String[] customers = {"Alice", "Bob", "Charlie", "Diana",  
+                             "Eve", "Frank", "Grace", "Henry"}; 
+         
+        for (String customer : customers) { 
+            // TODO: Create and start thread for each customer 
+
+=== K4-03 ===
+             
+        } 
+    } 
+} 
+             
+8. 
+Task 2: Apartment Laundry Room 
+🧺 Scenario: Shared Washing Machines 
+Problem: Your apartment building has 2 washing machines in the basement 
+laundry room. Residents can use them anytime, but only 2 people can do 
+laundry simultaneously. Others must wait their turn. 
+Your Goal: Simulate this laundry room system where residents queue up to 
+use the washing machines. 
+Step-by-Step Instructions: 
+1. Create a class called LaundryRoom 
+2. Add a semaphore with 2 permits (for 2 washing machines) 
+3. Create a method doLaundry(String residentName) 
+4. Inside the method: 
+o Print that the resident needs to do laundry 
+o Try to acquire a washing machine (with timeout) 
+o If successful, simulate washing cycle 
+o If timeout, print that resident will try later 
+o Always release the machine when done 
+5. Create 6 resident threads 
+6. Show machine availability status 
+🎯 Challenge Requirements: 
+• Use tryAcquire() with 5-second timeout 
+• Create realistic resident names 
+
+=== K4-04 ===
+• Show busy/available machine count 
+• Handle both successful and timeout scenarios 
+💡 Solution Template: 
+import java.util.concurrent.Semaphore; 
+import java.util.concurrent.TimeUnit; 
+ 
+public class LaundryRoom { 
+    private static final int TOTAL_MACHINES = 2; 
+    // TODO: Create semaphore for washing machines 
+    private static Semaphore __________ = new Semaphore(____); 
+     
+    public static void doLaundry(String residentName) { 
+        try { 
+            System.out.println(residentName + " needs to do laundry"); 
+            System.out.println("Machines available: " +  
+                             washingMachines.availablePermits() + "/" + 
+TOTAL_MACHINES); 
+             
+            // TODO: Try to acquire machine with 5-second timeout 
+            if (washingMachines.tryAcquire(__, TimeUnit.SECONDS)) { 
+                System.out.println(residentName + " got a washing machine!"); 
+                System.out.println("Machines in use: " +  
+                                 (TOTAL_MACHINES - 
+washingMachines.availablePermits()) +  
+                                 "/" + TOTAL_MACHINES); 
+                 
+                // TODO: Simulate washing cycle (3-5 seconds) 
+                Thread.sleep(____); 
+                 
+                System.out.println(residentName + " finished washing"); 
+            } else { 
+                // TODO: Handle timeout case 
+                System.out.println(residentName + " ____________________"); 
+            } 
+             
+        } catch (InterruptedException e) { 
+            Thread.currentThread().interrupt(); 
+            System.out.println(residentName + " was interrupted"); 
+        } finally { 
+            // TODO: Release machine only if we acquired it 
+            // Hint: Check how to avoid releasing if we didn't acquire 
+        } 
+    } 
+     
+    public static void main(String[] args) throws InterruptedException { 
+        String[] residents = {"Alice-2A", "Bob-1B", "Charlie-3C",  
+                             "Diana-2B", "Eve-1A", "Frank-3A"}; 
+         
+        for (String resident : residents) { 
+            // TODO: Create and start thread for each resident 
+             
+            // TODO: Add small delay between residents arriving 
+            Thread.sleep(500); 
+
+=== K4-05 ===
+        } 
+    } 
+} 
+             
+9. 
+Task 3: School Computer Lab 
+💻 Scenario: Student Computer Lab 
+Problem: Your school's computer lab has 6 computers available for students. 
+Students come to work on assignments, research, or projects. The lab operates 
+on a first-come, first-served basis. 
+Your Goal: Create a system that manages computer access and shows real-
+time lab status to help students know when computers become available. 
+Step-by-Step Instructions: 
+1. Create a class called ComputerLab 
+2. Add a semaphore with 6 permits (for 6 computers) 
+3. Create a method useComputer(String studentName, String task) 
+4. Add a monitoring thread that shows lab status every 2 seconds 
+5. Create different types of students with different usage times: 
+o Quick tasks (1-2 seconds): checking email, printing 
+o Medium tasks (3-4 seconds): research, homework 
+o Long tasks (5-6 seconds): programming, projects 
+6. Create 10 student threads with mixed task types 
+7. Show queue information and lab utilization 
+🎯 Challenge Requirements: 
+• Implement fair semaphore to prevent student starvation 
+• Show waiting queue length 
+• Display lab utilization percentage 
+• Handle different task durations realistically 
+
+=== K4-06 ===
+• Add timestamps to all output messages 
+💡 Solution Template: 
+import java.util.concurrent.Semaphore; 
+import java.time.LocalTime; 
+import java.time.format.DateTimeFormatter; 
+ 
+public class ComputerLab { 
+    private static final int TOTAL_COMPUTERS = 6; 
+    // TODO: Create fair semaphore for computers 
+    private static Semaphore __________ = new Semaphore(____, true); 
+     
+    private static String getCurrentTime() { 
+        return 
+LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")); 
+    } 
+     
+    public static void useComputer(String studentName, String task, int 
+duration) { 
+        try { 
+            System.out.println("[" + getCurrentTime() + "] " +  
+                             studentName + " needs computer for: " + task); 
+             
+            // TODO: Acquire a computer 
+            computers.acquire(); 
+             
+            System.out.println("[" + getCurrentTime() + "] " +  
+                             studentName + " got computer #" +  
+                             (TOTAL_COMPUTERS - 
+computers.availablePermits())); 
+             
+            // TODO: Simulate computer usage 
+            Thread.sleep(duration * 1000); 
+             
+            System.out.println("[" + getCurrentTime() + "] " +  
+                             studentName + " finished " + task); 
+             
+        } catch (InterruptedException e) { 
+            Thread.currentThread().interrupt(); 
+        } finally { 
+            // TODO: Release computer 
+             
+            System.out.println("[" + getCurrentTime() + "] " +  
+                             studentName + " left computer"); 
+        } 
+    } 
+     
+    public static void startMonitoring() { 
+        new Thread(() -> { 
+            while (!Thread.currentThread().isInterrupted()) { 
+                try { 
+                    int available = computers.availablePermits(); 
+                    int inUse = TOTAL_COMPUTERS - available; 
+                    int waiting = computers.getQueueLength(); 
+
+=== K4-07 ===
+                    int utilization = (inUse * 100) / TOTAL_COMPUTERS; 
+                     
+                    System.out.println("[" + getCurrentTime() + "] LAB 
+STATUS: " + 
+                                     inUse + "/" + TOTAL_COMPUTERS + " 
+computers in use (" + 
+                                     utilization + "% utilization), " + 
+                                     waiting + " students waiting"); 
+                     
+                    Thread.sleep(2000); 
+                } catch (InterruptedException e) { 
+                    Thread.currentThread().interrupt(); 
+                    break; 
+                } 
+            } 
+        }).start(); 
+    } 
+     
+    public static void main(String[] args) throws InterruptedException { 
+        System.out.println("Computer Lab opened at " + getCurrentTime()); 
+         
+        // TODO: Start monitoring thread 
+         
+         
+        // Students with different tasks and durations 
+        Object[][] students = { 
+            {"Alice", "Email check", 1}, 
+            {"Bob", "Programming project", 6}, 
+            {"Charlie", "Research paper", 4}, 
+            {"Diana", "Print documents", 1}, 
+            {"Eve", "Homework assignment", 3}, 
+            {"Frank", "Web development", 5}, 
+            {"Grace", "Quick email", 1}, 
+            {"Henry", "Data analysis", 4}, 
+            {"Ivy", "Online quiz", 2}, 
+            {"Jack", "Code debugging", 5} 
+        }; 
+         
+        for (Object[] student : students) { 
+            String name = (String) student[0]; 
+            String task = (String) student[1]; 
+            int duration = (Integer) student[2]; 
+             
+            // TODO: Create and start thread for each student 
+            new Thread(() -> useComputer(name, task, duration)).start(); 
+             
+            Thread.sleep(800); // Students arrive every 0.8 seconds 
+        } 
+    } 
+} 
+             
+10. Learning Objectives Summary 
+
+=== K4-08 ===
+After completing these tasks, you should understand: 
+Concept 
+Task 1 
+Task 2 
+Task 3 
+Basic semaphore usage 
+  acquire/release pattern 
+  with timeout handling 
+  with fair o
+Resource management 
+  Fixed table count 
+  Limited machines 
+  Computer 
+Error handling 
+  try-finally blocks 
+  Timeout scenarios 
+  Interruptio
+Monitoring 
+  Available permits 
+  Machine status 
+  Queue leng
+Real-world application 
+  Service industry 
+  Shared resources 
+  Educationa
+Common Pitfalls to Avoid: 
+• Forgetting finally blocks: Always release permits in finally block 
+• Not handling timeouts: Check return value of tryAcquire() 
+• Releasing without acquiring: Only release permits you actually 
+acquired 
+• Ignoring interruption: Properly handle InterruptedException 
+• Resource leaks: Ensure every acquire has a corresponding release 
+Extension Ideas: 
+Once you complete the basic tasks, try these enhancements: 
+
+=== K4-09 ===
+• Priority systems: VIP customers get priority in coffee shop 
+• Reservation systems: Students can book computer time in advance 
+• Usage statistics: Track average wait times and peak usage hours 
+• Multiple resource types: Different types of washing machines (regular 
+vs delicate) 
+• Capacity planning: Determine optimal number of resources based on 
+usage patterns 
+ 

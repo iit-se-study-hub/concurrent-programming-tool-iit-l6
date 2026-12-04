@@ -1,0 +1,272 @@
+<<669>>
+විසඳුම: «Semaphore(N)»
+<<670>>
+«Semaphore(3)» මඟින් හරියටම 3 දෙනෙකුට ඇතුල් වෙන්න ඉඩ දෙනවා
+<<671>>
+deadlock, livelock සහ starvation පැහැදිලි කරන්න: අර්ථ දැක්වීම, අවශ්‍ය කොන්දේසි, උදාහරණ, වළක්වා ගැනීම (prevention) / හඳුනා ගැනීම (detection) සහ යථා තත්ත්වයට පත් කිරීම (recovery).
+<<672>>
+deadlock: threads සදහටම blocked වෙනවා, circular waiting තත්ත්වයක්
+<<673>>
+උදාහරණ: A ළඟ L1 තියාගෙන L2 ඉල්ලනවා, B ළඟ L2 තියාගෙන L1 ඉල්ලනවා
+<<674>>
+dining philosophers උදාහරණය
+<<675>>
+system එක නතර වෙනවා (halts); පිටතින් මැදිහත් වීමක් අවශ්‍යයි
+<<676>>
+mutual exclusion
+<<677>>
+hold and wait
+<<678>>
+no preemption
+<<679>>
+circular wait
+<<680>>
+වළක්වා ගැනීම: lock ordering
+<<681>>
+වළක්වා ගැනීම: timeout සහ back off සහිත tryLock
+<<682>>
+වළක්වා ගැනීම: තනි lock එකක් (single lock) භාවිතය
+<<683>>
+වළක්වා ගැනීම: lock-free atomics භාවිතය
+<<684>>
+livelock: active වුණත් කිසිම progress එකක් නෑ
+<<685>>
+deadlock වලින් වෙනස් වෙන්නේ: blocked නෑ, CPU එක පාවිච්චි වෙනවා
+<<686>>
+hallway උපමාව
+<<687>>
+උදාහරණ: transactions නැවත නැවතත් abort වෙනවා / retry වෙනවා
+<<688>>
+livelock විසඳුම: random back-off
+<<689>>
+livelock විසඳුම: priorities ලබා දීම
+<<690>>
+starvation: resource එක කලාතුරකින් ලැබීම
+<<691>>
+හේතුව: unfair locks
+<<692>>
+හේතුව: readers ලා නිසා writers ලා starve වීම
+<<693>>
+හේතුව: අඩු CPU priority එක
+<<694>>
+විසඳුම: fair locks (FIFO)
+<<695>>
+විසඳුම: ageing
+<<696>>
+හඳුනා ගැනීම: wait-for graph / cycle එකක් මඟින්
+<<697>>
+හඳුනා ගැනීම: thread dump එකකින් BLOCKED cycle එකක් පෙන්වීම
+<<698>>
+යථා තත්ත්වයට පත් කිරීම: thread එකක් preempt (interrupt) කිරීම
+<<699>>
+යථා තත්ත්වයට පත් කිරීම: thread එකක් terminate කිරීම (අවසාන විසඳුම ලෙස)
+<<700>>
+Java වල implement කර ඇති ආකාරයට monitor සංකල්පය පැහැදිලි කරන්න: components, intrinsic vs explicit locks, condition variables සහ wait/notify, invariants, සහ monitors සසඳන විට semaphores.
+<<701>>
+monitor = mutual exclusion + condition synchronization
+<<702>>
+එක් වරකට එක් thread එකකට පමණයි monitor methods run කරන්න පුළුවන්
+<<703>>
+threads වලට conditions සඳහා wait කරන්න සහ signal ලබා ගන්න පුළුවන්
+<<704>>
+components: lock, condition queues, shared data, methods
+<<705>>
+සෑම Java object එකක්ම monitor එකක් (intrinsic lock + wait set)
+<<706>>
+synchronized මඟින් intrinsic lock එක භාවිතා කරනවා
+<<707>>
+entry set: ඇතුල් වීමට බලා සිටින BLOCKED වූ threads
+<<708>>
+wait set: wait() වලින් පසුව WAITING තත්ත්වයේ පවතින threads
+<<709>>
+notify මඟින් එක් waiter කෙනෙකුව entry set එකට මාරු කරනවා
+<<710>>
+notifyAll මඟින් සියලු දෙනාම මාරු කරනවා
+<<711>>
+intrinsic: සරලයි, auto-release වෙනවා
+<<712>>
+intrinsic: timeout/tryLock/fairness නෑ, තියෙන්නේ එක condition එකයි
+<<713>>
+explicit: tryLock, lockInterruptibly, fairness සහ Conditions කිහිපයක් තියෙනවා
+<<714>>
+explicit: අනිවාර්යයෙන්ම finally block එක තුළ unlock කළ යුතුයි
+<<715>>
+wait() මඟින් atomically lock එක release කරලා wait කරනවා
+<<716>>
+spurious wakeups → while loop එකක් භාවිතා කරන්න
+<<717>>
+lock එක නැතිව IllegalMonitorStateException එක එනවා
+<<718>>
+signal-and-continue semantics
+<<719>>
+invariant: එක් එක් method එකට පෙර සහ පසු true විය යුතුයි
+<<720>>
+උදා: 0 ≤ size ≤ capacity
+<<721>>
+monitors කියන්නේ higher-level, semaphores කියන්නේ low-level
+<<722>>
+monitor lock එකට owner කෙනෙක් ඉන්නවා, semaphore එකට නෑ
+<<723>>
+monitors වලට named conditions තියෙනවා
+<<724>>
+resources / signals count කිරීමට semaphores වඩාත් සුදුසුයි
+<<725>>
+semaphores සංකල්පය සහ ඒවා ක්‍රියා කරන ආකාරය පිළිබඳ සවිස්තරාත්මක විශ්ලේෂණයක් සමඟින් පැහැදිලි කරන්න.
+<<726>>
+shared resources වලට access වීම පාලනය කරන synchronization primitive එකක්
+<<727>>
+Dijkstra, 1965, critical section problem
+<<728>>
+නම: ග්‍රීක "sema" (සංඥාව) + "phore" (දරන්නා)
+<<729>>
+ලබා ගත හැකි permits ගණන දක්වන integer counter එකක්
+<<730>>
+operations සියල්ල atomic වේ
+<<731>>
+busy-waiting නැතිව wait කිරීම
+<<732>>
+P() = proberen (පරීක්ෂා කිරීමට)
+<<733>>
+V() = verhogen (වැඩි කිරීමට)
+<<734>>
+acquire: counter > 0 → decrement කර ඉදිරියට යන්න
+<<735>>
+acquire: counter = 0 → queue එකට එකතු වී block වෙන්න
+<<736>>
+release: increment කර බලා සිටින එක් අයෙකු wake කරන්න
+<<737>>
+ටිකට්පත් N සංඛ්‍යාවක් සහිත gatekeeper උපමාව
+<<738>>
+පැමිණීම: තිබේ නම් ටිකට්පතක් ලබා ගැනීම
+<<739>>
+ටිකට්පත් නැත්නම්: queue එකේ නිදාගෙන (sleeping) wait කිරීම
+<<740>>
+පිටවීම: ටිකට්පත ආපසු භාර දීම
+<<741>>
+ආපසු දුන් ටිකට්පත ඊළඟට ඉන්න waiter ට ලැබෙනවා
+<<742>>
+invariant S ≥ 0
+<<743>>
+happens-before මඟින් memory visibility ලබා දෙනවා
+<<744>>
+races, resource exhaustion සහ overload වළක්වනවා
+<<745>>
+Java: AbstractQueuedSynchronizer (AQS) මත ගොඩනගා ඇත
+<<746>>
+binary සහ counting semaphores සංසන්දනය කර, පසුව binary semaphore එකක් සහ mutex lock එකක් අතර ඇති වෙනස්කම් පැහැදිලි කරන්න.
+<<747>>
+counting: ඕනෑම සෘණ නොවන (non-negative) අගයක්
+<<748>>
+පරාසය 0 … Integer.MAX_VALUE
+<<749>>
+එක සමාන resources ඇති pool එකක් පාලනය කරයි
+<<750>>
+භාවිතයන්: connection pools, rate limits, bounded buffers
+<<751>>
+acquire වලදී decrement වේ, release වලදී increment වේ, 0 දී block වේ
+<<752>>
+උදා: DB connections 10යි, 11 වැන්නා wait කරයි
+<<753>>
+binary: හරියටම එක් permit එකක් පමණි (0 හෝ 1)
+<<754>>
+අවස්ථා දෙකයි: available/locked
+<<755>>
+mutex එකක් වගේ ක්‍රියා කරයි
+<<756>>
+භාවිතයන්: critical sections, signalling
+<<757>>
+ownership එකක් නොමැත
+<<758>>
+වෙනත් thread එකකින් release කළ හැක (signalling)
+<<759>>
+mutex එකට owner කෙනෙක් සිටී, unlock කළ හැක්කේ ඔහුට පමණි
+<<760>>
+ඕනෑම thread එකකට semaphore එකක් release කළ හැක
+<<761>>
+semaphore fairness වෙනස් කළ හැක (configurable)
+<<762>>
+semaphore සතුව tryAcquire(timeout) ඇත
+<<763>>
+ReentrantLock reentrant වේ, semaphore එසේ නොවේ
+<<764>>
+synchronized මදක් වේගවත්ය
+<<765>>
+semaphore සතුව වඩාත් flexible API එකක් ඇත
+<<766>>
+සරල exclusion සඳහා mutex තෝරාගන්න, fairness/timeouts/signals සඳහා semaphore තෝරාගන්න
+<<767>>
+producer-consumer problem එක සහ semaphores තුනක් භාවිතයෙන් කරන විසඳුම පැහැදිලි කරන්න: එක් එක් semaphore එකෙහි කාර්යභාරය, algorithm එක, සහ එය safe සහ deadlock-free ලෙස පවතින්නේ කෙසේද යන්න.
+<<768>>
+producers shared buffer එකට දමයි, consumers එයින් ලබා ගනී
+<<769>>
+buffer එකට ස්ථාවර ධාරිතාවක් (fixed capacity) ඇත
+<<770>>
+පිරී ඇති විට producers wait කරයි
+<<771>>
+හිස්ව ඇති විට consumers wait කරයි
+<<772>>
+concurrent access නිසා race conditions ඇති නොවිය යුතුය
+<<773>>
+empty: හිස් slots ගණන් කරයි, capacity එකෙන් ආරම්භ වේ
+<<774>>
+producers empty decrement කරයි, consumers increment කරයි
+<<775>>
+full: පිරුණු slots ගණන් කරයි, 0 න් ආරම්භ වේ
+<<776>>
+producers full increment කරයි, consumers decrement කරයි
+<<777>>
+mutex: binary වේ, 1 න් ආරම්භ වේ
+<<778>>
+mutex මඟින් buffer එක ආරක්ෂා කරයි
+<<779>>
+producer: empty.acquire()
+<<780>>
+producer: mutex.acquire()
+<<781>>
+producer: item එකක් එකතු කිරීම
+<<782>>
+producer: mutex.release() පසුව full.release()
+<<783>>
+consumer: full.acquire()
+<<784>>
+consumer: mutex.acquire()
+<<785>>
+consumer: item එක ඉවත් කිරීම
+<<786>>
+consumer: mutex.release() පසුව empty.release()
+<<787>>
+circular wait එකක් ඇති නොවේ: mutex එකට පෙර counting semaphore; finally තුළ release කිරීම
+<<788>>
+readers-writers problem එක පැහැදිලි කරන්න: සීමාවන් (constraints), සරල mutual exclusion ප්‍රමාණවත් නොවන්නේ ඇයි, ReentrantReadWriteLock මඟින් එය විසඳන්නේ කෙසේද, සහ starvation/fairness ගැටළු.
+<<789>>
+readers සහ writers data share කර ගනී
+<<790>>
+readers ලා කිහිප දෙනෙකුට එකවර කියවීමට (read) හැක
+<<791>>
+writers ලාට exclusive access අවශ්‍ය වේ
+<<792>>
+ඉලක්කය: නිවැරදිභාවය (correctness) සහිත concurrency
+<<793>>
+synchronized මඟින් ඉඩ දෙන්නේ එක් thread එකකට පමණි
+<<794>>
+readers ලා අනවශ්‍ය ලෙස එකිනෙකා block කර ගනී
+<<795>>
+read-heavy throughput වලට හානි කරයි
+<<796>>
+පුස්තකාල (library) උපමාව
+<<797>>
+එක් lock එකකින් readLock() සහ writeLock() ලබා ගැනීම
+<<798>>
+read lock එක shared වේ; writer කෙනෙකු විසින් block කරනු ලැබේ
+<<799>>
+write lock එක exclusive වේ
+<<800>>
+read → write ලෙස upgrade කළ නොහැක
+<<801>>
+write release happens-before read acquire
+<<802>>
+නිරන්තරයෙන් readers ලා සිටින විට writers ලා starve විය හැක
+<<803>>
+fair mode (true) මඟින් FIFO ලබා දෙයි
+<<804>>
+fair නිසා throughput එක යම් ප්‍රමාණයකින් අඩු විය හැක

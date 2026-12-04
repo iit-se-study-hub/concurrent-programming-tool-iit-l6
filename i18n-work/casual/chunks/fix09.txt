@@ -1,0 +1,44 @@
+<<582>>
+(a) Collecting metrics events at very high rates where producers must never wait. (b) Taking customer orders where intake must slow down when the kitchen is full. Which queue for each?
+<<583>>
+(a) **ConcurrentLinkedQueue**: lock-free, never blocks. (b) **ArrayBlockingQueue**: bounded, «put()» blocks when full, giving backpressure.
+<<584>>
+An «ArrayBlockingQueue» of capacity 2 already holds 2 items. What do «put(x)», «offer(x)» and «add(x)» each do?
+<<585>>
+«put» **blocks** until a slot frees · «offer» returns **false** at once · «add» throws «IllegalStateException» ("Queue full").
+<<586>>
+CopyOnWriteArrayList, and choosing a concurrent collection
+<<587>>
+Hundreds of customers read the café menu every day; once a season the manager prints a whole new board and swaps it in. Nobody ever reads a half-changed menu.
+<<588>>
+[[CopyOnWriteArrayList|copyonwritearraylist]]: every write copies the whole array, so reads never lock and iterators see a fixed **snapshot**. Great for read-mostly lists (listeners, config); terrible for frequent writes.
+<<589>>
+write = copy whole array
+<<590>>
+reads never lock
+<<591>>
+snapshot iterator, no CME
+<<592>>
+read-mostly only
+<<593>>
+pick by access pattern
+<<594>>
+A menu read hundreds of times a day but changed once a season. Locking every read to protect rare writes would make every customer queue for nothing.
+<<595>>
+How «CopyOnWriteArrayList» stays safe. A write takes a lock, copies the whole current array, changes the copy, then makes the copy the list's array with one **volatile** write. A read just takes whatever array is current and reads from it, with no lock. An array, once published, is never changed again, so readers can never see it half-changed.
+<<596>>
+An iterator holds the array that was current when it was created: a **snapshot**. It never throws ConcurrentModificationException, even while others add or remove, but it won't see those changes.
+<<597>>
+Every «add», «set» or «remove» copies the whole array: O(n) time and briefly twice the memory. Only use it when reads far outnumber writes.
+<<598>>
+«list.add("x")», «list.set(0, "y")», «list.remove("x")» each make a new array; «list.get(0)», «contains», «size()» and the for-each loop take no lock. The iterator doesn't support «remove()» (it throws «UnsupportedOperationException»).
+<<599>>
+The notes' «LibraryCatalog» keeps its books in a CopyOnWriteArrayList. One librarian thread occasionally calls «addBook()»; many student threads constantly call «hasBook()» and «printCatalog()».
+<<600>>
+Printing the catalog while the librarian adds a book is safe: the printing loop keeps the snapshot it started with, so it neither crashes nor shows a half-added book. The new book appears in the next print.
+<<601>>
+Which concurrent collection to choose: · a general map shared between threads: ConcurrentHashMap · producer-consumer where intake must be limited: ArrayBlockingQueue · events or log lines at very high rates: ConcurrentLinkedQueue · a list that is read far more than it is changed, such as event listeners: CopyOnWriteArrayList.
+<<602>>
+Don'ts: CopyOnWriteArrayList for write-heavy lists · ignoring «InterruptedException» from blocking queues · trusting «size()» to be exact · storing «null».
+<<603>>
+Thread A is in a for-each loop over a CopyOnWriteArrayList of 3 items while Thread B adds a 4th. What does A see? Would an ArrayList behave the same?

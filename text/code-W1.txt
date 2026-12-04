@@ -1,0 +1,585 @@
+
+//////// W1 Lecture Notes + Week Codes\Concurrent Week 1 Code(Friday)\ConcurrentLec_1\src\main\java\org\example\Bank.java
+package org.example;
+
+import org.example.BankAccount;
+import org.example.Boy;
+import org.example.Girl;
+
+import java.math.BigDecimal;
+
+public class Bank {
+    public static void main(String[] args) {
+        BankAccount bankAccount= new BankAccount("123", new BigDecimal(50000));
+        Thread boyThread= new Thread(new Boy(bankAccount));
+        Thread girlThread = new Thread( new Girl(bankAccount));
+        boyThread.start();
+        girlThread.start();
+    }
+}
+
+//////// W1 Lecture Notes + Week Codes\Concurrent Week 1 Code(Friday)\ConcurrentLec_1\src\main\java\org\example\BankAccount.java
+package org.example;
+
+import java.math.BigDecimal;
+
+public class BankAccount {
+    private String accountNo;
+    private BigDecimal balance;
+
+    public BankAccount(String accountNo, BigDecimal balance){
+        this.accountNo=accountNo;
+        this.balance=balance;
+
+    }
+
+    public String getAccountNo() {
+        return accountNo;
+    }
+
+    public void setAccountNo(String accountNo) {
+        this.accountNo = accountNo;
+    }
+
+    public synchronized BigDecimal getBalance() {
+        return balance;
+    }
+
+    public void setBalance(BigDecimal balance) {
+        this.balance = balance;
+    }
+
+    public synchronized void withdraw(BigDecimal amount){
+        System.out.println(Thread.currentThread().getName()+ "trying to withdraw "+ amount);
+
+        if(balance.compareTo(amount)>0){
+            System.out.println(Thread.currentThread().getName() + "checks balance "+ balance);
+            this.balance= this.balance.subtract(amount);
+
+            System.out.println(Thread.currentThread().getName() + "After Withdrawing Balance is "+ balance);
+        }else{
+            System.out.println("Insufficient Amount");
+        }
+    }
+}
+
+//////// W1 Lecture Notes + Week Codes\Concurrent Week 1 Code(Friday)\ConcurrentLec_1\src\main\java\org\example\Boy.java
+package org.example;
+
+import java.math.BigDecimal;
+
+public class Boy implements Runnable{
+    private BankAccount bankAccount;
+
+    public Boy(BankAccount bankAccount){
+        this.bankAccount=bankAccount;
+    }
+
+    @Override
+    public void run() {
+        for(int i=0; i<5; i++){
+            bankAccount.withdraw(new BigDecimal(6000));
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+}
+
+//////// W1 Lecture Notes + Week Codes\Concurrent Week 1 Code(Friday)\ConcurrentLec_1\src\main\java\org\example\Counter.java
+package org.example;
+
+public class Counter {
+    private int count=0;
+
+
+    public synchronized int getCount() {
+        return count;
+    }
+
+    public void setCount(int count) {
+        this.count = count;
+    }
+
+    public synchronized void increment(){
+        System.out.println(Thread.currentThread().getName()+ " Before "+ count );
+        count++;
+        System.out.println(Thread.currentThread().getName() + " After "+ count);
+    }
+
+
+}
+
+//////// W1 Lecture Notes + Week Codes\Concurrent Week 1 Code(Friday)\ConcurrentLec_1\src\main\java\org\example\DataProcessor.java
+package org.example;
+
+public class DataProcessor implements Runnable{
+    private Counter counter;
+
+    public DataProcessor(Counter counter){
+        this.counter=counter;
+    }
+    @Override
+    public void run() {
+        for(int i=0; i<5; i++){
+           counter.increment();
+
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+}
+
+//////// W1 Lecture Notes + Week Codes\Concurrent Week 1 Code(Friday)\ConcurrentLec_1\src\main\java\org\example\Girl.java
+package org.example;
+
+import java.math.BigDecimal;
+
+public class Girl implements Runnable{
+    private BankAccount bankAccount;
+
+    public Girl(BankAccount bankAccount){
+        this.bankAccount=bankAccount;
+    }
+
+    @Override
+    public void run() {
+        for(int i=0; i<5; i++){
+            bankAccount.withdraw(new BigDecimal(6000));
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+}
+
+//////// W1 Lecture Notes + Week Codes\Concurrent Week 1 Code(Friday)\ConcurrentLec_1\src\main\java\org\example\Main.java
+package org.example;
+
+//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
+// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(Thread.currentThread().getName());
+        // Thread creation with default constructor
+        Thread thread1 = new MyThread();
+        thread1.start();
+        // Thread creation with name of the thread
+        Thread thread2 = new MyThread("MyThread");
+        thread2.start();
+
+        // Thread creation using Runnable Interface
+        Thread thread3= new Thread(new MyRunnable());
+        thread3.start();
+
+        // Thread creation with thread name using runnable interface
+        Thread thread4 = new Thread(new MyRunnable(), "MyRunable");
+        thread4.start();
+
+        // Lambda Function
+        Thread lambdaThread = new Thread(()->{
+            System.out.println(Thread.currentThread().getName());
+
+        });
+        lambdaThread.start();
+
+        // Lambda Function with name
+        Thread lambdaThread1 = new Thread(()->{
+            System.out.println(Thread.currentThread().getName());
+
+        },"Lambda Thread");
+        lambdaThread1.start();
+
+        // Anonymous class with Thread class
+
+        Thread anonymousThread = new Thread("AnonymousThread") {
+            @Override
+            public void run() {
+                System.out.println(Thread.currentThread().getName());
+            }
+        };
+
+        anonymousThread.start();
+
+        // Anonymous class using Runnable interface
+
+        Thread anonymousRunnable = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                System.out.println(Thread.currentThread().getName());
+            }
+        }, "AnonymousRunnable");
+
+        anonymousRunnable.start();
+    }
+
+
+
+
+
+
+
+}
+//////// W1 Lecture Notes + Week Codes\Concurrent Week 1 Code(Friday)\ConcurrentLec_1\src\main\java\org\example\Main2.java
+package org.example;
+
+public class Main2 {
+    public static void main(String[] args) {
+        // Thread creation by extending thread class
+        Thread numberThread = new NumberThread();
+        numberThread.start();
+        // Thread creation by implementing runnable interface
+        Thread numberThread2 = new Thread(new NumberThread2(), "MyRunnable");
+        numberThread2.start();
+
+        // Lambda
+        Thread lambdaThread= new Thread(()->{
+            for (int i=1; i<=10; i++){
+                System.out.println(Thread.currentThread().getName() + " - "+ i);
+            }
+
+        });
+        lambdaThread.start();
+        // Anonymous class
+        Thread anonymousThread = new Thread(){
+            @Override
+            public void run(){
+                for (int i=1; i<=10; i++){
+                    System.out.println(Thread.currentThread().getName() + " - "+ i);
+                }
+            }
+        };
+        anonymousThread.start();
+
+        // Anonymous class Runnable
+        Thread anonymousRunnable= new Thread(new Runnable() {
+            @Override
+            public void run() {
+                for (int i=1; i<=10; i++){
+                    System.out.println(Thread.currentThread().getName() + " - "+ i);
+                }
+            }
+        },"AnonymousRunnable");
+
+    }
+}
+
+//////// W1 Lecture Notes + Week Codes\Concurrent Week 1 Code(Friday)\ConcurrentLec_1\src\main\java\org\example\Main3.java
+package org.example;
+
+public class Main3 {
+    public static void main(String[] args) {
+        Counter counter= new Counter();
+
+        Thread thread1= new Thread(new DataProcessor(counter));
+        Thread thread2= new Thread(new ReportGenerator(counter));
+        thread1.start();
+        thread2.start();
+
+    }
+}
+
+//////// W1 Lecture Notes + Week Codes\Concurrent Week 1 Code(Friday)\ConcurrentLec_1\src\main\java\org\example\MyRunnable.java
+package org.example;
+
+public class MyRunnable implements  Runnable{
+    @Override
+    public void run() {
+        for(int i=0; i<5; i++){
+            System.out.println(Thread.currentThread().getName() + " - " +i);
+        }
+    }
+}
+
+//////// W1 Lecture Notes + Week Codes\Concurrent Week 1 Code(Friday)\ConcurrentLec_1\src\main\java\org\example\MyThread.java
+package org.example;
+
+public class MyThread extends Thread{
+
+    public MyThread(){
+
+    }
+    public MyThread(String name){
+        super(name);
+    }
+    @Override
+    public void run(){
+        for (int i=0; i<5; i++){
+            System.out.println(Thread.currentThread().getName() + " - "+i);
+        }
+    }
+}
+
+//////// W1 Lecture Notes + Week Codes\Concurrent Week 1 Code(Friday)\ConcurrentLec_1\src\main\java\org\example\NumberThread.java
+package org.example;
+
+public class NumberThread extends Thread{
+    @Override
+    public void run(){
+        for (int i=1; i<=10; i++){
+            System.out.println(Thread.currentThread().getName() + " - "+ i);
+        }
+    }
+}
+
+//////// W1 Lecture Notes + Week Codes\Concurrent Week 1 Code(Friday)\ConcurrentLec_1\src\main\java\org\example\NumberThread2.java
+package org.example;
+
+public class NumberThread2 implements  Runnable{
+
+    @Override
+    public void run() {
+        for (int i=1; i<=10; i++){
+            System.out.println(Thread.currentThread().getName() + " - "+ i);
+        }
+    }
+}
+
+//////// W1 Lecture Notes + Week Codes\Concurrent Week 1 Code(Friday)\ConcurrentLec_1\src\main\java\org\example\ReportGenerator.java
+package org.example;
+
+public class ReportGenerator implements Runnable{
+    private Counter counter;
+
+    public ReportGenerator(Counter counter){
+        this.counter=counter;
+    }
+    @Override
+    public void run() {
+        for(int i=0; i<5; i++){
+
+            counter.increment();
+
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+}
+
+//////// W1 Lecture Notes + Week Codes\Week 01 Code\src\lk\gugsi\cp\pt\week01\AlternativeTask.java
+package lk.gugsi.cp.pt.week01;
+
+import java.util.concurrent.Callable;
+
+public class AlternativeTask implements Callable<Integer>  {
+
+	@Override
+	public Integer call() {
+		int result = 0;
+		for (int i = 1; i <= 10; i++) {
+			result += 1;
+			System.out.println(Thread.currentThread().getName()+" : "+i);		
+		}
+		return result;
+	}
+}
+
+//////// W1 Lecture Notes + Week Codes\Week 01 Code\src\lk\gugsi\cp\pt\week01\CallableTest.java
+package lk.gugsi.cp.pt.week01;
+
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+public class CallableTest {
+
+	public static void main(String[] args) throws InterruptedException, ExecutionException {
+		
+		// creating an instance of Callable Task
+		AlternativeTask task = new AlternativeTask();
+		
+		// creating the ExecutorService - Single Threaded Executor Service 
+		ExecutorService executor = Executors.newSingleThreadExecutor();
+		
+		// Submitting the task to the executor
+		Future<Integer> result = executor.submit(task);
+		
+		// get the result using the future that is returned by the call()
+		int response = result.get();
+		
+		System.out.println("The result is "+response);
+		
+		// shutdown the executor service
+		executor.shutdown();
+		
+		// once shutdown no new tasks to be submitted to executor service 
+		
+
+	}
+
+}
+
+//////// W1 Lecture Notes + Week Codes\Week 01 Code\src\lk\gugsi\cp\pt\week01\CreateConcurrency.java
+package lk.gugsi.cp.pt.week01;
+
+public class CreateConcurrency {
+
+	public static void main(String[] args) {
+		
+		System.out.println("Main Method Runs on "+Thread.currentThread().getName()+" thread");
+		
+		Runnable task1 = new Task();
+		Runnable task2 = new Task();
+		Runnable task3 = new Task();
+		
+		Thread t1 = new Thread(task1, "Task01");//NEW
+		t1.setDaemon(true);
+		Thread t2 = new Thread(task2, "Task02");//NEW
+		t2.setDaemon(true);
+		Thread t3 = new Thread(task3, "Task03");//NEW
+		t3.setDaemon(true);
+		
+		t1.start();
+		t2.start();
+		t3.start();
+		
+		// All three threads t1, t2 and t3 are Daemon Threads
+		// They will run as long as there is user thread executing 
+		// once all user thread executions are over 
+		// Daemon thread stops execution before completion
+		
+		// main method runs on main thread and 
+		// main thread is a user thread 
+		// as long as main thread runs t1, t2, and t3 will run
+		// once main thread completes the execution t1, t2 and t3 which
+		// Daemon also stops 
+		
+		
+	}
+}
+
+//////// W1 Lecture Notes + Week Codes\Week 01 Code\src\lk\gugsi\cp\pt\week01\NumberPrinterTest.java
+package lk.gugsi.cp.pt.week01;
+
+public class NumberPrinterTest {
+
+	public static void main(String[] args) {
+		Thread workerA = new Thread(new NumberPrinter(), "Worker-A");
+		// Thread(Runnable target, String name)
+		Thread workerB = new Thread(new NumberPrinter(), "Worker-B");
+		Thread workerC = new Thread(new NumberPrinter(), "Worker-C");
+		
+		//Anonymous Inner Class
+		Thread workerD = new Thread(new Runnable() {
+
+			@Override
+			public void run() {
+				for(int i = 1; i <= 3; i++) {
+					System.out.println(Thread.currentThread().getName()+" : Anonymous task");
+				}
+				
+			}
+			
+			
+		}, "Worker-D");
+		
+		// implementing the runnable and overriding the run method 
+		// using Lambda function
+		Runnable r1 = ()-> {
+			// run method - body of the thread 
+			for(int i = 1; i <= 5; i++) {
+				System.out.println(Thread.currentThread().getName()+" : A");
+			}
+			
+		};
+		
+		Thread workerE = new Thread(r1, "Worker E");
+		
+		Thread workerF = new Thread(()-> {
+			// run method - body of the thread 
+			for(int i = 1; i <= 5; i++) {
+				System.out.println(Thread.currentThread().getName()+" : B");
+			}
+			
+		}, "Worker F");
+		
+		
+		workerA.start();
+		workerB.start();
+		workerC.start();
+		workerD.start();
+		workerE.start();
+		workerF.start();
+
+	}
+
+}
+
+class NumberPrinter implements Runnable {
+    @Override
+    public void run() {
+        for (int i = 1; i <= 5; i++) {
+            System.out.println(Thread.currentThread().getName() + " : " + i);
+        }
+    }
+}
+
+
+//////// W1 Lecture Notes + Week Codes\Week 01 Code\src\lk\gugsi\cp\pt\week01\Practice3.java
+package lk.gugsi.cp.pt.week01;
+
+public class Practice3 {
+
+	public static void main(String[] args) throws InterruptedException {
+		Thread worker1 = new Thread(new Task(), "Task01");// NEW state 
+		// NEW state doesnt make a thread alive
+		System.out.println(worker1.isAlive());
+		worker1.run();
+		
+		worker1.start();
+		System.out.println(worker1.getState());
+		
+		System.out.println(worker1.isAlive());
+		
+		Thread.sleep(1000);
+		
+		System.out.println(worker1.getState());
+		
+		System.out.println(worker1.isAlive());
+
+	}
+
+}
+
+//////// W1 Lecture Notes + Week Codes\Week 01 Code\src\lk\gugsi\cp\pt\week01\Task.java
+package lk.gugsi.cp.pt.week01;
+
+public class Task implements Runnable {
+
+	
+	@Override
+	public void run(){
+		for(int i = 1; i <= 10; i++) {
+			System.out.println(Thread.currentThread().getName()+" : "+i);
+			try {
+				Thread.sleep(10);
+			} catch (InterruptedException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}	
+		}
+	}
+	// When RUN method completes the execution it dies down - TERMINATED
+}
+
+//////// W1 Lecture Notes + Week Codes\Week 01 Code\src\module-info.java
+/**
+ * 
+ */
+/**
+ * @author gugsi
+ *
+ */
+module Week01 {
+}

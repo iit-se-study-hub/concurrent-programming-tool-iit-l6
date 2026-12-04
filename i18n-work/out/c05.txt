@@ -1,0 +1,90 @@
+<<191>>
+«synchronized» වලින් කරන දේ [[ReentrantLock|reentrantlock]] එකෙනුත් කරනවා, ඊට අමතරව: multiple [[condition]] objects, optional fairness, (timeout එකක් එක්ක හෝ නැතුව) «tryLock()» සහ interruptible waiting තියෙනවා.
+<<192>>
+explicit lock එකක් ඔයා වෙනුවෙන් auto release වෙන්නේ **නැහැ**. හැමතිස්සෙම «lock.lock(); try { work(); } finally { lock.unlock(); }» පාවිච්චි කරන්න, නැත්නම් exception එකක් ආවොත් ඒක සදහටම locked වෙලා තියේවි.
+<<193>>
+«Condition notFull = lock.newCondition();» · «notFull.await()» කියන්නේ «wait()» වගේ එකක් · «notEmpty.signalAll()» කියන්නේ «notifyAll()» වගේ එකක්, හැබැයි wake කරන්නේ **ඒ** condition එක උඩ wait කරන threads විතරයි.
+<<194>>
+Conditions සහිත Mailbox එක: «put» එක «notFull» වෙනකම් wait කරලා ඊටපස්සේ «notEmpty» signal කරනවා; «get» එක «notEmpty» වෙනකම් wait කරලා ඊටපස්සේ «notFull» signal කරනවා. «while» loop rule එක මෙතනටත් අදාළයි.
+<<195>>
+[[BlockingQueue|blockingqueue]] තමයි production-level විසඳුම: manual locking අවශ්‍ය නැහැ. «ArrayBlockingQueue» (fixed size), «LinkedBlockingQueue» (optionally bounded), «PriorityBlockingQueue» (unbounded, ordered), «SynchronousQueue» (zero capacity, direct hand-off).
+<<196>>
+එහි methods: · full / empty වුණාම «put(x)» / «take()» **block** වෙනවා · «offer(x)» / «poll()» එකපාරටම «false» / «null» return කරනවා · «offer(x, 5, SECONDS)» / «poll(5, SECONDS)» time limit එකක් දක්වා wait කරනවා.
+<<197>>
+synchronized vs ReentrantLock: simpler syntax vs වඩා verbose · automatic vs manual unlock · no fairness vs optional · එක් wait set එකක් vs Conditions ගණනාවක් · no try-lock/timeout vs «tryLock(timeout)».
+<<198>>
+ඔයාගේ Week 3 «SingleSlotReentrant» එකේ «signalAll()» එක්ක දෙපැත්තටම පාවිච්චි කරන්නේ **එක්** Condition එකක්. ඒක වැඩ කරනවා, ඒත් Conditions දෙකක් («notFull», «notEmpty») තිබ්බා නම් wake කරන්නේ ඇත්තටම ඉදිරියට යන්න පුළුවන් පැත්ත විතරයි.
+<<199>>
+full වෙච්ච ArrayBlockingQueue එකක «queue.put(x)» සහ «queue.offer(x)» අතර වෙනස මොකක්ද?
+<<200>>
+«put» එක ඉඩක් ලැබෙනකම් block වෙනවා (thread එක WAITING state එකට යනවා). «offer» එක කිසිවක් add නොකර එකපාරටම «false» return කරනවා.
+<<201>>
+synchronized වලට බැරි, ReentrantLock වලට කරන්න පුළුවන් දේවල් දෙකක් කියන්න.
+<<202>>
+මේවායින් ඕනෑම දෙකක්: block නොවී «tryLock()», «tryLock(timeout)», fair FIFO mode එකක් («new ReentrantLock(true)»), Condition objects කිහිපයක්, interruptible lock waiting («lockInterruptibly()»).
+<<203>>
+Bounded buffers: producers ලා ගොඩක්, consumers ලා ගොඩක්
+<<204>>
+කෝපි කඩේක order rail එක වගේ: customers ලා orders අමුණනවා, baristas ලා ඒවා ගන්නවා. rail එක පිරුණාම customers ලා wait කරනවා; ඒක හිස් වුණාම baristas ලා wait කරනවා.
+<<205>>
+N slots තියෙන circular buffer එකක්: «count == N» වෙනකම් producers ලා wait කරනවා, «count == 0» වෙනකම් consumers ලා wait කරනවා. "producers done" counter එකකින් හෝ poison pill එකකින් consumers ලාව පිළිවෙළකට stop කරන්න.
+<<206>>
+natural termination
+<<207>>
+buffer size එක වැදගත්
+<<208>>
+Multi-slot = items කිහිපයක් තියාගන්න පුළුවන් shared buffer එකක්. Capacity 3: «[1][2][ ]» producer add කරයි; «[1][2][3]» full → producer wait කරයි; «[ ][ ][ ]» empty → consumer wait කරයි.
+<<209>>
+Circular buffer: «buffer[putIndex] = v; putIndex = (putIndex + 1) % buffer.length; count++;» සහ take කරන පැත්තටත් මේකෙම අනික් පැත්ත. «%» මඟින් index එක නැවත 0 වෙත wrap කරනවා.
+<<210>>
+Natural termination ([[poison pill]] නැතුව): «activeProducers» track කරන්න. එක් එක් producer විසින් «producerDone()» call කරලා ඒක decrement කර «signalAll()» කරනවා. «activeProducers == 0» වෙලා queue එක empty වුණාම «take()» එකෙන් «null» return කරනවා.
+<<211>>
+bounded buffer එකකින් **backpressure** එකක් දෙනවා: fast producer කෙනෙකුට slow consumer කෙනෙක්ව යටපත් කරන්න බැහැ, මොකද queue එක full වුණාම එයාට wait කරන්න වෙන නිසා.
+<<212>>
+Buffer size එක වැදගත්: producers ලා 5ක් එක්ක capacity 1ක් කියන්නේ bottleneck එකක්; 10,000ක් දැම්මොත් memory නාස්ති වෙලා ප්‍රශ්න යට යනවා; threads ගණනට ආසන්න අගයක් තමයි සාධාරණ balance එක.
+<<213>>
+bounded buffer එකක producer wait කළ යුත්තේ කවදාද සහ consumer wait කළ යුත්තේ කවදාද?
+<<214>>
+buffer එක **full** වෙලා තියෙන තුරු («count == capacity») Producer wait කරනවා. ඒක **empty** වෙලා තියෙන තුරු («count == 0») Consumer wait කරනවා.
+<<215>>
+විශේෂ "poison" item එකක් නැතුව, stop වෙන්න ඕනෙ කවදාද කියලා consumers ලා දැනගන්නේ කොහොමද?
+<<216>>
+active producers ලා ගණන් කරන්න. එක් එක් producer අවසානයේදී «producerDone()» call කරනවා (decrement + «signalAll()»). queue එක empty බව සහ «activeProducers == 0» බව දකින consumer කෙනෙක් «null» return කරලා exit වෙනවා.
+<<217>>
+readers-writers problem එක
+<<218>>
+පුස්තකාලයක reading room එකක් වගේ: ඕනෑම පිරිසකට එකම පොත එකට කියවන්න පුළුවන්, ඒත් ඒක ආයෙ ලියන editor ට කාමරේ තනියම අවශ්‍ය වෙනවා.
+<<219>>
+එකවර readers ලා ගොඩක් **හෝ** තනි writer කෙනෙක් විතරයි. «ReentrantReadWriteLock» එකෙන් shared read lock එකක් සහ exclusive write lock එකක් ලබා දෙනවා.
+<<220>>
+readers share කරගන්නවා
+<<221>>
+writer starvation
+<<222>>
+Readers ලා කරන්නේ data බලන එක විතරයි, writers ලා ඒක change කරනවා. Readers ලා එකිනෙකා අතර conflict වෙන්නේ නැති නිසා එයාලට එකට ඇතුල් වෙන්න දෙන එක safe. Writer කෙනෙක් තනිවම ඉන්න ඕනෙ: වෙනත් writer කෙනෙක්වත් reader කෙනෙක්වත් නැතුව.
+<<223>>
+හැමදේටම «synchronized» දැම්මොත්, reading වලින් හානියක් නොවුණත් balance එක check කරන threads පහටම එක පෙළට queue up වෙන්න වෙනවා. Read-heavy programs වලදී ඒකෙන් concurrency නාස්ති වෙනවා.
+<<224>>
+«ReadWriteLock rw = new ReentrantReadWriteLock(true);» · readers: «rw.readLock().lock(); try { return value; } finally { rw.readLock().unlock(); }» · writers: «writeLock()» එකත් එක්ක ඒ විදියටමයි.
+<<225>>
+Rules: threads කිහිපයකට එකට read lock එක තියාගන්න පුළුවන් · write lock එක තියාගන්න පුළුවන් එකකට විතරයි · readers සහ writers එකිනෙකා exclude කරනවා · writers ලා writers ලාව exclude කරනවා.
+<<226>>
+read lock එකක් write lock එකකට **upgrade** කරන්න බැහැ: read lock එක තියාගෙන ඉන්න thread එකක් write lock එක ඉල්ලුවොත් ඒක සදහටම wait වෙනවා. මුලින්ම read lock එක release කරලා, ඊටපස්සේ write lock එක ගන්න.
+<<227>>
+සරල ("first") readers-writers විසඳුමේදී readers ලා දිගටම එන්න පුළුවන් නිසා writer කෙනෙකුට සදහටම wait කරන්න වෙන්න පුළුවන්: **writer starvation**. Fair lock එකකින් හෝ [[turnstile]] එකකින් ඒක fix කරගන්න පුළුවන්.
+<<228>>
+කොයි වෙලාවටද මොකක්ද පාවිච්චි කරන්නේ: සෑහෙන වෙලාවක් යන reads තියෙන read-heavy (80%+ reads) අවස්ථා වලට → ReadWriteLock. Write-heavy, ඉතා කෙටි operations, හෝ සරල බව මුල් තැනට ගන්නවා නම් → «synchronized».
+<<229>>
+ඔයාගේ Week 4 «BankAccount» එකේ ReadWriteLock එකක් පාවිච්චි වෙනවා: «getBalance()» එකෙන් read lock එක ගන්නවා, «deposit()» සහ «withdraw()» වලින් write lock එක ගන්නවා, ඒ හැම එකක්ම «finally» එකේදී unlock වෙනවා.
+<<230>>
+readers ලා කිහිප දෙනෙකුට එකම වෙලාවේ read lock එක තියාගන්න පුළුවන්ද? writer කෙනෙක් write lock එක අරන් ඉන්න අතරතුර reader කෙනෙකුට ඇතුල් වෙන්න පුළුවන්ද?
+<<231>>
+පළමු ප්‍රශ්නයට ඔව්: read lock එක shared. දෙවැනි ප්‍රශ්නයට නැහැ: write lock එක exclusive, ඒ නිසා writer unlock කරන තුරු readers ලා wait කරනවා (BLOCKED/WAITING).
+<<232>>
+Semaphores: permits, acquire සහ release
+<<233>>
+N passes තියෙන nightclub එකක gatekeeper කෙනෙක් වගේ: ඔයා pass එකක් අරන් ඇතුල් වෙනවා, එළියට යනකොට ඒක ආපහු භාර දෙනවා, passes ඉවර වුණාම පෝලිමේ wait කරන්න වෙනවා.
+<<234>>
+semaphore එකක් permits ගණනක් තියාගන්නවා. «acquire()» එකෙන් එකක් ගන්නවා (0 වුණාම wait වෙනවා); «release()» එකෙන් එකක් ආපහු දීලා wait කරන කෙනෙක්ව wake කරනවා. N permits = උපරිම වශයෙන් threads N ප්‍රමාණයක් ඇතුළත.
+<<235>>
+counter එක කවදාවත් 0ට වඩා අඩු වෙන්නේ නැහැ

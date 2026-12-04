@@ -1,0 +1,40 @@
+<<502>>
+Stages අතර threads ගාණ **වෙනස් වෙනකොට** (phase 1 එකෙන් පස්සේ workers ලා join වෙනවා නම් හරි phase 2 එකෙන් පස්සේ අයින් වෙනවා නම් හරි), නැත්නම් ඔයාට පැහැදිලි phase numbers ඕනෙ නම් සහ ඒක terminate වෙන වෙලාව පාලනය කරන්න ඕනෙ නම් මේක පාවිච්චි කරනවා. Fixed group එකක් නම්, CyclicBarrier එකක් ඊට වඩා සරලයි.
+<<503>>
+Exchanger: threads දෙකක් objects මාරු කරගන්නවා
+<<504>>
+Delivery van එක ඇවිත් හිස් crates ටික බාලා, පුරවපු crates ටික පටවගෙන යනවා. දෙපැත්තෙන් කවුරුත් ඒවා unpack කරන්න නවතින්නේ නෑ; නිකම්ම මාරු කරගන්නවා විතරයි.
+<<505>>
+«V got = exchanger.exchange(mine)»: පළවෙනි thread එක බලාගෙන ඉන්නවා, දෙවෙනි එක ඇවිත් swap එක trigger කරනවා, එතකොට දෙන්නටම **අනිත් එක්කෙනාගේ** object එක ලැබෙනවා. දෙන්නා ගානේ යුගල විදිහට වැඩ කරන්නේ, ආයේ ආයේ පාවිච්චි කරන්න පුළුවන්, මාරු කරන්නේ **references** (copies නෙවෙයි).
+<<506>>
+එක swap එකකට හරියටම දෙන්නයි
+<<507>>
+පළවෙනි එක්කෙනා බලන් ඉන්නවා
+<<508>>
+references මාරු කරනවා
+<<509>>
+ළමයි දෙන්නෙක් සෙල්ලම් පිට්ටනියේදී trading cards මාරු කරගන්නවා වගේ: මුලින්ම එන එක්කෙනා බලාගෙන ඉන්නවා; දෙන්නම ආවම card දෙක මාරු කරගන්නවා; ඊටපස්සේ දෙන්නම ගෙදර යන්නේ අනිත් එක්කෙනාගේ card එක අරගෙන. අන්න ඒක තමයි [[Exchanger|exchanger]] එකක් කියන්නේ.
+<<510>>
+Thread A පුරවපු box එකක් අරගෙන ඇවිත් බලන් ඉන්නවා. Thread B හිස් box එකක් අරගෙන එනවා. එතකොට swap එක atomically සිද්ධ වෙනවා: A හිස් box එක අරගෙන යනවා, B පුරවපු box එක අරගෙන යනවා. මේ Exchanger එකම ඊළඟ swap එකටත් ආයේ පාවිච්චි කරන්න පුළුවන්.
+<<511>>
+«Exchanger<String> ex = new Exchanger<>();» · «String got = ex.exchange(mine);» partner එනකම් block වෙලා ඉන්නවා, ඒ අතරේ «InterruptedException» එකක් throw වෙන්න පුළුවන් · «ex.exchange(mine, 5, TimeUnit.SECONDS)» කවුරුත් ආවේ නැත්නම් «TimeoutException» එකක් throw කරනවා.
+<<512>>
+ප්‍රධානම පාවිච්චිය තමයි **buffer swapping**: producer කෙනෙක් list එකක් පුරවන අතරේ consumer කෙනෙක් තවත් list එකක් process කරනවා; producer ගේ list එක පිරුණාම, items එකින් එක copy කර කර ඉන්නේ නැතුව එයාලා lists දෙක මාරු කරගන්නවා.
+<<513>>
+මේකෙන් මාරු කරන්නේ **references** මිසක් ඇතුළේ තියෙන contents නෙවෙයි. Swap එකෙන් පස්සේ ඔයා දීපු list එක අයිති වෙන්නේ අනිත් thread එකට: ඒකට අත තියන එක නවත්තන්න. හැමතිස්සෙම ආපහු එන එක තියාගන්න: «buffer = exchanger.exchange(buffer);».
+<<514>>
+Notes වල තියෙන «BufferExchangeExample» එකේ bug එකක් තියෙනවා: producer ලියන්නේ «exchanger.exchange(buffer);» කියලා විතරයි, ආපහු එන එක අතෑරලා දානවා. ඒ නිසා එයා දිගටම පුරවන්නේ එයා දැන් අනිත් එක්කෙනාට දීපු list එකමයි, අන්තිමට producer යි consumer යි දෙන්නම එකම «ArrayList» එක එකපාර පාවිච්චි කරන්න ගන්නවා: ඒක race condition එකක්. මේක හදන්න නම් ආපහු return වෙන list එක තියාගන්න ඕනේ: «buffer = exchanger.exchange(buffer);».
+<<515>>
+Threads දෙකකට වඩා වැඩි ගාණකට එක Exchanger එකක් share කරගන්න පුළුවන්, හැබැයි හැම exchange එකකදීම pair වෙන්නේ **දෙන්නෙක්** විතරයි, ඒක තීරණය වෙන්නේ එන පිළිවෙළ අනුව මිසක් නම අනුව නෙවෙයි. A ට අනිවාර්යයෙන්ම B එක්කම මාරු කරගන්න ඕනෙ නම්, ඒ දෙන්නට එයාලගෙම වෙනම Exchanger එකක් දෙන්න.
+<<516>>
+Exchanger එක [[BlockingQueue|blockingqueue]] එකත් එක්ක සංසන්දනය කළොත්: Exchanger එකක් තියෙන්නේ objects **මාරු කරගන්න** threads දෙකකටම විතරයි: මේකේ මුකුත් store වෙන්නේ නෑ, ඒ වගේම දෙන්නම තමන්ගේ partner එනකම් බලන් ඉන්නවා. BlockingQueue එකක් කියන්නේ items **store කරන** one-way hand-off එකක්, ඒක producers ලා සහ consumers ලා ඕනෙම ගාණකට පාවිච්චි කරන්න පුළුවන්.
+<<517>>
+Timeout එකකින් හරි interrupt එකකින් හරි ඉවර වෙන්නේ **ඔයා** බලන් ඉන්න එක විතරයි. ඒකෙන් partner thread එක cancel වෙන්නේ හරි නවතින්නේ හරි නෑ; හැම පැත්තක්ම තම තමන්ගේ exceptions වෙනම handle කරගන්න ඕනේ.
+<<518>>
+Week 9 code එක, «PackageDelivery.java»: delivery workers ලා දෙන්නෙක් එක Exchanger එකක් share කරගන්නවා. Worker 1 ළඟ "Package B" තියෙනවා, Worker 2 ළඟ "Package A" තියෙනවා.
+<<519>>
+හැම worker කෙනෙක්ම තමන්ගේ package එකත් එක්ක «exchange()» call කරලා අනිත් එක්කෙනා එනකම් බලන් ඉන්නවා. Swap එකෙන් පස්සේ, දෙන්නම තමන්ට ලැබුණු package එක print කරනවා, ඒ නිසා Worker 1 print කරන්නේ "Package A" කියලා, Worker 2 print කරන්නේ "Package B" කියලා. (File එකේ ලියලා තියෙන්නේ raw «new Exchanger()» කියලා; «new Exchanger<>()» දැම්මම compiler ගේ unchecked warning එක මඟහරවා ගන්න පුළුවන්.)
+<<520>>
+Thread A «exchanger.exchange(data)» call කරනවා, හැබැයි වෙන කිසිම thread එකක් කවදාවත් ඒ Exchanger එකේ «exchange» call කරන්නේ නෑ. මොකද වෙන්නේ?
+<<521>>
+A **හැමදාටම** (interrupt වෙනකම්) block වෙලා ඉන්නවා. ඒ වෙනුවට «exchange(data, 3, SECONDS)» පාවිච්චි කළොත් තත්පර 3 කට පස්සේ «TimeoutException» එකක් එනවා.

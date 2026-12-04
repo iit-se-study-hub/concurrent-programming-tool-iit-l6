@@ -1,0 +1,335 @@
+#### R8 = W8 Lecture Notes + Week Codes/ThreadPoolExecutors and Virtual Threads.pdf (10 pages)
+
+=== R8-01 ===
+Week X – Thread Pools, Futures, and Virtual Threads in 
+Java
+Learning Outcomes
+By the end of this session, students should be able to:
+1. Understand the ThreadPoolExecutor class and its configuration, including rejection 
+policies.
+2. Use submit(), invokeAll(), and invokeAny() to execute tasks concurrently and handle 
+results with Future.
+3. Explain isDone() and isCancelled() methods in Future.
+4. Understand the concept of virtual threads, compare them with platform threads, and 
+explain their benefits.
+5. Create virtual threads using different methods: simple unstarted thread, 
+Thread.builder, ExecutorService.
+6. Understand the use of join() with virtual threads.
+7. Learn how carrier threads work when multiple virtual threads execute concurrently.
+8. Apply virtual threads to practical exercises like calculating areas of squares 
+concurrently.
+1. Recap: ThreadPoolExecutor
+ThreadPoolExecutor allows efficient execution of multiple tasks using a pool of threads.
+Constructor Example
+ThreadPoolExecutor threadPoolExecutor = new ThreadPoolExecutor(
+        2,                                  // core pool size
+        3,                                  // max pool size
+
+=== R8-02 ===
+        2, TimeUnit.SECONDS,                // keep-alive time
+        new ArrayBlockingQueue<>(3),        // work queue
+        new CustomThreadFactory(),          // thread factory
+        new ThreadPoolExecutor.DiscardPolicy() // rejection policy
+);
+Key Points
+
+Core pool size → minimum threads always alive.
+
+Max pool size → maximum threads in the pool.
+
+Keep-alive time → extra threads terminate after this if idle.
+
+Work queue → stores tasks waiting to execute.
+
+ThreadFactory → creates new threads.
+
+Rejection policy → handles tasks that cannot be executed when pool + queue is full:
+o
+AbortPolicy → throws exception.
+o
+DiscardPolicy → silently discards task.
+o
+DiscardOldestPolicy → discards oldest queued task.
+o
+CallerRunsPolicy → task executed by the calling thread.
+2. Using submit() with FixedThreadPoolExecutor
+Code Example: Student Mark Calculation
+Student Class
+import java.util.*;
+import java.util.concurrent.*;
+class Student {
+    int id;
+    String name;
+    int[] marks;
+
+=== R8-03 ===
+    public Student(int id, String name, int... marks) {
+        this.id = id;
+        this.name = name;
+        this.marks = marks;
+    }
+    public int calculateTotal() {
+        return Arrays.stream(marks).sum();
+    }
+}
+Average Calculator
+class StudentTotalCalculator implements Callable<Integer> {
+    private final Student student;
+    public StudentTotalCalculator(Student student) { this.student = student; }
+    @Override
+    public Integer call() {
+        int total = student.calculateTotal();
+        System.out.println(student.name + " Total: " + total + " - " + Thread.currentThread().getName());
+        return total;
+    }
+}
+Main Class
+public class SubmitExample {
+    public static void main(String[] args) throws InterruptedException, ExecutionException {
+        List<Student> students = List.of(
+                new Student(1,"Alice", 80,75,90),
+                new Student(2,"Bob", 60,70,65),
+                new Student(3,"Cathy", 95,92,88)
+        );
+        ExecutorService executor = Executors.newFixedThreadPool(3);
+        List<Future<Integer>> results = new ArrayList<>();
+
+=== R8-04 ===
+        for(Student s : students){
+            results.add(executor.submit(new StudentTotalCalculator(s)));
+        }
+        for(Future<Integer> f : results){
+            System.out.println("Returned total: " + f.get());
+        }
+        executor.shutdown();
+    }
+}
+Sample Output
+Alice Total: 245 - pool-1-thread-1
+Bob Total: 195 - pool-1-thread-2
+Cathy Total: 275 - pool-1-thread-3
+Returned total: 245
+Returned total: 195
+Returned total: 275
+3. Difference between submit() and invokeAll()
+Feature
+submit()
+invokeAll()
+Number of tasks Submit one task at a time
+Submit a collection of tasks at once
+Return
+Single Future per task
+List of Futures automatically
+Waiting
+Future.get() for each task
+Returns after all tasks complete
+Simplicity
+More manual bookkeeping Cleaner for batch tasks
+1️⃣ Submit()
+
+Purpose: Submit a single task (Runnable or Callable) and get a Future for it.
+
+Returns: Future<V> where you can call .get() to get the result later.
+
+Behaviour:
+
+=== R8-05 ===
+o
+Non-blocking — execution starts asynchronously.
+o
+You can submit tasks one by one.
+o
+You are responsible for collecting Futures and calling get() individually.
+Use case:
+
+When tasks are independent, and you want to submit them dynamically.
+
+When you may not need to wait for all tasks at once.
+
+Example:
+Future<String> f = executor.submit(() -> "Result");
+System.out.println(f.get());
+2️⃣ invokeAll()
+
+Purpose: Submit a collection of tasks at once and wait for all of them to complete.
+
+Returns: List<Future<V>> in the same order as the task list.
+
+Behaviour:
+o
+Blocking call — the method does not return until all tasks are done.
+o
+Ideal if you want all results at once.
+
+Optional: You can also pass a timeout, and unfinished tasks are canceled.
+Use case:
+
+When you need all task results together.
+
+When tasks are batch operations, e.g., calculating averages for multiple students.
+
+Example:
+List<Callable<String>> tasks = List.of(task1, task2, task3);
+List<Future<String>> futures = executor.invokeAll(tasks);
+for(Future<String> f : futures){
+    System.out.println(f.get());
+}
+
+=== R8-06 ===
+4. Using invokeAll() Example
+List<Callable<Integer>> tasks = new ArrayList<>();
+for(Student s : students){
+    tasks.add(new StudentTotalCalculator(s));
+}
+List<Future<Integer>> results = executor.invokeAll(tasks);
+for(Future<Integer> f : results){
+    System.out.println("Returned total: " + f.get());
+}
+5. Using invokeAny() Example
+Integer firstResult = executor.invokeAny(tasks);
+System.out.println("First completed total: " + firstResult);
+Explanation:
+
+Returns only the first completed task result.
+
+Other tasks may be cancelled automatically.
+6. Future Methods: isDone() and isCancelled()
+Future<Integer> f = executor.submit(new StudentTotalCalculator(students.get(0)));
+if(f.isDone()) System.out.println("Task completed");
+if(f.isCancelled()) System.out.println("Task was cancelled");
+7. Introduction to Virtual Threads
+
+Virtual threads are lightweight threads introduced in Java 19+ (preview) and stable 
+in Java 21.
+
+Platform threads = OS threads → heavy, limited number.
+
+=== R8-07 ===
+
+Virtual threads = managed by JVM → cheap, can create thousands without memory 
+issues.
+Comparison Table
+Feature
+Platform Thread
+Virtual Thread
+Creation cost
+High
+Very low
+Memory footprint High
+Low
+Scheduling
+OS
+JVM
+Use case
+CPU-bound tasks I/O-bound tasks, concurrency
+Blocking
+Blocks OS thread Can block without consuming OS thread
+How Virtual Threads Work
+
+Virtual threads run on carrier (platform) threads.
+
+When a virtual thread blocks (e.g., I/O), JVM unmounts it from the carrier, freeing 
+the carrier for another virtual thread.
+
+Once ready, virtual thread remounts on any carrier thread.
+8. Ways to Create Virtual Threads
+a) Simple unstarted
+Thread vt = Thread.ofVirtual().unstarted(() -> System.out.println("Virtual thread running"));
+vt.start();
+vt.join(); // Wait for completion
+b) Using Thread Builder
+Thread vt = Thread.builder()
+                  .virtual()
+                  .name("VT-1")
+
+=== R8-08 ===
+                  .unstarted(() -> System.out.println("Using Thread Builder"))
+                  .start();
+c) Using ExecutorService
+ExecutorService executor = Executors.newThreadPerTaskExecutor(Thread.ofVirtual().factory());
+Future<Integer> f = executor.submit(() -> 42);
+System.out.println(f.get());
+executor.shutdown();
+Importance of join()
+
+Ensures main thread waits for virtual thread completion to get output.
+vt.start();
+vt.join();
+Carrier Thread Concept
+
+When multiple virtual threads execute concurrently, JVM dynamically maps virtual 
+threads to available carrier threads.
+
+This allows thousands of virtual threads to execute efficiently.
+9. Exercise: Square Area Calculation with Virtual Threads
+Square Class
+class Square {
+    int side;
+    public Square(int side){ this.side = side; }
+    public int area(){ return side * side; }
+}
+Callable to Calculate Area
+import java.util.concurrent.Callable;
+class SquareAreaCalculator implements Callable<Integer>{
+    private final Square square;
+    public SquareAreaCalculator(Square square){ this.square = square; }
+
+=== R8-09 ===
+    @Override
+    public Integer call(){
+        int area = square.area();
+        System.out.println("Square side: " + square.side + " Area: " + area + " - " + 
+Thread.currentThread().getName());
+        return area;
+    }
+}
+Main Class Using Virtual Threads
+import java.util.*;
+import java.util.concurrent.*;
+public class SquareMain {
+    public static void main(String[] args) throws InterruptedException, ExecutionException {
+        List<Square> squares = List.of(
+                new Square(2),
+                new Square(4),
+                new Square(6),
+                new Square(8),
+                new Square(10)
+        );
+        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+        List<Callable<Integer>> tasks = new ArrayList<>();
+        for(Square s : squares){
+            tasks.add(new SquareAreaCalculator(s));
+        }
+        List<Future<Integer>> results = executor.invokeAll(tasks);
+        for(Future<Integer> f : results){
+            System.out.println("Returned area: " + f.get());
+        }
+        executor.shutdown();
+    }
+}
+Sample Output
+
+=== R8-10 ===
+Square side: 2 Area: 4 - VirtualThread-0
+Square side: 4 Area: 16 - VirtualThread-1
+Square side: 6 Area: 36 - VirtualThread-2
+Square side: 8 Area: 64 - VirtualThread-3
+Square side: 10 Area: 100 - VirtualThread-4
+Returned area: 4
+Returned area: 16
+Returned area: 36
+Returned area: 64
+Returned area: 100
+This note covers:
+
+ThreadPoolExecutor recap & rejection policies
+
+Student mark calculation using submit() and invokeAll()
+
+Difference between submit, invokeAll, and invokeAny
+
+Future methods: isDone(), isCancelled()
+
+Virtual threads: introduction, comparison, creation methods, join, carrier threads
+
+Square area exercise with virtual threads

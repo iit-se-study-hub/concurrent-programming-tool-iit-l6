@@ -1,0 +1,2162 @@
+#### P2 = W2 Lecture Notes + Week Codes/Thread Priority and Synchronyzation.pdf (45 pages)
+
+=== P2-01 ===
+1
+Lecture 02: Thread Priority and 
+Synchronization 
+Module: 6SENG006C Concurrent Programming
+Lecturer: Guhanathan P, Subhaka Bhavanishankar, Niyomal Boteju
+Learning Objectives
+By the end of this lecture, you will be able to:
+1. Understand thread priority and how it can influence thread scheduling. 
+2. Understand preemptive scheduling and how threads may be interrupted by the 
+scheduler.
+3. Understand daemon threads and their role in background processing. 
+4. Understand thread states and lifecycle transitions. 
+5. Recognize when and why synchronization is needed. 
+6. Use the four forms of synchronized correctly. 
+7. Implement thread-safe producer-consumer patterns using three approaches. 
+8. Apply fine-grained locking for better performance. 
+9. Recognize when readers and writers need different synchronization strategies. 
+10. Understand the difference between synchronized and volatile. 
+11. Choose appropriate synchronization mechanisms for different scenarios.
+Today’s Plan:
+
+Thread Priority and Fixed Preemptive Scheduling
+
+Deamon Threads
+
+Introduction to Thread Life Cycle
+
+What is synchronization? When and Why synchronization is needed.
+
+Different ways of achieving synchronization in Java
+
+Ways of using synchronized keyword. Pros and Cons of each, when to use each
+
+Introduction to Producer-Consumer Problem(Single slot)
+
+Solution to Producer-Consumer using synchronized keyword
+
+Synchronized vs volatile
+
+Introduction to Blocking Queue
+
+Advantages and Limitations of BlockingQueue, when to use
+
+Single slot Producer Consumer Implementation with Blocking Queue
+
+=== P2-02 ===
+2
+THREAD FUNDAMENTALS
+Recap on Last Week
+1. True Concurrency
+Usually means multiple threads are actually executing at the same time.
+
+Requires multiple CPU cores for actual simultaneous execution. 
+
+Two or more threads can execute instructions at the same instant. 
+
+This is essentially parallelism.
+Example:
+Core 1 → Thread A → executing
+Core 2 → Thread B → executing
+2. Fake Concurrency
+Usually means multiple threads appear to run at the same time, but only one is actually 
+executing at any instant.
+
+Common on a single CPU core. 
+
+The scheduler rapidly switches between threads. 
+
+This creates the illusion of simultaneous execution. 
+
+More accurately, this is concurrency through interleaving, not fake concurrency.
+
+CPU allocates minute time for each task and switches between task making it to look 
+like concurrency.
+Time →
+Thread A: ███         ███
+Thread B:         ███         ███
+                          ↑
+                  CPU switches
+
+=== P2-03 ===
+3
+3. Thread Creation Methods
+Every Java application has at least one thread (the main thread). We can create additional 
+threads using three approaches:
+// Method 1: Extend Thread class
+class MyThread extends Thread {
+    @Override
+    public void run() {
+        System.out.println("Running in: " + 
+Thread.currentThread().getName());
+    }
+}
+Thread t1 = new MyThread();
+t1.setName("Thread-01");
+// Method 2: Implement Runnable interface (PREFERRED)
+class RunnableClass implements Runnable {
+    @Override
+    public void run() {
+        System.out.println("Running in: " + 
+Thread.currentThread().getName());
+    }
+}
+Thread t2 = new Thread(new RunnableClass(), "Thread-02");
+// Method 3: Lambda function (Java 8+)
+Thread t3 = new Thread(() -> {
+    System.out.println("Running in: " + Thread.currentThread().getName());
+}, "Thread-03");
+// Method 4: Anonymous Class
+Extend Thread
+Thread t4 = new Thread(“Thread-04”){
+@Override
+public void run(){
+System.out.println("Running in: " + Thread.currentThread().getName());
+}
+};
+Runnable Interface
+Thread t5 = new Thread( new Runnable(){
+@Override
+public void run(){
+System.out.println("Running in: " + Thread.currentThread().getName());
+}
+}, “Thread-05”);
+t1.start();  // NOT run()!
+t2.start();
+t3.start();
+t4.start();
+
+=== P2-04 ===
+4
+t5.start();
+Key Point: Always call start(), NOT run():
+
+start(): Creates a new thread and executes run() in that thread
+
+run(): Executes the method in the current thread (no new thread created)
+Why Runnable is Preferred:
+
+Java doesn't support multiple inheritance; a class extending Thread can't extend 
+another class
+
+Better separation of concerns: task (Runnable) vs thread management (Thread)
+
+More flexible: can pass Runnable to ExecutorService or other threading utilities
+Thread Priority and Pre-emptive Scheduling
+1. What is Thread Priority
+
+Thread priority indicates the relative importance of a thread to the scheduler.
+
+The scheduler may use priority when selecting a thread from the set of runnable 
+threads.
+
+A higher-priority thread generally has higher scheduling preference. However, 
+priority does not guarantee execution order or CPU allocation.
+2. Thread Priority Range in Java
+ Java thread priorities range from 1 to 10.
+ 1 → Minimum priority
+  5 → Normal priority
+ 10 → Maximum priority
+ Java provides:
+
+Thread.MIN_PRIORITY → 1
+
+Thread.NORM_PRIORITY → 5
+
+Thread.MAX_PRIORITY → 10
+3. How Priority Affects CPU Allocation
+
+=== P2-05 ===
+5
+ When multiple threads are runnable, the scheduler may give more preference to 
+higher-priority threads.
+ A higher-priority thread may receive more opportunities to execute or more CPU time.
+ A lower-priority thread may receive fewer opportunities when higher-priority threads 
+are runnable.
+ The actual CPU allocation depends on the JVM and operating-system scheduler.
+ Java does not guarantee a specific percentage of CPU time for a particular priority.
+4. Priority and Order of Execution
+
+Thread priority does not determine a fixed execution order.
+
+A high-priority thread does not necessarily execute first.
+
+A high-priority thread does not necessarily finish first.
+
+Lower-priority threads can execute before or between executions of higher-priority 
+threads.
+
+The actual order can change between different executions of the same program.
+5. Round Robin and Preemptive Scheduling
+
+Preemptive scheduling means the scheduler can interrupt a running thread and 
+give the CPU to another high priority runnable thread. 
+
+Round Robin is a scheduling approach where runnable threads get CPU time in 
+turns. 
+
+Each thread is given a fixed time period called a time quantum (or time slice). 
+package Week2;
+public class ThreadPriority {
+    public static void main(String[] args) {
+        Thread[] threads = new Thread[10];
+        for (int i = 0; i < threads.length; i++) {
+            final int threadNumber = i + 1;
+            threads[i] = new Thread(() -> {
+                for (int j = 1; j <= 5;j++) {
+                    System.out.println(
+                            "Thread-" + threadNumber +
+                                    " | Priority: " + 
+Thread.currentThread().getPriority() +
+                                    " | Step: " + j
+                    );
+
+=== P2-06 ===
+6
+                }
+            });
+            threads[i].setName("Thread-" + (i + 1));
+            threads[i].setPriority(i + 1);
+            threads[i].start();
+        }
+    }
+}
+Higher-priority threads may receive more scheduling preference or opportunities to execute. 
+However, thread priority does not guarantee the order of execution or the number of times a 
+thread will execute.
+Daemon Thread
+1. What is a Daemon Thread
+
+A daemon thread is a background thread that provides supporting services to other 
+threads or the application.
+
+It normally performs tasks that are not essential for the application to remain 
+running.
+
+Examples include background monitoring, cleanup, and support tasks.
+2. Daemon vs Normal Thread
+
+Normal thread (non-daemon) → can keep the JVM running.
+
+Daemon thread → does not keep the JVM running.
+
+The JVM continues running as long as at least one live non-daemon thread remains.
+
+When all non-daemon threads finish, the JVM can terminate even if daemon threads 
+are still running.
+3. What happens when JVM Terminates?
+ The JVM does not wait for daemon threads to finish.
+ Daemon threads may be stopped when the JVM terminates.
+ Therefore, daemon threads should not be used for tasks that must complete 
+successfully.
+4. Setting a Daemon Thread
+
+A thread can be marked as a daemon using:
+
+=== P2-07 ===
+7
+
+setDaemon(true)
+
+The daemon status must be set before start() is called.
+
+Once a thread has started, its daemon status cannot be changed.
+5. Use Cases and Limitations
+Daemon threads are suitable for background/support tasks such as:
+
+Background monitoring
+
+Periodic cleanup
+
+Logging or status monitoring
+
+Supporting tasks that are not required to finish before the application exits.
+
+Do not use Daemon Thread for critical Tasks. Example- Data Saving, Financial 
+Transaction, Tasks that must complete.
+6. Key Difference
+Normal Thread
+Daemon Thread
+Can keep JVM running
+Does not keep JVM Running
+JVM waits while its alive
+JVM does not wait for it
+Suitable for important work
+Suitable for background/ support task
+Should complete its task
+May stop when JVM terminates
+Thread States (The Six States)
+A thread in Java can be in one of six states at any given time:
+State
+Description
+How to Enter
+How to Exit
+NEW
+Thread created 
+but not started
+new Thread(...)
+Call start()
+RUNNABLE
+Ready to run or 
+executing 
+start() called
+Blocked, waiting, or 
+terminated
+BLOCKED
+Waiting to 
+acquire monitor 
+lock
+    Trying to enter     
+synchronized block
+Lock becomes available
+WAITING
+Waiting 
+indefinitely
+wait(), join()
+notify(), notifyAll()
+TIMED_WAITING Waiting for 
+specified time
+sleep(), wait(timeout) Time expires
+TERMINATED
+Execution 
+completed
+run() finishes
+Cannot restart
+
+=== P2-08 ===
+8
+1. State Transition Diagram
+                    start()
+    NEW ---------> RUNNABLE <-------+
+                      |             |
+         +------------+-------------+
+         |            |             |
+   synchronized    wait()        sleep()
+         |            |             |
+         v            v             v
+     BLOCKED      WAITING    TIMED_WAITING
+         |            |             |
+         +------------+-------------+
+              (unblocked)
+                      |
+                      v
+                 TERMINATED
+
+=== P2-09 ===
+9
+2. Understanding Each State
+NEW: A thread is in NEW state when a thread object is created using new keyword and not 
+started yet. 
+Thread t = new Thread(() -> System.out.println("Hello"));
+// State: NEW (thread object created but not yet started)
+RUNNABLE: A thread moves from NEW to RUNNABLE state when start() method is 
+called. A thread in RUNNABLE state is executing in JVM. It may sometimes wait until CPU 
+allocates time
+t.start(); 
+// State: RUNNABLE (thread is ready to run or currently running)
+// Note: RUNNABLE includes both "ready" and "running" states
+BLOCKED: A thread is in blocked state when it is waiting to acquire the lock that is 
+currently held by another thread
+synchronized(lock) {
+    // If another thread holds 'lock', this thread enters BLOCKED
+    // Waiting to acquire the monitor lock
+}
+WAITING: A thread moves from NEW to RUNNABLE state when start() method is called. 
+A thread in RUNNABLE state is executing in JVM. It may sometimes wait until CPU 
+allocates time. It can be done with, wait(), join() method.
+Thread comes back to runnable state by calling notify() or notifyAll()
+synchronized(lock) {
+    lock.wait();  // Thread enters WAITING state
+                  // Releases lock and waits indefinitely
+}
+// Or using join()
+Thread t1 = new Thread(...);
+t1.start();
+t1.join();  // Current thread enters WAITING until t1 terminates
+TIMED_WAITING: A thread moves from NEW to RUNNABLE state when start() method 
+is called. A thread in RUNNABLE state is executing in JVM. It may sometimes wait until 
+CPU allocates time. It can be done with, wait(), join(), sleep() method.
+Thread.sleep(1000);  // Sleeps for 1 second (TIMED_WAITING)
+synchronized(lock) {
+    lock.wait(5000);  // Waits up to 5 seconds (TIMED_WAITING)
+}
+Thread t1 = new Thread(...);
+t1.start();
+t1.join(2000);  // Waits up to 2 seconds for t1 to finish
+
+=== P2-10 ===
+10
+TERMINATED: Thread moves to terminated state when thread completes its execution or 
+when stop() method is called.
+
+Use of stop() method is not recommended as it is deprecated. It can forcefully stop the 
+thread when executing.
+// Thread's run() method completes
+// State: TERMINATED (cannot be restarted)
+Checking Thread State
+package Week2;
+public class ThreadLifeCycle {
+    public static void main(String[] args) throws InterruptedException {
+        Object lock = new Object();
+        Thread t = new Thread(() -> {
+            try {
+                // TIMED_WAITING
+                Thread.sleep(2000);
+                // WAITING
+                synchronized (lock) {
+                    lock.wait();
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        // NEW
+        System.out.println("1. " + t.getState());
+        t.start();
+        // RUNNABLE
+        System.out.println("2. "+ t.getState());
+        // TIMED_WAITING
+        Thread.sleep(100);
+        System.out.println("3. " + t.getState());
+        // Wait until t reaches WAITING
+        Thread.sleep(2100);
+        System.out.println("4. " + t.getState());
+        // Wake up t
+        synchronized (lock) {
+            lock.notify();
+        }
+        // Wait for t to finish
+        t.join();
+
+=== P2-11 ===
+11
+        // TERMINATED
+        System.out.println("5. " + t.getState());
+    }
+}
+Home work:
+public class ThreadStatesDemo {
+   // Lock used to demonstrate BLOCKED
+    private static final Object lock = new Object();
+    public static void main(String[] args) throws InterruptedException {
+        // --------------------------------------------------
+        // 1. NEW
+        // --------------------------------------------------
+        Thread newThread = new Thread(() -> {
+            System.out.println("New thread is running");
+        });
+        System.out.println("1. NEW            : " + newThread.getState());
+        // --------------------------------------------------
+        // 2. RUNNABLE
+        // --------------------------------------------------
+        Thread runnableThread = new Thread(() -> {
+            System.out.println("Runnable thread started");
+            // Keep the thread alive for a while
+            // so that we can observe RUNNABLE
+            long endTime = System.currentTimeMillis() + 3000;
+            while (System.currentTimeMillis() < endTime) {
+                // doing some work
+            }            System.out.println("Runnable thread finished");
+        });
+        runnableThread.start();
+        Thread.sleep(100);
+        System.out.println("2. RUNNABLE        : " + 
+runnableThread.getState());
+        // --------------------------------------------------
+        // 3. TIMED_WAITING
+        // --------------------------------------------------
+        Thread timedWaitingThread = new Thread(() -> {
+            try {
+                System.out.println("Timed waiting thread sleeping...");
+                // Thread enters TIMED_WAITING
+                Thread.sleep(3000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        timedWaitingThread.start();
+        Thread.sleep(100);
+        System.out.println("3. TIMED_WAITING   : "
+                + timedWaitingThread.getState());
+        // --------------------------------------------------
+        // 4. WAITING
+        // --------------------------------------------------
+        Object waitingLock = new Object();
+        Thread waitingThread = new Thread(() -> {
+
+=== P2-12 ===
+12
+            synchronized (waitingLock) {
+                try {
+                    System.out.println("Waiting thread is waiting...");
+                    // WAITING state
+                    waitingLock.wait();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        });
+        waitingThread.start();
+        Thread.sleep(100);
+        System.out.println("4. WAITING         : "
+                + waitingThread.getState());
+        // --------------------------------------------------
+        // 5. BLOCKED
+        // --------------------------------------------------
+        // Thread 1 obtains the lock and keeps it
+        Thread lockHolder = new Thread(() -> {
+            synchronized (lock) {
+                System.out.println("LockHolder has the lock.");
+                try {
+                    Thread.sleep(3000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } 
+         System.out.println("LockHolder releases the lock.");
+            }
+        });
+        lockHolder.start();
+        Thread.sleep(100);
+        // Thread 2 tries to obtain the same lock
+        Thread blockedThread = new Thread(() -> {
+            synchronized (lock) {
+                System.out.println("Blocked thread finally obtained the 
+lock.");
+            }
+        });
+        blockedThread.start();
+        Thread.sleep(100);
+        System.out.println("5. BLOCKED         : "
+                + blockedThread.getState());
+        // --------------------------------------------------
+        // 6. TERMINATED
+        // --------------------------------------------------
+        // Wait for threads to finish
+        runnableThread.join();
+        timedWaitingThread.join();
+        // Wake up the WAITING thread
+        synchronized (waitingLock) {
+            waitingLock.notify();
+        }
+        waitingThread.join();
+        // Wait until the lock holder releases the lock
+        lockHolder.join();
+        // Then blockedThread can finish
+        blockedThread.join();
+
+=== P2-13 ===
+13
+        System.out.println("6. TERMINATED      : "
+                + runnableThread.getState());
+    }
+}
+Synchronyzation
+1. What is Synchronization?
+Analogy: Imagine a bathroom with only one key. When someone goes in and locks the door, 
+everyone else has to wait outside until that person comes out and gives back the key. 
+Java's synchronized keyword works the same way - it ensures that only one thread can access 
+a piece of code at a time, preventing chaos when multiple threads try to work with the same 
+data.
+Without synchronization: Multiple threads could simultaneously modify the same variable, 
+leading to unpredictable results (race conditions).
+With synchronization: The synchronized keyword creates a controlled access point where 
+only one thread can execute at a time.
+The Problem: Race Conditions
+// WITHOUT synchronization - DANGEROUS!
+public class UnsafeCounter {
+    private int count = 0;
+    public void add(int value) {
+        this.count += value;  // This is actually THREE operations:
+                              // 1. Read current count
+                              // 2. Add value to it
+                              // 3. Write result back
+    }
+}
+What goes wrong:
+Thread A                    Thread B                    count
+--------                    --------                    -----
+Read count (0)                                         0
+                            Read count (0)             0
+Add 1 → temp=1                                         0
+                            Add 1 → temp=1             0
+Write temp → count=1                                   1
+                            Write temp → count=1       1  ← Lost update!
+Expected: 2
+Actual: 1
+With synchronized: The entire operation becomes atomic - it happens as one indivisible 
+unit.
+
+=== P2-14 ===
+14
+// WITH synchronization - SAFE
+public class SafeCounter {
+    private int count = 0;
+    public synchronized void add(int value) {
+        this.count += value;  // Now atomic: only one thread at a time
+    }
+}
+2. The Four Ways to Use synchronized
+Java provides four distinct ways to mark blocks for thread-safe access:
+Form
+Lock Object
+Scope
+Use Case
+1. Synchronized Instance 
+Method
+this
+Entire method
+Simple instance 
+operations
+2. Synchronized Static 
+Method
+ClassName.class Entire method
+Class-level shared data
+3. Synchronized Instance 
+Block
+Any object
+Specific code 
+block
+Fine-grained instance 
+control
+4. Synchronized Static 
+Block
+ClassName.class Specific code 
+block
+Fine-grained class-level 
+control
+Form 1: Synchronized Instance Methods
+public class Counter {
+    private int count = 0;
+    // Only one thread can execute this method at a time per object
+    public synchronized void add(int value) {
+        this.count += value;
+    }
+  
+    // This method also shares the same lock as add()
+    public synchronized void subtract(int value) {
+        this.count -= value;
+    }
+  
+    public synchronized int getCount() {
+        return this.count;
+    }
+}
+Key Point: When you mark an instance method as synchronized, Java puts a lock on that 
+specific object (this).
+Important: Each object gets its own lock. Three different Counter instances = three separate 
+locks. One thread per object can execute synchronized methods.
+
+=== P2-15 ===
+15
+Lock Sharing: The lock applies to ALL synchronized methods on that same object. If 
+Thread A is running add(), Thread B cannot run subtract() or getCount() on the same 
+object.
+Form 2: Synchronized Static Methods
+public class GlobalCounter {
+    private static int totalCount = 0;
+    // Only one thread can execute this across ALL instances
+    public static synchronized void addToTotal(int value) {
+        totalCount += value;
+    }
+  
+    public static synchronized void subtractFromTotal(int value) {
+        totalCount -= value;
+    }
+  
+    public static synchronized int getTotal() {
+        return totalCount;
+    }
+}
+Key Point: Static synchronized methods lock on the class itself (GlobalCounter.class), 
+not on any particular instance.
+Critical Difference: Even if you have 100 different GlobalCounter objects, only one 
+thread at a time can execute anyof these static synchronized methods across all instances.
+Form 3: Synchronized Instance Blocks
+public class SmartCounter {
+    private int count = 0;
+    private String name;
+    public void add(int value) {
+        // This code can run without synchronization
+        System.out.println("About to add " + value);
+  
+        // Only this part needs to be synchronized
+        synchronized(this) {
+            this.count += value;
+        }
+  
+        // This code can also run without synchronization
+        System.out.println("Addition complete");
+    }
+}
+Advantages:
+
+More control over what gets locked
+
+Smaller critical sections = better performance
+
+=== P2-16 ===
+16
+
+Can choose which object to lock on
+Form 4: Synchronized Static Blocks
+public class GlobalSettings {
+    private static Map<String, String> settings = new HashMap<>();
+    public static void updateSetting(String key, String value) {
+        // Preparation code - no synchronization needed
+        String sanitizedKey = key.trim().toLowerCase();
+  
+        // Critical section - needs synchronization
+        synchronized(GlobalSettings.class) {
+            settings.put(sanitizedKey, value);
+        }
+  
+        // Cleanup code - no synchronization needed
+        System.out.println("Setting updated: " + key);
+    }
+}
+Key Point: We synchronize on GlobalSettings.class - the class object itself, which is the 
+same lock used by static synchronized methods.
+3. Understanding Reentrant Behavior
+"Reentrant" means a thread can enter the same synchronized block multiple times if it 
+already holds the lock. It's like having a master key - if you already unlocked a door, you can 
+go through it again without getting blocked by yourself.
+Example 1: Calling Synchronized Methods
+public class ReentrantExample {
+    private int count = 0;
+  
+    public synchronized void outerMethod() {
+        System.out.println("In outer method");
+        count++;
+        innerMethod();  // This works! Same thread can reenter
+    }
+  
+    public synchronized void innerMethod() {
+        System.out.println("In inner method");
+        count++;
+        // The same thread that called outerMethod() can enter here
+    }
+}
+What Happens:
+1. Thread acquires lock in outerMethod()
+2. Thread calls innerMethod() (which also needs the same lock)
+
+=== P2-17 ===
+17
+3. Since thread already holds the lock, it enters innerMethod() without blocking
+4. Thread exits innerMethod(), then exits outerMethod(), releasing lock once
+Without Reentrancy: The thread would deadlock itself (trying to acquire a lock it already 
+holds).
+Example 2: Recursive Synchronized Method
+public class CountdownExample {
+  
+    public synchronized void countdown(int number) {
+        if (number <= 0) {
+            System.out.println("Done!");
+            return;
+        }
+  
+        System.out.println("Count: " + number);
+        countdown(number - 1);  // Same thread reenters the synchronized 
+method
+    }
+}
+// Usage
+CountdownExample example = new CountdownExample();
+example.countdown(5);
+Output:
+Count: 5
+Count: 4
+Count: 3
+Count: 2
+Count: 1
+Done!
+The same thread enters the synchronized countdown method multiple times as it calls itself 
+recursively. Each recursive call "reuses" the same lock the thread already holds.
+Key Insight: Java keeps a lock counter. Each time a thread acquires a lock it already holds, 
+the counter increments. Each time it exits a synchronized block, the counter decrements. The 
+lock is only released when the counter reaches zero.
+4. Memory Visibility and the Java Memory Model
+The synchronized keyword doesn't just prevent multiple threads from executing the same 
+code - it also ensures memory visibility.
+
+=== P2-18 ===
+18
+The Two Problems Synchronized Solves
+1. Mutual Exclusion (Atomicity) - lock
+
+Only one thread in critical section at a time
+
+Prevents race conditions.
+2. Memory Visibility 
+
+Changes made by one thread are visible to other threads.
+
+Prevents stale reads from CPU caches.
+How Memory Visibility Works
+Without Synchronization:
+CPU 1 Cache        Main Memory      CPU 2 Cache
+-----------        -----------      -----------
+count = 0          count = 0        count = 0
+count = 1          count = 0        count = 0  (stale!)
+count = 1          count = 1        count = 0  (still stale!)
+With Synchronization (Flush/Refresh):
+Thread A                           Thread B
+--------                           --------
+synchronized {
+  count = 1;
+} ← Exiting: FLUSH to main memory
+                                   synchronized {
+                                     ← Entering: REFRESH from main memory
+                                     int x = count;  // Sees 1, not 0!
+                                   }
+
+=== P2-19 ===
+19
+Rules:
+
+When exiting a synchronized block: All changes are flushed to main memory.
+
+When entering a synchronized block: Thread refreshes its view of all variables from 
+main memory.
+This creates a happens-before relationship:
+
+Thread A's exit from synchronized block happens-before Thread B's entry to 
+synchronized block.
+
+Thread B is guaranteed to see all changes Thread A made.
+synchronized vs volatile
+Feature
+synchronized
+volatile
+Mutual Exclusion ✓ Yes
+✗ No
+Memory Visibility ✓ Yes
+✓ Yes
+Atomicity
+✓ Compound operations ✗ Only read/write
+Use for
+Race conditions
+Simple flags
+Example - volatile is enough:
+private volatile boolean stopRequested = false;
+// Thread 1
+public void requestStop() {
+    stopRequested = true;  // Immediately visible to Thread 2
+}
+// Thread 2
+public void run() {
+    while (!stopRequested) {
+        // work...
+    }
+}
+Example - volatile is NOT enough:
+// WRONG - volatile doesn't make count++ atomic
+private volatile int count = 0;
+public void increment() {
+    count++;  // Still a race condition!
+              // READ, ADD, WRITE are separate operations
+}
+// CORRECT - use synchronized
+private int count = 0;
+public synchronized void increment() {
+    count++;  // Now atomic AND visible
+}
+
+=== P2-20 ===
+20
+5. What NOT to Synchronize On
+Three Dangerous Choices
+1. String Literals (Interned)
+// DANGEROUS - Don't do this!
+public void processUser(String username) {
+    synchronized(username) {  // WRONG!
+        // Critical section
+    }
+}
+Why it fails:
+String user1 = "Alice";
+String user2 = "Alice";  // Same object due to String interning!
+System.out.println(user1 == user2);  // true
+// Both threads lock on the SAME object
+Thread t1 = new Thread(() -> processUser("Alice"));
+Thread t2 = new Thread(() -> processUser("Alice"));  // Unintended 
+blocking!
+2. Primitive Wrappers (Cached)
+// DANGEROUS - Don't do this!
+public void processId(Integer id) {
+    synchronized(id) {  // WRONG!
+        // Critical section
+    }
+}
+Why it fails:
+Integer id1 = 127;
+Integer id2 = 127;  // Same object (cached -128 to 127)!
+System.out.println(id1 == id2);  // true
+Integer id3 = 128;
+Integer id4 = 128;  // Different objects (outside cache range)
+System.out.println(id3 == id4);  // false - inconsistent!
+3. Public Objects
+// DANGEROUS - Don't do this!
+public class PublicLockExample {
+    public Object lock = new Object();  // Public and mutable!
+    private int counter = 0;
+  
+    public void increment() {
+        synchronized(lock) {
+            counter++;
+        }
+
+=== P2-21 ===
+21
+    }
+}
+Why it fails:
+PublicLockExample example = new PublicLockExample();
+// Your code
+new Thread(() -> example.increment()).start();
+// Malicious or buggy external code
+synchronized(example.lock) {
+    Thread.sleep(60000);  // Holds your lock for a minute!
+}
+// Your code is now blocked for a minute
+Safe Choices
+✓ Use these:
+
+this (for private/package-private classes)
+
+ClassName.class (for static synchronization)
+
+private final Object lock = new Object() (dedicated lock)
+// CORRECT
+public class SafeLockExample {
+    private final Object lock = new Object();  // Private and final
+    private int counter = 0;
+  
+    public void increment() {
+        synchronized(lock) {  // Only this class can use this lock
+            counter++;
+        }
+    }
+}
+PRODUCER-CONSUMER PATTERN
+1. The SingleSlotMailbox Problem
+Scenario: A mailbox that can hold exactly one item at a time.
+
+Producer puts items into the mailbox
+
+Consumer takes items from the mailbox
+Rules:
+1. Producer must wait if mailbox is full
+2. Consumer must wait if mailbox is empty
+
+=== P2-22 ===
+22
+3. Only one thread can access the mailbox at a time
+Visual:
+2. Understanding wait() and notify()
+Before diving into implementations, let's understand the coordination mechanism.
+wait() - "Go to sleep until someone wakes you up"
+When a thread calls wait():
+1. Releases the lock it's holding (crucial!)
+2. Goes to WAITING state (stops executing)
+3. Waits until another thread calls notify() or notifyAll()
+4. Wakes up and tries to reacquire the lock before continuing
+notifyAll() - "Wake up all waiting threads"
+
+=== P2-23 ===
+23
+
+Wakes ALL threads waiting on the same object
+
+They all compete to reacquire the lock
+
+One succeeds and continues, others go to BLOCKED
+notify() - "Wake up one waiting thread"
+
+Wakes ONE arbitrary thread
+
+You don't get to choose which one
+
+Use only when all waiters are equivalent
+Critical Rules for wait/notify
+Rule
+Explanation
+Must be in synchronized block wait() can only be called when you hold the object's lock
+Always use while, not if
+Handles spurious wakeups and multiple consumers
+Call on same object
+lock.wait() when you did synchronized(lock)
+Handle InterruptedException Other threads can interrupt a waiting thread
+Prefer notifyAll()
+Safer than notify() - use notify() only when proven 
+safe
+Why while, Not if?
+// WRONG - using if
+synchronized(lock) {
+    if (!condition) {
+        lock.wait();
+    }
+    // Condition might be false here due to:
+    // 1. Spurious wakeups (OS-level)
+    // 2. Another consumer took the data
+    // 3. Woke for different reason
+    proceed();  // DANGER
+}
+// CORRECT - using while
+synchronized(lock) {
+    while (!condition) {
+        lock.wait();  // Recheck after each wakeup
+    }
+    // Condition guaranteed true here
+    proceed();  // SAFE
+}
+
+=== P2-24 ===
+24
+3. Implementation 1: synchronized with wait/notify
+package com.iit.cp.pc.sync;
+/**
+ * Thread-safe mailbox using synchronized keyword.
+ * Also called "Monitor" pattern in concurrent programming.
+ */
+public class SingleSlotMailbox {
+    private Integer slot = null;  // Shared resource
+    private boolean available = false;  // Flag: is data available?
+  
+    /**
+     * Producer calls this method.
+     * Waits if mailbox is full (available == true).
+     */
+    public synchronized void put(int value) throws InterruptedException {
+        // CRITICAL: Use while, not if (handles spurious wakeups)
+        while (available) {
+            System.out.println(Thread.currentThread().getName() + 
+                " waiting (mailbox full)");
+            wait();  // RUNNABLE → WAITING (releases lock!)
+        }
+  
+        // Mailbox is empty, put item
+        slot = value;
+        available = tru   
+System.out.println(Thread.currentThread().getName() + " produced: " + 
+value);
+  
+        // Wake up waiting consumers
+        notifyAll();  // WAITING → RUNNABLE
+    }
+  
+// Consumer calls this method.Waits if mailbox is empty (available == 
+//false). 
+    public synchronized int get() throws InterruptedException {
+        // CRITICAL: Use while, not if
+        while (!available) {
+            System.out.println(Thread.currentThread().getName() + 
+                " waiting (mailbox empty)");
+            wait();  // RUNNABLE → WAITING (releases lock!)
+        }
+  
+        // Mailbox has data, consume it
+        int value = slot;
+        available = false;
+        System.out.println(Thread.currentThread().getName() + 
+            " consumed: " + value);
+  
+        // Wake up waiting producers
+        notifyAll();  // WAITING → RUNNABLE
+  
+        return value;
+    }
+}
+
+=== P2-25 ===
+25
+Producer and Consumer Classes
+package com.iit.cp.pc.sync;
+public class Producer implements Runnable {
+    private final SingleSlotMailbox mailbox;
+    private final int itemCount;
+  
+    public Producer(SingleSlotMailbox mailbox, int itemCount) {
+        this.mailbox = mailbox;
+        this.itemCount = itemCount;
+    }
+  
+    @Override
+    public void run() {
+        try {
+            for (int i = 1; i <= itemCount; i++) {
+                mailbox.put(i);
+                Thread.sleep(100);  // Simulate production time
+            }
+            System.out.println(Thread.currentThread().getName() + 
+                " finished producing");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.out.println(Thread.currentThread().getName() + 
+                " interrupted");
+        }
+    }
+}
+public class Consumer implements Runnable {
+    private final SingleSlotMailbox mailbox;
+    private final int itemCount;
+  
+    public Consumer(SingleSlotMailbox mailbox, int itemCount) {
+        this.mailbox = mailbox;
+        this.itemCount = itemCount;
+    }
+  
+    @Override
+    public void run() {
+        try {
+            for (int i = 1; i <= itemCount; i++) {
+                int value = mailbox.get();
+                Thread.sleep(150);  // Simulate consumption time (slower)
+            }
+            System.out.println(Thread.currentThread().getName() + 
+                " finished consuming");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.out.println(Thread.currentThread().getName() + 
+                " interrupted");
+        }
+    }
+}
+
+=== P2-26 ===
+26
+Demo
+package com.iit.cp.pc.sync;
+public class DemoSyncPC {
+    public static void main(String[] args) throws InterruptedException {
+        SingleSlotMailbox mailbox = new SingleSlotMailbox();
+        int itemCount = 10;
+  
+        Thread producer = new Thread(new Producer(mailbox, itemCount), 
+"Producer");
+        Thread consumer = new Thread(new Consumer(mailbox, itemCount), 
+"Consumer");
+  
+        System.out.println("=== Starting Producer-Consumer (Synchronized) 
+===\n");
+  
+        producer.start();
+        consumer.start();
+  
+        producer.join();
+        consumer.join();
+  
+        System.out.println("\n=== All Done ===");
+    }
+}
+Output:
+=== Starting Producer-Consumer (Synchronized) ===
+Producer produced: 1
+Consumer consumed: 1
+Producer produced: 2
+Consumer consumed: 2
+Producer produced: 3
+Producer waiting (mailbox full)
+Consumer consumed: 3
+Producer produced: 4
+...
+Producer finished producing
+Consumer finished consuming
+=== All Done ===
+Key Points About Synchronized Approach
+✓ Advantages:
+
+Simple and clean syntax
+
+Automatic lock release (even on exception)
+
+Built into Java language
+
+=== P2-27 ===
+27
+✗ Disadvantages:
+
+Cannot try to acquire lock without blocking
+
+No timeout for lock acquisition
+
+No fairness guarantee
+
+Only one condition variable (both producers and consumers wake up on notifyAll())
+⚠️ Critical Rule: wait() can only be called inside a synchronized block, otherwise you get:
+java.lang.IllegalMonitorStateException
+ Implementation 2: BlockingQueue (Production-Ready)
+Why BlockingQueue?
+For production code, use Java's built-in BlockingQueue:
+
+No manual synchronization needed
+
+Battle-tested and optimized
+
+Multiple implementations available
+
+Cleaner, more maintainable code
+Available BlockingQueue Implementations
+Class
+Characteristics
+Use Case
+ArrayBlockingQueue
+Fixed size, array-based
+Known max capacity
+LinkedBlockingQueue Optionally bounded, linked list High throughput
+PriorityBlockingQueue Unbounded, ordered by priority Priority handling
+SynchronousQueue
+Zero capacity, direct handoff
+Thread-to-thread handoff
+package com.iit.cp.pc.concurrent;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+public class DemoBlockingQueuePC {
+    public static void main(String[] args) throws InterruptedException {
+        // Create bounded queue with capacity 1 (single slot mailbox)
+        BlockingQueue<Integer> mailbox = new ArrayBlockingQueue<>(1);
+  
+        int itemCount = 10;
+  
+        // Producer thread
+        Thread producer = new Thread(() -> {
+            try {
+                for (int i = 1; i <= itemCount; i++) {
+                    mailbox.put(i);  // Blocks if queue is full
+                    System.out.println(Thread.currentThread().getName() + 
+                        " produced: " + i + " (queue size: " + 
+mailbox.size() + ")");
+                    Thread.sleep(100);
+
+=== P2-28 ===
+28
+                }
+                System.out.println(Thread.currentThread().getName() + 
+                    " finished producing");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, "Producer");
+  
+        // Consumer thread
+        Thread consumer = new Thread(() -> {
+            try {
+                for (int i = 1; i <= itemCount; i++) {
+                    int value = mailbox.take();  // Blocks if queue is 
+empty
+                    System.out.println(Thread.currentThread().getName() + 
+                        " consumed: " + value + " (queue size: " + 
+mailbox.size() + ")");
+                    Thread.sleep(150);
+                }
+                System.out.println(Thread.currentThread().getName() + 
+                    " finished consuming");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, "Consumer");
+  
+        System.out.println("=== Starting Producer-Consumer (BlockingQueue) 
+===\n");
+  
+        producer.start();
+        consumer.start();
+  
+        producer.join();
+        consumer.join();
+  
+        System.out.println("\n=== All Done ===");
+    }
+}
+BlockingQueue Methods
+Blocking methods (wait indefinitely):
+queue.put(item);    // Block if full
+item = queue.take(); // Block if empty
+Non-blocking methods (return immediately):
+boolean success = queue.offer(item);  // Returns false if full
+Integer item = queue.poll();          // Returns null if empty
+Timed methods (block with timeout):
+boolean success = queue.offer(item, 5, TimeUnit.SECONDS);
+Integer item = queue.poll(5, TimeUnit.SECONDS);
+
+=== P2-29 ===
+29
+Implementation 3: ReentrantLock with Conditions
+Why ReentrantLock?
+ReentrantLock provides more control than synchronized:
+
+Multiple Condition objects - separate conditions for "not empty" and "not full"
+
+Fairness policy - longest-waiting thread gets lock next
+
+Try-lock - attempt to acquire without blocking
+
+Interruptible - can cancel waiting threads
+package com.iit.cp.pc.lock;
+import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantLock;
+/**
+ * Thread-safe mailbox using ReentrantLock with Conditions.
+ * More efficient than synchronized because we have separate conditions.
+ */
+public class SingleSlotMailbox {
+    private Integer slot = null;
+    private boolean available = false;
+  
+    private final Lock lock = new ReentrantLock(true);  // Fair lock
+    private final Condition notEmpty = lock.newCondition();  // For 
+consumers
+    private final Condition notFull = lock.newCondition();   // For 
+producers
+  
+    /**
+     * Producer calls this. Waits on notFull condition.
+     */
+    public void put(int value) throws InterruptedException {
+        lock.lock();  // Acquire lock
+        try {
+            // Wait while mailbox is full
+            while (available) {
+                System.out.println(Thread.currentThread().getName() + 
+                    " waiting on notFull");
+                notFull.await();  // Like wait(), but for this condition
+            }
+  
+            // Put item
+            slot = value;
+            available = true;
+            System.out.println(Thread.currentThread().getName() + 
+                " produced: " + value);
+  
+            // Wake consumers (not producers!)
+            notEmpty.signalAll();  // Like notifyAll(), but targeted
+  
+        } finally {
+            lock.unlock();  // MUST unlock in finally!
+        }
+    }
+  
+
+=== P2-30 ===
+30
+    /**
+     * Consumer calls this. Waits on notEmpty condition.
+     */
+    public int get() throws InterruptedException {
+        lock.lock();
+        try {
+            // Wait while mailbox is empty
+            while (!available) {
+                System.out.println(Thread.currentThread().getName() + 
+                    " waiting on notEmpty");
+                notEmpty.await();
+            }
+  
+            // Get item
+            int value = slot;
+            available = false;
+            System.out.println(Thread.currentThread().getName() + 
+                " consumed: " + value);
+  
+            // Wake producers (not consumers!)
+            notFull.signalAll();
+  
+            return value;
+        } finally {
+            lock.unlock();
+        }
+    }
+}
+Demo
+package com.iit.cp.pc.lock;
+public class DemoLockPC {
+    public static void main(String[] args) throws InterruptedException {
+        SingleSlotMailbox mailbox = new SingleSlotMailbox();
+        int itemCount = 10;
+  
+        Thread producer = new Thread(new Producer(mailbox, itemCount), 
+"Producer");
+        Thread consumer = new Thread(new Consumer(mailbox, itemCount), 
+"Consumer");
+  
+        System.out.println("=== Starting Producer-Consumer (ReentrantLock) 
+===\n");
+  
+        producer.start();
+        consumer.start();
+  
+        producer.join();
+        consumer.join();
+  
+        System.out.println("\n=== All Done ===");
+    }
+}
+
+=== P2-31 ===
+31
+Comparison: synchronized vs ReentrantLock
+Feature
+synchronized
+ReentrantLock
+Syntax
+Simpler
+More verbose
+Lock release Automatic
+Manual (must use finally)
+Fairness
+No control
+Optional (constructor parameter)
+Conditions
+One (all waiters mixed) Multiple (targeted wakeup)
+Try-lock
+No
+Yes (tryLock())
+Timeout
+No
+Yes (tryLock(timeout))
+Efficiency
+Good
+Better (separate conditions)
+Scaling Up: MultiSlotMailbox (Bounded Buffer)
+Now let's scale from 1 slot to multiple slots and multiple producers/consumers.
+package com.iit.cp.pc.multi;
+/**
+ * Bounded buffer with N slots using synchronized.
+ * Classic circular buffer implementation.
+ */
+public class MultiSlotMailbox {
+    private final int[] buffer;
+    private int count = 0;        // Number of items in buffer
+    private int putIndex = 0;     // Where to put next item
+    private int takeIndex = 0;    // Where to take next item
+  
+    public MultiSlotMailbox(int capacity) {
+        buffer = new int[capacity];
+    }
+  
+    public synchronized void put(int value) throws InterruptedException {
+        // Wait while buffer is full
+        while (count == buffer.length) {
+            System.out.println(Thread.currentThread().getName() + 
+                " waiting (buffer full)");
+            wait();
+        }
+  
+        // Put item
+        buffer[putIndex] = value;
+        putIndex = (putIndex + 1) % buffer.length;  // Wrap around
+        count++;
+  
+        System.out.println(Thread.currentThread().getName() + 
+            " produced: " + value + " (count=" + count + ")");
+  
+        notifyAll();
+    }
+  
+    public synchronized int get() throws InterruptedException {
+        // Wait while buffer is empty
+        while (count == 0) {
+            System.out.println(Thread.currentThread().getName() + 
+                " waiting (buffer empty)");
+
+=== P2-32 ===
+32
+            wait();
+        }
+  
+        // Get item
+        int value = buffer[takeIndex];
+        takeIndex = (takeIndex + 1) % buffer.length;  // Wrap around
+        count--;
+  
+        System.out.println(Thread.currentThread().getName() + 
+            " consumed: " + value + " (count=" + count + ")");
+  
+        notifyAll();
+  
+        return value;
+    }
+}
+Demo: Multiple Producers and Consumers
+package com.iit.cp.pc.multi;
+public class DemoMultiProducerConsumer {
+    public static void main(String[] args) throws InterruptedException {
+        MultiSlotMailbox mailbox = new MultiSlotMailbox(5);  // 5 slots
+  
+        int numProducers = 3;
+        int numConsumers = 2;
+        int itemsPerProducer = 10;
+  
+        // Create producers
+        Thread[] producers = new Thread[numProducers];
+        for (int i = 0; i < numProducers; i++) {
+            final int producerId = i;
+            producers[i] = new Thread(() -> {
+                try {
+                    for (int j = 0; j < itemsPerProducer; j++) {
+                        int item = producerId * 100 + j;
+                        mailbox.put(item);
+                        Thread.sleep(50);
+                    }
+                    System.out.println(Thread.currentThread().getName() + 
+                        " finished");
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }, "Producer-" + i);
+        } 
+        // Create consumers
+        Thread[] consumers = new Thread[numConsumers];
+   int itemsPerConsumer = (numProducers * itemsPerProducer) / numConsumers;
+        for (int i = 0; i < numConsumers; i++) {
+            consumers[i] = new Thread(() -> {
+                try {
+                    for (int j = 0; j < itemsPerConsumer; j++) {
+                        int value = mailbox.get();
+                        Thread.sleep(100);
+                    }
+                    System.out.println(Thread.currentThread().getName() + 
+                        " finished");
+                } catch (InterruptedException e) {
+
+=== P2-33 ===
+33
+                    Thread.currentThread().interrupt();
+                }
+            }, "Consumer-" + i);
+        } 
+        System.out.println("=== Multi-Producer Multi-Consumer ===");
+        System.out.println("Producers: " + numProducers + 
+            ", Consumers: " + numConsumers + ", Buffer size: 5\n");
+  
+        // Start all threads
+        for (Thread p : producers) p.start();
+        for (Thread c : consumers) c.start();
+  
+        // Wait for completion
+        for (Thread p : producers) p.join();
+        for (Thread c : consumers) c.join();
+                System.out.println("\n=== All Done ===");
+    }
+}
+MultiSlotMailbox with BlockingQueue (Simpler!)
+package com.iit.cp.pc.multi;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+public class DemoBlockingQueueMulti {
+    public static void main(String[] args) throws InterruptedException {
+        // Much simpler than manual implementation!
+        BlockingQueue<Integer> queue = new ArrayBlockingQueue<>(5);
+  
+        int numProducers = 3;
+        int numConsumers = 2;
+        int itemsPerProducer = 10;
+  
+        // Create producers
+        Thread[] producers = new Thread[numProducers];
+        for (int i = 0; i < numProducers; i++) {
+            final int producerId = i;
+            producers[i] = new Thread(() -> {
+                try {
+                    for (int j = 0; j < itemsPerProducer; j++) {
+                        int item = producerId * 100 + j;
+                        queue.put(item);  // Simple!
+                        System.out.println("Producer-" + producerId + 
+                            " → " + item + " (size=" + queue.size() + ")");
+                        Thread.sleep(50);
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }, "Producer-" + i);
+        }
+  
+        // Create consumers
+        Thread[] consumers = new Thread[numConsumers];
+        int itemsPerConsumer = (numProducers * itemsPerProducer) / 
+numConsumers;
+        for (int i = 0; i < numConsumers; i++) {
+            final int consumerId = i;
+
+=== P2-34 ===
+34
+            consumers[i] = new Thread(() -> {
+                try {
+                    for (int j = 0; j < itemsPerConsumer; j++) {
+                        int item = queue.take();  // Simple!
+                        System.out.println("Consumer-" + consumerId + 
+                            " ← " + item);
+                        Thread.sleep(100);
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }, "Consumer-" + i);
+        }
+  
+        System.out.println("=== BlockingQueue Multi-Producer Multi-Consumer 
+===\n");
+  
+        for (Thread p : producers) p.start();
+        for (Thread c : consumers) c.start();
+  
+        for (Thread p : producers) p.join();
+        for (Thread c : consumers) c.join();
+  
+        System.out.println("\n=== All Done ===");
+    }
+}
+
+=== P2-35 ===
+35
+FINE-GRAINED LOCKING
+4.1 Using Dedicated Lock Objects
+Instead of synchronizing on this, create dedicated lock objects for independent resources.
+public class BankAccount {
+    private BigDecimal balance = new BigDecimal("25000.00");
+    private String accountHolder = "John Doe";
+  
+    // balanceLock guards: balance
+    private final Object balanceLock = new Object();
+    // nameLock guards: accountHolder
+    private final Object nameLock = new Object();
+  
+    public void deposit(BigDecimal amount) {
+        synchronized(balanceLock) {  // Only balance operations wait for 
+each other
+            balance = balance.add(amount);
+            System.out.println("Deposited: " + amount + ", Balance: " + 
+balance);
+        }
+    }
+  
+    public void withdraw(BigDecimal amount) {
+        synchronized(balanceLock) {  // Uses same lock as deposit
+            if (balance.compareTo(amount) >= 0) {
+                balance = balance.subtract(amount);
+                System.out.println("Withdrew: " + amount + ", Balance: " + 
+balance);
+            }
+        }
+    }
+  
+    public BigDecimal getBalance() {
+        synchronized(balanceLock) {
+            return balance;
+        }
+    }
+  
+    public void changeAccountHolder(String newName) {
+        synchronized(nameLock) {  // Different lock - won't block balance 
+operations!
+            System.out.println("Changing name from " + accountHolder + " to 
+" + newName);
+            accountHolder = newName;
+        }
+    }
+  
+    public String getAccountHolder() {
+        synchronized(nameLock) {
+            return accountHolder;
+        }
+    }
+}
+
+=== P2-36 ===
+36
+Why Better?
+
+Deposit/withdraw don't block name changes
+
+Name changes don't block deposits/withdraws
+
+Better concurrency and throughput
+Restaurant Kitchen Example
+public class RestaurantKitchen {
+    private int steakOrders = 0;
+    private int saladOrders = 0;
+  
+    private final Object steakLock = new Object();
+    private final Object saladLock = new Object();
+  
+    public void orderSteak() {
+        synchronized(steakLock) {  // Only steak orders block each other
+            steakOrders++;
+            System.out.println("Steak ordered! Total: " + steakOrders);
+        }
+    }
+  
+    public void orderSalad() {
+        synchronized(saladLock) {  // Only salad orders block each other
+            saladOrders++;
+            System.out.println("Salad ordered! Total: " + saladOrders);
+        }
+    }
+}
+Steak chef and salad chef work independently!
+Lock Object Best Practices
+✓ DO:
+
+Make locks private final: private final Object lock = new Object();
+
+Use descriptive names: balanceLock, not lock1
+
+Document what each lock protects (inline comments)
+
+Acquire multiple locks in consistent order (prevent deadlock)
+✗ DON'T:
+
+Make locks public or non-final
+
+Synchronize on String literals or Integer objects
+
+Hold locks during I/O operations
+
+Forget which lock protects which data
+
+=== P2-37 ===
+37
+PERFORMANCE CONSIDERATIONS
+1. Keep Synchronized Blocks Small
+// BAD - Long synchronized block
+public synchronized void processOrder(Order order) {
+    validateOrder(order);        // Takes 1 second
+    calculatePricing(order);     // Takes 2 seconds 
+    updateInventory(order);      // Takes 1 second - ONLY this needs sync!
+    sendConfirmation(order);     // Takes 3 seconds
+}
+// BETTER - Minimal synchronized block
+public void processOrder(Order order) {
+    validateOrder(order);        // No sync needed
+    calculatePricing(order);     // No sync needed
+  
+    synchronized(this) {
+        updateInventory(order);   // Only this needs to be thread-safe
+    }
+  
+    sendConfirmation(order);     // No sync needed
+}
+Principle: Think of synchronization like a tollbooth - the longer each car takes, the longer the 
+traffic jam.
+2. Avoid Synchronization in Loops
+// BAD - Synchronize on every iteration
+public void processItems(List<Item> items) {
+    for (Item item : items) {
+        synchronized(this) {  // Lock/unlock 1000 times!
+            process(item);
+        }
+    }
+}
+// BETTER - Synchronize once outside loop
+public void processItems(List<Item> items) {
+    synchronized(this) {  // Lock once
+        for (Item item : items) {
+            process(item);
+        }
+    }
+}
+// BEST - Only synchronize when necessary
+public void processItems(List<Item> items) {
+    List<Item> processed = new ArrayList<>();
+    for (Item item : items) {
+        processed.add(process(item));  // No sync needed
+    }
+  
+    synchronized(this) {  // Only sync the update
+
+=== P2-38 ===
+38
+        this.items.addAll(processed);
+    }
+}
+3. Performance Tips Summary
+1. Minimize synchronized code - Only critical sections
+2. Avoid synchronization in loops - Sync outside when possible
+3. Don't over-synchronize - Not every variable needs it
+4. Don't hold locks during I/O - Network, file, database operations
+5. Consider the cost - Each synchronized block has overhead
+LIMITATIONS OF SYNCHRONIZED
+1. Four Key Limitations
+Limitation 1: Only One Thread at a Time
+Even readers exclude each other with synchronized, though multiple readers could safely 
+read simultaneously.
+Problem:
+public class Library {
+    private String bookContent = "Once upon a time...";
+  
+    // Even reading blocks other readers unnecessarily
+    public synchronized String readBook() {
+        return bookContent;
+    }
+}
+Solution: Use ReentrantReadWriteLock for read-heavy workloads.
+Limitation 2: No Control Over Waiting Order (No Fairness)
+When multiple threads wait for a lock, there's no guarantee about which gets it first.
+public class UnfairService {
+    public synchronized void serveCustomer(String name) {
+        System.out.println("Serving: " + name);
+        // No guarantee about order - might not be FIFO
+    }
+}
+Solution: Use ReentrantLock(true) with fairness enabled.
+
+=== P2-39 ===
+39
+Limitation 3: No Timeout
+A thread waiting for a synchronized block will wait forever if necessary. You can't say 
+"wait 5 seconds, then give up."
+public synchronized void longRunningOperation() {
+    // If lock holder hangs, waiters wait forever!
+    // No timeout option
+}
+Solution: Use ReentrantLock.tryLock(timeout, TimeUnit).
+Lock lock = new ReentrantLock();
+if (lock.tryLock(5, TimeUnit.SECONDS)) {
+    try {
+        // Got lock within 5 seconds
+    } finally {
+        lock.unlock();
+    }
+} else {
+    // Timeout - handle gracefully
+}
+Limitation 4: Can't Allow N Threads (No Semaphore)
+synchronized allows either:
+
+1 thread (mutual exclusion)
+
+Unlimited threads (no synchronization)
+But what if you want exactly 3 threads to access a resource? Like a parking lot with 3 
+spaces.
+Solution: Use Semaphore(3).
+Semaphore parkingSpaces = new Semaphore(3);  // 3 permits
+public void park() throws InterruptedException {
+    parkingSpaces.acquire();  // Get a permit
+    try {
+        // Park and stay for a while
+        Thread.sleep(5000);
+    } finally {
+        parkingSpaces.release();  // Return permit
+    }
+}
+2. When You Need Alternatives
+
+=== P2-40 ===
+40
+Scenario
+synchronized Limitation
+Alternative
+Many readers, few writers All operations exclusive
+ReentrantReadWriteLock
+Need FIFO order
+No fairness guarantee
+ReentrantLock(true)
+Don't want to wait forever No timeout
+tryLock(timeout)
+Allow N threads
+Only 1 or unlimited
+Semaphore(N)
+Simple flag
+Overkill, has overhead
+volatile
+Simple counter
+Unnecessary locking
+AtomicInteger
+SYNCHRONIZED VS VOLATILE
+1. Understanding the Difference
+synchronized
+Provides:
+1. Mutual Exclusion - Only one thread in critical section
+2. Memory Visibility - Changes visible across threads (happens-before)
+private int count = 0;
+public synchronized void increment() {
+    count++;  // Atomic AND visible
+}
+volatile
+Provides:
+1. Memory Visibility ONLY - Changes immediately visible
+2. NO Mutual Exclusion - Cannot protect compound operations
+private volatile boolean stopRequested = false;
+// Thread 1
+public void requestStop() {
+    stopRequested = true;  // Immediately visible to Thread 2
+}
+// Thread 2
+public void run() {
+    while (!stopRequested) {
+        // work...
+    }
+}
+
+=== P2-41 ===
+41
+2. When to Use What?
+Scenario
+Use
+Why
+Simple flag/status
+volatile
+Only visibility needed
+Counter (count++)
+synchronized or AtomicInteger Need atomicity
+Multiple related fields synchronized
+Need atomic updates across fields
+Read-heavy data
+ReentrantReadWriteLock
+Concurrent reads beneficial
+3. Example: Stop Flag (volatile is enough)
+public class WorkerThread extends Thread {
+    private volatile boolean stopRequested = false;  // volatile is enough!
+  
+    public void run() {
+        while (!stopRequested) {
+            // Do work...
+            processTask();
+        }
+        System.out.println("Worker stopped gracefully");
+    }
+  
+    public void requestStop() {
+        stopRequested = true;  // Immediately visible to worker thread
+    }
+}
+4. Example: Counter (volatile is NOT enough!)
+// WRONG - volatile doesn't make count++ atomic
+private volatile int count = 0;
+public void increment() {
+    count++;  // Still a race condition!
+              // READ, ADD, WRITE are separate operations
+}
+// CORRECT - use synchronized
+private int count = 0;
+public synchronized void increment() {
+    count++;  // Now atomic AND visible
+}
+// ALSO CORRECT - use AtomicInteger
+private AtomicInteger count = new AtomicInteger(0);
+public void increment() {
+    count.incrementAndGet();  // Lock-free atomic operation
+}
+5. Double-Checked Locking (volatile is critical!)
+
+=== P2-42 ===
+42
+public class Singleton {
+    // volatile is REQUIRED for double-checked locking
+    private static volatile Singleton instance;
+  
+    public static Singleton getInstance() {
+        if (instance == null) {  // First check (no locking)
+            synchronized(Singleton.class) {
+                if (instance == null) {  // Second check (with lock)
+                    instance = new Singleton();  // volatile prevents 
+reordering
+                }
+            }
+        }
+        return instance;
+    }
+}
+Without volatile: Another thread might see partially constructed object!
+SUMMARY AND BEST PRACTICES
+1. Complete Comparison
+Mechanism
+Use Case
+Advantages
+Disadvantages
+synchronized
+General mutual 
+exclusion
+Simple, automatic 
+unlock
+No try-lock, no 
+fairness
+ReentrantLock
+Need explicit 
+control
+Fairness, try-lock, 
+timeout
+Must unlock in finally
+ReentrantReadWriteLock Read-heavy (80%+ 
+reads)
+Concurrent readers Complex, overhead for 
+writes
+BlockingQueue
+Producer-
+Consumer
+Built-in, simple 
+API
+Fixed pattern only
+ConcurrentHashMap
+Concurrent map 
+operations
+High performance
+Specific to maps
+volatile
+Simple flags/status Lightweight
+No atomicity
+AtomicInteger
+Simple counters
+Lock-free
+Single variable only
+2. Decision Tree
+Need thread safety?
+│
+├─ Simple flag/status?
+│  └─ Use volatile
+│
+├─ Simple counter?
+│  └─ Use AtomicInteger/AtomicLong
+│
+├─ Producer-Consumer?
+│  └─ Use BlockingQueue
+
+=== P2-43 ===
+43
+│
+├─ Read-heavy workload (80%+ reads)?
+│  └─ Use ReentrantReadWriteLock
+│
+├─ Need try-lock or timeout?
+│  └─ Use ReentrantLock
+│
+└─ Simple mutual exclusion?
+   └─ Use synchronized (default choice)
+3. Key Takeaways
+1. Thread Creation:
+o
+Use start(), never run()
+o
+Prefer Runnable over extending Thread
+o
+Use lambda expressions for simple tasks
+2. Thread Priorities
+o
+Thread can have priorities from 1-10
+o
+Default priority is 5
+o
+Providing thread priorities may not decide the order of execution of thread or 
+guarantee for high priority thread to run and finish first. CPU may allocate 
+more time to high priority thread. However, not guaranteed.
+3. Thread States:
+o
+Six states: NEW, RUNNABLE, BLOCKED, WAITING, TIMED_WAITING, 
+TERMINATED
+o
+sleep() keeps lock, wait() releases lock
+o
+Use join() to wait for thread completion
+4. Synchronization Forms:
+o
+Four forms: instance methods, static methods, instance blocks, static blocks
+o
+Choose based on scope and granularity needed
+5. Producer-Consumer Pattern:
+o
+Use BlockingQueue in production (simplest, most reliable)
+o
+Use synchronized + wait/notify for learning
+o
+Use ReentrantLock + Conditions when need multiple conditions
+6. Reader-Writer Pattern:
+o
+Use synchronized for balanced read/write or write-heavy
+o
+Use ReentrantReadWriteLock for read-heavy (80%+ reads)
+o
+Measure before optimizing!
+7. synchronized vs volatile:
+o
+synchronized = atomicity + visibility
+o
+volatile = visibility only
+o
+Use volatile for simple flags, synchronized for everything else
+8. Best Practices:
+o
+Always use while with wait(), never if
+o
+Always unlock in finally with explicit locks
+o
+Prefer BlockingQueue over manual producer-consumer
+o
+Measure before choosing ReadWriteLock
+o
+Use descriptive thread names for debugging
+
+=== P2-44 ===
+44
+4. Common Mistakes
+❌ Calling run() instead of start()
+thread.run();    // WRONG - runs in current thread
+thread.start();  // CORRECT - creates new thread
+❌ Not using while with wait()
+if (!condition) wait();      // WRONG - spurious wakeups
+while (!condition) wait();   // CORRECT
+❌ Forgetting finally with locks
+lock.lock();
+doWork();
+lock.unlock();  // WRONG - might not execute
+lock.lock();
+try {
+    doWork();
+} finally {
+    lock.unlock();  // CORRECT - always executes
+}
+❌ Using volatile for compound operations
+private volatile int count = 0;
+public void increment() { count++; }  // WRONG - not atomic!
+private int count = 0;
+public synchronized void increment() { count++; }  // CORRECT
+5. Quick Reference Card
+╔════════════════════════════════════════════════════════════╗
+║           SYNCHRONIZATION QUICK REFERENCE                  ║
+╠════════════════════════════════════════════════════════════╣
+║ Critical Rules:                                            ║
+║   ✓ Always use start(), never run()                       ║
+║   ✓ Always use while with wait(), never if                ║
+║   ✓ Always unlock in finally (explicit locks)             ║
+║   ✓ sleep() holds locks, wait() releases locks            ║
+║   ✓ Prefer notifyAll() over notify()                      ║
+║   ✓ Synchronize ALL access (reads AND writes)             ║
+║   ✓ Use private final Object lock = new Object()          ║
+║                                                            ║
+║ Common Patterns:                                           ║
+║                                                            ║
+║   // Simple synchronization                                ║
+║   public synchronized void method() { ... }                ║
+║                                                            ║
+
+=== P2-45 ===
+45
+║   // Explicit lock                                         ║
+║   private final Object lock = new Object();                ║
+║   synchronized(lock) { /* critical section */ }           ║
+║                                                            ║
+║   // Wait/notify                                           ║
+║   synchronized(lock) {                                     ║
+║     while (!condition) { lock.wait(); }                    ║
+║     /* work */                                             ║
+║     lock.notifyAll();                                      ║
+║   }                                                        ║
+║                                                            ║
+║   // ReentrantLock                                         ║
+║   lock.lock();                                             ║
+║   try { /* work */ }                                       ║
+║   finally { lock.unlock(); }                               ║
+║                                                            ║
+║ Common Mistakes:                                           ║
+║   ✗ Calling run() instead of start()                      ║
+║   ✗ Using if instead of while with wait()                 ║
+║   ✗ Synchronizing on String/Integer                       ║
+║   ✗ Forgetting finally with explicit locks                ║
+║   ✗ Not synchronizing reads                               ║
+║   ✗ Holding locks during I/O                              ║
+║   ✗ Public or non-final locks                             ║
+║   ✗ Synchronization in loops                              ║
+╚════════════════════════════════════════════════════════════╝

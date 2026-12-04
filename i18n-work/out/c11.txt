@@ -1,0 +1,79 @@
+<<431>>
+«public synchronized void put(Event e) throws InterruptedException { while (queue.size() == CAPACITY) wait(); queue.add(e); notifyAll(); }». Consumer ගේ «take» එකත් ඒ විදිහටමයි ක්‍රියාත්මක වෙන්නේ: «while (queue.isEmpty()) wait(); Event e = queue.remove(); notifyAll(); return e;».
+<<432>>
+Tutorial 3 Q2: ඔයා CAPACITY එක 5 ඉඳන් 1 ට වෙනස් කරලා ආයෙත් run කරනවා. Output එකේ මොකක්ද වෙනස් වෙන්නේ?
+<<433>>
+Producers ලා මීට වඩා ගොඩක් නිතර block වෙනවා ("waiting (buffer full)"), ඒ වගේම producers ලා සහ consumers ලා මාරුවෙන් මාරුවට එක වතාවකට එක item එක ගානේ වැඩ කරනවා. Burst විදිහට එන data ප්‍රමාණය buffer එකට දරාගන්න (absorb කරගන්න) බැරි නිසා throughput එක අඩු වෙනවා.
+<<434>>
+Readers-writers problem එක සහ සාමාන්‍ය mutual exclusion එක ඒකට හරියටම නොගැලපෙන්නේ ඇයි කියලා පැහැදිලි කරන්න.
+<<435>>
+සමහර threads shared data කියවන්නේ (read කරන්නේ) විතරයි, අනිත් ඒවා write කරනවා. Readers ලට එකිනෙකා අතරේ බයක් නැතුව share කරගන්න පුළුවන්; ඒත් writer කෙනෙකුට exclusive access (readers ලා හෝ වෙනත් writers ලා නැති ප්‍රවේශයක්) අවශ්‍ය වෙනවා. «synchronized» එකෙන් හැමෝටම සලකන්නේ එකම විදිහට නිසා, readers ලා අනවශ්‍ය විදිහට එකිනෙකා block කරගන්නවා. Reads වැඩිපුර සිදුවෙන වෙලාවට මේක ලොකු bottleneck එකක් වෙනවා. «ReentrantReadWriteLock» එකෙන් readers ලා කිහිපදෙනෙකුට හෝ එක writer කෙනෙකුට ඉඩ ලබා දෙනවා.
+<<436>>
+Thread එකක් «ReentrantReadWriteLock» එකක read lock එක hold කරගෙන ඉඳලා «writeLock().lock()» call කළොත් මොකද වෙන්නේ?
+<<437>>
+ඒක සදහටම wait වෙනවා (තමන්ම deadlock වෙනවා): තමන්ගේ එක ඇතුළුව මොකක්ම හරි read lock එකක් hold කරගෙන තියෙන තාක් write lock එක ලබා දෙන්න බැහැ. Upgrading වලට support කරන්නේ නැහැ; ඒ නිසා මුලින්ම read lock එක release කරන්න ඕනේ.
+<<438>>
+"First readers-writers" විසඳුමේදී (readers ලා wait වෙන්නේ writer කෙනෙක් write කරමින් ඉන්නවා නම් විතරයි), writer කෙනෙකුට මොකක් සිද්ධ වෙන්න පුළුවන්ද?
+<<439>>
+Writer starvation: දිගටම readers ලා එන තාක් කල් «readCount» එක කවදාවත් 0 වෙන්නේ නැහැ, ඒ නිසා writer ට අසීමිත කාලයක් wait වෙන්න සිද්ධ වෙන්න පුළුවන්.
+<<440>>
+Semaphore theory Q1 (කෙටියෙන්): semaphore එකක් කියන්නේ මොකක්ද, ඒ වගේම P() සහ V() වලින් මොකක්ද කරන්නේ?
+<<441>>
+සෘණ නොවන (non-negative) permits ගණනක් තියාගන්නා synchronization primitive එකක් (Dijkstra, 1965), මේක වෙනස් වෙන්නේ atomic operations වලින් විතරයි. P / «acquire()»: count > 0 නම්, decrement කරලා continue වෙනවා; 0 නම්, queue එකක block වෙනවා. V / «release()»: increment කරලා wait වෙමින් ඉන්න එක thread එකක් wake කරනවා. මේ count එක කවදාවත් 0 ට වඩා අඩු වෙන්නේ නැහැ.
+<<442>>
+Bug එක හොයන්න:
+
+«void badMethod() throws InterruptedException {»
+«    sem.acquire();»
+«    if (condition) return;»
+«    work();»
+«    sem.release();»
+«}»
+<<443>>
+«condition» එක true වුණාම method එක release කරන්නේ නැතුව return වෙනවා, ඒ නිසා permit එකක් leak වෙනවා. මේ විදිහට ප්‍රමාණවත් තරම් leaks වුණාට පස්සේ හැම thread එකක්ම සදහටම block වෙනවා. Fix එක: «sem.acquire(); try { if (condition) return; work(); } finally { sem.release(); }».
+<<444>>
+Week 5 activity: spaces 5ක් තියෙන car park එකකට එකවර කාර් 8ක් එනවා. «parkCar(String car)» ලියන්න.
+<<445>>
+«private final Semaphore spaces = new Semaphore(5);» · «void parkCar(String car) throws InterruptedException { spaces.acquire(); try { print(car + " parked"); Thread.sleep(1000); } finally { print(car + " leaving"); spaces.release(); } }». කාර් පහක් park වෙනවා; 6–8 කාර් කවුරුහරි පිටවෙනකල් wait වෙනවා.
+<<446>>
+Week 5 tutorial: spaces 2යි, කාර් 5ක් එකට එනවා, එක කාර් එකක් තත්පර 1ක් park කරලා තියෙනවා. ඔක්කොම පිටවෙලා යන්න දළ වශයෙන් කොච්චර වෙලාවක් යයිද?
+<<447>>
+තත්පර 3ක් විතර: කාර් park වෙන්නේ 2, 2 සහ 1 විදිහට වට (waves) වශයෙන් (⌈5 / 2⌉ = තත්පර 1 බැගින් වූ rounds 3ක්).
+<<448>>
+Semaphore theory Q2: counting සහ binary semaphores සංසන්දනය කරන්න, ඊළඟට binary semaphore vs mutex සංසන්දනය කරන්න.
+<<449>>
+Counting: ඕනෑම සෘණ නොවන (non-negative) count එකක්, එකම වර්ගයේ resources තියෙන pool එකක් guard කරනවා (connections 10ක් → 11 වෙනි එක wait වෙනවා). Binary: count එක 0 හෝ 1, mutual exclusion හෝ signalling සඳහා භාවිතා කරනවා. Binary semaphore vs mutex: mutex එකකට owner කෙනෙක් ඉන්නවා, ඒ වගේම unlock කරන්න පුළුවන් එයාට විතරයි; ඕනෑම thread එකකට semaphore එකක් release කරන්න පුළුවන්; ReentrantLock කියන්නේ reentrant එකක්, ඒත් semaphore එකක් එහෙම නැහැ; semaphores වලින් fairness සහ timed «tryAcquire» ලබා දෙනවා; සාමාන්‍ය mutual exclusion එකක් mutex එකක් එක්ක වඩා සරලයි වගේම තරමක් වේගවත්.
+<<450>>
+Semaphore theory Q3: fair vs unfair semaphores.
+<<451>>
+Fair «new Semaphore(n, true)»: FIFO queue, permits ලැබෙන්නේ ආපු පිළිවෙළට (arrival order), starvation නැත, predictable, ~10–20% ක් විතර slower; booking systems, pools, user-facing turns සඳහා යොදාගනී. Unfair (default): අලුතින් එන අයට පැනලා ඉස්සර වෙන්න (barge ahead) පුළුවන්, වැඩි throughput එකක් සහ cache locality එකක් තියෙනවා, starvation වෙන්න ඉඩ තියෙනවා, reproduce කරන්න අමාරුයි; internal high-performance code සඳහා යොදාගනී. සාමාන්‍ය නීතිය (Rule of thumb): unfair වලින් පටන් ගන්න, starvation එකක් ආවොත් fair වලට මාරු වෙන්න.
+<<452>>
+Week 6 tutorial (study-room key): «keyNotAvailable» පටන් ගන්නේ «new Semaphore(0)» එකෙන්. කිසිම කෙනෙක් තවම ඒක release කරලා නැත්නම් «keyNotAvailable.acquire()» වලට කරන පළමු call එකෙන් මොකක්ද වෙන්නේ?
+<<453>>
+ඒක block වෙනවා: permits 0ක් එක්ක තවත් thread එකක් «release()» call කරනකල් මේ thread එක wait වෙනවා. Semaphore(0) එකක් කියන්නේ "wait for a signal" gate එකක්.
+<<454>>
+Laundry task: machines 2යි; තත්පර 3ක් ඇතුළත machine එකක් free වුණේ නැත්නම් resident අතහැරලා දානවා (gives up). මේකට පාවිච්චි කරන්නේ මොන call එකද?
+<<455>>
+«if (machines.tryAcquire(3, TimeUnit.SECONDS)) { try { wash(); } finally { machines.release(); } } else { print("gave up"); }».
+<<456>>
+Semaphore theory Q4: semaphores තුනක් තියෙන bounded buffer එකක producer සහ consumer steps දක්වන්න.
+<<457>>
+Producer: «empty.acquire()» (free slot එකක් ලැබෙනකල් wait වෙනවා) → «mutex.acquire()» → add item → «mutex.release()» → «full.release()». Consumer: «full.acquire()» (item එකක් ලැබෙනකල් wait වෙනවා) → «mutex.acquire()» → remove item → «mutex.release()» → «empty.release()». Initial: empty = capacity, full = 0, mutex = 1.
+<<458>>
+ශිෂ්‍යයෙක් producer ගේ මුල් පේළි දෙක «mutex.acquire(); empty.acquire();» විදිහට මාරු කරනවා. මේක deadlock වෙන්නේ කවදාද?
+<<459>>
+Buffer එක full වුණාම: producer විසින් «mutex» hold කරගෙන «empty» මත sleep වෙනවා. Consumers ලට item එකක් remove කරන්න «mutex» එක ගන්න බැහැ, ඒ නිසා «empty» කවදාවත් release වෙන්නේ නැහැ. හැමෝම සදහටම wait වෙනවා.
+<<460>>
+Turnstile readers-writers lock එකේදී, **පළමු** reader «roomEmpty» acquire කරන්නේ සහ **අවසාන** reader ඒක release කරන්නේ ඇයි?
+<<461>>
+Readers ලා කණ්ඩායමක් විදිහට කාමරය hold කරගෙන ඉන්නවා: මුලින්ම ඇතුළු වන කෙනා writers ලට ඇතුළු වෙන්න බැරි විදිහට lock කරනවා, පස්සේ එන readers ලා count එක වැඩි කරනවා විතරයි, ඒ වගේම count එක 0 ට අඩු වුණාම අන්තිමට එළියට යන කෙනා writers ලට ඇතුළු වෙන්න ඉඩ දෙනවා. මේක සිද්ධ වෙන අතරතුර «readerMutex» මඟින් count එක protect කරනවා.
+<<462>>
+Thread A: «synchronized(L1) { synchronized(L2) {…} }». Thread B: «synchronized(L2) { synchronized(L1) {…} }». මොකක් සිද්ධ වෙන්න පුළුවන්ද, ඒ වගේම ඒක fix කරන්නේ කොහොමද?
+<<463>>
+Deadlock: B විසින් L2 hold කරගෙන L1 එනකල් wait වෙන අතරේ, A විසින් L1 hold කරගෙන L2 එනකල් wait වෙනවා. Lock ordering මඟින් මේක fix කරන්න පුළුවන්: threads දෙකම L1 අරගෙන ඊළඟට L2 ගන්නවා. (නැත්නම් timeout එකක් එක්ක «tryLock» පාවිච්චි කරලා back off වෙන්නත් පුළුවන්.)
+<<464>>
+Dining philosophers: "අඩු අංකය තියෙන fork එක මුලින්ම ගන්න" කියන එකෙන් deadlock එකක් වැළකෙන්නේ කොහොමද?
+<<465>>
+මේකෙන් circular wait එක බිඳෙනවා. Philosophers 0–3 වම අරගෙන ඊළඟට දකුණ ගන්නවා, ඒත් philosopher 4 මුලින්ම ගන්නේ fork 0. හැමතිස්සෙම කාටහරි තමන්ගේ දෙවෙනි fork එක free වෙලා තියෙනවා හම්බවෙනවා, ඒ නිසා හැමෝම එක fork එක ගානේ අල්ලගෙන ඉන්න circle එක හැදෙන්න බැහැ.
+<<466>>
+Starvation නිර්වචනය කරලා, හේතු දෙකක් සහ එක fix එකක් දක්වන්න.

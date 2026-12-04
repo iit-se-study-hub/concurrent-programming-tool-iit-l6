@@ -1,0 +1,72 @@
+<<393>>
+Generics කියන්නේ හරියට බඩු දාන පෙට්ටිවල අලවන labels වගේ වැඩක්: "Integer" කියලා mark කරපු පෙට්ටියකට දාන්න පුළුවන් Integers විතරයි, ඒ නිසා එළියට ගද්දී කවදාවත් නොහිතපු ජාතියේ එකක් එළියට එන්නේ නෑ.
+<<394>>
+«List<Integer>» කියන්නේ "Integers විතරක් තියාගන්න list එකක්" කියන එක. Collections («ArrayList», «ArrayDeque», «HashMap») වල store කරන්නේ objects, ඒ නිසා primitives ටික box කරනවා: «int» ↔ «Integer».
+<<395>>
+Generics වලදී element type එක දාන්නේ angle brackets ඇතුළේ: «BlockingQueue<Integer> queue = new ArrayBlockingQueue<>(10);». ඔය හිස් «<>» (diamond) එක නිසා Java එකෙන්ම ඔයා වෙනුවෙන් «Integer» කියන එක fill කරගන්නවා.
+<<396>>
+Class එකක් වුණත් generic කරන්න පුළුවන්: «class MultiSlotMailbox<T>» ඕනෑම type «T» එකකට වැඩ; එතකොට «MultiSlotMailbox<String>» එකෙන් accept කරන්නේ Strings විතරයි.
+<<397>>
+ඔයාට දකින්න ලැබෙන Collections: · «List» / «ArrayList»: පිළිවෙළකට තියෙන්නේ, index-based · «Queue» / «ArrayDeque» / «LinkedList»: පිටිපස්සෙන් add කරනවා, ඉස්සරහින් remove කරනවා · «Map» / «HashMap»: key → value. මේ කිසිම එකක් තනියම thread-safe නෑ.
+<<398>>
+Collections වල තියාගන්නේ objects නිසා, primitives වලට wrapper classes හම්බෙනවා: «int» → «Integer», «double» → «Double», «boolean» → «Boolean». Java එකෙන් ඉබේම convert කරනවා (autoboxing). «Callable<Integer>» එකකින් return කරන්නේ «Integer» එකක් මිසක් «int» එකක් නෙවෙයි.
+<<399>>
+«==» එකෙන් compare කරන්නේ **references** (එකම object එකද කියලා), «equals()» එකෙන් compare කරන්නේ **values**. «Integer» −128…127 වෙනකම් cache කරලා තියෙන්නේ, ඒ නිසා පොඩි ඉලක්කම් වලට «==» වැඩ කරනවා වගේ පෙනිලා 128 දී fail වෙනවා. Integer හරි String literal හරි උඩ lock කරන එක භයානක වෙන්නෙත් ඔය caching එක නිසාම තමයි.
+<<400>>
+«Integer a = 127, b = 127; Integer c = 128, d = 128;» «a == b» සහ «c == d» වලින් print වෙන්නේ මොනවද?
+<<401>>
+«true» ඊටපස්සේ «false». 127 එන්නේ share කරපු Integer cache එකෙන් (එකම object එක); 128 දී අලුත් objects දෙකක් හැදෙනවා. Values compare කරන්න «equals()» පාවිච්චි කරන්න.
+<<402>>
+Stack, heap සහ references
+<<403>>
+හැම වැඩ කරන කෙනෙක්ටම (thread) කුරුටු ගාන්න තමන්ගේම පෞද්ගලික මේසයක් (stack) තියෙනවා; office එකේ filing cabinet එක (heap) හැමෝම share කරගන්නවා.
+<<404>>
+Local variables තියෙන්නේ thread එකේ **තමන්ගේම stack** එකේ. Objects තියෙන්නේ **share කරපු heap** එකේ. Threads දෙකක් එකම object එකකට reference එකක් තියාගෙන ඉන්නවා කියන්නේ ඒගොල්ලෝ ඒක share කරගන්නවා කියන එක, අන්න එතනින් තමයි races එන්නේ.
+<<405>>
+stack: එක thread එකකට එක ගාණේ
+<<406>>
+variables වල තියාගන්නේ references
+<<407>>
+හැම thread එකකටම තමන්ගේම [[stack]] එකක් ලැබෙනවා: ඒකේ method calls සහ local variables තියෙන්නේ. Program එකේ ඉන්න හැම thread එකක්ම එක [[heap]] එකක් share කරගන්නවා, «new» දාලා හදන හැම object එකක්ම තියෙන්නේ අන්න එතන.
+<<408>>
+Class type එකක variable එකක තියාගන්නේ **reference** එකක් (address එකක්) මිසක් object එක නෙවෙයි. «Counter a = new Counter(); Counter b = a;» කිව්වම හැදෙන්නේ එක object එකයි, ඒකට references දෙකයි.
+<<409>>
+සාමාන්‍ය නීතිය තමයි: local primitives සහ වෙන කාටවත් reach කරන්න බැරි objects safe. Threads දෙකකට reach කරන්න පුළුවන් object එකක fields (නැත්නම් «static» fields) **share** වෙනවා, ඒ නිසා ඒවට synchronization ඕනේ.
+<<410>>
+හැම CPU core එකකින්ම heap values cache කරන්නත් ඉඩ තියෙනවා, ඒ නිසා එක thread එකකට අනිත් thread එක ලියපු දේ මගඇරෙන්න පුළුවන්. Week 2 එකේදී «synchronized» සහ «volatile» වලින් විසඳන්නේ අන්න ඒ **visibility** ප්‍රශ්නේ තමයි.
+<<411>>
+Threads දෙකක්ම එකම «counter» object එක උඩ «void work() { int n = 0; n++; counter.count++; }» run කරනවා. මොන variable එකේද race එකක් වෙන්න පුළුවන්?
+<<412>>
+«counter.count» විතරයි: Counter object එක තියෙන්නේ share කරපු heap එකේ. «n» කියන්නේ හැම thread එකේම තමන්ගේ stack එකේ තියෙන local එකක්, ඒ නිසා හැම thread එකකටම තමන්ගේම copy එකක් තියෙනවා.
+<<413>>
+ප්‍රායෝගිකව Virtual threads: ඒවා හදන ක්‍රම පහක්, සහ ඒවා උදව් වෙන වෙලාවල්
+<<414>>
+Waiter කෙනෙක් order එකක් kitchen එකට දීලා ඒක උයනකම් අනිත් tables වලට serve කරනවා වගේ, I/O වෙනකම් බලන් ඉන්න virtual thread එකකුත් ඒ විදිහටම තමන්ගේ carrier එක වෙන කෙනෙක්ට දෙනවා.
+<<415>>
+Virtual thread එකක් carrier එකක් තියාගන්නේ ඒක **run වෙන** වෙලාවට විතරයි; blocking I/O එකකදී ඒක unmount වෙනවා. Task එකකට එක ගාණේ හදන්න (ක්‍රම පහක් තියෙනවා), ඒක daemon එකක් නිසා «join()» කරන්න, ඒ වගේම සීමිත resources control කරන්න threads අඩු කරන්නේ නැතුව **Semaphore** එකක් පාවිච්චි කරන්න.
+<<416>>
+carrier එකක් පාවිච්චි කරන්නේ run වෙනකොට විතරයි
+<<417>>
+හදන්න ක්‍රම පහක්
+<<418>>
+semaphore එකෙන් service එක limit කරනවා
+<<419>>
+[[platform thread]] එකක් ඒකේ මුළු ජීවිත කාලෙම ඒකේ OS thread එක තියාගන්නවා. [[virtual thread]] එකක් [[carrier thread]] එකක් ණයට ගන්නේ ඇත්තටම run වෙන වෙලාවට විතරයි, ඒ නිසා virtual threads 1,000 කට වුණත් carriers කීපයක් උඩ මාරුවෙන් මාරුවට වැඩ කරන්න පුළුවන්.
+<<420>>
+HTTP request එකක් යවන එක ගමු. Platform thread එකක්: request එක යවනවා, ඊටපස්සේ reply එක එනකම් **occupied** වෙලා නිකන් ඉන්නවා. Virtual thread එකක්: request එක යවනවා, blocking I/O එකට ආවම JVM එකෙන් ඒක [[unmounts|unmount]] කරනවා, carrier එකෙන් වෙන virtual thread එකක් run කරනවා, ඊටපස්සේ reply එක ආවම ඒක ආයෙත් schedule වෙනවා (සමහරවිට වෙන carrier එකක).
+<<421>>
+මේවා lightweight වෙන්නේ ඒවගේ stack එකයි state එකයි JVM එකෙන් තියාගන්න නිසා සහ carriers කීපයක් share කරගන්න නිසා, ඒ හින්දා එකක් හදන එක cheap වගේම මිලියන ගාණක් වුණත් හදන්න පුළුවන්. මෙතන තියෙන වාසිය **scalability මිසක් අමු speed එක නෙවෙයි**: CPU-heavy වැඩ වලට තාමත් ඇත්ත cores ඕනේ.
+<<422>>
+ක්‍රම පහ: «Thread.startVirtualThread(r)» · «Thread.ofVirtual().start(r)» · «Thread.ofVirtual().unstarted(r)» ඊටපස්සේ «start()» · «Executors.newVirtualThreadPerTaskExecutor()» · «Thread.ofVirtual().factory()» (ThreadFactory එකක්).
+<<423>>
+මොනවද ඒ වෙලාවෙම start වෙන්නේ? «startVirtualThread» සහ «ofVirtual().start» එකපාරම start වෙනවා; «unstarted» සහ «factory().newThread» වලින් thread එක **create** කරනවා විතරයි; per-task executor එකෙන් ඔයා «submit» කරන හැම වෙලාවකම අලුත් virtual thread එකක් start කරනවා. ඉස්සෙල්ලාම «name(...)» එක set කරන්න දෙන්නේ builder («ofVirtual()») එකෙන් විතරයි.
+<<424>>
+Week 8 code එක, «VirtualThread2.java»: ඒකේ «Thread.startVirtualThread(task)» වලින් virtual thread එකක් start කරලා ඊටපස්සේ තමයි ඒකට «setName(…)» call කරන්නේ. Task එකෙන් ඒකේ thread එකේ නම print කරනවා.
+<<425>>
+Virtual threads වලට default **නමක් නෑ**: «getName()» එකෙන් return කරන්නේ හිස් string එකක්. Thread එක දැනටමත් start වුණාට පස්සේ නම set කරන නිසා, මුල් පේළි ටික නමක් නැතුව print වෙන්න පුළුවන්. Start වෙන්න කලින් builder එකෙන් නම set කරන්න: «Thread.ofVirtual().name("VT-1").start(task)».
+<<426>>
+Run වෙන්නේ මොන ජාතියේ එකක්ද කියලා «Thread.currentThread().isVirtual()» එකෙන් කියනවා. Platform threads වලටත් ඒ වගේම builder එකක් තියෙනවා: «Thread.ofPlatform().name("Platform").start(r)».
+<<427>>
+Virtual threads හැමවෙලේම [[daemon threads|daemon thread]]. Main එකෙන් ඒවා «join()» කළේ නැත්නම්, main ඉවර වුණ ගමන් JVM එක exit වෙන්න පුළුවන්, එතකොට ඒවගේ output එක කවදාවත් පේන්නේ නැතුව යනවා.
+<<428>>
+Tutorial 9: online shop එකකට order checks 24 ක් run කරන්න වෙලා තියෙනවා. හැම check එකකින්ම slow delivery service එකකට call කරලා reply එක එනකම් 250 ms බලන් ඉන්නවා, calculation එකක් කරන්නේ නැති තරම්.

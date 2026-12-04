@@ -1,0 +1,160 @@
+<<805>>
+thread pools අවශ්‍ය වෙන්නේ ඇයි කියලා පැහැදිලි කරලා, «Executors» මගින් create කරන built-in pool වර්ග හතර, ඒවායේ internal configuration සහ එකිනෙක use කළ යුතු අවස්ථා විස්තර කරන්න.
+<<806>>
+thread creation කියන්නේ costly දෙයක්: stack memory, system call වැය වෙනවා
+<<807>>
+threads ගොඩක් එක්ක context switching cost එක වැඩි වෙනවා
+<<808>>
+thread-per-task ක්‍රමයෙන් memory එක exhaust වෙන්න පුළුවන්
+<<809>>
+pools මගින් bounded threads ප්‍රමාණයක් reuse කරනවා
+<<810>>
+fixed: n core = n max
+<<811>>
+fixed: unbounded LinkedBlockingQueue එකක්
+<<812>>
+fixed: steady load එකකට සුදුසුයි; queue එක grow වීමේ risk එකක් තියෙනවා
+<<813>>
+cached: 0 core, unlimited max
+<<814>>
+cached: SynchronousQueue, 60 s keep-alive
+<<815>>
+cached: bursty short tasks සඳහා; threads ඕනවට වඩා වැඩි වීමේ risk එකක් තියෙනවා
+<<816>>
+single: එක thread එකයි, FIFO order එකට වැඩ වෙන්නේ
+<<817>>
+single: ordered processing වෙනවා, අමතර locking අවශ්‍ය වෙන්නේ නෑ
+<<818>>
+scheduled: delays සහ periodic tasks සඳහා
+<<819>>
+scheduleAtFixedRate vs scheduleWithFixedDelay
+<<820>>
+Executor → ExecutorService → ThreadPoolExecutor hierarchy එක
+<<821>>
+Executors කියන්නේ factory class එකක්
+<<822>>
+submit මගින් Future එකක් return කරනවා
+<<823>>
+shutdown vs shutdownNow
+<<824>>
+awaitTermination
+<<825>>
+හැමවිටම pool එක shut down කරන්න
+<<826>>
+bounded queue එකක් සහ rejection policy එකක් සහිත custom ThreadPoolExecutor configuration එකක් ලියා පැහැදිලි කරන්න. තව තවත් tasks submit වෙනකොට හරියටම සිදුවන්නේ කුමක්දැයි විස්තර කරන්න.
+<<827>>
+core, max, keepAlive, unit, queue සහිත constructor එක
+<<828>>
+bounded «ArrayBlockingQueue»
+<<829>>
+optional ThreadFactory එකක්
+<<830>>
+නම් කළ rejection policy එකක්
+<<831>>
+corePoolSize පැහැදිලි කරන්න
+<<832>>
+maximumPoolSize පැහැදිලි කරන්න
+<<833>>
+අමතර threads සඳහා keepAliveTime පැහැදිලි කරන්න
+<<834>>
+core එකට වඩා අඩු නම් → new thread එකක් හැදෙනවා
+<<835>>
+core මට්ටමේදී → task එක queue එකට යනවා
+<<836>>
+queue full නම් → max දක්වා new thread එකක් හැදෙනවා
+<<837>>
+max එකට ළඟා වී queue එකත් full නම් → rejection එකක් වෙනවා
+<<838>>
+AbortPolicy මගින් RejectedExecutionException throw කරනවා
+<<839>>
+CallerRunsPolicy මගින් caller thread එක තුළම run වෙනවා (throttles)
+<<840>>
+DiscardPolicy මගින් කිසිම notification එකක් නැතුව drop කරලා දානවා
+<<841>>
+DiscardOldestPolicy මගින් queue එකේ තියෙන පරණම task එක drop කරනවා
+<<842>>
+bounded queue එකක් මගින් OutOfMemoryError වැළැක්වෙනවා
+<<843>>
+backpressure එකක් ලබා දෙනවා
+<<844>>
+prestartAllCoreThreads option එක
+<<845>>
+අවසානයේ shutdown() කරන්න
+<<846>>
+awaitTermination / InterruptedException handle කිරීම
+<<847>>
+Runnable සහ Callable සංසන්දනය කරන්න, Future interface එක පැහැදිලි කරන්න, සහ invokeAll() හා invokeAny() භාවිතා කරන ආකාරය පෙන්වන්න.
+<<848>>
+Runnable: void run()
+<<849>>
+Runnable එකට checked exceptions throw කරන්න බෑ
+<<850>>
+Callable<V>: V call() throws Exception
+<<851>>
+Callable මගින් result එකක් return කරනවා
+<<852>>
+submit(Callable) මගින් Future<V> return කරනවා
+<<853>>
+Future = async computation එකක result එක
+<<854>>
+get() මගින් task එක done වනතුරු block වෙනවා
+<<855>>
+get(timeout) → TimeoutException
+<<856>>
+isDone()
+<<857>>
+cancel(mayInterruptIfRunning)
+<<858>>
+isCancelled()
+<<859>>
+task exception එකක් ආවොත් → ExecutionException (getCause)
+<<860>>
+cancelled වුණොත් → CancellationException
+<<861>>
+මුලින්ම ඔක්කොම submit කරන්න, ඊටපස්සේ get කරන්න (කලින්ම block කරගන්න එපා)
+<<862>>
+invokeAll: සියල්ල run කරනවා, සියල්ල අවසන් වනතුරු wait කරනවා
+<<863>>
+invokeAll මගින් tasks දුන්න order එකටම futures return කරනවා
+<<864>>
+invokeAny: පළමු successful result එක return කරනවා
+<<865>>
+invokeAny මගින් ඉතිරි ඒවා cancel කරනවා
+<<866>>
+සියල්ල fail වුණොත් invokeAny මගින් exception throw කරනවා
+<<867>>
+ExecutorService එකක් සහ shutdown සහිත example code එකක්
+<<868>>
+virtual threads කියන්නේ මොනවාද? ඒවා platform threads එක්ක සංසන්දනය කරන්න, carrier threads සහ pinning පැහැදිලි කරන්න, සහ ඒවා create කරන ආකාර දෙකක් පෙන්වන්න.
+<<869>>
+JVM එක මගින් manage කරන lightweight threads
+<<870>>
+Java 19 හි preview, Java 21 හි stable
+<<871>>
+තවමත් java.lang.Thread ම තමයි
+<<872>>
+virtual threads විශාල ප්‍රමාණයක් OS threads සුළු ප්‍රමාණයකට map වෙනවා
+<<873>>
+platform: 1:1 OS thread, heavy
+<<874>>
+virtual: cheap, මිලියන ගණනක් වුවද create කළ හැකියි
+<<875>>
+CPU-bound සඳහා නොව, I/O-bound සඳහා වඩාත් සුදුසුයි
+<<876>>
+speed නෙවෙයි, scale එකයි ලැබෙන්නේ
+<<877>>
+carrier threads මත mount වී run වෙනවා
+<<878>>
+blocking වන විට unmount වෙනවා, පසුව ඕනෑම carrier thread එකක remount වෙනවා
+<<879>>
+synchronized / native code තුළදී pinning වීම
+<<880>>
+ReentrantLock මගින් pinning මඟහරවා ගැනීම
+<<881>>
+«Thread.ofVirtual().start(task)»
+<<882>>
+«Executors.newVirtualThreadPerTaskExecutor()»
+<<883>>
+virtual threads pool කරන්න එපා
+<<884>>
+task එක complete වනතුරු wait කිරීමට join()

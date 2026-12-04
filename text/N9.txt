@@ -1,0 +1,1737 @@
+#### N9 = W9 Lecture Notes + Week Codes/Week 9_Advanced_Synchronyzers_Notes.pdf (57 pages)
+
+=== N9-01 ===
+Created By Subhaka Bhavanishankar
+Week 9- Virtual Threads and Advanced Synchronization 
+Techniques
+Learning Outcomes
+
+Explain the concept of virtual threads in Java.
+
+Identify the limitations of traditional platform threads.
+
+Describe how virtual threads work and how they are scheduled.
+
+Explain why virtual threads are lightweight compared to platform threads.
+
+Differentiate between platform threads and virtual threads.
+
+Identify situations where platform threads should be used.
+
+Identify situations where virtual threads are more suitable.
+
+Create virtual threads using different approaches provided by Java.
+
+Compare the different ways of creating and managing virtual threads.
+
+Implement simple concurrent applications using virtual threads.
+Recap: Introduction to Virtual Threads
+What is a Thread?
+A thread is the smallest unit of execution within a process that can run independently.
+A Java application can execute multiple tasks concurrently by using multiple threads.
+Traditionally, Java applications use platform threads to achieve this concurrency.
+However, creating and managing a very large number of platform threads can become expensive. 
+This is where virtual threads become useful.
+
+=== N9-02 ===
+Created By Subhaka Bhavanishankar
+What are Virtual Threads?
+Virtual threads are light weight threads introduced as a permanent feature in Java 21
+They are threads managed by JVM, rather than being directly mapped to one to one OS Threads
+Virtual threads are designed to support very large no. of concurrent tasks with relatively low 
+resource overhead
+In simple terms:
+
+Platform threads are relatively heavyweight threads associated with operating system 
+threads.
+
+Virtual threads are lightweight threads managed by the JVM and executed using available 
+platform threads.
+Important: Virtual threads are not a replacement for all platform threads. They are designed 
+primarily to improve scalability when applications perform many tasks that spend time waiting.
+Platform Threads vs Virtual Threads
+A platform thread is a Java thread typically mapped directly to an operating system thread.
+When a Java application creates a platform thread:
+1. The JVM requests an operating system thread
+2. The operating system creates and manages the thread
+3. The Java thread executes its code using the underlying OS thread.
+4. The platform thread remains associated with that OS thread throughout its lifetime.
+Virtual threads work differently.
+They are managed by the JVM and are scheduled onto a smaller no.of threads
+These threads are called carrier threads
+A virtual thread does not need to occupy a carrier thread for its entire lifetime.
+
+=== N9-03 ===
+Created By Subhaka Bhavanishankar
+A carrier thread is a platform thread that temporarily executes a virtual thread.
+Consider the following example:
+
+There are 1,000 virtual threads.
+
+The JVM has a smaller number of carrier threads.
+
+Multiple virtual threads take turns executing on those carrier threads.
+The JVM scheduler decides which virtual thread should execute on an available carrier thread.
+This allows a large number of virtual threads to share a relatively small number of platform 
+threads.
+What happens when a virtual thread performs a blocking operation?
+Consider an application that sends an HTTP request to an external server.
+The application needs to wait until the server responds.
+With a traditional platform thread:
+1. The thread sends the HTTP request.
+2. The thread waits for the response.
+3. During this waiting period, the platform thread remains occupied.
+4. The thread becomes available again after the response arrives.
+With a virtual thread:
+1. The virtual thread sends the HTTP request.
+2. The virtual thread reaches a blocking I/O operation.
+3. The JVM can suspend the virtual thread and unmount it from its carrier.
+4. The carrier thread becomes available to execute another virtual thread.
+5. When the response becomes available, the suspended virtual thread can be scheduled 
+again.
+
+=== N9-04 ===
+Created By Subhaka Bhavanishankar
+6. It resumes its execution.
+Why are Virtual Threads light weighted?
+Virtual threads are considered lightweight because they require fewer resources than platform 
+threads.
+
+Resource Management
+Their execution state and stack data are managed differently, and they can share a much 
+smaller set of carrier threads.
+As a result:
+
+Creating virtual threads is relatively inexpensive.
+
+They require fewer resources per thread.
+
+A single JVM can support very large numbers of virtual threads, potentially millions.
+
+The JVM can reuse carrier threads while virtual threads are waiting.
+
+Virtual threads are not necessarily faster than platform threads.
+
+Their main advantage is scalability, not raw execution speed.
+For I/O-intensive tasks, threads spend considerable time waiting. Virtual threads allow carrier 
+threads to execute other work during that waiting time.
+For CPU-intensive tasks, threads spend most of their time actively using the CPU. Virtual 
+threads do not create additional CPU processing capacity.
+The number of CPU-intensive tasks that can execute simultaneously is ultimately constrained 
+by available processor resources.
+Ways of Creating Virtual Threads
+1. Using Thread.startVirtualThread()
+2. Using Thread.ofVirtual().start()
+3. Using Thread.ofVirtual().unstarted()
+
+=== N9-05 ===
+Created By Subhaka Bhavanishankar
+4. Using Executors.newVirtualThreadPerTaskExecutor()
+5. Using a virtual thread factory.
+Method 1: Using Thread.startVirtualThread()
+Thread thread = Thread.startVirtualThread(() -> {
+    // Task to execute
+});
+The startVirtualThread() method:
+
+Accepts a Runnable task.
+
+Creates a new virtual thread.
+
+Starts the virtual thread immediately.
+
+Returns the created Thread object.
+The thread name can be set using setName()
+Method 2: Using Thread.ofVirtual().start()
+Thread thread = Thread.ofVirtual()
+                      .start(() -> {
+                          // Task to execute
+                      });
+1. Thread.ofVirtual() creates a virtual thread builder.
+2. name("MyVirtualThread") assigns a name to the thread.
+3. start() creates and starts the virtual thread.
+4. The task executes inside the virtual thread.
+
+=== N9-06 ===
+Created By Subhaka Bhavanishankar
+This method is useful when you need to configure a virtual thread before starting it.
+Method 3: Using Thread.ofVirtual().unstarted()
+Sometimes we may want to create a thread first and start it later.
+Thread thread = Thread.ofVirtual()
+                      .unstarted(() -> {
+                          // Task to execute
+                      });
+thread.start();
+1. Thread.ofVirtual() creates a virtual thread builder.
+2. unstarted() creates a virtual thread without starting it.
+3. The thread object is stored in the thread variable.
+4. The message Thread created is printed.
+5. thread.start() starts the virtual thread.
+6. The task begins execution.
+Method 4: Using Executors.newVirtualThreadPerTaskExecutor()
+This is particularly useful when building applications that need to execute many independent 
+tasks concurrently.
+Java provides the ExecutorService interface to manage and execute tasks.
+The newVirtualThreadPerTaskExecutor() method creates an executor that starts a new virtual 
+thread for every submitted task.
+
+=== N9-07 ===
+Created By Subhaka Bhavanishankar
+ExecutorService executor =
+        Executors.newVirtualThreadPerTaskExecutor();
+1. newVirtualThreadPerTaskExecutor() creates an executor service.
+2. The application submits five independent tasks.
+3. The executor creates a separate virtual thread for each task.
+4. Each virtual thread executes its assigned task.
+5. The try-with-resources statement closes the executor when the block finishes.
+6. Closing the executor initiates an orderly shutdown and waits for submitted tasks to 
+complete.
+Important: This executor does not create a fixed-size pool of reusable virtual threads. It 
+creates a new virtual thread for each submitted task.
+Method 5: Using Thread.ofVirtual().factory()
+import java.util.concurrent.ThreadFactory;
+public class VirtualThreadExample {
+    public static void main(String[] args) {
+        ThreadFactory factory =
+                Thread.ofVirtual().factory();
+        Thread thread = factory.newThread(() -> {
+            System.out.println(
+                "Executing using a virtual thread factory"
+            );
+        });
+        thread.start();
+    }
+
+=== N9-08 ===
+Created By Subhaka Bhavanishankar
+}
+Comparison of Different Ways of Creating Virtual Threads
+Now that we have discussed all five approaches, let's compare them.
+Approach
+Creates 
+thread
+Starts 
+automatically
+Main purpose
+Thread.startVirtualThread()
+Yes
+Yes
+Simple creation 
+and execution
+Thread.ofVirtual().start()
+Yes
+Yes
+Creation with 
+configuration
+Thread.ofVirtual().unstarted()
+Yes
+No
+Delayed 
+execution
+newVirtualThreadPerTaskExecutor()
+Per 
+submitted 
+task
+Yes, when 
+submitted
+Managing 
+multiple tasks
+Thread.ofVirtual().factory()
+When 
+factory is 
+used
+No
+Reusable thread 
+creation 
+mechanism
+Summary: Platform Threads vs Virtual Threads
+Feature
+Platform Thread
+Virtual Thread
+Managed by
+OS and JVM
+JVM
+OS thread mapping
+Typically 1:1
+Many virtual threads share 
+carrier threads
+
+=== N9-09 ===
+Created By Subhaka Bhavanishankar
+Resource 
+consumption
+Relatively high
+Relatively low
+Creation cost
+Higher
+Lower
+Scalability
+Limited by OS resources
+Supports very large numbers
+Scheduling
+OS schedules it
+JVM schedules it onto carriers
+Blocking I/O
+Usually occupies its OS thread
+Can unmount from carrier
+CPU-intensive 
+tasks
+Suitable
+No inherent performance 
+advantage
+I/O-intensive tasks
+Suitable, but less scalable at high 
+concurrency
+Particularly suitable
+CountDownLatch in Java
+Learning Outcomes
+
+Explain the concept of CountDownLatch in Java.
+
+Identify concurrency problems that can be solved using CountDownLatch.
+
+Explain how a CountDownLatch works internally at a conceptual level.
+
+Understand the purpose of its constructor and important methods.
+
+Implement thread coordination using countDown() and await().
+
+Explain how multiple threads can wait for a common event.
+
+Use CountDownLatch to coordinate the execution of multiple tasks.
+
+Differentiate CountDownLatch from synchronized, ReentrantLock, Semaphore, and CyclicBarrier.
+
+Identify the limitations and common mistakes associated with CountDownLatch.
+
+Develop Java applications that use CountDownLatch to coordinate concurrent tasks.
+What is a CountDownLatch?
+
+=== N9-10 ===
+Created By Subhaka Bhavanishankar
+CountDownLatch is a synchronization utility provided by the Java concurrency API.
+It belongs to the java.util.concurrent package.
+A CountDownLatch allows one or more threads to wait until a specified number of 
+operations have been completed by other threads.
+CountDownLatch allows threads to wait until a counter reaches zero.
+It is commonly used when one thread needs to wait until multiple other threads finish 
+performing specific tasks.
+For example, imagine an application that needs to initialize several components before it can 
+start.
+The application has three initialization tasks:
+
+Load configuration files.
+
+Establish database connections.
+
+Load application resources.
+The application should start only after all three tasks have completed successfully.
+How can we achieve this?
+We can use CountDownLatch.
+Each initialization task decreases the latch counter when it completes. The main application 
+thread waits until the counter reaches zero.
+Example
+A Java application creates 3 worker threads.
+Each worker thread performs different tasks. The main thread should wait until all 3 workers 
+complete their tasks.
+Each worker thread performs a different task. The main thread should wait until all three 
+workers complete their tasks.
+
+=== N9-11 ===
+Created By Subhaka Bhavanishankar
+Without proper coordination, the main thread may continue execution before the workers 
+have completed their work.
+public class Example {
+    public static void main(String[] args) {
+        Thread t1 = new Thread(() -> {
+            System.out.println("Task 1 completed");
+        });
+        Thread t2 = new Thread(() -> {
+            System.out.println("Task 2 completed");
+        });
+        Thread t3 = new Thread(() -> {
+            System.out.println("Task 3 completed");
+        });
+        t1.start();
+        t2.start();
+        t3.start();
+        System.out.println("All tasks completed");
+    }
+}
+Possible Output
+Task 1 completed
+All tasks completed
+Task 2 completed
+Task 3 completed
+
+=== N9-12 ===
+Created By Subhaka Bhavanishankar
+We need a mechanism that allows the main thread to wait until all worker threads finish.
+One solution is to use join() on each thread. Another solution is to use CountDownLatch.
+CountDownLatch is particularly useful when several threads need to signal completion to 
+one or more waiting threads.
+Understanding CountDownLatch
+Imagine a teacher organizing a trip
+The teacher knows that five students must arrive before the bus can depart.
+The process works as follows:
+1. The teacher initializes a counter with the value 5.
+2. Each student arrives.
+3. Every time a student arrives, the counter decreases by one.
+4. The teacher waits until the counter reaches zero.
+5. When all five students arrive, the counter becomes zero.
+6. The teacher allows the bus to leave.
+The CountDownLatch works in the same way
+
+=== N9-13 ===
+Created By Subhaka Bhavanishankar
+How does CountDownLatch work?
+A CountDownLatch maintains an initial counter.
+The counter represents the no.of signals that must occur before waiting thread can occur 
+before waiting thread can continue
+When a thread calls countdown(), the counter decreases by one
+When the counter reaches zero:
+The threads waiting through await() are released.
+Important Characteristics
+1. The initial count is specified during object creation.
+2. The count cannot be increased after creation.
+3. Each countDown() call decreases the count by one, unless it is already zero.
+4. Calling await() makes a thread wait while the count is greater than zero.
+5. When the count reaches zero, all waiting threads are released.
+
+=== N9-14 ===
+Created By Subhaka Bhavanishankar
+6. Once the count reaches zero, the latch cannot be reset.
+7. Multiple threads can call await() on the same latch.
+8. Multiple threads can call countDown() on the same latch.
+What happens if we pass a negative number?
+CountDownLatch latch = new CountDownLatch(-1);
+This throws an IllegalArgumentException.
+The initial count must be zero or greater.
+Methods of CountDownLatch
+Method
+Description
+await()
+Cause current thread to wait until latch count becomes zero
+await(long timeout, 
+TimeUnit unit)
+Causes the current thread to wait until the latch has counted 
+down to zero, unless the thread is interrupted, or the specified 
+waiting time elapses.
+countdown()
+Decrement the count of the latch, releasing all waiting threads 
+if count reaches zero
+getCount()
+Returns the current count
+toString()
+Returns a string identifying this latch
+import java.util.concurrent.CountDownLatch;
+public class OrderProcess {
+    public static void main(String[] args) {
+        CountDownLatch countDownLatch = new CountDownLatch(3);
+        Thread t1 = new Thread(() -> {
+
+=== N9-15 ===
+Created By Subhaka Bhavanishankar
+            try {
+                System.out.println("Processing Order 1");
+                Thread.sleep(2000);
+                System.out.println("Order 1 Complete");
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            } finally {
+                countDownLatch.countDown();
+            }
+        });
+        Thread t2 = new Thread(() -> {
+            try {
+                System.out.println("Processing Order 1");
+                Thread.sleep(2000);
+                System.out.println("Order 1 Complete");
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            } finally {
+                countDownLatch.countDown();
+            }
+        });
+        Thread t3 = new Thread(() -> {
+            try {
+                System.out.println("Processing Order 3");
+                Thread.sleep(1000);
+                System.out.println("Order 3 completed");
+            } catch (InterruptedException e) {
+
+=== N9-16 ===
+Created By Subhaka Bhavanishankar
+                Thread.currentThread().interrupt();
+            } finally {
+                countDownLatch.countDown();
+            }
+        });
+        t1.start();
+        t2.start();
+        t3.start();
+        System.out.println("Main Thread is Waiting");
+        try {
+            countDownLatch.await();
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+        System.out.println("All orders are proceeded");
+    }
+}
+Why Did We Use finally?
+Notice that we used:
+finally {
+    latch.countDown();
+}
+Imagine a worker thread encounters an exception while processing an order.
+If it never calls countDown(), the latch may never reach zero.
+As a result, the main thread could wait indefinitely.
+
+=== N9-17 ===
+Created By Subhaka Bhavanishankar
+Using finally ensures that the latch is decremented whether the processing completes 
+normally or an exception occurs.
+However, this example treats the task as finished even if it fails. If the application requires 
+successful completion, it must separately record and check failures before proceeding.
+import java.util.concurrent.CountDownLatch;
+public class RaceSimulation {
+    public static void main(String[] args)
+            throws InterruptedException {
+        int noOfRunners = 5;
+        CountDownLatch readyLatch =
+                new CountDownLatch(noOfRunners);
+        CountDownLatch startLatch =
+                new CountDownLatch(1);
+        for (int i = 0; i < noOfRunners; i++) {
+            int runnerId = i;
+            Thread runner = new Thread(() -> {
+                try {
+                    System.out.println(
+                            "Runner " + runnerId + " is preparing to 
+run"
+                    );
+                    Thread.sleep(runnerId * 500);
+
+=== N9-18 ===
+Created By Subhaka Bhavanishankar
+                    System.out.println(
+                            "Runner " + runnerId + " is ready to run"
+                    );
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } finally {
+                    // Signal completion of the preparation attempt
+                    readyLatch.countDown();
+                }
+                try {
+                    // Wait for the race-start signal
+                    startLatch.await();
+                    System.out.println(
+                            "Runner " + runnerId + " started running"
+                    );
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            runner.start();
+        }
+        readyLatch.await();
+        System.out.println("All runners are ready!");
+        System.out.println("The race is starting now!");
+
+=== N9-19 ===
+Created By Subhaka Bhavanishankar
+        startLatch.countDown();
+    }
+}
+So when should we use join() and CountDownLatch?
+This is the comparison I would give students:
+Requirement
+Use
+Wait until a particular thread terminates
+join()
+Wait until several specific threads terminate
+join()
+Wait until a group of tasks signals completion
+CountDownLatch
+Wait for a particular event, regardless of whether its thread 
+terminates
+CountDownLatch
+Allow several different threads to wait for the same event
+CountDownLatch
+Wait with a timeout
+Both support timed 
+waiting
+Cyclic Barrier
+Learning Outcomes
+
+Explain what CyclicBarrier is and why it is needed in concurrent programming.
+
+Understand how a cyclic barrier coordinates multiple threads.
+
+Create and use a CyclicBarrier in Java.
+
+Explain the purpose of await(), getParties(), getNumberWaiting(), isBroken(), reset()—
+where applicable.
+
+Understand barrier actions and how they are executed.
+
+=== N9-20 ===
+Created By Subhaka Bhavanishankar
+
+Handle InterruptedException, BrokenBarrierException, and timeout situations.
+
+Compare CyclicBarrier with CountDownLatch, join(), and other synchronization 
+mechanisms.
+
+Identify practical situations where CyclicBarrier is appropriate.
+Introduction to CyclicBarrier
+What is CyclicBarrier?
+Cyclic Barrier is a Synchronization utility available in the Java concurrency package
+It allows a fixed number of threads to wait for one another at a common synchronisation 
+point.
+The barrier opens when all participating threads have reached it.
+After the barrier opens, all waiting threads are released and can continue execution.
+The interesting feature is that a CyclicBarrier can be reused for another synchronization 
+point. This is why it is called cyclic.
+Imagine five students working on a group project.
+Each student is responsible for a different section:
+
+Student 1 prepares the introduction.
+
+Student 2 prepares the literature review.
+
+Student 3 prepares the methodology.
+
+Student 4 prepares the implementation.
+
+Student 5 prepares the conclusion.
+The group has agreed that they cannot move to the next stage until everyone finishes the 
+current stage.
+For example:
+
+=== N9-21 ===
+Created By Subhaka Bhavanishankar
+1. All students complete their assigned sections.
+2. They meet at a common point.
+3. They review the complete project together.
+4. They start the next stage.
+5. They meet again after completing the next stage.
+This is the idea behind CyclicBarrier.
+Each thread performs its own task, reaches the barrier, and waits until all other participating 
+threads arrive.
+Why do we need Cyclic Barriers?
+Imagine 5 worker threads are performing calculations for a scientific simulation.
+Each worker calculates a portion of the simulation.
+The simulation consists of multiple rounds:
+
+Round 1: Each worker calculates its assigned portion.
+
+Round 2: The results from Round 1 are used to calculate the next state.
+
+Round 3: The workers calculate again using the updated state.
+There is an important requirement:
+No worker should begin the next round until all workers have completed the current 
+round.
+Without synchronisation, a faster worker might begin Round 2 while another worker is still 
+completing Round 1.
+This could lead to incorrect calculations if the next round depends on results from all workers.
+
+=== N9-22 ===
+Created By Subhaka Bhavanishankar
+We need a synchronisation point where every worker waits until all others have completed the 
+current round.
+CyclicBarrier provides exactly this functionality.
+How does a cyclic barrier work?
+Suppose we create a barrier for five threads:
+CyclicBarrier barrier = new CyclicBarrier(5);
+5 threads should call await() before open
+The process
+1. Each process performs its task
+2. Each thread calls barrier.await()
+3. The threads wait until the required no of participating threads arrive
+4. When the final thread arrives, the barrier is released.
+5. All waiting threads continue execution
+6. The barrier resets automatically for another cycle
+Important: The barrier does not force threads to execute at exactly the same time. It simply 
+ensures that no participating thread passes that synchronisation point until all required parties 
+have arrived.
+Creating Cyclic Barrier in Java
+1. Specify no.of threads
+CyclicBarrier barrier = new CyclicBarrier(5);
+
+=== N9-23 ===
+Created By Subhaka Bhavanishankar
+2. Specify the no.of threads and barrier action.
+CyclicBarrier barrier= new CyclicBarrier(5, ()->{
+System.out.println(“All threads have reached the barrier”)
+});
+This is useful when we need to perform a common operation after all threads finish a phase.
+Method
+Description
+await()
+Waits until all participating threads reach the barrier
+await(long timeout, 
+TimeUnit unit)
+Waits for all parties but only upto specified time
+getParties()
+Returns the no.of parties required to open the barrier
+getNumberWaiting()
+Returns the no.of threads currently waiting at the barrier.
+isBroken()
+Checks whether the current barrier generation is broken
+reset()
+Resets the barrier to its initial state
+When thread calls await() method,
+
+It reaches the synchronization point.
+
+It waits until all required threads arrive.
+
+It continues when the barrier opens.
+It can throw:
+
+InterruptedException if the waiting thread is interrupted.
+
+BrokenBarrierException if the barrier is broken by an interruption, timeout, reset, or barrier-
+action failure.
+
+=== N9-24 ===
+Created By Subhaka Bhavanishankar
+A barrier can become broken when:
+
+A waiting thread is interrupted.
+
+A waiting thread times out.
+
+The barrier is reset while threads are waiting.
+
+The barrier action throws an exception.
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.BrokenBarrierException;
+public class SimulationExample {
+    public static void main(String[] args) {
+        int numberOfWorkers = 3;
+        CyclicBarrier barrier =
+                new CyclicBarrier(numberOfWorkers);
+        for (int i = 1; i <= numberOfWorkers; i++) {
+            int workerId = i;
+            Thread worker = new Thread(() -> {
+                try {
+                    for (int round = 1; round <= 3; round++) {
+                        System.out.println(
+                            "Worker " + workerId +
+                            " is performing round " + round
+                        );
+
+=== N9-25 ===
+Created By Subhaka Bhavanishankar
+                        Thread.sleep(workerId * 500);
+                        System.out.println(
+                            "Worker " + workerId +
+                            " completed round " + round
+                        );
+                        // Wait for all workers to finish this round
+                        barrier.await();
+                        System.out.println(
+                            "Worker " + workerId +
+                            " moving to round " + (round + 1)
+                        );
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (BrokenBarrierException e) {
+                    System.out.println(
+                        "Worker " + workerId +
+                        " detected a broken barrier."
+                    );
+               }
+
+=== N9-26 ===
+Created By Subhaka Bhavanishankar
+            });
+            worker.start();
+        }
+    }
+}
+In the first round:
+
+Worker 1 finishes first and waits.
+
+Worker 2 finishes next and waits.
+
+Worker 3 finishes last.
+
+The barrier opens.
+
+All three workers can proceed to Round 2.
+The same process repeats for Rounds 2 and 3.
+We do not create a new barrier for every round.
+The same barrier is reused automatically after each successful trip through it.
+This is the main reason for the name CyclicBarrier.
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.BrokenBarrierException;
+public class BarrierActionExample {
+    public static void main(String[] args) {
+        CyclicBarrier barrier = new CyclicBarrier(3, () -> {
+            System.out.println(
+
+=== N9-27 ===
+Created By Subhaka Bhavanishankar
+                "All workers completed this round!"
+            );
+            System.out.println(
+                "Preparing for the next round...\n"
+            );
+        });
+        for (int i = 1; i <= 3; i++) {
+            int workerId = i;
+            Thread worker = new Thread(() -> {
+                try {
+                    for (int round = 1; round <= 3; round++) {
+                        System.out.println(
+                            "Worker " + workerId +
+                            " performing round " + round
+                        );
+                        Thread.sleep(workerId * 500);
+                        System.out.println(
+                            "Worker " + workerId +
+                            " reached the barrier for round " + round
+                        );
+
+=== N9-28 ===
+Created By Subhaka Bhavanishankar
+                        barrier.await();
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (BrokenBarrierException e) {
+                    System.out.println(
+                        "Barrier was broken!"
+                    );
+                }
+            });
+            worker.start();
+        }
+    }
+}
+import java.util.concurrent.BrokenBarrierException;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+public class CyclicBarrierExample2 {
+    public static void main(String[] args) {
+        CyclicBarrier barrier = new CyclicBarrier(3);
+
+=== N9-29 ===
+Created By Subhaka Bhavanishankar
+        for (int i = 1; i <= 3; i++) {
+            int workerId = i;
+            Thread worker = new Thread(() -> {
+                try {
+                    System.out.println(
+                            "Worker " + workerId + " is working..."
+                    );
+                    // Different completion times
+                    Thread.sleep(workerId * 3000);
+                    System.out.println(
+                            "Worker " + workerId + " reached the 
+barrier."
+                    );
+                    barrier.await(5, TimeUnit.SECONDS);
+                    System.out.println(
+                            "Worker " + workerId + " continues."
+                    );
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (TimeoutException e) {
+                    System.out.println(
+                            "Worker " + workerId + " timed out!"
+
+=== N9-30 ===
+Created By Subhaka Bhavanishankar
+                    );
+                } catch (BrokenBarrierException e) {
+                    System.out.println(
+                            "Worker " + workerId +
+                                    " found that the barrier is 
+broken."
+                    );
+                }
+            });
+            worker.start();
+        }
+  
+    }
+}
+What happens when a CyclicBarrier is broken?
+This is an important concept.
+A CyclicBarrier is designed for a fixed number of participating threads. What happens if one of 
+them cannot reach the barrier?
+Imagine three workers:
+
+Worker 1 reaches the barrier.
+
+Worker 2 reaches the barrier.
+
+Worker 3 is interrupted while waiting at the barrier.
+Worker 1 and Worker 2 cannot complete the barrier normally because the third worker has not 
+arrived.
+
+=== N9-31 ===
+Created By Subhaka Bhavanishankar
+When a waiting thread is interrupted, the barrier becomes broken. The other waiting threads are 
+released and receive BrokenBarrierException.
+Imagine a scientific simulation in which each worker calculates a different part of the same 
+round.
+If one worker cannot complete its calculation, allowing the other workers to proceed might result 
+in incomplete or incorrect data.
+Breaking the barrier prevents the other workers from continuing as though the synchronization 
+point had completed successfully.
+Difference between CountDownLatch and CyclicBarrier
+CountDownLatch
+Suppose we have three workers:
+
+Worker 1 completes a task and calls countDown().
+
+Worker 2 completes a task and calls countDown().
+
+Worker 3 completes a task and calls countDown().
+The main thread waits using await().
+When the counter reaches zero, the main thread continues.
+The workers do not have to wait for one another.
+CyclicBarrier
+Suppose we have three workers:
+
+Worker 1 completes Round 1 and calls await().
+
+Worker 2 completes Round 1 and calls await().
+
+Worker 3 completes Round 1 and calls await().
+
+=== N9-32 ===
+Created By Subhaka Bhavanishankar
+All three wait until the others arrive.
+When all three arrive, all are released to continue to Round 2.
+They can repeat this process for additional rounds.
+Feature
+CountDownLatch
+CyclicBarrier
+Main purpose
+Wait for a number of signals
+Synchronize a group of threads
+Who waits?
+One or more threads
+Participating threads
+Who signals?
+Any thread can call countDown() Participating threads call await()
+Counter
+Decreases towards zero
+Tracks parties arriving at the barrier
+Reusability
+Cannot be reset
+Can be reused
+Number of parties Initial count
+Fixed number of parties
+Barrier action
+Not supported directly
+Supported
+Timeout
+Supported
+Supported
+Typical use
+Wait for initialization tasks
+Coordinate repeated processing phases
+Wait until the required signals have arrived.
+Example: The application starts after three services finish initialisation.
+CyclicBarrier
+Wait until all participating threads reach the same point.
+Example: Three workers must finish each simulation round before starting the next.
+CyclicBarrier is more appropriate when workers need to coordinate repeatedly while they are 
+still running.
+Requirement
+Appropriate mechanism
+
+=== N9-33 ===
+Created By Subhaka Bhavanishankar
+Wait for a thread to terminate
+join()
+Wait for a group of tasks to signal completion
+CountDownLatch
+Make a group of threads wait for one another between phases CyclicBarrier
+Memory Consistency in CyclicBarrier
+Java concurrency includes an important concept called happens-before.
+CyclicBarrier provides a memory consistency guarantee.
+The actions performed by a thread before calling await() happen-before:
+1. The barrier action, if one exists.
+2. Actions following a successful return from the corresponding await() in other threads.
+Phaser
+Learning Outcomes
+
+Explain what a Phaser is and why it is useful.
+
+Understand phases and how a phaser advances between them.
+
+Register and deregister participating threads dynamically.
+
+Use the main Phaser methods correctly.
+
+Distinguish arrive(), arriveAndAwaitAdvance(), and arriveAndDeregister().
+
+Use a phaser to coordinate multiple threads across several stages of work.
+
+Compare Phaser with CountDownLatch and CyclicBarrier.
+
+=== N9-34 ===
+Created By Subhaka Bhavanishankar
+What is a phaser?
+A Phaser is a Java concurrency synchronizer that allows multiple threads to coordinate their 
+progress through a sequence of phases.
+A phaser is useful when:
+
+Several threads must complete one stage before moving to the next.
+
+The number of participating threads can change while the program is running.
+
+Threads need to join or leave the coordination process dynamically.
+
+The same synchronisation mechanism must be reused across multiple stages.
+The important idea is that the number of participating threads need not remain fixed.
+Why do we need Phaser?
+CountDownLatch
+CountDownLatch allows threads to wait until a counter reaches zero.
+However:
+
+Its count cannot be increased after creation.
+
+It cannot be reset.
+
+It is designed for one-shot synchronization.
+CyclicBarrier
+A CyclicBarrier allows a fixed number of threads to wait for one another at a common point.
+However:
+
+The number of participating threads is fixed.
+
+Threads cannot dynamically register or deregister.
+
+It is suitable when the same group of threads repeatedly meets at a barrier.
+
+=== N9-35 ===
+Created By Subhaka Bhavanishankar
+The problem
+Imagine a simulation involving five worker threads.
+The simulation has several rounds:
+
+Round 1: All workers perform their first calculation.
+
+Round 2: All remaining workers perform their second calculation.
+
+Round 3: All remaining workers perform their final calculation.
+Now imagine that:
+
+A new worker joins after Round 1.
+
+One worker finishes its responsibility after Round 2.
+
+The remaining workers must continue through the later rounds.
+A CyclicBarrier is not designed for this changing number of participants.
+A Phaser is a better choice because it supports dynamic registration and deregistration.
+phase represents one stage of coordinated work.
+A phaser starts at phase 0.
+When all registered parties have arrived at the current phase, the phaser advances to the next 
+phase.
+A phase is not necessarily a separate thread or a separate task. It is simply a synchronization 
+stage in the program.
+Creating a Phaser
+1. No initial parties
+Phaser phaser= new Phaser();
+Creates a phaser with:
+
+=== N9-36 ===
+Created By Subhaka Bhavanishankar
+
+Zero registered parties.
+
+Phase number 0.
+
+No parties initially participating.
+You can register parties later using register() or bulkRegister().
+2. Specify the no.of parties
+Phaser phaser= new Phaser(3);
+Creates a phaser with three registered parties.
+The three parties must arrive before the phase can advance.
+3. Creates a Child Phaser
+
+Phaser child = new Phaser(parent);
+
+Creates a phaser associated with a parent phaser.
+
+The child initially has zero registered parties.
+
+This is used in hierarchical Phaser arrangements, which we will discuss later.
+4. Child Phaser with initial parties
+Phaser phaser= new Phaser(parent, 3);
+Methods of Phaser
+Method
+Description
+register()
+Register one additional party with the Phaser
+bulkRegister()
+Registers multiple parties at once
+arrive()
+Signals that the calling party has arrived at the current 
+phase
+arriveAndAwaitAdvance(
+)
+Signals arrival and waits until the current phase advances
+arriveAndDeregister()
+Signals arrival and removes the calling party from future 
+
+=== N9-37 ===
+Created By Subhaka Bhavanishankar
+phases
+awaitAdvance()
+Waits for the phaser to advance beyond the specific phase
+awaitAdvanceInterruptibly(int 
+phase)
+Waits for the phase to advance, but allows the waiting 
+thread to be interrupted.
+getPhase()
+Returns the current phase number
+getRegisteredParties()
+Returns the current no.of registered parties
+getArrivedParties()
+Returns the number of registered parties that have arrived 
+at the current phase.
+getUnarrivedParties()
+Returns the number of registered parties that have not yet 
+arrived at the current phase.
+isTerminated()
+Checks whether the phaser has terminated.
+forceTermination()
+Force the phaser to terminate
+Practical Example: Workers completing multiple phases.
+Create a program where three workers perform a task in stages.
+The important requirement is:
+
+Three workers participate initially.
+
+All three must complete Phase 0 before Phase 1 begins.
+
+Worker C finishes after Phase 1 and deregisters.
+
+Workers A and B continue to Phase 2 without waiting for Worker C.
+
+Once A and B finish Phase 2, they deregister too.
+Java program
+Practical example: Workers completing multiple phases
+Let's create a program where three workers perform a task in stages.
+The important requirement is:
+
+=== N9-38 ===
+Created By Subhaka Bhavanishankar
+
+Three workers participate initially.
+
+All three must complete Phase 0 before Phase 1 begins.
+
+Worker C finishes after Phase 1 and deregisters.
+
+Workers A and B continue to Phase 2 without waiting for Worker C.
+
+Once A and B finish Phase 2, they deregister too.
+import java.util.concurrent.Phaser;
+public class PhaserExample {
+    public static void main(String[] args) {
+        Phaser phaser = new Phaser(3);
+        Thread workerA = new Thread(
+            () -> performWork("Worker A", phaser, false)
+        );
+        Thread workerB = new Thread(
+            () -> performWork("Worker B", phaser, false)
+        );
+        Thread workerC = new Thread(
+            () -> performWork("Worker C", phaser, true)
+        );
+        workerA.start();
+        workerB.start();
+        workerC.start();
+    }
+    static void performWork(
+            String name,
+            Phaser phaser,
+
+=== N9-39 ===
+Created By Subhaka Bhavanishankar
+            boolean leavesEarly) {
+        while (!phaser.isTerminated()) {
+            int phase = phaser.getPhase();
+            System.out.println(
+                name + " working in phase " + phase
+            );
+            // Simulate work for this phase
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                // This worker will no longer participate.
+                phaser.arriveAndDeregister();
+                return;
+            }
+            System.out.println(
+                name + " completed phase " + phase
+            );
+            if (leavesEarly && phase == 1) {
+                System.out.println(
+                    name + " is leaving the phaser"
+                );
+
+=== N9-40 ===
+Created By Subhaka Bhavanishankar
+                phaser.arriveAndDeregister();
+                return;
+            }
+            if (phase == 2) {
+                System.out.println(
+                    name + " has completed all work"
+                );
+                phaser.arriveAndDeregister();
+                return;
+            }
+            phaser.arriveAndAwaitAdvance();
+        }
+    }
+}
+Phase
+Registered workers
+Phase 0
+3
+Phase 1
+3
+Phase 2
+2
+After Phase 2
+0
+This is the main advantage of Phaser over a CyclicBarrier: parties can leave the coordination 
+process without preventing the remaining parties from continuing.
+
+=== N9-41 ===
+Created By Subhaka Bhavanishankar
+Dynamically adding a new worker
+So far, we have seen a worker leave. Phaser also allows a new worker to join.
+For example:
+Phaser phaser = new Phaser(2);
+// A new worker joins
+phaser.register();
+The number of registered parties increases from two to three.
+A worker can be registered while the phaser is active, and it will participate in the current or a 
+subsequent phase according to when registration takes effect.
+Important teaching point: A thread should be registered before it starts participating in the 
+phaser. Do not assume that simply starting a new Java thread automatically registers it.
+A typical pattern is:
+phaser.register();
+Thread worker = new Thread(() -> {
+    try {
+        // Perform work for a phase
+    } finally {
+        phaser.arriveAndDeregister();
+    }
+});
+worker.start();
+This is a simplified example of registration and eventual deregistration. In a real multi-phase 
+task, the worker would use the appropriate arrival method at each phase it participates in.
+
+=== N9-42 ===
+Created By Subhaka Bhavanishankar
+What happens when a party does not arrive?
+Suppose four parties are registered:
+
+Worker A arrives.
+
+Worker B arrives.
+
+Worker C arrives.
+
+Worker D encounters an error and exits without arriving or deregistering.
+The phaser still expects four parties. Therefore, the phase cannot advance.
+This can cause the other workers to wait indefinitely.
+The application must ensure that every registered party either:
+
+Arrives at the phase, or
+
+Arrives and deregisters if it is leaving permanently.
+This is why error handling and correct deregistration are important when using Phaser.
+A timed waiting method, such as awaitAdvanceInterruptibly(), can limit how long a thread waits, 
+but a timeout does not automatically fix an incorrect registration count. The application must still 
+decide how to handle the party that failed to participate.
+Termination of a Phaser
+A phaser can terminate in two main ways:
+1. All registered parties deregister, leaving zero registered parties.
+2. The application explicitly calls forceTermination() or a custom onAdvance() returns true.
+Once terminated:
+
+isTerminated() returns true.
+
+=== N9-43 ===
+Created By Subhaka Bhavanishankar
+
+The phase number is negative.
+
+Waiting threads are released.
+
+The phaser cannot be restarted by registering more parties.
+For example:
+Phaser phaser = new Phaser(1);
+phaser.arriveAndDeregister();
+System.out.println(phaser.isTerminated());
+Phaser versus CountDownLatch versus CyclicBarrier
+This comparison is particularly important because all three classes are synchronization tools, but 
+they solve different problems.
+Feature
+CountDownLatch
+CyclicBarrier
+Phaser
+Main purpose
+Wait for a count to reach 
+zero
+Wait for a group to 
+meet
+Coordinate multiple 
+phases
+Reusable
+No
+Yes
+Yes, while active
+Dynamic 
+registration
+No
+No
+Yes
+Dynamic 
+deregistration
+No
+No
+Yes
+Number of parties
+Fixed initial count
+Fixed
+Can change
+Nonblocking 
+arrival
+countDown()
+No equivalent
+arrive()
+Multiple stages
+Requires new latch or other 
+coordination
+Yes
+Yes
+Barrier action
+No
+Yes
+Customizable using 
+onAdvance()
+
+=== N9-44 ===
+Created By Subhaka Bhavanishankar
+Exchanger
+Learning Outcomes
+By the end of this lesson, students should be able to:
+
+Explain what an Exchanger is and why it is used in Java concurrency.
+
+Understand how two threads exchange data.
+
+Create and use an Exchanger object.
+
+Understand the exchange() method and its overloaded version.
+
+Use an Exchanger to transfer data between two threads.
+
+Handle interruption and timeout exceptions.
+
+Compare Exchanger with CountDownLatch, CyclicBarrier, and Phaser.
+
+Identify situations where Exchanger is useful.
+Introduction to Exchanger?
+An Exchanger is a synchronisation utility in Java that allows 2 threads to exchange objects.
+An Exchanger allows two threads to meet at a synchronisation point and swap objects with each 
+other.
+Each thread provides an object to the Exchanger. When both threads reach the exchange point, 
+the Exchanger gives each thread the object supplied by the other thread.
+For example:
+
+Thread A provides "Hello from A".
+
+Thread B provides "Hello from B".
+
+Thread A receives "Hello from B".
+
+Thread B receives "Hello from A".
+
+=== N9-45 ===
+Created By Subhaka Bhavanishankar
+The important point is that the 2 threads manage their objects. They do not simply send objects 
+to a common storage location.
+Why do we need Exchanger?
+Imagine two threads are processing data:
+
+Thread A is producing data.
+
+Thread B is consuming data.
+Thread A has a buffer containing processed records. Thread B has an empty buffer.
+When Thread A finishes filling its buffer, it needs an empty buffer to continue producing data.
+At the same time, Thread B needs the filled buffer so it can consume the records.
+Instead of copying all the records from one buffer to another, the two threads can exchange their 
+buffer references.
+
+=== N9-46 ===
+Created By Subhaka Bhavanishankar
+This is where Exchanger becomes useful.
+Without Exchanger
+Thread A might need to:
+1. Create a new buffer.
+2. Copy or transfer its data.
+3. Make the data available to Thread B.
+4. Coordinate when Thread B can access it.
+Thread B also needs to coordinate with Thread A.
+With Exchanger
+The two threads simply exchange their buffer references.
+
+Thread A receives Thread B's empty buffer.
+
+Thread B receives Thread A's filled buffer.
+This can make producer-consumer coordination simpler.
+An Exchanger is designed to support exactly two participating threads per exchange operation.
+One thread provides an object, and the other provides another object.
+Both threads must participate
+An exchange cannot complete until another thread arrives at the same Exchanger.
+If Thread A calls exchange() but Thread B never calls it, Thread A waits.
+It is reusable.
+
+=== N9-47 ===
+Created By Subhaka Bhavanishankar
+An Exchanger can be used repeatedly.
+For example:
+
+First exchange: Thread A and Thread B exchange their first objects.
+
+Second exchange: They exchange their second objects.
+
+Third exchange: They exchange their third objects.
+The same Exchanger object can be reused for all these exchanges.
+It exchanges references, not object contents
+This is an important concept.
+Suppose:
+String a = "Apple";
+String b = "Orange";
+The Exchanger exchanges the references to these objects.
+It does not copy the internal contents of the objects.
+For mutable objects such as arrays, lists, and custom objects, the two threads receive references 
+to the same objects that were supplied by the other thread.
+It is not a general-purpose data-sharing mechanism
+Exchanger is specifically designed for exchanging data between two threads.
+If you need to coordinate many producers and consumers, other utilities such as BlockingQueue 
+may be more appropriate.
+
+=== N9-48 ===
+Created By Subhaka Bhavanishankar
+Important Exchanger method
+The Exchanger class provides two main versions of the exchange() method.
+6.1 exchange(V x)
+This is the main method.
+V received = exchanger.exchange(value);
+It performs the following operations:
+1. The calling thread provides an object.
+2. The thread waits for another thread to call exchange().
+3. When both threads arrive, their objects are exchanged.
+4. Each thread receives the object supplied by the other thread.
+The method returns the object received from the other thread.
+It can throw:
+InterruptedException
+if the thread is interrupted while waiting.
+6.2 exchange(V x, long timeout, TimeUnit unit)
+This version allows a thread to wait for a limited amount of time.
+Example:
+String received = exchanger.exchange(
+    "Hello",
+    5,
+    TimeUnit.SECONDS
+);
+
+=== N9-49 ===
+Created By Subhaka Bhavanishankar
+The thread waits for another thread to participate.
+If the other thread does not arrive within five seconds, the method throws:
+TimeoutException
+It can also throw:
+InterruptedException
+This version is useful when a thread should not wait indefinitely.
+Important: A timeout does not automatically cancel or terminate the other thread. It only ends 
+the calling thread's wait for that exchange.
+Understanding the program
+First, we create an Exchanger:
+Exchanger<String> exchanger =
+        new Exchanger<>();
+Both threads share the same Exchanger object.
+Thread A calls:
+String received = exchanger.exchange(message);
+Thread B also calls:
+String received = exchanger.exchange(message);
+When both threads reach the exchange operation, their strings are swapped.
+Thread A receives Thread B's message, and Thread B receives Thread A's message.
+
+=== N9-50 ===
+Created By Subhaka Bhavanishankar
+Second practical example: Exchanging data buffers
+This example demonstrates a more realistic use of Exchanger.
+Imagine two threads:
+
+Producer: Generates data and places it into a buffer.
+
+Consumer: Takes data from a buffer and processes it.
+The producer needs an empty buffer after filling its current one. The consumer needs a filled 
+buffer to process.
+They can exchange their buffers instead of copying all the data.
+import java.util.ArrayList;
+import java.util.concurrent.Exchanger;
+public class BufferExchangeExample {
+    public static void main(String[] args) {
+        Exchanger<ArrayList<String>> exchanger = new Exchanger<>();
+        Thread producer = new Thread(() -> {
+            ArrayList<String> buffer = new ArrayList<>();
+            try {
+                for (int i = 1; i <= 3; i++) {
+                    buffer.add("Data " + i);
+                    System.out.println("Producer created " + buffer);
+                    exchanger.exchange(buffer);
+                    System.out.println("Producer received empty buffer 
+");
+                }
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+=== N9-51 ===
+Created By Subhaka Bhavanishankar
+        Thread consumer = new Thread(() -> {
+            ArrayList<String> buffer =
+                    new ArrayList<>();
+            try {
+                for (int i = 1; i <= 3; i++) {
+                    // Receive the producer's filled buffer
+                    buffer = exchanger.exchange(buffer);
+                    System.out.println(
+                            "Consumer received: " + buffer
+                    );
+                    // Process the data
+                    buffer.clear();
+                    System.out.println(
+                            "Consumer cleared the buffer"
+                    );
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        producer.start();
+        consumer.start();
+    }
+}
+
+=== N9-52 ===
+Created By Subhaka Bhavanishankar
+Understanding the execution
+Initially:
+
+Producer has an empty buffer.
+
+Consumer has an empty buffer.
+The producer adds data to its buffer:
+buffer.add("Data 1");
+Then it calls:
+buffer = exchanger.exchange(buffer);
+The consumer calls the same exchange operation.
+The references are swapped:
+
+Consumer receives the producer's filled buffer.
+
+Producer receives the consumer's empty buffer.
+The consumer processes the received data:
+buffer.clear();
+Now the consumer has an empty buffer and can exchange it again.
+The producer can use the newly received empty buffer to produce more data
+Understanding the timeout version
+Sometimes we do not want a thread to wait forever for another thread.
+For example, suppose Thread A calls:
+exchanger.exchange(
+
+=== N9-53 ===
+Created By Subhaka Bhavanishankar
+    "Message from A",
+    3,
+    TimeUnit.SECONDS
+);
+Thread A waits for up to three seconds
+If Thread B calls exchange() within the time, the exchange can succeed.
+If Thread B does not arrive in time, Thread A receives a TimeoutException.
+import java.util.concurrent.Exchanger;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+public class ExchangerTimeoutExample {
+    public static void main(String[] args) {
+        Exchanger<String> exchanger =
+                new Exchanger<>();
+        Thread threadA = new Thread(() -> {
+            try {
+                System.out.println(
+                    "Thread A waiting for exchange"
+                );
+                String received = exchanger.exchange(
+                    "Message from A",
+                    3,
+                    TimeUnit.SECONDS
+                );
+                System.out.println(
+                    "Thread A received: " + received
+
+=== N9-54 ===
+Created By Subhaka Bhavanishankar
+                );
+            } catch (TimeoutException e) {
+                System.out.println(
+                    "Thread A: Exchange timed out"
+                );
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        threadA.start();
+    }
+}
+Thread A waiting for exchange.
+Thread A: Exchange timed out.
+In this example, no second thread calls exchange(), so the operation times out.
+Note: The timeout example deliberately starts only one participating thread to demonstrate what 
+happens when no partner arrives.
+What happens if a thread is interrupted?
+The exchange() method is interruptible.
+Consider this situation:
+1. Thread A calls exchange().
+
+=== N9-55 ===
+Created By Subhaka Bhavanishankar
+2. Thread A waits for another thread.
+3. Thread A is interrupted before the exchange is completed.
+4. The method throws InterruptedException.
+try {
+    String received =
+            exchanger.exchange("Hello");
+} catch (InterruptedException e) {
+    Thread.currentThread().interrupt();
+}
+It is a common practice when the method cannot handle the interruption itself and needs to 
+preserve the signal for higher-level code.
+An interruption does not automatically stop the other thread. Each thread must handle its own 
+interruption and cancellation appropriately.
+Can more than two threads use the same Exchanger?
+This is an important question.
+An Exchanger is designed to exchange objects pairwise, meaning two threads participate in each 
+individual exchange.
+However, more than two threads can share the same Exchanger object.
+For example, suppose four threads use the same Exchanger:
+
+Thread A
+
+Thread B
+
+=== N9-56 ===
+Created By Subhaka Bhavanishankar
+
+Thread C
+
+Thread D
+They may be paired as:
+Thread A <-> Thread B
+Thread C <-> Thread D
+
+An Exchanger does not wait for all four threads to arrive.
+
+It pairs participating threads two at a time.
+
+The pairing is determined by arrival and scheduling, not by thread names.
+If an application requires a specific thread to exchange data with another specific thread, it must 
+provide additional coordination.
+Exchanger versus BlockingQueue
+Students often ask: Why use Exchanger when Java already provides BlockingQueue?
+Both can be used to coordinate data transfer between threads, but they have different purposes.
+Feature
+Exchanger
+BlockingQueue
+Main purpose
+Swap objects between threads Transfer and store elements
+Typical participants Two per exchange
+Multiple producers and consumers
+Data transfer
+Both threads exchange objects One thread puts; another takes
+Buffering
+No general-purpose queue
+Supports queue storage
+Waiting
+Waits for a partner
+Waits when queue conditions require it
+Common use
+Buffer swapping
+Producer-consumer pipelines
+Exchanger versus other synchronization utilities
+
+=== N9-57 ===
+Created By Subhaka Bhavanishankar
+Feature
+CountDownLatch
+CyclicBarrier
+Phaser
+Exchanger
+Main 
+purpose
+Wait for signals
+Synchronize a fixed 
+group
+Coordinate phases Exchange objects
+Main 
+operation
+countDown() / await()
+await()
+arrive...()
+exchange()
+Reusable
+No
+Yes
+Yes, while active
+Yes
+Dynamic 
+parties
+No
+No
+Yes
+Pairwise 
+participation
+Data 
+exchange
+No
+No
+No direct 
+exchange
+Yes
+Typical use
+Completion 
+notification
+Group rendezvous
+Multi-stage 
+coordination
+Two-thread data 
+swapping

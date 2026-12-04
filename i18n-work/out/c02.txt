@@ -1,0 +1,84 @@
+<<68>>
+ඇයි [[runnable]] වඩාත් සුදුසු වෙන්නේ: Java වල තියෙන්නේ single inheritance නිසා, «Thread» extend කරන class එකකට වෙන කිසිම දෙයක් extend කරන්න බැහැ; ඒ වගේම එයින් ක්‍රියාත්මක වන **thread** එකෙන් අදාළ **task** එක වෙන් කරලා තියනවා; තවද පසුව මේ «Runnable» එකම [[ExecutorService|executorservice]] එකකට ලබා දෙන්නත් පුළුවන්.
+<<69>>
+Runnables [[thread pools|thread pool]] වලට ගොඩක් ගැළපෙනවා: coffee shop එකක ඉන්න පාරිභෝගිකයෝ වගේ tasks ටික queue එකක බලාගෙන ඉන්නවා, ඊටපස්සේ free වෙන ඕනෑම thread එකක් (barista කෙනෙක් වගේ) ඊළඟ task එක බාරගන්නවා.
+<<70>>
+«t.run()» කියන්නේ සාමාන්‍ය method call එකක් විතරයි. එය call කරපු thread එක මත (සාමාන්‍යයෙන් «main» thread එකේ) එකින් එක run වෙනවා. JVM එකෙන් අලුත් thread එකක් ඉල්ලන්නේ «t.start()» මඟින් විතරයි; ඊටපස්සේ තමයි ඒ අලුත් thread එකෙන් ඔයා වෙනුවෙන් «run()» call කරන්නේ.
+<<71>>
+එක් Thread object එකක් සඳහා «start()» call කරන්න පුළුවන් **එක් වරක්** පමණයි. Thread එක run වෙලා ඉවර වුණත්, දෙවෙනි පාරට «start()» කළොත් «IllegalThreadStateException» එකක් throw වෙනවා. ඒ job එක ආයෙත් run කරන්න නම්, අලුත් Thread එකක් හදන්න ඕනෙ.
+<<72>>
+ගණන් කරන උදාහරණයේදී (counting example), «main» මඟින් "Main program continues..." කියලා එකපාරටම print වෙන අතර, අලුත් thread එක තත්පරයක පරතරයකින් Count 1 සිට 5 දක්වා print කරනවා. ඔයා «join()» call කළේ නැත්නම් main බලාගෙන ඉන්නේ නැහැ.
+<<73>>
+Tutorial 1 Q4: «MyThread.run()» මඟින් «Thread.currentThread().getName()» print කරනවා. «t1.start()» මඟින් print වෙන්නේ මොකක්ද, සහ «t1.run()» මඟින් මොකක්ද print වෙන්නේ?
+<<74>>
+«start()» එක්ක: «Thread-0» වගේ අලුත් thread එකක නම. «run()» එක්ක: «main», මොකද method එක run වුණේ main thread එකේ නිසා සහ අලුත් thread එකක් හැදුණේ නැති නිසා.
+<<75>>
+Tutorial 1 Q5: t1 මඟින් A:1–5 print කරන අතර t2 මඟින් B:1–5 print කරනවා. Output එක හැමතිස්සෙම මුලින්ම සියලුම A පේළි සහ ඊටපස්සේ සියලුම B පේළි විදිහටම ලැබෙයිද?
+<<76>>
+නැහැ. Scheduler එක මඟින් ඒවා interleave කරලා run කරන්න පුළුවන්, උදාහරණයක් විදිහට «A:1, B:1, A:2, A:3, B:2…». එක් එක් thread එකේ තමන්ගේ පේළි පිළිවෙළට තියෙනවා, ඒත් threads අතර එකිනෙක මිශ්‍ර වෙන විදිහ run කරන වාරයක් පාසා වෙනස් වෙන්න පුළුවන්.
+<<77>>
+Names, sleep, join, interrupt සහ daemon threads
+<<78>>
+Daemon threads හරියට රෑට වැඩ කරන cleaners ලා වගේ: අන්තිම office සේවකයාත් ගෙදර ගියාම, එයාලා වැඩ ඉවර කළත් නැතත් building එක වහනවා.
+<<79>>
+Debug කරගන්න threads වලට නම් දෙන්න (name කරන්න), wait කරන්න «sleep()» සහ «join()» පාවිච්චි කරන්න, thread එකකට නවතින්න කියන්න «interrupt()» පාවිච්චි කරන්න, සහ JVM එක බලාගෙන ඉන්නේ නැති background helpers ලා වෙනුවෙන් («start()» කරන්න කලින්) «setDaemon(true)» පාවිච්චි කරන්න.
+<<80>>
+join() මඟින් thread එකක් ඉවර වෙනකම් wait කරනවා
+<<81>>
+කවදාවත් stop() කරන්න එපා
+<<82>>
+start කරන්න කලින් setDaemon කරන්න
+<<83>>
+«new Thread(task, "Task Worker")» හෝ «setName(…)» මඟින් thread එකකට නමක් දෙන්න. «getName()» මඟින් ඒ නම ආපහු ගන්න පුළුවන්. ඕනෑම code එකක් ඇතුළතදී, එය run කරන්නේ මොන thread එකද කියලා «Thread.currentThread()» මඟින් දැනගන්න පුළුවන්.
+<<84>>
+«Thread.sleep(3000)» මඟින් **current** thread එක ms 3000 කට (තත්පර 3 කට) pause කරනවා. එයින් checked «InterruptedException» එකක් throw කරන නිසා, ඒකට «try/catch» එකක් (හෝ «throws») අවශ්‍ය වෙනවා.
+<<85>>
+ඇයි මේ catch එකක් ඕනෙ වෙන්නේ? නිදාගෙන ඉන්න thread එකක් කලින්ම අවදි කරන්න වෙනත් thread එකකට [[interrupt]] කරන්න පුළුවන්. එහෙම වුණාම මොකක්ද කරන්න ඕනෙ කියලා තීරණය කරන්න Java ඔයාට ඉඩ සලසනවා.
+<<86>>
+Interrupt එක swallow කරන්න (නොසලකා හරින්න) එපා. Catch block එක ඇතුළෙදි, එක්කෝ නවතින්න, නැත්නම් ඔයාට ඉහළින් තියෙන code එකට එය දැනගන්න පුළුවන් වෙන විදිහට interrupt flag එක restore කරන්න «Thread.currentThread().interrupt()» call කරන්න.
+<<87>>
+«t.join()» මඟින් «t» අවසන් වන තුරු **call කරන** thread එක wait කරවනවා. «t.join(2000)» මඟින් වැඩිම වුණොත් තත්පර 2 ක් wait කරනවා. Workers ලා වැඩ ඉවර කළාට පස්සේ main මඟින් අවසන් ප්‍රතිඵලය print කළ යුතු අවස්ථාවලදී මෙය භාවිතා කරන්න.
+<<88>>
+කවදාවත් «Thread.stop()» (හෝ «suspend()»/«resume()») පාවිච්චි කරන්න එපා: එයින් thread එකක් වැඩේ මැදදීම kill කරන නිසා shared data අඩක් පමණක් update වෙලා (half-updated වෙලා) ඉතිරි වෙන්න පුළුවන්. **සහයෝගීව (cooperatively)** නවත්වන්න: worker විසින් flag එකක් (හෝ එහි interrupt status එක) check කරලා තමන්ම exit වෙනවා.
+<<89>>
+Cooperative stop flag එකක් threads හරහා visible වෙන්න ඕනෙ: worker තුළ «while (running) {…}» සමඟ «private volatile boolean running = true;» සහ «shutdown()» තුළ «running = false» යෙදීමෙන්. ඒ හේතුව නිසාම Week 1 example එකේ «synchronized» getters සහ setters භාවිතා කරලා තියෙනවා.
+<<90>>
+[[daemon thread]] එකක් කියන්නේ background helper කෙනෙක් (monitoring, cleanup, logging වගේ දේවල් වලට). **ඕනෑම non-daemon (user) thread එකක්** alive තියෙන තාක් JVM එක දිගටම run වෙනවා, නමුත් එය daemon threads වෙනුවෙන් wait කරන්නේ **නැහැ**; JVM එක exit වෙනකොටම ඒවා cut off වෙනවා.
+<<91>>
+«t.setDaemon(true)» call කළ යුත්තේ «t.start()» කිරීමට **පෙර** පමණයි, නැත්නම් «IllegalThreadStateException» එකක් throw වෙනවා. «isDaemon()» මඟින් එය check කරගන්න පුළුවන්. Data save කිරීමක් හෝ payment එකක් වගේ අනිවාර්යයෙන්ම අවසන් විය යුතු කාර්යයක් සඳහා කවදාවත් daemon thread එකක් භාවිතා කරන්න එපා.
+<<92>>
+ඔයාලගේ Week 1 «CreateConcurrency» program එකේ task threads තුනම daemons. «main» මඟින් ඒවා start කරලා කෙළින්ම end වෙන නිසා, ඒවා කිසිම දෙයක් print කරන්න කලින් වුණත් JVM එක exit වෙන්න පුළුවන්.
+<<93>>
+Main මඟින් තත්පර 5 ක් run වෙන සාමාන්‍ය thread එකක් සහ දිගටම loop වෙන daemon thread එකක් start කරලා, ඊටපස්සේ main returns වෙනවා. Program එක end වෙන්නේ කවදාද?
+<<94>>
+තත්පර 5 කට පමණ පස්සේ, සාමාන්‍ය thread එක ඉවර වුණාම. JVM එක ජීවත්ව තියෙන **non-daemon** thread එක වෙනුවෙන් wait කරලා, ඊටපස්සේ exit වෙනවා, ඒ වගේම daemon thread එක loop එක මැදදීම නවතිනවා.
+<<95>>
+Thread priority සහ scheduling
+<<96>>
+Priority කියන්නේ scheduler එකට කරන කාරුණික ඉල්ලීමක් විතරයි, හරියට පාර්සලයක අලවපු "priority" ස්ටිකර් එකක් වගේ: ඒක ඉක්මනින් යන්න පුළුවන්, ඒත් කිසිම සහතිකයක් නැහැ.
+<<97>>
+Priorities 1 සිට 10 දක්වා තියෙනවා (default අගය 5). වැඩි priority එකකට වැඩි CPU කාලයක් ලැබෙන්න **පුළුවන්**, නමුත් පිළිවෙළ, මුලින්ම run වෙන්නේ කවුද හෝ මුලින්ම ඉවර වෙන්නේ කවුද කියන එක කවදාවත් සහතික කරන්නේ නැහැ.
+<<98>>
+preemptive + round robin
+<<99>>
+n කියන්නේ 1–10 අතර අගයක් වන «t.setPriority(n)» මඟින් එය set කරන්න. Constants: «Thread.MIN_PRIORITY» = 1, «Thread.NORM_PRIORITY» = 5, «Thread.MAX_PRIORITY» = 10. අලුත් thread එකක් ආරම්භ වෙන්නේ එය නිර්මාණය කරපු thread එකේ priority එකෙන්මයි (main මඟින් හදන threads සඳහා 5).
+<<100>>
+Threads කිහිපයක් [[runnable]] තත්ත්වයේ තියෙන විට, scheduler එක වැඩි priority තියෙන ඒවාට වැඩි කැමැත්තක් දක්වන්න **පුළුවන්**. ඒ කොපමණද කියන එක JVM එක සහ OS එක මත රඳා පවතිනවා; Java මඟින් CPU කාලයෙන් කිසිම ප්‍රතිශතයක් පොරොන්දු වෙන්නේ නැහැ.
+<<101>>
+High-priority thread එකක් අනිවාර්යයෙන්ම මුලින්ම run වෙන්නෙවත් මුලින්ම ඉවර වෙන්නෙවත් නැහැ, ඒ වගේම lower-priority threads ඊට කලින් හෝ ඒ අතරතුර run වෙන්න පුළුවන්. Program එකක් නිවැරදි කරගන්න කවදාවත් priority පාවිච්චි කරන්න එපා; synchronization පාවිච්චි කරන්න.
+<<102>>
+[[Preemptive scheduling|preemptive scheduling]]: තවත් thread එකකට (උදාහරණයක් විදිහට වැඩි priority තියෙන එකකට) CPU එක ලබා දෙන්න scheduler එකට පුළුවන් run වෙන thread එකක් interrupt කරන්න. **Round robin**: runnable threads නියමිත [[time slice]] එකක් බැගින් වාරයෙන් වාරය මාරු වෙමින් ක්‍රියාත්මක වෙනවා.
+<<103>>
+ThreadPriority demo එකේදී 1 සිට 10 දක්වා priorities සහිත threads 10 ක් start කරනවා. ඒක දෙපාරක් run කරලා බලන්න: output එකේ පිළිවෙළ වෙනස් වෙනවා, ඒ වගේම priority-10 thread එක හැමවෙලේම විශ්වාසදායක විදිහට මුලින්ම එන්නේ නැහැ.
+<<104>>
+Thread A සතුව priority 10 ක් සහ thread B සතුව priority 1 ක් තියෙනවා. දෙකම එකම වෙලාවේ start කරනවා. A මුලින්ම අවසන් වන බවට සහතිකයක් තියෙනවද?
+<<105>>
+නැහැ. A ට වැඩි scheduling preference එකක් ලැබෙන්න පුළුවන්, ඒත් OS එකට පුළුවන් තවමත් B මුලින්ම run කරන්න හෝ ඒවා interleave කරන්න. Priority කියන්නේ hint එකක් විතරයි.
+<<106>>
+Race conditions සහ synchronized
+<<107>>
+එක bathroom එකයි, එක යතුරයි. යතුර තියෙන කෙනා ඇතුළට යනවා; අනිත් හැමෝම යතුර ආපහු දෙනකම් එළියට වෙලා wait කරනවා.
+<<108>>
+«count++» කියන්නේ පියවර තුනක් (read, add, write), ඒ නිසා threads දෙකකට update එකක් නැති වෙන්න (lose an update වෙන්න) පුළුවන්. Object එකේ lock එක තියාගන්න එක් thread එකකට විතරක් ඉඩ දීමෙන්, «synchronized» මඟින් මේ පියවර එකම නොබෙදිය හැකි ඒකකයක් බවට පත් කරනවා.
+<<109>>
+lost update

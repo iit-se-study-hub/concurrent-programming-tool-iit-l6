@@ -1,0 +1,40 @@
+<<502>>
+When the number of threads **changes** between stages (workers join after phase 1 or leave after phase 2), or you want explicit phase numbers and control over when it terminates. For a fixed group, a CyclicBarrier is simpler.
+<<503>>
+Exchanger: two threads swap objects
+<<504>>
+The delivery van drops off its empty crates and drives away with full ones. Neither side stops to unpack; they just swap.
+<<505>>
+«V got = exchanger.exchange(mine)»: the first thread waits, the second triggers the swap, each gets the **other's** object. Pairs of two, reusable, swaps **references** (not copies).
+<<506>>
+exactly two per swap
+<<507>>
+first one waits
+<<508>>
+swaps references
+<<509>>
+Two children swapping trading cards at the playground: whoever gets there first waits; when both are there they swap; each goes home with the other's card. That's an [[Exchanger|exchanger]].
+<<510>>
+Thread A arrives with a full box and waits. Thread B arrives with an empty box. The swap happens atomically: A leaves with the empty box, B with the full one. The same Exchanger can be used again for the next swap.
+<<511>>
+«Exchanger<String> ex = new Exchanger<>();» · «String got = ex.exchange(mine);» blocks until a partner arrives and may throw «InterruptedException» · «ex.exchange(mine, 5, TimeUnit.SECONDS)» throws «TimeoutException» if nobody comes.
+<<512>>
+Main use, **buffer swapping**: a producer fills a list while the consumer processes another; when the producer's list is full they swap lists instead of copying items one by one.
+<<513>>
+It swaps **references**, not contents. After the swap the list you handed over belongs to the other thread: stop touching it. Always keep what comes back: «buffer = exchanger.exchange(buffer);».
+<<514>>
+Bug in the notes' «BufferExchangeExample»: the producer writes «exchanger.exchange(buffer);» and throws away what comes back. So it keeps filling the list it just handed over, and producer and consumer end up using the same «ArrayList» at once: a race. The fix is to keep the returned list: «buffer = exchanger.exchange(buffer);».
+<<515>>
+More than two threads may share one Exchanger, but each exchange still pairs **two**, chosen by arrival order, not by name. If A must swap with B specifically, give them their own Exchanger.
+<<516>>
+Exchanger compared with [[BlockingQueue|blockingqueue]]. An Exchanger is for exactly two threads that **swap** objects: nothing is stored, and each waits until its partner arrives. A BlockingQueue is a one-way hand-off that **stores** items, and any number of producers and consumers can use it.
+<<517>>
+A timeout or interrupt only ends **your** wait. It doesn't cancel or stop the partner thread; each side handles its own exceptions.
+<<518>>
+Week 9 code, «PackageDelivery.java»: two delivery workers share one Exchanger. Worker 1 holds "Package B" and Worker 2 holds "Package A".
+<<519>>
+Each worker calls «exchange()» with its own package and waits for the other. After the swap, each prints the package it received, so Worker 1 prints "Package A" and Worker 2 prints "Package B". (The file writes the raw «new Exchanger()»; «new Exchanger<>()» avoids the compiler's unchecked warning.)
+<<520>>
+Thread A calls «exchanger.exchange(data)» but no other thread ever calls «exchange» on that Exchanger. What happens?
+<<521>>
+A blocks **forever** (until interrupted). With «exchange(data, 3, SECONDS)» it would get a «TimeoutException» after 3 s instead.

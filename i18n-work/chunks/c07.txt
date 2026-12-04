@@ -1,0 +1,86 @@
+<<275>>
+Writer: «turnstile.acquire(); roomEmpty.acquire();» write, then «roomEmpty.release(); turnstile.release();». A waiting writer holds the turnstile, so new readers queue behind it: no writer starvation.
+<<276>>
+Your Week 6 «MultiSlotSharedBuffer» uses the three-semaphore idea (5 empty, 0 occupied, 1 mutex), but «removeItem()» ignores the result of «tryAcquire(2 ms)». Open it in **Code walkthroughs** to see why that breaks.
+<<277>>
+Buffer capacity 10. What are the starting values of «empty», «full» and «mutex»?
+<<278>>
+«empty» = 10, «full» = 0, «mutex» = 1.
+<<279>>
+Why does the producer call «full.release()» **after** «mutex.release()» and not before adding the item?
+<<280>>
+«full» announces "an item is ready". Releasing it before the item is in the buffer would let a consumer try to remove something that isn't there. Releasing the mutex first also keeps the critical section as short as possible.
+<<281>>
+Deadlock, livelock and starvation
+<<282>>
+Five philosophers, five forks. If everyone grabs their left fork at once, nobody ever gets a right one.
+<<283>>
+Deadlock needs all four: mutual exclusion, hold-and-wait, no preemption, circular wait. Break one, usually circular wait, by **always taking locks in the same order**.
+<<284>>
+4 Coffman conditions
+<<285>>
+lock ordering
+<<286>>
+tryLock + back off
+<<287>>
+The dining philosophers (Dijkstra, 1965): five philosophers think and eat; to eat each needs **both** neighbouring forks; a fork can only be held by one. If all pick up the left fork together, each waits forever for the right one.
+<<288>>
+[[deadlock]]: two or more threads blocked forever, each waiting for something another holds. Classic: Thread A holds Lock1 and wants Lock2; Thread B holds Lock2 and wants Lock1.
+<<289>>
+The four necessary conditions: · **mutual exclusion**: a resource is held by one thread · **hold and wait**: holding one while waiting for another · **no preemption**: you can't take it away · **circular wait**: T1 → T2 → … → T1.
+<<290>>
+Prevention: · **lock ordering**: everyone takes locks in one global order (break circular wait) · «tryLock(timeout)»: give up, release what you hold, retry · one coarse lock · lock-free atomics.
+<<291>>
+The semaphore philosophers fix: take «min(left, right)» first and «max» second. Philosopher 4 then reaches for fork 0 before fork 4, which breaks the circle.
+<<292>>
+The W3 bank transfer demo (acc1→acc2, acc2→acc3, acc3→acc1 at once) is the same circle. If each «transfer» locks "this" then "other", a cycle of transfers can deadlock. Lock the two accounts in a fixed order (e.g. by account number).
+<<293>>
+[[livelock]]: threads are **not** blocked; they keep reacting to each other and get nowhere, like two people stepping aside in a corridor forever. Fix: random back-off before retrying, or a priority rule.
+<<294>>
+[[starvation]]: a thread could run but rarely or never gets the resource, e.g. with unfair locks, constant readers starving a writer, or low priority. Fix: fair locks/semaphores (FIFO) or ageing.
+<<295>>
+Detecting deadlock: a thread dump shows threads BLOCKED on each other in a cycle (a wait-for graph with a loop). Recovery means interrupting or killing one thread, a last resort.
+<<296>>
+Name the four conditions that must all hold for a deadlock.
+<<297>>
+Mutual exclusion, hold and wait, no preemption, circular wait.
+<<298>>
+How is livelock different from deadlock?
+<<299>>
+In deadlock the threads are blocked and do nothing. In livelock they are active (RUNNABLE, using CPU and changing state) but keep undoing each other, so there is still no progress.
+<<300>>
+Thread pools and the Executor framework
+<<301>>
+A restaurant kitchen with a fixed team of chefs: orders queue on the counter and whoever is free cooks the next one.
+<<302>>
+Creating a thread per task is expensive (≈1 MB stack, OS calls). A pool reuses a few threads: you **submit tasks**, the ExecutorService runs them.
+<<303>>
+always shutdown()
+<<304>>
+Each new thread costs memory (about 1 MB of stack), a system call, scheduler set-up and later clean-up. For a 10 µs task you can spend 5–10× longer creating the thread than doing the work.
+<<305>>
+A web server that starts a thread per request: 10,000 requests → ~12 GB of stacks and endless context switches → OutOfMemoryError. A pool of 20 threads handles the same load by **reusing** threads.
+<<306>>
+The hierarchy: · «Executor»: one method, «execute(Runnable)» · «ExecutorService» extends it with «submit», «shutdown», «shutdownNow», «awaitTermination», «invokeAll», «invokeAny» · «ThreadPoolExecutor»: the real implementation · «Executors»: a **factory** class of ready-made pools.
+<<307>>
+«Executors.newFixedThreadPool(n)»: n threads, **unbounded** «LinkedBlockingQueue». Good for steady load; risk: the queue can grow until memory runs out.
+<<308>>
+«newCachedThreadPool()»: 0 core, unlimited max, idle threads die after 60 s, «SynchronousQueue» (no storage). Good for short bursty tasks; risk: thousands of threads if tasks are long or arrive fast.
+<<309>>
+«newSingleThreadExecutor()»: one thread, tasks run **one at a time in FIFO order**. Good when order matters (bank transactions, logs).
+<<310>>
+«newScheduledThreadPool(n)» returns a «ScheduledExecutorService»: «schedule(task, delay, unit)», «scheduleAtFixedRate(task, initial, period, unit)» (start-to-start), «scheduleWithFixedDelay(task, initial, delay, unit)» (end-to-start).
+<<311>>
+Lifecycle: «shutdown()» stops accepting new tasks but finishes queued ones · «shutdownNow()» interrupts running tasks and returns the unstarted ones · «awaitTermination(30, SECONDS)» waits for it all to end. Forgetting «shutdown()» keeps the JVM alive.
+<<312>>
+Week 7 salary example with a fixed pool of 3: output shows «pool-1-thread-1», «-2», «-3», then thread-1 again for the 4th employee: threads are **reused**.
+<<313>>
+Bank transactions for one account must run strictly in the order they arrive. Which ready-made pool fits?
+<<314>>
+«Executors.newSingleThreadExecutor()»: one thread takes tasks from a FIFO queue one at a time, so order is kept without extra locking.
+<<315>>
+Why can «newCachedThreadPool()» crash a server under heavy load?
+<<316>>
+Its max size is «Integer.MAX_VALUE» and its SynchronousQueue stores nothing, so every task that finds no idle thread creates a new thread. Long or fast-arriving tasks → thousands of threads → OutOfMemoryError.
+<<317>>
+ThreadPoolExecutor: core, max, queue and rejection

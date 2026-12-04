@@ -1,0 +1,363 @@
+
+//////// W2 Lecture Notes + Week Codes\Lecture2_Code\src\main\java\org\example\DaemonThread.java
+package org.example;
+
+public class DaemonThread {
+    public static void main(String[] args) {
+        Thread customer= new Thread(()->{
+            for(int i=1; i<=5; i++){
+                System.out.println(Thread.currentThread().getName() + "is ordering " + i);
+                try {
+                    Thread.sleep(300);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        }, "Customer");
+
+        Thread waiter= new Thread(()->{
+            for(int i=1; i<=5; i++){
+                System.out.println(Thread.currentThread().getName() + "is transiting order " + i);
+                try {
+                    Thread.sleep(300);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        }, "Waiter");
+
+        Thread chef= new Thread(()->{
+            for(int i=1; i<=5; i++){
+                System.out.println(Thread.currentThread().getName() + "is Preparing ordering " + i);
+                try {
+                    Thread.sleep(300);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        }, "Chef");
+
+        Thread cleaner= new Thread(()->{
+            for(int i=1; i<=5; i++){
+                System.out.println(Thread.currentThread().getName() + "is Cleaning " + i);
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        }, "Cleaner");
+
+        cleaner.setDaemon(true);
+        customer.start();
+        waiter.start();
+        chef.start();
+        cleaner.start();
+
+
+    }
+}
+
+//////// W2 Lecture Notes + Week Codes\Lecture2_Code\src\main\java\org\example\Main.java
+package org.example;
+
+//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
+// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+public class Main {
+    public static void main(String[] args) {
+        Thread thread1 = new Thread(()->{
+            for(int i=0; i<5; i++){
+                System.out.println(Thread.currentThread().getName() +"- " + i);
+            }
+
+        },"Thread1");
+        Thread thread2 = new Thread(()->{
+            for(int i=0; i<5; i++){
+                System.out.println(Thread.currentThread().getName()+"- " + i);
+            }
+
+        },"Thread2");
+
+        Thread thread3 = new Thread(()->{
+            for(int i=0; i<5; i++){
+                System.out.println(Thread.currentThread().getName() +"- " + i);
+            }
+
+        },"Thread3");
+
+        System.out.println(thread1.getPriority());
+        thread1.setPriority(Thread.MIN_PRIORITY);
+        thread2.setPriority(Thread.NORM_PRIORITY);
+        thread3.setPriority(Thread.MAX_PRIORITY);
+
+
+        thread1.start();
+        thread2.start();
+        thread3.start();
+    }
+}
+//////// W2 Lecture Notes + Week Codes\Lecture2_Code\src\main\java\org\example\Order.java
+package org.example;
+
+public class Order {
+    private String order;
+    private boolean orderAvailable=false;
+
+    public synchronized void placeOrder(String food){
+        while (orderAvailable){
+            try {
+                wait();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+
+        this.order=food;// producer place order
+        orderAvailable=true;
+        System.out.println(Thread.currentThread().getName() +"- placed the order "+ food);
+        notifyAll();
+    }
+
+    public synchronized void takeOrder(){
+        while (!orderAvailable){
+            try {
+                wait();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            System.out.println(Thread.currentThread().getName()+ "- Consumed the order- "+order);
+            orderAvailable=false;
+            notifyAll();
+        }
+    }
+
+}
+
+//////// W2 Lecture Notes + Week Codes\Lecture2_Code\src\main\java\org\example\OrderMain.java
+package org.example;
+
+public class OrderMain {
+    public static void main(String[] args) {
+        Order order= new Order();
+        Thread producer= new Thread(()->{
+            for(int i=0; i<5; i++){
+                order.placeOrder("Food "+ i);
+            }
+        },"Producer");
+
+        Thread consumer= new Thread(()->{
+            for(int i=0; i<5; i++){
+                order.takeOrder();
+            }
+        }, "Consumer");
+
+        producer.start();
+        consumer.start();
+        try {
+            producer.join();
+            consumer.join();
+        }catch (InterruptedException e){
+            e.printStackTrace();
+        }
+    }
+}
+
+//////// W2 Lecture Notes + Week Codes\Lecture2_Code\src\main\java\org\example\TicketCounter.java
+package org.example;
+
+public class TicketCounter {
+    private int ticketCount=10;
+
+// 1. Synchronyzed Instance Method
+//    public synchronized void purchaseTicket(){
+//        if(ticketCount>0){
+//            ticketCount--;
+//            System.out.println(Thread.currentThread().getName() + " Purchased");
+//        }else{
+//            System.out.println("Tickets are sold out");
+//        }
+//        System.out.println("Available tickets = "+ ticketCount);
+//    }
+
+    //2. Synchronyzed Instance Block
+
+    public void purchaseTicket(){
+
+        System.out.println("Before Synchronyzation");
+
+        synchronized (this) {
+            if (ticketCount > 0) {
+                ticketCount--;
+                System.out.println(Thread.currentThread().getName() + " Purchased");
+            } else {
+                System.out.println("Tickets are sold out");
+            }
+            System.out.println("Available tickets = " + ticketCount);
+        }
+
+        System.out.println("After Synchronyzation");
+    }
+// 1. Synchronyzed Instance Method
+//    public synchronized void returnTicket(){
+//        if(ticketCount<=9){
+//            ticketCount++;
+//            System.out.println(Thread.currentThread().getName() +" Returned Ticket");
+//        }else{
+//            System.out.println("All tickets are available");
+//        }
+//
+//        System.out.println("Available ticket count "+ ticketCount);
+//    }
+
+    // 2. Synchronyzed Instance Block
+
+    public  void returnTicket(){
+
+        System.out.println("Before Synchronyzation");
+        synchronized (this) {
+            if (ticketCount <= 9) {
+                ticketCount++;
+                System.out.println(Thread.currentThread().getName() + " Returned Ticket");
+            } else {
+                System.out.println("All tickets are available");
+            }
+
+            System.out.println("Available ticket count " + ticketCount);
+
+            System.out.println("After Synchronyzation");
+        }
+    }
+}
+
+//////// W2 Lecture Notes + Week Codes\Lecture2_Code\src\main\java\org\example\TicketCounterStatic.java
+package org.example;
+
+public class TicketCounterStatic {
+    private static int ticketCount=10;
+        //1. Static Synchronyzed Method
+//    public static synchronized void purchaseTicket(){
+//        if(ticketCount>0){
+//            ticketCount--;
+//            System.out.println(Thread.currentThread().getName() + " Purchased");
+//        }else{
+//            System.out.println("Tickets are sold out");
+//        }
+//        System.out.println("Available tickets = "+ ticketCount);
+//    }
+
+    //2. Static Synchronyzed Block
+    public static void purchaseTicket(){
+        System.out.println("Before Synchronyzation");
+        synchronized (TicketCounterStatic.class) {
+            if (ticketCount > 0) {
+                ticketCount--;
+                System.out.println(Thread.currentThread().getName() + " Purchased");
+            } else {
+                System.out.println("Tickets are sold out");
+            }
+            System.out.println("Available tickets = " + ticketCount);
+        }
+
+        System.out.println("After Synchronyzation");
+    }
+
+    // 1. Synchronyzed Static Method
+//    public static synchronized void returnTicket(){
+//        if(ticketCount<=9){
+//            ticketCount++;
+//            System.out.println(Thread.currentThread().getName() +" Returned Ticket");
+//        }else{
+//            System.out.println("All tickets are available");
+//        }
+//
+//        System.out.println("Available ticket count "+ ticketCount);
+//    }
+
+    // 2. Synchronyzed Static Block
+
+    public static void returnTicket(){
+        System.out.println("Before Synchronyzation");
+        synchronized (TicketCounterStatic.class) {
+            if (ticketCount <= 9) {
+                ticketCount++;
+                System.out.println(Thread.currentThread().getName() + " Returned Ticket");
+            } else {
+                System.out.println("All tickets are available");
+            }
+
+            System.out.println("Available ticket count " + ticketCount);
+
+            System.out.println("After Synchronyzation");
+        }
+    }
+}
+
+//////// W2 Lecture Notes + Week Codes\Lecture2_Code\src\main\java\org\example\TicketCounterStaticMain.java
+package org.example;
+
+public class TicketCounterStaticMain {
+    public static void main(String[] args) {
+        Thread thread1= new Thread(()->{
+            for(int i=0; i<5; i++){
+                TicketCounterStatic.purchaseTicket();
+
+            }
+        }, "Thread 1");
+
+        Thread thread2= new Thread(()->{
+            for(int i=0; i<5; i++){
+                TicketCounterStatic.returnTicket();
+            }
+        }, "Thread 2");
+        thread1.start();
+        thread2.start();
+    }
+}
+
+//////// W2 Lecture Notes + Week Codes\Lecture2_Code\src\main\java\org\example\TicketMain.java
+package org.example;
+
+public class TicketMain {
+    public static void main(String[] args) {
+        TicketCounter ticketCounter= new TicketCounter();
+        Thread thread1= new Thread(()->{
+            for(int i=0; i<5; i++){
+                ticketCounter.purchaseTicket();
+            }
+        }, "Thread 1");
+
+        Thread thread2= new Thread(()->{
+            for(int i=0; i<5; i++){
+                ticketCounter.returnTicket();
+            }
+        }, "Thread 2");
+
+        thread1.start();
+        thread2.start();
+    }
+}
+
+//////// W2 Lecture Notes + Week Codes\Lecture2_Code\src\main\java\org\example\VolatileVariable.java
+package org.example;
+
+public class VolatileVariable {
+    private static volatile boolean running=true;
+    public static void main(String[] args) {
+        Thread thread1= new Thread(()->{
+            while (running){
+                System.out.println("Running");
+            }
+        });
+        thread1.start();
+
+        try {
+            Thread.sleep(1000);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+
+        running=false;
+        System.out.println("Running Stopped");
+
+    }
+}

@@ -1,0 +1,27 @@
+{
+ "SI": [
+  [
+   "LESSONS.0.cap",
+   "පෑන්",
+   "තාච්චි"
+  ]
+ ],
+ "UI": {
+  "Classes": "Classes",
+  "Interfaces": "Interfaces",
+  "Exceptions": "Exceptions",
+  "Check yourself": "Check කරගන්න",
+  "Exam trap": "Exam trap"
+ },
+ "UIADD": {
+  "Reset question": "ප්‍රශ්නය reset කරන්න",
+  "Clear your answer, working and sketch for this question only": "මේ ප්‍රශ්නයට විතරක් ඔයාගේ උත්තරය, working සහ sketch එක මකන්න",
+  "Reset this question? Your answer, typed working and sketch for it will be cleared.": "මේ ප්‍රශ්නය reset කරන්නද? ඒකට ඔයා දීපු උත්තරය, type කරපු working සහ sketch එක මැකෙනවා.",
+  "Reset all": "ඔක්කොම reset කරන්න",
+  "Clear every drill answer, working and sketch on this device": "මේ device එකේ තියෙන හැම drill උත්තරයක්ම, working සහ sketch මකන්න",
+  "Reset the practice drill? Every answer, typed working, sketch and pen drawing for all {0} questions will be cleared from this device.": "Practice drill එක reset කරන්නද? ප්‍රශ්න {0} ටම දීපු හැම උත්තරයක්ම, type කරපු working, sketch සහ pen drawing මේ device එකෙන් මැකෙනවා.",
+  "Download all (PDF)": "ඔක්කොම download කරන්න (PDF)",
+  "Every cheat sheet in one PDF, one sheet per page": "හැම cheat sheet එකක්ම එක PDF එකක, පිටුවකට එක sheet එක ගානේ",
+  "Long questions": "දිගු ප්‍රශ්න"
+ }
+}

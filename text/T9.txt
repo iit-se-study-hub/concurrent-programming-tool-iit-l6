@@ -1,0 +1,200 @@
+#### T9 = W9 Lecture Notes + Week Codes/Week_9_Virtual_Threads_Tutorial.pdf (4 pages)
+
+=== T9-01 ===
+Concurrent Programming  |  Week 9  |  Student tutorial / review copy
+Week 9 | Virtual Threads Tutorial
+Concurrent Programming  •  Java 21 or later  •  60 minutes
+Scenario: A restaurant checks delivery availability for online orders. Each check spends most of its 
+time waiting for a delivery-service response. Compare platform and virtual threads, then keep the 
+delivery service within its concurrency limit.
+Learning outcomes
+●
+Create, name, start, and join platform and virtual threads; identify them using isVirtual().
+●
+Compare a four-thread executor with one-virtual-thread-per-task for waiting-heavy jobs.
+●
+Use Future.get() to collect results and a Semaphore to limit concurrent service access.
+●
+Select appropriate threading and concurrency controls for I/O-bound versus CPU-bound tasks.
+Before you start
+●
+Use JDK 21+ (IntelliJ IDEA or a terminal). Check the installed version with java -version.
+●
+Create OrderThreadDemo.java and DeliveryBatch.java. Do not remove TODO comments until you 
+have completed them.
+●
+Write short explanations in your own words and record actual times from your computer. Timing 
+varies between runs.
+Suggested pacing: Q1 10 minutes  •  Q2 20 minutes  •  Q3 20 minutes  •  Q4 10 minutes.
+Q1 | Start and identify a virtual thread  (10 minutes)
+Save as OrderThreadDemo.java. Complete the TODOs using Thread.ofVirtual(), name(), start(), and 
+join().
+public class OrderThreadDemo {
+    public static void main(String[] args) throws InterruptedException {
+        Runnable checkOrder = () -> {
+            Thread t = Thread.currentThread();
+            System.out.printf("%s: virtual=%b%n", t.getName(), t.isVirtual());
+        };
+ 
+        Thread platform = Thread.ofPlatform().name("Platform").start(checkOrder);
+        // TODO: Start a named virtual thread using the same Runnable.
+        // TODO: Wait for BOTH threads before printing the last line.
+        System.out.println("Checks complete");
+    }
+}
+a) Run the program twice. Record isVirtual() for each thread. Must the two worker messages 
+appear in the same order?
+b) Temporarily remove both join() calls. Can “Checks complete” appear before a worker message? 
+Restore the calls and explain what join() guarantees.
+c) Predict the output flags before running: Platform = ______ ; Virtual = ______ . Compare your 
+prediction with the console.
+d) Why does join() matter particularly when the main method starts a virtual thread? (Hint: 
+consider what happens when the JVM has only daemon threads left.)
+
+=== T9-02 ===
+Concurrent Programming  |  Week 9  |  Student tutorial / review copy
+Q2 | Compare two executors  (20 minutes)
+Save as DeliveryBatch.java. The program creates 24 independent delivery checks. Each check waits 
+250 ms to model a slow API response. First run the four-platform-thread baseline.
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.*;
+ 
+public class DeliveryBatch {
+    public static void main(String[] args) throws Exception {
+        String mode = args.length == 0 ? "pool" : args[0];
+        long start = System.nanoTime();
+ 
+        // TODO Q2: Select the executor using mode ("pool" or "virtual").
+        try (ExecutorService executor = Executors.newFixedThreadPool(4)) {
+            List<Future<String>> results = new ArrayList<>();
+ 
+            for (int i = 1; i <= 24; i++) {
+                int orderId = i;
+                results.add(executor.submit(() -> checkDelivery(orderId)));
+            }
+            for (Future<String> result : results) {
+                System.out.println(result.get());
+            }
+        }
+        long elapsed = (System.nanoTime() - start) / 1_000_000;
+        System.out.println("Batch time: " + elapsed + " ms");
+    }
+ 
+    static String checkDelivery(int orderId) throws InterruptedException {
+        Thread.sleep(250); // Simulates waiting for a service reply.
+        return "Order-" + orderId + " checked; virtual="
+                + Thread.currentThread().isVirtual();
+    }
+}
+a) Keep Executors.newFixedThreadPool(4) for pool mode. For virtual mode, use 
+Executors.newVirtualThreadPerTaskExecutor(). Keep the submission and result-collection loops 
+unchanged.
+b) Run each mode twice: java DeliveryBatch.java pool and java DeliveryBatch.java virtual. Check 
+for all 24 unique orders and the correct virtual flag.
+Record your observations:
+Mode
+Run 1 (ms)
+Run 2 (ms)
+Virtual flag
+Pool (4 threads)
+________
+________
+________
+Virtual per task
+________
+________
+________
+c) Why are all 24 tasks submitted before the Future.get() loop? Does printing Future results in 
+submission order prove that the tasks completed in that order?
+d) Estimate the minimum waiting time for the four-thread pool: 24 ÷ 4 = ______ waves; ______ × 
+250 ms = ______ ms (ignoring overhead). Compare with your measurements.
+e) Explain in one sentence the difference between “a task has been submitted” and “its Future 
+result is available.”
+Important: These short sleep-based runs demonstrate waiting and concurrency; they are not reliable 
+benchmarks of real network performance.
+Q3 | Limit calls to the delivery service  (20 minutes)
+The delivery service permits at most THREE requests at a time. Continue with DeliveryBatch.java. 
+Keep the virtual-thread executor for this experiment and replace checkDelivery() with the scaffold 
+below.
+// Add this import:
+import java.util.concurrent.atomic.AtomicInteger;
+ 
+// Add these fields inside DeliveryBatch, outside main():
+static final Semaphore deliverySlots = new Semaphore(3);
+static final AtomicInteger inFlight = new AtomicInteger();
+static final AtomicInteger peak = new AtomicInteger();
+
+=== T9-03 ===
+Concurrent Programming  |  Week 9  |  Student tutorial / review copy
+ 
+static String checkDelivery(int orderId) throws InterruptedException {
+    // TODO: Acquire a permit BEFORE entering the try block.
+    try {
+        int active = inFlight.incrementAndGet();
+        peak.accumulateAndGet(active, Math::max);
+        Thread.sleep(250);
+        return "Order-" + orderId + " checked; virtual="
+                + Thread.currentThread().isVirtual();
+    } finally {
+        inFlight.decrementAndGet();
+        // TODO: Release the permit acquired above.
+    }
+}
+a) After the executor has closed, print peak.get() once. Run virtual mode. Verify that all 24 results 
+appear and peak is at most 3.
+b) Change the semaphore’s permit count to 1, run again, and record the observed peak and total 
+batch time. Explain why acquire() must occur outside try when an interruption happens while 
+waiting.
+Record the results:
+Permits
+Observed peak
+Batch time (ms)
+Expected waiting waves
+3
+________
+________
+8
+1
+________
+________
+24
+c) Explain the roles of deliverySlots, inFlight, and peak. Why is AtomicInteger appropriate for these 
+shared counters?
+d) Predict the approximate lower-bound sleep time with three permits and then one permit (ignore 
+scheduling overhead). Explain why the semaphore can make the virtual-thread run longer than Q2.
+e) Safety check: What could go wrong if release() were outside finally and Thread.sleep() threw 
+InterruptedException?
+Implementation hint: acquire() can throw InterruptedException before a permit is acquired; only 
+enter a finally that releases a permit after acquire() succeeds.
+Q4 | Decide when virtual threads help  (10 minutes)
+a) The restaurant adds (i) checking 200 delivery orders using a slow API and (ii) resizing 200 menu 
+photos in memory. Which is a stronger fit for virtual threads? What resource limits progress in 
+each case?
+b) In Q2, why can the batch finish sooner even though each check still waits 250 ms? What does 
+the four-platform-thread pool limit?
+c) What is the difference between starting one virtual thread for every task and allowing only three 
+concurrent service calls using a semaphore? Which setting changes when the delivery provider 
+increases its limit to five?
+d) A delivery service begins rejecting requests when more than five calls are active. Should you 
+create fewer virtual threads, change the semaphore permits, or both? Justify your choice.
+e) Complete this exit ticket in two sentences: “Virtual threads mainly improve ________. A 
+semaphore mainly controls ________.”
+Submission checklist
+●
+Two Java source files: OrderThreadDemo.java and DeliveryBatch.java.
+●
+Console evidence: Q1 flags, Q2 pool/virtual outputs, Q3 results at three and one permit.
+●
+Two completed observation tables and concise answers to the sub-questions.
+●
+Restore the semaphore to three permits before final submission unless your tutor instructs 
+otherwise.
+
+=== T9-04 ===
+Concurrent Programming  |  Week 9  |  Student tutorial / review copy
+References and review notes
+Oracle, Java 21, “Virtual Threads”: https://docs.oracle.com/en/java/javase/21/core/virtual-
+threads.html
+Oracle, Java SE 21, “Executors”: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/
+util/concurrent/Executors.html

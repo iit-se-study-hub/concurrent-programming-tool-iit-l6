@@ -1,0 +1,36 @@
+<<429>>
+With a pool of 4 platform threads, only 4 checks wait at a time, so the 24 run in 24 ÷ 4 = **6 waves**: about 1,500 ms. With one virtual thread per task, all 24 wait at the same time: about **250 ms**. (Printing the Futures in the order you submitted them doesn't mean the tasks finished in that order.)
+<<430>>
+Tutorial 9, continued: the delivery service now allows only **3 calls at the same time**. The 24 checks still run on virtual threads.
+<<431>>
+Wrap each call in a «Semaphore(3)»: «acquire()» **before** the «try», «release()» in «finally». Now 24 tasks take 24 ÷ 3 = 8 waves (about 2,000 ms); with 1 permit it would be 24 waves (about 6,000 ms). Virtual threads give you as many waiting threads as you like; the [[semaphore]] protects the service from too many calls.
+<<432>>
+A [[thread pool]] is a way of **reusing** threads; a virtual thread is a **kind** of thread. Don't squeeze virtual threads into a small fixed pool: make one per task, and limit the scarce thing (connections, API calls) with a semaphore.
+<<433>>
+Tutorial 9 Q4(a): checking 200 orders against a slow delivery API, or resizing 200 photos in memory. Which fits virtual threads better, and what limits each?
+<<434>>
+The **API checks**: they spend most of their time waiting, so virtual threads let them all wait together; the limit is the service (and any semaphore). Photo resizing is **CPU-bound**: it is limited by the number of cores, and virtual threads add nothing.
+<<435>>
+Tutorial 9 Q4(c–d): the delivery provider now allows 5 calls at once. What do you change?
+<<436>>
+Change the semaphore to «new Semaphore(5)». Keep one virtual thread per task: the number of threads was never the limit, the permits are.
+<<437>>
+CountDownLatch: wait until N things have happened
+<<438>>
+The teacher counts students onto the bus: 5, 4, 3, 2, 1… and only at zero does the bus leave. The count only goes down, and it never restarts.
+<<439>>
+«new CountDownLatch(n)»: workers call «countDown()», waiters call «await()» and are all released when the count hits **zero**. One-shot: it can't be reset. Always «countDown()» in «finally».
+<<440>>
+count only goes down
+<<441>>
+await() blocks until 0
+<<442>>
+count must match
+<<443>>
+A teacher needs all 5 students on board before the school bus can leave. They start a counter at 5; each arriving student takes one off; the teacher waits until it reads 0. Java's version of that counter is a [[CountDownLatch|countdownlatch]].
+<<444>>
+It lets one thread (or several) wait until N other things have happened, without checking over and over and without needing the Thread objects.
+<<445>>
+Picture a latch made with a count of 3, and three threads already waiting in «await()». Worker A calls «countDown()» and the count goes to 2, B makes it 1, C makes it 0. At 0, **all** the waiting threads are released together.
+<<446>>
+The methods of «CountDownLatch»: · «new CountDownLatch(3)» sets the starting count · «await()» waits until the count is 0 (returns at once if it already is) · «await(5, TimeUnit.SECONDS)» waits at most 5 s and returns **true** if the count reached 0, **false** if time ran out · «countDown()» subtracts one and never waits · «getCount()» reads the current count.

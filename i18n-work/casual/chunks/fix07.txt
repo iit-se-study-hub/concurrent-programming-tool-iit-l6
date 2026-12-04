@@ -1,0 +1,34 @@
+<<546>>
+A sorting office with many pigeonholes: clerks work at different holes at the same time, and only two clerks reaching for the same hole take turns.
+<<547>>
+HashMap breaks under threads (lost updates, corruption). [[ConcurrentHashMap|concurrenthashmap]] reads without locks and locks only one bucket per write. Use **single atomic calls** («merge», «compute», «putIfAbsent»), never get-then-put.
+<<548>>
+HashMap isn't thread-safe
+<<549>>
+lock-free reads
+<<550>>
+locks one bucket, CAS
+<<551>>
+no null keys/values
+<<552>>
+«ArrayList», «HashMap» and «LinkedList» are not thread-safe. Shared between threads they can lose updates, corrupt their insides (old HashMaps could even loop forever while resizing), or throw [[ConcurrentModificationException|concurrentmodificationexception]] while you iterate.
+<<553>>
+The classic bug: «if (!map.containsKey("count")) map.put("count", 0); map.put("count", map.get("count") + 1);». Two threads both read 5 and both write 6: a lost update. This is [[check-then-act|race condition]], and it is still wrong on a ConcurrentHashMap, because the calls are separate.
+<<554>>
+Make each update **one** atomic call: «map.merge("count", 1, Integer::sum)» (best for counters) · «map.putIfAbsent(k, v)» returns the old value or null · «map.compute(k, (key, v) -> v == null ? 1 : v + 1)» · «map.computeIfPresent(k, (key, v) -> v + 1)».
+<<555>>
+How ConcurrentHashMap is built (Java 8+): the map is an array of buckets, and each key goes into one bucket. **Reads** take no lock at all. A write into an empty bucket uses [[CAS|cas]] (a single "set it if nobody changed it" CPU instruction). A write into a bucket that already has entries locks **only that one bucket**. Very long buckets (8+ entries) are turned into small trees, and when the map grows, other threads help copy the buckets.
+<<556>>
+Why not «Collections.synchronizedMap» or «Hashtable»? They use **one lock for the whole map**, so every reader and writer queues up. ConcurrentHashMap lets many threads work on different buckets at once ([[fine-grained locking]]).
+<<557>>
+The notes' session cache: a «ConcurrentHashMap<String, UserSession> sessions» maps a user id to that user's login session, and many request threads use it at once.
+<<558>>
+To log in, «UserSession old = sessions.putIfAbsent(userId, s); if (old != null) throw …» adds the session only if none exists, and tells you atomically when there was already one (a duplicate login). To update one session, «sessions.computeIfPresent(userId, (id, s) -> { s.touch(); return s; })» changes that entry while no other thread can change it.
+<<559>>
+No «null» keys or values (it throws «NullPointerException»): «get()» returning null must mean "absent". And «size()» is only an estimate while other threads are writing.
+<<560>>
+«map.compute("count", (k, v) -> v + 1)» throws a «NullPointerException» the first time, because the key isn't in the map yet so v is null. That's why the notes' example calls «putIfAbsent("count", 0)» first, and why «merge("count", 1, Integer::sum)» is simpler: it handles the missing key for you.
+<<561>>
+Iteration and «forEach» are [[weakly consistent]]: they never throw ConcurrentModificationException, but may or may not show changes made during the loop.
+<<562>>
+Two threads each run «map.put("hits", map.get("hits") + 1)» 1,000 times on a ConcurrentHashMap that starts at 0. Is the result always 2,000?

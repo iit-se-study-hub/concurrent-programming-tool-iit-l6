@@ -1,0 +1,918 @@
+#### W1 Lecture Notes + Week Codes\Lecture 1.docx
+6SENG006C.1 Concurrent Programming
+Module Overview
+This module focuses entirely on concurrent programming concepts and practices in Java.
+Lecturer: Guhanathan Poravi, Subhaka Bhavanishankar, Niyomal Boteju
+Teaching Method: Workshop-style content delivery
+Learning Objectives
+Understand the core differences between sequential, concurrent, and parallel execution.
+Distinguish between processes and threads in terms of execution overhead and memory allocation. 
+ Implement multithreading in Java using various thread creation strategies. 
+ Explain non-deterministic thread scheduling, context switching, and time slicing. 
+Identify critical sections and race conditions in shared-resource scenarios. 
+Assessment Pattern
+Pass Requirements:
+Minimum 30% required in each assessment component
+Overall module pass mark: 40%
+Both coursework and examination components must be completed
+
+Weekly Schedule
+
+Today’s Plan:
+
+Introduction to Threads & Java Threads
+Sequential vs Concurrent Programming
+
+Sequential Programming means that at any given time, only one task or statement can be executed.
+Example
+Process Task A → Complete Task A → Process Task B → Complete Task B → Process Task C → Complete Task C
+
+Concurrent Programming is the ability to perform multiple tasks simultaneously.
+Process A → Pause A → Process B → Pause B → Resume A → Process C → Pause C → Resume B → Complete A → Complete B → Complete C
+When you write a Java program, by default it is a sequential program - a single-threaded program.
+If you want to perform more than one task at the same time, you need multiple threads.
+Let's start by understanding the basic concepts:
+A program in execution is known as a process
+In concurrent programming, there can be more than one thread - this creates a multithreaded application
+Process vs Thread Approach
+When you wish to perform multiple tasks, there are two approaches:
+1. Multiple Processes Approach
+Create separate processes, with each process performing a task
+Problem: Processes are heavyweight because each process runs in its own memory space
+Issue: Switching between processes is costly (expensive context switching)
+2. Multiple Threads Approach (Preferred)
+Create threads within a single process
+Advantage: Threads run in the same memory space of the process
+Benefit: Switching between threads is much easier and less costly
+
+
+Real-World Analogy
+Imagine you mistakenly scheduled two batches for lectures at the same time. How would you conduct lectures for both batches simultaneously?
+Activity: Get the students examples and discuss
+Process Approach (Less Efficient)
+Put one batch in one lecture hall and the other batch in another lecture hall. Teach batch 1 for 15 minutes and assign them work, then move to the other hall to teach batch 2 for 15 minutes and assign them work, then switch back to batch 1. This constant switching between different locations (memory spaces) is analogous to switching between processes.
+Thread Approach (More Efficient)
+Take a larger lecture hall that can fit both batches. Put batch 1 on one half and batch 2 on the other half. Since both batches are in the same space, switching between them to deliver content is much easier. This is analogous to switching between threads to achieve multitasking.
+
+
+Key Concepts
+Process Characteristics
+A program in execution is known as a process
+A program has a body - in Java, this body is the main() method
+When you run a program, main() is the first method to get executed
+Every process has its own resources and runs in its own memory address space
+Thread Characteristics
+Like a program has a body (main method), each thread also has its own body called the run() method
+Threads are part of the process and share the resources belonging to the process
+Threads are like "programs within a program"
+
+Concurrency vs Parallelism
+Activity: Let us students think...
+
+Concurrency
+Concurrency is the ability to manage multiple tasks during the same period of time.
+Tasks may be switched between rather than executed simultaneously.
+It can work on a single-core processor.
+Example: Downloading a file while browsing the internet.
+Parallelism
+Parallelism is the execution of multiple tasks at the same time.
+It generally requires multiple CPU cores.
+Example: Two CPU cores performing two calculations simultaneously.
+
+Activity:
+In windows open Task Manager  detailed view and try to see the threads by selecting select column 
+In Mac the process is straight forward
+
+Creating Threads in Java
+There are several ways to create threads in Java:
+1. Extending Thread Class
+
+public class MyThread extends Thread {
+    
+    public MyThread(String name) {
+        super(name);    
+    }
+    
+    // Body of the thread
+    @Override
+    public void run() {
+        for(int i = 0; i < 10; i++) {
+  System.out.println(Thread.currentThread().getName() + " : " + i);
+        }
+    }
+}
+
+Activity:
+Write MyThread2 class and write the same program and familiar with other methods available for CurrentThread() method (Except getName())
+Is my thread a specialized class? Single inheritance and its effects. Discuss.
+What is the package which is located the thread class in Java?
+
+
+
+
+
+
+2. Implementing Runnable Interface
+public class RunnableThread implements Runnable {
+
+    // Body of the thread is always the run() method
+    @Override
+    public void run() {
+        for (int i = 0; i < 10; i++) {
+            System.out.println(Thread.currentThread().getName() + ":" + i);
+        }
+    }
+
+    // The entry point to make the program complete
+    public static void main(String[] args) {
+        // 1. Create an instance of your Runnable class
+        RunnableThread myRunnable = new RunnableThread();
+
+        // 2. Pass it to a Thread object
+        Thread thread = new Thread(myRunnable);
+
+        // 3. Start the thread (this automatically calls the run method)
+        thread.start();
+    }
+}
+
+3. Anonymous Class
+3. // Creating and starting the thread using an anonymous class
+Extending Thread class:
+public class ThreadExample {
+    public static void main(String[] args) {
+        // Create a thread
+        Thread myThread = new Thread("MyThreadName") {
+            @Override
+            public void run() {
+                // Code executed by the new thread
+                for (int i = 0; i < 10; i++) {
+                    System.out.println(
+                            Thread.currentThread().getName() + " : " + i
+                    );
+                }
+            }
+        };
+        // Start the thread
+        myThread.start();
+    }
+}
+ Activity – Solve this problem by implementing the runnable interface
+
+4. Lambda Functions
+Using Thread class
+public class LambdaExample {
+
+    public static void main(String[] args) {
+
+        Thread myThread = new Thread(() -> {
+
+            for (int i = 0; i < 10; i++) {
+
+                System.out.println(
+                        Thread.currentThread().getName() + " : " + i
+                );
+            }
+
+        }, "MyThreadName");
+
+        myThread.start();
+    }
+}
+
+Implement the same using Runnable interface and search for pros and cons.
+
+
+5. Implementing Callable Interface
+The Callable interface is used wh en you need a thread that returns a result and can throw checked exceptions. Unlike Runnable, Callable's call() method returns a value.
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+public class MyCallable implements Callable<String> {
+    @Override
+    public String call() throws Exception {
+        return "Result from " + Thread.currentThread().getName();
+    }
+}
+
+// Usage with ExecutorService
+ExecutorService executor = Executors.newFixedThreadPool(2);
+Future<String> future = executor.submit(new MyCallable());
+String result = future.get(); // This will block until result is available
+
+
+Complete Multithreaded Application Example
+
+public class Main {
+    
+    public static void main(String[] args) {
+ System.out.println(Thread.currentThread().getName()); // prints main
+        
+        Thread t1 = new MyThread("Thread 01"); // created a thread object
+        // t1.run(); // WRONG: not multithreaded - still single threaded 
+        // on the main thread the run() method will get executed
+        
+        Thread t2 = new Thread(new RunnableThread(), "Thread 02"); 
+        // Thread 02 enters the NEW state
+        t2.start(); // Thread 02 goes into RUNNABLE state
+        
+        t1.start(); // multithreaded application starts
+        // Thread 01 goes into RUNNABLE state 
+        
+        // Main thread also does some work
+        for (int i = 0; i < 10; i++) {
+   System.out.println(Thread.currentThread().getName() + " : " + i);
+        }
+        
+        Thread t3 = new Thread(() -> {
+            // body of the thread (run method implementation)
+            for (int i = 0; i < 10; i++) {
+   System.out.println(Thread.currentThread().getName() + " : " + i);
+            }
+        }, "Thread 03"); // Thread 03 enters the NEW state
+        
+        t3.start(); // Thread 03 enters the RUNNABLE state
+    }
+}
+Important Notes:
+There are now four threads executing independently of each other
+No resource sharing between them, so no race conditions
+No overlapping issues, meaning no locking is needed
+No deadlocks possible in this scenario
+No inter-thread communication
+
+Activity:
+Examples for a shared resources from the real world and problems.
+Critical Rule: Thread start() Method
+Important: The start() method can only be called once on each thread object.
+Thread t1 = new MyThread("Thread 01");
+t1.start(); // First call - OK
+// t1.start(); // Second call would throw IllegalThreadStateException!
+Why this happens:
+start() can only be called on a thread in the NEW state
+After the first start() call, the thread moves to RUNNABLE state
+Calling start() on a thread in any state other than NEW throws IllegalThreadStateException
+Correct approach if you need to run the same task again:
+Thread t1 = new MyThread("Thread 01");
+t1.start(); // Call start() only once
+
+// Create a new thread object for another execution:
+Thread t1Again = new MyThread("Thread 01 Again");
+t1Again.start();
+
+Thread Scheduling and Time Slicing
+Single Core vs Multi-Core Execution
+Question: Do you need more than one core to execute a multithreaded application?
+Answer: No!
+Concurrent programming and multithreaded programming were invented to work on single-core systems.
+Time Slicing (Quantum) Explained
+Even on a single-core machine, the processor time is divided into small units called quanta (singular: quantum) or time slices.
+How Time Slicing Works:
+CPU Time: |--Q1--|--Q2--|--Q3--|--Q4--|--Q5--|--Q6--|
+Threads:  | T1   | T2   | T3   | T1   | T2   | T3   |
+Key Characteristics:
+Quantum Duration: Typically 10-100 milliseconds
+Round-Robin Scheduling: Each thread gets a turn in a circular fashion
+Preemption: When a quantum expires, the thread is forcibly switched out
+Context Switching: The OS saves the current thread's state and loads the next thread's state
+
+
+
+Thread Priorities and Preemptive Scheduling
+Conceptually, if there are multiple threads with different priorities, the thread with the highest priority should get preference for CPU time.
+Thread Priority Levels
+
+
+
+
+
+
+
+
+public class ThreadPriorityDemo {
+    public static void main(String[] args) {
+        // Create threads with different priorities
+        Thread highPriority = new Thread(() -> {
+            System.out.println("High priority thread running...");
+        }, "HighPriorityThread");
+        Thread normalPriority = new Thread(() -> {
+            System.out.println("Normal priority thread running...");
+        }, "NormalPriorityThread");
+        Thread lowPriority = new Thread(() -> {
+            System.out.println("Low priority thread running...");
+        }, "LowPriorityThread");
+        // Set priorities
+        highPriority.setPriority(Thread.MAX_PRIORITY);   // 10
+        normalPriority.setPriority(Thread.NORM_PRIORITY); // 5
+        lowPriority.setPriority(Thread.MIN_PRIORITY);    // 1
+        // Start threads
+        highPriority.start();
+        normalPriority.start();
+        lowPriority.start();
+    }
+}
+Theoretical Preemptive Scheduling Rules:
+When a high-priority thread becomes RUNNABLE, it should preempt (interrupt) a lower-priority thread
+This would happen even if the lower-priority thread's quantum hasn't expired yet
+This concept is called Fixed Priority Preemptive Scheduling
+Important Reality Check: In practice, thread priorities in Java are platform-dependent hints to the underlying operating system and JVM. Most modern JVMs and operating systems treat priorities as suggestions rather than guarantees. The actual scheduling behavior depends on:
+The specific JVM implementation
+The underlying operating system's scheduler
+System load and other factors
+Critical Rule for Portable Code: Portable Java code should never depend on thread scheduling behavior or priorities. Code that assumes specific scheduling patterns will:
+Behave differently across different platforms
+Fail unpredictably on different JVM implementations
+Create hard-to-debug concurrency issues
+Violate the principle of "write once, run anywhere"
+Best Practice: Never rely on thread priorities for program correctness - they should only be used as performance optimization hints, and your program must work correctly regardless of how threads are actually scheduled.
+Thread highPriorityThread = new Thread(() -> {
+    // Important work
+});
+highPriorityThread.setPriority(Thread.MAX_PRIORITY); // Just a hint!
+
+Thread lowPriorityThread = new Thread(() -> {
+    // Less important work
+});
+lowPriorityThread.setPriority(Thread.MIN_PRIORITY); // Just a hint!
+Thread Execution Order
+Critical Point: The order of thread execution can never be determined - it is non-deterministic.
+If you make any assumptions about the order of execution, you will have program errors!
+
+Why Extending Thread Class Is Not Recommended
+From Programmer's Perspective
+If you inherit from the Thread class, you won't be able to inherit from any other classes in Java because Java supports only single inheritance.
+From Designer's Perspective
+You should use inheritance only when there is a true specialization relationship (Generalization/Specialization).
+Looking at the MyThread class example, there is no real specialization - you just want multithreaded behavior. When all you want is behavior, you should implement an interface instead.
+Best Practice: Implement the Runnable interface and override the run() method for multithreading.
+
+Resource Sharing and Race Conditions
+When threads share resources, problems can arise:
+Race Condition
+When resources are shared between threads, there can be a race condition - multiple threads competing for scarce resources. This can lead to overlapping access to critical sections, potentially causing data loss.
+Reader-Writer Problem
+A classic concurrency problem that illustrates resource sharing challenges:
+Rules for Reader-Writer Problem:
+Multiple Readers: As long as there are 0 writers, you can have one or many readers simultaneously
+Number of Writers = 0 AND 0 ≤ Number of Readers ≤ n
+Single Writer: You can have maximum 1 writer only when there are 0 readers
+Number of Writers = 1 AND Number of Readers = 0
+Mutual Exclusion: Readers and writers cannot access the resource simultaneously
+
+Practical Example: Bank Account Problem
+Let's examine a real-world scenario to understand race conditions:
+Scenario: A Bank Account object is shared between a Career-Minded Wife (CMW) and a House-Based Husband (HBH)
+Wife deposits daily allowance of 20,000
+Husband withdraws 20,000 for expenses
+Shared resource: Bank account object
+Shared variable: Account balance
+Race Condition Scenario (Without Synchronization)
+
+Initial Balance: 20,000
+
+Thread 1 (CMW):          Thread 2 (HBH):
+reads balance: 20,000    reads balance: 20,000  
++20,000                  -20,000
+-----------------        -----------------
+calculates: 40,000       calculates: 0
+writes: 40,000           writes: 0
+
+Final Balance: 0 (WRONG! Should be 20,000)
+What Went Wrong? Both threads accessed the critical section (balance read/write operations) simultaneously, causing data corruption.
+Critical Section
+Any code that accesses shared variables must be protected:
+getBalance() - read operation
+deposit() - write operation
+withdraw() - write operation
+Read Operation: Any method that accesses shared variables but only reads (no updates)
+Write Operation: Any method that updates shared variables
+Solution: Mutual Exclusion with Locks
+Thread 1 (CMW):              Thread 2 (HBH):
+tries to acquire lock       tries to acquire lock
+✓ SUCCEEDS                   ✗ FAILS → BLOCKED state
+reads balance: 20,000        (waiting...)
++20,000
+calculates: 40,000
+writes: 40,000
+releases lock                ✓ acquires lock (unblocked)
+                             reads balance: 40,000
+                             -20,000  
+                             calculates: 20,000
+                             writes: 20,000
+                             releases lock
+
+Final Balance: 20,000 (CORRECT!)
+
+
+
+
+
+
+Thread-Safe Bank Account Implementation
+
+
+import java.math.BigDecimal;
+
+// Shared resource
+public class BankAccount {
+    
+    // Using BigDecimal for monetary values (best practice)
+    private BigDecimal balance;
+    private String accountID;
+    
+    public BankAccount(double initialBalance, String accountID) {
+        this.balance = BigDecimal.valueOf(initialBalance);
+        this.accountID = accountID;
+    }
+    
+    public String getAccountID() {
+        return accountID;
+    }
+    
+    // Critical section - synchronized for thread safety
+    public synchronized BigDecimal getBalance() {
+        return balance;
+    }
+    
+    // Critical section - synchronized for thread safety
+    public synchronized void deposit(double amount) {
+        if (amount > 0) {
+            this.balance = this.balance.add(BigDecimal.valueOf(amount));
+        } else {
+            throw new IllegalArgumentException(amount + " is invalid!");
+        }
+    }
+    
+    // Critical section - synchronized for thread safety
+    public synchronized void withdraw(double amount) {
+        if (amount > 0) {
+            BigDecimal withdrawAmount = BigDecimal.valueOf(amount);
+            if (balance.compareTo(withdrawAmount) >= 0) {
+                this.balance = this.balance.subtract(withdrawAmount);
+            } else {
+                throw new IllegalArgumentException("Insufficient Balance!");
+            }
+        } else {
+            throw new IllegalArgumentException(amount + " is invalid!");
+        }
+    }
+}
+
+
+
+
+
+
+
+
+public class Wife implements Runnable {
+    private BankAccount account;
+    public Wife(BankAccount account) {
+        this.account = account;
+    }
+    @Override
+    public void run() {
+        System.out.println("Wife is depositing money...");
+        account.deposit(5000);
+        System.out.println("Wife deposited Rs. 5000");
+        System.out.println("Balance after wife's deposit: Rs. "
+                + account.getBalance());
+    }
+}
+public class Husband implements Runnable {
+    private BankAccount account;
+    public Husband(BankAccount account) {
+        this.account = account;
+    }
+    @Override
+    public void run() {
+        System.out.println("Husband is withdrawing money...");
+        account.withdraw(3000);
+        System.out.println("Husband withdrew Rs. 3000");
+        System.out.println("Balance after husband's withdrawal: Rs. "
+                + account.getBalance());
+    }
+}
+public class Main {
+    public static void main(String[] args) {
+        // One shared BankAccount object
+        BankAccount account =
+                new BankAccount(10000, "ACC001");
+
+        System.out.println("Account ID: "
+                + account.getAccountID());
+
+        System.out.println("Initial Balance: Rs. "
+                + account.getBalance());
+
+        // Create Runnable objects
+        Wife wife = new Wife(account);
+        Husband husband = new Husband(account);
+
+        // Create Thread objects
+        Thread wifeThread = new Thread(wife, "Wife");
+        Thread husbandThread = new Thread(husband, "Husband");
+
+        // Start both threads
+        wifeThread.start();
+        husbandThread.start();
+
+        // Wait for both threads to finish
+        try {
+            wifeThread.join();
+            husbandThread.join();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+
+        // Final balance
+        System.out.println("Final Balance: Rs. "
+                + account.getBalance());
+    }
+}
+Synchronization Explanation
+The synchronized keyword ensures that:
+Only one thread at a time can execute any synchronized method on the same object
+This implements mutual exclusion for the critical section
+Prevents race conditions and data corruption
+Note: This implementation is more restrictive than the traditional Reader-Writer problem solution, as it allows only one thread (reader or writer) at a time, rather than multiple concurrent readers.
+
+Thread States
+Understanding thread lifecycle is crucial for concurrent programming:
+NEW: Thread object created but not yet started
+RUNNABLE: Thread is ready to run or currently running( ready or running)
+BLOCKED: Thread is waiting to acquire a lock
+WAITING: Thread is waiting indefinitely for another thread
+TIMED_WAITING: Thread is waiting for a specified period
+TERMINATED: Thread has completed execution
+
+
+
+
+
+Key Takeaways
+Concurrent programming enables multiple tasks to execute simultaneously
+Threads are lightweight compared to processes
+Thread execution order is non-deterministic - never assume execution order
+Race conditions occur when multiple threads access shared resources without proper synchronization
+Synchronization mechanisms (like synchronized keyword) prevent race conditions
+Time slicing allows multiple threads to share CPU time on single-core systems
+Implementing Runnable is preferred over extending Thread class
+Critical sections must be protected to ensure thread safety
+Thread start() can only be called once per thread object
+Portable Java code should never depend on scheduling behavior
+
+
+
+
+Working with Thread Names and Identification
+Just like people have names to identify them, threads can have names too. This is especially helpful when debugging or when you have multiple threads running simultaneously.
+Giving Threads Names
+You can assign names to threads in several ways:
+// Method 1: Using Thread constructor with name
+Thread thread = new Thread("My Worker Thread") {
+    public void run() {
+        System.out.println("Running in: " + getName());
+    }
+};
+thread.start();
+// Method 2: Using Runnable with thread name
+Runnable task = new MyRunnable();
+Thread thread = new Thread(task, "Task Worker");
+thread.start();
+System.out.println("Thread name: " + thread.getName());
+Finding the Current Thread
+Sometimes your code needs to know which thread it's currently running in:
+// Get the current thread reference
+Thread currentThread = Thread.currentThread();
+
+// Get the current thread's name
+String threadName = Thread.currentThread().getName();
+System.out.println("I'm running in thread: " + threadName);
+
+Multiple Named Threads Example
+public class NamedThreadExample {
+    public static void main(String[] args) {
+        System.out.println("Main thread: " + Thread.currentThread().getName());
+        
+        // Create 5 worker threads
+        for (int i = 0; i < 5; i++) {
+            new Thread("Worker-" + i) {
+                public void run() {
+System.out.println("Thread: " + getName() + " is working");
+                }
+            }.start();
+        }
+    }
+}
+Important Note: Even though threads are created in order (Worker-0, Worker-1, etc.), they might not execute in the same order due to non-deterministic thread scheduling.
+
+
+
+Thread Sleep and Timing Control
+Sometimes you need to pause a thread's execution for a specific duration. The Thread.sleep() method allows you to do this.
+Basic Thread Sleep
+try {
+    Thread.sleep(3000); // Sleep for 3 seconds (3000 milliseconds)
+    System.out.println("I'm awake now!");
+} catch (InterruptedException e) {
+    System.out.println("Someone woke me up early!");
+}
+Why the try-catch Block?
+While a thread is sleeping, another thread might "interrupt" it (wake it up early). Java requires you to handle this InterruptedException. Most of the time, you can simply acknowledge the interruption and continue or exit gracefully.
+Practical Sleep Example
+public class CountdownTimer implements Runnable {
+    @Override
+    public void run() {
+        for (int i = 5; i >= 1; i--) {
+            System.out.println("Countdown: " + i);
+            try {
+                Thread.sleep(1000); // Wait 1 second between counts
+            } catch (InterruptedException e) {
+                System.out.println("Timer interrupted!");
+                return; // Exit if interrupted
+            }
+        }
+        System.out.println("Time's up!");
+    }
+}
+
+// Usage
+Thread timer = new Thread(new CountdownTimer(), "Countdown Timer");
+timer.start();
+
+
+
+
+Safe Thread Termination
+Why Not Use stop()?
+Java's built-in stop() method is deprecated and dangerous because it can leave shared resources in an inconsistent state. Instead, use cooperative termination patterns.
+Cooperative Termination Pattern
+public class SafeWorker implements Runnable {
+    private volatile boolean shouldStop = false;
+    
+    // Method to signal the thread to stop
+    public void requestStop() {
+        this.shouldStop = true;
+    }
+    
+    // Method to check if we should continue working
+    private boolean shouldKeepWorking() {
+        return !shouldStop;
+    }
+    
+    @Override
+    public void run() {
+        while (shouldKeepWorking()) {
+            // Do the actual work
+            System.out.println("Working...");
+            
+            try {
+                Thread.sleep(1000); // Simulate work
+            } catch (InterruptedException e) {
+                System.out.println("Work interrupted!");
+                break; // Exit if interrupted
+            }
+        }
+        System.out.println("Worker finished gracefully!");
+    }
+}
+
+Using the Safe Termination Pattern
+public class SafeTerminationExample {
+    public static void main(String[] args) {
+        SafeWorker worker = new SafeWorker();
+        Thread thread = new Thread(worker, "Safe Worker");
+        
+        thread.start();
+        
+        try {
+            Thread.sleep(5000); // Let it work for 5 seconds
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+        
+        worker.requestStop(); // Politely ask it to stop
+        System.out.println("Stop request sent!");
+    }
+}
+
+Daemon Threads: Background Workers
+Daemon threads are background helper threads that automatically stop when the main program ends. They're perfect for background tasks like cleanup, monitoring, or periodic maintenance.
+Creating Daemon Threads
+Thread backgroundWorker = new Thread(new Runnable() {
+    @Override
+    public void run() {
+        while (true) {
+            System.out.println("Background maintenance...");
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException e) {
+                break;
+            }
+        }
+    }
+});
+
+backgroundWorker.setDaemon(true); // Make it a daemon thread
+backgroundWorker.start();
+
+System.out.println("Main program is finishing...");
+// The daemon thread will automatically stop when main program ends
+Daemon Thread Characteristics
+Automatic termination: When all non-daemon threads finish, daemon threads are automatically stopped
+Background nature: They don't prevent the JVM from exiting
+Common uses: Garbage collection, background I/O, periodic cleanup tasks
+Real-World Daemon Example
+public class LogCleanupDaemon implements Runnable {
+    @Override
+    public void run() {
+        while (true) {
+            try {
+                Thread.sleep(60000); // Run every minute
+                System.out.println("Cleaning up old log files...");
+                // Actual cleanup logic would go here
+            } catch (InterruptedException e) {
+                System.out.println("Cleanup daemon interrupted");
+                break;
+            }
+        }
+    }
+}
+
+// Usage
+Thread cleanupThread = new Thread(new LogCleanupDaemon(), "Log Cleanup");
+cleanupThread.setDaemon(true);
+cleanupThread.start();
+
+The Dining Philosophers Problem
+Problem Overview
+The Dining Philosophers Problem is a classic synchronization challenge in computer science, originally formulated by Edsger Dijkstra in 1965. It illustrates the complexities of resource sharing, deadlock prevention, and starvation avoidance in concurrent systems.
+The Scenario
+Imagine five philosophers sitting around a circular table:
+Each philosopher alternates between thinking and eating
+Between each pair of philosophers, there's exactly one fork
+To eat, a philosopher must pick up both adjacent forks (left and right)
+Each fork can only be held by one philosopher at a time
+The Rules
+Thinking: Philosophers can think indefinitely without needing resources
+Eating: Must acquire both left and right forks before eating
+Fork Usage: Each fork is a shared resource (mutual exclusion required)
+Sequence: Pick up both forks → eat → put down both forks → return to thinking
+The Problems
+1. Deadlock
+If all philosophers simultaneously pick up their left fork, everyone waits for their right fork (which is someone else's left fork). Nobody can proceed - classic deadlock scenario.
+2. Starvation
+Some philosophers might never get to eat if others monopolize the forks.
+3. Resource Contention
+Multiple philosophers competing for limited resources (forks).
+
+
+Basic Implementation Structure
+// Fork representation
+public class Fork {
+    private boolean inUse = false;
+    
+    public synchronized boolean pickUp() {
+        if (!inUse) {
+            inUse = true;
+            return true;
+        }
+        return false;
+    }
+    
+    public synchronized void putDown() {
+        inUse = false;
+    }
+}
+
+
+
+// Philosopher representation
+public class Philosopher implements Runnable {
+    private final int id;
+    private final Fork leftFork;
+    private final Fork rightFork;
+    
+    public Philosopher(int id, Fork leftFork, Fork rightFork) {
+        this.id = id;
+        this.leftFork = leftFork;
+        this.rightFork = rightFork;
+    }
+    
+    @Override
+    public void run() {
+        while (true) {
+            think();
+            eat();
+        }
+    }
+    
+    private void think() {
+        System.out.println("Philosopher " + id + " is thinking");
+        try {
+            Thread.sleep((int)(Math.random() * 1000));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+    
+    private void eat() {
+        // Attempt to acquire both forks
+        if (leftFork.pickUp()) {
+            if (rightFork.pickUp()) {
+                System.out.println("Philosopher " + id + " is eating");
+                try {
+                    Thread.sleep((int)(Math.random() * 1000));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                rightFork.putDown();
+            }
+            leftFork.putDown();
+        }
+    }
+}
+Setting Up the Table
+public class DiningPhilosophers {
+    public static void main(String[] args) {
+        final int NUM_PHILOSOPHERS = 5;
+        
+        // Create forks
+        Fork[] forks = new Fork[NUM_PHILOSOPHERS];
+        for (int i = 0; i < NUM_PHILOSOPHERS; i++) {
+            forks[i] = new Fork();
+        }
+        
+        // Create philosophers
+        Thread[] philosophers = new Thread[NUM_PHILOSOPHERS];
+        for (int i = 0; i < NUM_PHILOSOPHERS; i++) {
+            Fork leftFork = forks[i];
+            Fork rightFork = forks[(i + 1) % NUM_PHILOSOPHERS];
+            
+            philosophers[i] = new Thread(
+                new Philosopher(i, leftFork, rightFork), 
+                "Philosopher-" + i
+            );
+        }
+        
+        // Start all philosophers
+        for (Thread philosopher : philosophers) {
+            philosopher.start();
+        }
+    }
+}
+Real-World Applications
+This problem models many computing scenarios:
+Database Systems: Multiple transactions competing for locks on database records
+Operating Systems: Processes competing for system resources (memory, CPU, I/O devices)
+Network Programming: Threads accessing shared network connections
+Distributed Systems: Nodes competing for distributed resources
+
+Solution Strategies (Advanced Topic)
+Resource Ordering: Always acquire resources in a predetermined order
+Timeout: Don't wait indefinitely for resources
+Semaphore: Limit the number of philosophers who can attempt to eat simultaneously
+Monitor: Use higher-level synchronization constructs
+The Dining Philosophers Problem serves as an excellent foundation for understanding advanced synchronization techniques covered in later lectures.
+
+Understanding these fundamental concepts - from basic thread management to classic synchronization problems - is essential before moving on to more advanced topics like thread groups, advanced synchronization techniques, monitors, and semaphores.
+
+| Assessment Type | Assessment Name | Weighting | Minimum Mark Required
+| Coursework | Coursework | 50% | 30.00
+| Examination - Closed Book | Concurrent Programming | 50% | 30.00
+| Week | Lecture Topic | Tutorial Activity (Coursework Work)
+| 1 | Introduction to Threads & Java Threads | Simple Thread Creation & Execution
+| 2 | Thread Synchronization and Producer-Consumer | Synchronizing Threads in a Shared Resource Scenario
+| 3 | Thread Life Cycle and Reader-Writer Problem | Thread Life Cycle and Reader-Writer Problem with Multi slot
+| 4 | Java Semaphores | Semaphore based Thread Coordination
+| 5 | Java Executors and Thread Pools | Implementing a Thread Pool for Concurrent Tasks
+| 6 | Custom Thread Pool Executor Class | Producer Consumer Tasks with Custom Thread Pool Executor Class
+| 7 | Callable, Future | Thread Creation with Callable Interface
+| 8 | Virtual Threads | Modern Concurrency with Virtual Threads
+| 9 | Concurrent Data Structures, Atomic Variables, and Blocking Queue | Use of Atomic Variables and Concurrent Data Structures
+| 10 | Managing Deadlocks, Starvation, and LiveLock | Handling Deadlocks, Starvation, and Livelocks
+| 11 | Revision | Revision
+| What is Concurrent Programming,
+| Sequential vs Concurrent Programming
+| Concurrency vs Parallelism
+| Process vs Thread
+| Multi Process vs Multi Thread
+| Thread Characteristics
+| Time Slicing and Context Switching
+| Creation of Thread in Java (Thread Class, Runnable Interface, Lambda, Anonymous, Callable)
+| Why Extending the Thread Class is Not Recommended
+| start() vs run()
+| Thread Scheduling
+| Thread Priority and Preemptive Scheduling
+| Order of thread execution
+| Resource Sharing and Race Condition 
+| Introduction to Synchronization, Critical Section and Mutual Exclusion
+| Aspect | Process | Thread
+| Definition | Independent program with its own memory space | Lightweight unit of execution within a process
+| Isolation | Processes are isolated from each other | Threads share memory within the same process
+| Overhead | Higher (needs separate memory, context switching) | Lower (shares memory, faster context switching)
+| Failure impact | One process crash doesn’t affect others | A faulty thread can crash the whole process
+| Example | Chrome, Word, Spotify (each is a process) | Rendering, input handling, networking inside Chrome

@@ -1,0 +1,72 @@
+<<493>>
+Phase 0: all 3 are registered and wait for each other. Phase 1: still 3, but at the end Worker C leaves with «arriveAndDeregister()». Phase 2: only A and B take part; they never wait for C again. After phase 2 both deregister, the registered count falls to 0, and the phaser terminates.
+<<494>>
+A registered party that dies without arriving or deregistering leaves the phase **stuck forever**. Put «arriveAndDeregister()» in a «finally» for workers that might fail.
+<<495>>
+Register **before** the thread starts using the phaser; starting a thread doesn't register it. «arriveAndAwaitAdvance()» on a phaser with no unarrived parties throws «IllegalStateException». And «arrive()» doesn't wait, so don't use it where you need to synchronise.
+<<496>>
+Once terminated (all deregistered, «forceTermination()», or «onAdvance» returned true): «isTerminated()» is true, «getPhase()» is negative, waiting threads are released, and registering again can't restart it.
+<<497>>
+Week 9 code, «GroupProject.java»: four students work on a project in stages, sharing «new Phaser(4)». The stages are: collect data, prepare slides, give the presentation.
+<<498>>
+All four students collect data and prepare slides, calling «arriveAndAwaitAdvance()» after each stage so nobody moves on early. Then Student 1 leaves the group with «arriveAndDeregister()». The other three give the presentation and deregister too, which brings the parties to 0 and terminates the phaser.
+<<499>>
+«Phaser p = new Phaser(1); p.arriveAndDeregister(); System.out.println(p.isTerminated());» What is printed?
+<<500>>
+**true**. The only party arrived and left, so registered parties became 0; the default «onAdvance» returns true and the phaser terminates.
+<<501>>
+When would you choose a Phaser over a CyclicBarrier?
+<<502>>
+When the number of threads **changes** between stages (workers join after phase 1 or leave after phase 2), or you want explicit phase numbers and control over when it terminates. For a fixed group, a CyclicBarrier is simpler.
+<<503>>
+Exchanger: two threads swap objects
+<<504>>
+The delivery van drops off its empty crates and drives away with full ones. Neither side stops to unpack; they just swap.
+<<505>>
+«V got = exchanger.exchange(mine)»: the first thread waits, the second triggers the swap, each gets the **other's** object. Pairs of two, reusable, swaps **references** (not copies).
+<<506>>
+exactly two per swap
+<<507>>
+first one waits
+<<508>>
+swaps references
+<<509>>
+Two children swapping trading cards at the playground: whoever gets there first waits; when both are there they swap; each goes home with the other's card. That's an [[Exchanger|exchanger]].
+<<510>>
+Thread A arrives with a full box and waits. Thread B arrives with an empty box. The swap happens atomically: A leaves with the empty box, B with the full one. The same Exchanger can be used again for the next swap.
+<<511>>
+«Exchanger<String> ex = new Exchanger<>();» · «String got = ex.exchange(mine);» blocks until a partner arrives and may throw «InterruptedException» · «ex.exchange(mine, 5, TimeUnit.SECONDS)» throws «TimeoutException» if nobody comes.
+<<512>>
+Main use, **buffer swapping**: a producer fills a list while the consumer processes another; when the producer's list is full they swap lists instead of copying items one by one.
+<<513>>
+It swaps **references**, not contents. After the swap the list you handed over belongs to the other thread: stop touching it. Always keep what comes back: «buffer = exchanger.exchange(buffer);».
+<<514>>
+Bug in the notes' «BufferExchangeExample»: the producer writes «exchanger.exchange(buffer);» and throws away what comes back. So it keeps filling the list it just handed over, and producer and consumer end up using the same «ArrayList» at once: a race. The fix is to keep the returned list: «buffer = exchanger.exchange(buffer);».
+<<515>>
+More than two threads may share one Exchanger, but each exchange still pairs **two**, chosen by arrival order, not by name. If A must swap with B specifically, give them their own Exchanger.
+<<516>>
+Exchanger compared with [[BlockingQueue|blockingqueue]]. An Exchanger is for exactly two threads that **swap** objects: nothing is stored, and each waits until its partner arrives. A BlockingQueue is a one-way hand-off that **stores** items, and any number of producers and consumers can use it.
+<<517>>
+A timeout or interrupt only ends **your** wait. It doesn't cancel or stop the partner thread; each side handles its own exceptions.
+<<518>>
+Week 9 code, «PackageDelivery.java»: two delivery workers share one Exchanger. Worker 1 holds "Package B" and Worker 2 holds "Package A".
+<<519>>
+Each worker calls «exchange()» with its own package and waits for the other. After the swap, each prints the package it received, so Worker 1 prints "Package A" and Worker 2 prints "Package B". (The file writes the raw «new Exchanger()»; «new Exchanger<>()» avoids the compiler's unchecked warning.)
+<<520>>
+Thread A calls «exchanger.exchange(data)» but no other thread ever calls «exchange» on that Exchanger. What happens?
+<<521>>
+A blocks **forever** (until interrupted). With «exchange(data, 3, SECONDS)» it would get a «TimeoutException» after 3 s instead.
+<<522>>
+Five producer threads send orders to two consumer threads. Exchanger or BlockingQueue?
+<<523>>
+**BlockingQueue**. It stores items and supports many producers and consumers with one-way hand-off. Exchanger pairs exactly two threads swapping objects.
+<<524>>
+Choosing the right synchronizer
+<<525>>
+Different jobs, different tools: a stopwatch, a meeting bell, a turnstile, a swap tray. Picking the wrong one still "works" until it hangs.
+<<526>>
+Thread ends → «join()». N signals → **latch**. Same group meets every round → **barrier**. Group changes between rounds → **Phaser**. Two threads swap → **Exchanger**. At most k at once → **Semaphore**. Hand items along → **BlockingQueue**.
+<<527>>
+latch = one-shot count
+<<528>>
+barrier = fixed group, rounds

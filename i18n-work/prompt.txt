@@ -1,0 +1,12 @@
+Translate every block below from English into clear, natural Sinhala for Sri Lankan university students learning Java concurrent programming. Follow these rules exactly:
+
+1. Keep every marker line such as <<12>> exactly as it is, on its own line, in the same order. Translate every block; do not skip, merge or add blocks.
+2. Text inside « » is Java code. Copy it character for character, including the « and » marks. Never translate or change anything inside « ».
+3. Copy links written as [[word]] or [[label|key]] exactly as they are (keep them in English).
+4. Keep **bold** markers, putting them around the matching Sinhala words.
+5. Keep these in English (Latin letters): Java class, method and keyword names (Thread, Runnable, synchronized, volatile, ReentrantLock, Semaphore, ExecutorService, Future, Callable, BlockingQueue…), thread state names (NEW, RUNNABLE, BLOCKED, WAITING, TIMED_WAITING, TERMINATED), and common technical words a Sri Lankan lecturer would say in English: thread, lock, deadlock, livelock, race condition, semaphore, permit, buffer, queue, producer, consumer, thread pool, mutex, monitor, CPU, core, JVM, OS.
+6. Keep " · " separators, line breaks, numbers, units, placeholders like {0} and {1}, and HTML tags like <b>, <kbd> exactly where they belong.
+7. Write naturally, as a friendly tutor would explain it, not word for word.
+
+Reply with ONLY the translated blocks inside a single ```text code block, nothing before or after it.
+

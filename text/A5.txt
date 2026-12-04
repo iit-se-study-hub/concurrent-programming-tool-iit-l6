@@ -1,0 +1,117 @@
+#### A5 = W5 Lecture Notes + Week Codes/Lecture 5 Activity.pdf (4 pages)
+
+=== A5-01 ===
+Student Exercise: Single-Slot Car Park Using a Semaphore
+Question
+You are required to develop a Java program to simulate a car park with 
+only one parking space using threads and a semaphore.
+The car park can accommodate only one car at a time. If a car arrives while 
+another car is parked, it must wait until the parking space becomes 
+available.
+Requirements
+1. Create a class called ParkingLot.
+2. Use a Semaphore initialized with 1 permit to represent the single 
+parking space.
+3. Create a method called parkCar(String carName) that:
+o
+Acquires a permit before allowing a car to park.
+o
+Prints a message when the car parks.
+o
+Simulates the car staying in the parking space for 2 seconds 
+using Thread.sleep(2000).
+o
+Prints a message when the car leaves the parking lot.
+o
+Releases the permit so another car can park.
+4. Use try-finally to ensure that the permit is released after the car 
+finishes parking.
+5. In the main() method, create five cars, each running in a separate 
+thread.
+6. Start all five threads and observe the output.
+Expected behavior
+Your output may appear in a different order each time you run the program. 
+However, only one car should occupy the parking space at any given 
+time.
+Example output:
+Car 2 parked.
+Car 2 is leaving the parking lot.
+
+=== A5-02 ===
+Car 4 parked.
+Car 4 is leaving the parking lot.
+Car 1 parked.
+Car 1 is leaving the parking lot.
+Car 5 parked.
+Car 5 is leaving the parking lot.
+Car 3 parked.
+Car 3 is leaving the parking lot.
+Questions to answer
+1. What is the purpose of initializing the semaphore with one permit?
+2. What happens when two or more cars try to park at the same time?
+3. What would happen if the semaphore were initialized with new 
+Semaphore(2) instead?
+4. Why should release() be placed inside a finally block?
+5. Does Thread.sleep(2000) release the semaphore permit 
+automatically? Explain your answer.
+Note: You do not need to use an ArrayList or multiple semaphores for this 
+exercise. One semaphore is sufficient to control access to the single parking 
+space.
+Student Exercise: Multi-Slot Car Park Using Semaphores
+Question
+You are required to develop a Java program to simulate a car park with 
+five parking spaces using threads and semaphores.
+The car park has a limited capacity of five cars. If all spaces are occupied, 
+any arriving car must wait until a space becomes available.
+Requirements
+1. Create a class called ParkingLot.
+
+=== A5-03 ===
+2. Use a counting semaphore initialized with five permits to represent 
+the available parking spaces.
+3. Create a method called parkCar(String carName) that:
+o
+Acquires a permit before allowing a car to park.
+o
+Prints a message when the car enters the parking lot.
+o
+Simulates the car occupying the space for 3 seconds using 
+Thread.sleep(3000).
+o
+Prints a message when the car leaves the parking lot.
+o
+Releases the permit when the car leaves, allowing another car 
+to enter.
+4. Use a try-finally block to ensure the permit is released after a car 
+successfully acquires it and finishes using the space.
+5. In the main() method, create eight cars, each running in a separate 
+thread.
+6. Start all eight threads and observe the output.
+Expected behavior
+
+A maximum of five cars can occupy the parking lot at the same time.
+
+If five cars are already parked, the remaining cars must wait.
+
+When a car leaves, another waiting car can acquire the available 
+permit.
+
+The order in which cars enter the parking lot may vary each time you 
+run the program.
+Example output:
+Car 3 entered the parking lot.
+Car 1 entered the parking lot.
+Car 5 entered the parking lot.
+Car 2 entered the parking lot.
+Car 4 entered the parking lot.
+Car 3 left the parking lot.
+
+=== A5-04 ===
+Car 6 entered the parking lot.
+...
+The output is illustrative; thread scheduling means the actual order may 
+differ.
+Note: For this exercise, one counting semaphore is sufficient. You do not 
+need an ArrayList, a separate mutex, or a second semaphore because the 
+main requirement is to limit the number of cars using the parking spaces 
+simultaneously.

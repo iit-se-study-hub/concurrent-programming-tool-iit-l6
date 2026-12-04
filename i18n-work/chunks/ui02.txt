@@ -1,0 +1,296 @@
+<<9163>>
+threads
+<<9164>>
+queued
+<<9165>>
+finished
+<<9166>>
+rejected
+<<9167>>
+lost tasks
+<<9168>>
+Everyday idea
+<<9169>>
+Picture it
+<<9170>>
+The Java
+<<9171>>
+In the week code
+<<9172>>
+Check yourself
+<<9173>>
+Exam trap
+<<9174>>
+Page check
+<<9175>>
+Concurrency
+<<9176>>
+Create
+<<9177>>
+sleep/join
+<<9178>>
+Priority
+<<9179>>
+Races
+<<9180>>
+volatile
+<<9181>>
+Lock choice
+<<9182>>
+States
+<<9183>>
+wait/notify
+<<9184>>
+Lock+Cond
+<<9185>>
+Buffers
+<<9186>>
+Read/Write
+<<9187>>
+Semaphore
+<<9188>>
+Sem uses
+<<9189>>
+3 sems
+<<9190>>
+Deadlock
+<<9191>>
+Pools
+<<9192>>
+TPE
+<<9193>>
+Future
+<<9194>>
+Virtual
+<<9195>>
+Race condition
+<<9196>>
+Thread life cycle
+<<9197>>
+Producer–consumer
+<<9198>>
+Thread pool
+<<9199>>
+start() asks the JVM for a new thread.
+<<9200>>
+run() is just a method call on main: this thread object stays NEW.
+<<9201>>
+Sleeping keeps any lock it holds.
+<<9202>>
+wait() releases the lock and waits for notify.
+<<9203>>
+Timed wait: back after 500 ms or a notify.
+<<9204>>
+Waits until the other thread ends.
+<<9205>>
+Wants the monitor lock; must wait for it.
+<<9206>>
+The thread is finished for good.
+<<9207>>
+IllegalThreadStateException: a thread can be started only once.
+<<9208>>
+Got the lock, carries on.
+<<9209>>
+Woken, but must win the lock back first (the notifier still holds it).
+<<9210>>
+Re-acquired the lock, returns from wait().
+<<9211>>
+join() returns.
+<<9212>>
+Wakes with InterruptedException.
+<<9213>>
+Back to work.
+<<9214>>
+Wakes early with InterruptedException.
+<<9215>>
+IllegalThreadStateException: a terminated thread can't be restarted.
+<<9216>>
+Time is up, but wait(500) must re-acquire the lock first.
+<<9217>>
+Notified early; must re-acquire the lock.
+<<9218>>
+Interrupted; re-acquires the lock, then throws InterruptedException.
+<<9219>>
+Dock right
+<<9220>>
+Dock left
+<<9221>>
+Dock bottom
+<<9222>>
+Move these controls to the right
+<<9223>>
+Move these controls to the left
+<<9224>>
+Move these controls to the bottom
+<<9225>>
+yes
+<<9226>>
+no
+<<9227>>
+Show the marking points
+<<9228>>
+Hide the marking points
+<<9229>>
+Hide answer
+<<9230>>
+Start timer
+<<9231>>
+Resume
+<<9232>>
+6SENG006C Concurrent Programming · Weeks 1–8 · every point links to its page
+<<9233>>
+Lessons
+<<9234>>
+Recall
+<<9235>>
+Practice drill
+<<9236>>
+Code walkthroughs
+<<9237>>
+Playground
+<<9238>>
+Exam prep
+<<9239>>
+Words
+<<9240>>
+Voice
+<<9241>>
+Speed
+<<9242>>
+Test voice
+<<9243>>
+Stop
+<<9244>>
+Tap the round speaker button on any block to hear just that block. Voices come from your device, so Edge on Windows usually sounds the most natural.
+<<9245>>
+This device has no Sinhala voice, so Sinhala text may be skipped or read badly. Microsoft Edge on Windows has Sinhala voices (Thilini, Sameera).
+<<9246>>
+If you remember one thing
+<<9247>>
+The pages for this topic: tap one to check it
+<<9248>>
+Simple
+<<9249>>
+Lecture
+<<9250>>
+Exam
+<<9251>>
+Recall: say each point out loud first, then press to check it.
+<<9252>>
+← Topic
+<<9253>>
+← Point
+<<9254>>
+Next point →
+<<9255>>
+Topic →
+<<9256>>
+next point · topics · timer
+<<9257>>
+Practice questions on this topic
+<<9258>>
+All questions
+<<9259>>
+Needs practice
+<<9260>>
+Answer out loud or in the pad below first, then reveal.
+<<9261>>
+‹ Prev
+<<9262>>
+Reveal answer
+<<9263>>
+Nailed it
+<<9264>>
+Practise again
+<<9265>>
+Next ›
+<<9266>>
+Your working
+<<9267>>
+Sketch
+<<9268>>
+Pen
+<<9269>>
+Eraser
+<<9270>>
+Undo
+<<9271>>
+Clear sketch
+<<9272>>
+Programs from your week-code folders, explained one piece at a time. Red pieces are real bugs in the file, worth knowing for the exam.
+<<9273>>
+Long questions in the style of the module's revision and exam sheets. Write your answer first, then open the marking points and tick the ones you made. Your answers and ticks stay on this device.
+<<9274>>
+Every technical word from the slides in everyday language, with how it looks in Java. Dotted words anywhere on this page show the same explanation when you hover over or tap them.
+<<9275>>
+Zoom
+<<9276>>
+Close ✕
+<<9277>>
+Theme
+<<9278>>
+White theme
+<<9279>>
+Blue theme
+<<9280>>
+OLED black theme
+<<9281>>
+Language
+<<9282>>
+English
+<<9283>>
+Mode
+<<9284>>
+Study time this session
+<<9285>>
+Voice and speed for read-aloud
+<<9286>>
+Topics
+<<9287>>
+Depth
+<<9288>>
+Plain English and analogies, less code
+<<9289>>
+Everything the lecture covers
+<<9290>>
+Only what tends to be tested
+<<9291>>
+Lesson controls
+<<9292>>
+Previous topic (←)
+<<9293>>
+Previous topic
+<<9294>>
+Previous point (PageUp)
+<<9295>>
+Previous point
+<<9296>>
+Next point (Space)
+<<9297>>
+Next point
+<<9298>>
+Next topic (→)
+<<9299>>
+Next topic
+<<9300>>
+Topic
+<<9301>>
+Questions you marked as nailed
+<<9302>>
+Previous question
+<<9303>>
+Next question
+<<9304>>
+Type your answer or working here
+<<9305>>
+Sketch area: draw with a mouse, pen or finger
+<<9306>>
+Search a word, e.g. deadlock, volatile, Future
+<<9307>>
+Search the word list
+<<9308>>
+Page viewer
+<<9309>>
+Previous page
+<<9310>>
+Next page

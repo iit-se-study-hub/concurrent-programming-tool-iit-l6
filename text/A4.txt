@@ -1,0 +1,93 @@
+#### A4 = W4 Lecture Notes + Week Codes/Week 4 Lecture Activity.pdf (3 pages)
+
+=== A4-01 ===
+Question: Multi-Slot Producer–Consumer Problem — Smart Parking System
+A smart parking system uses vehicle detection sensors to detect vehicles entering a parking area. 
+Each time a vehicle is detected, the sensor generates a vehicle record and places it in a shared 
+buffer. The parking management system retrieves these records from the buffer and processes 
+them to update the parking information.
+The shared buffer has a maximum capacity of 8 vehicle records.
+Develop a Java program to simulate this system using two threads:
+1. Producer Thread: Represents the vehicle detection sensor. It generates vehicle records 
+and inserts them into the shared buffer.
+2. Consumer Thread: Represents the parking management system. It retrieves vehicle 
+records from the buffer and processes them.
+Use a thread-safe mechanism to ensure that:
+
+The producer waits when the buffer is full.
+
+The consumer waits when the buffer is empty.
+
+Both threads access the shared buffer safely without race conditions.
+Demonstrate the operation of the system by producing and processing five vehicle records.
+Student Record Management Using Read-Write Locks
+Objective
+Develop a Java application that manages student records using multiple threads. Use 
+ReentrantReadWriteLock to ensure thread-safe access when multiple threads read and update 
+student information concurrently.
+Problem Statement
+A school maintains student records containing a student's name and grade. Multiple students may 
+access their records to view their details, while teachers may update the student's name and 
+grade.
+Since multiple threads may attempt to access the same record simultaneously, you must 
+implement a locking mechanism to maintain data consistency and prevent concurrent updates 
+from interfering with read operations.
+Requirements
+Part 1: Create the Student class
+
+=== A4-02 ===
+1. Create a class named Student.
+2. Declare two private fields: name of type String and grade of type int.
+3. Create a constructor to initialize both fields.
+4. Implement getter and setter methods for both fields.
+Part 2: Create the StudentRecord class
+1. Create a class named StudentRecord that stores a reference to a Student object.
+2. Use ReentrantReadWriteLock to manage concurrent access.
+3. Implement a method named getStudentRecord() that:
+o
+Acquires a read lock before accessing the student details.
+o
+Prints the current thread's name.
+o
+Displays the student's name and grade.
+o
+Simulates a delay of 100 milliseconds while reading.
+o
+Releases the read lock safely, even if an exception occurs.
+4. Implement a method named updateStudent(String name, int grade) that:
+o
+Acquires a write lock before modifying the student details.
+o
+Updates the student's name and grade.
+o
+Prints the current thread's name and the updated details.
+o
+Releases the write lock safely.
+Part 3: Create the RecordMain class
+1. Create an initial student record with the name "Subhaka" and grade 90.
+2. Create five reader threads named Student 0 through Student 4.
+3. Each reader thread must call getStudentRecord().
+4. Create two teacher threads:
+o
+Teacher 1: Updates the student's name to "Shankar" and grade to 84.
+o
+Teacher 2: Updates the student's name to "Subhaka Shankar" and grade to 95.
+5. Start both teacher threads and all five reader threads.
+Questions for Discussion
+
+=== A4-03 ===
+1. Why is ReentrantReadWriteLock suitable for this application?
+2. What is the difference between a read lock and a write lock?
+3. Can multiple reader threads access the record simultaneously?
+4. Can a reader access the record while a teacher is updating it?
+5. Can both teachers update the record simultaneously?
+6. Is the program's output always in the same order? Explain why or why not.
+7. Why should unlock() be called inside a finally block?
+8. What could happen if the shared student record were modified without acquiring the 
+write lock?
+Expected Outcome
+The program should allow concurrent reads while ensuring that updates are performed 
+exclusively. Readers must not observe a partially updated record, and the program should 
+demonstrate how read-write locks help maintain thread safety.
+Submission: Submit the three Java source files (Student.java, StudentRecord.java, and 
+RecordMain.java) along with a sample program output and answers to the discussion questions.

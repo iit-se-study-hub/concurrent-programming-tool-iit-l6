@@ -1,0 +1,70 @@
+<<238>>
+Your Week 6 «MultiSlotSharedBuffer» uses the three-semaphore idea (5 empty, 0 occupied, 1 mutex), but «removeItem()» ignores the result of «tryAcquire(2 ms)». Open it in **Code walkthroughs** to see why that breaks.
+<<239>>
+Buffer capacity 10. What are the starting values of «empty», «full» and «mutex»?
+<<240>>
+«empty» = 10, «full» = 0, «mutex» = 1.
+<<241>>
+Why does the producer call «full.release()» **after** «mutex.release()» and not before adding the item?
+<<242>>
+«full» announces "an item is ready". Releasing it before the item is in the buffer would let a consumer try to remove something that isn't there. Releasing the mutex first also keeps the critical section as short as possible.
+<<243>>
+Deadlock, livelock and starvation
+<<244>>
+Five philosophers, five forks. If everyone grabs their left fork at once, nobody ever gets a right one.
+<<245>>
+Deadlock needs all four: mutual exclusion, hold-and-wait, no preemption, circular wait. Break one, usually circular wait, by **always taking locks in the same order**.
+<<246>>
+4 Coffman conditions
+<<247>>
+lock ordering
+<<248>>
+tryLock + back off
+<<249>>
+The dining philosophers (Dijkstra, 1965): five philosophers think and eat; to eat each needs **both** neighbouring forks; a fork can only be held by one. If all pick up the left fork together, each waits forever for the right one.
+<<250>>
+[[deadlock]]: two or more threads blocked forever, each waiting for something another holds. Classic: Thread A holds Lock1 and wants Lock2; Thread B holds Lock2 and wants Lock1.
+<<251>>
+A deadlock needs all four of these at once: · **mutual exclusion**: a resource can be held by only one thread · **hold and wait**: a thread keeps what it holds while waiting for more · **no preemption**: nobody can take a resource away from a thread · **circular wait**: T1 waits for T2, T2 waits for T3, …, and the last waits for T1. Break any one and deadlock can't happen.
+<<252>>
+Ways to prevent deadlock: · **lock ordering**: every thread takes locks in the same global order, so a circle can't form · «tryLock(timeout)»: if the second lock doesn't come in time, give up, release what you hold and retry later · one bigger lock covering everything (simpler, but less concurrency) · lock-free classes such as «AtomicInteger» that use no locks at all.
+<<253>>
+Five philosophers sit round a table numbered 0–4, with fork i on each one's left and fork (i+1) mod 5 on the right. Each fork is a «Semaphore(1)». If everyone picks up their left fork first, all hold one fork and wait forever.
+<<254>>
+The fix: each philosopher picks up the **lower-numbered** fork first, «min(left, right)», then «max(left, right)». Philosopher 4 now reaches for fork 0 before fork 4, the opposite way round to everyone else, so the circle of waiting can't close.
+<<255>>
+Week 3 bank transfer demo: three transfers run at the same time, account 1 to 2, account 2 to 3 and account 3 to 1. Each «transfer» locks its own account and then the other one.
+<<256>>
+The three transfers form the same circle as the dining philosophers: each one holds one account's lock and waits for the next account, so all three can deadlock. Fix: always lock the two accounts in a fixed order, for example the lower account number first.
+<<257>>
+[[livelock]]: threads are **not** blocked; they keep reacting to each other and get nowhere, like two people stepping aside in a corridor forever. Fix: random back-off before retrying, or a priority rule.
+<<258>>
+[[starvation]]: a thread could run but rarely or never gets the resource, e.g. with unfair locks, constant readers starving a writer, or low priority. Fix: fair locks/semaphores (FIFO) or ageing.
+<<259>>
+Detecting deadlock: a thread dump shows threads BLOCKED on each other in a cycle (a wait-for graph with a loop). Recovery means interrupting or killing one thread, a last resort.
+<<260>>
+Name the four conditions that must all hold for a deadlock.
+<<261>>
+Mutual exclusion, hold and wait, no preemption, circular wait.
+<<262>>
+How is livelock different from deadlock?
+<<263>>
+In deadlock the threads are blocked and do nothing. In livelock they are active (RUNNABLE, using CPU and changing state) but keep undoing each other, so there is still no progress.
+<<264>>
+Thread pools and the Executor framework
+<<265>>
+A restaurant kitchen with a fixed team of chefs: orders queue on the counter and whoever is free cooks the next one.
+<<266>>
+Creating a thread per task is expensive (≈1 MB stack, OS calls). A pool reuses a few threads: you **submit tasks**, the ExecutorService runs them.
+<<267>>
+always shutdown()
+<<268>>
+Each new thread costs memory (about 1 MB of stack), a system call, scheduler set-up and later clean-up. For a 10 µs task you can spend 5–10× longer creating the thread than doing the work.
+<<269>>
+Picture a web server that starts a new thread for every request. At 10,000 requests that is about 12 GB of thread stacks plus constant switching between threads, and it ends in «OutOfMemoryError». A [[thread pool]] of 20 threads handles the same load by **reusing** the same 20 threads for request after request.
+<<270>>
+The hierarchy: · «Executor»: one method, «execute(Runnable)» · «ExecutorService» extends it with «submit», «shutdown», «shutdownNow», «awaitTermination», «invokeAll», «invokeAny» · «ThreadPoolExecutor»: the real implementation · «Executors»: a **factory** class of ready-made pools.
+<<271>>
+«Executors.newFixedThreadPool(n)»: n threads, **unbounded** «LinkedBlockingQueue». Good for steady load; risk: the queue can grow until memory runs out.
+<<272>>
+«newCachedThreadPool()» keeps no threads when idle, creates a new one whenever a task finds every thread busy (with no upper limit), and lets a thread die after 60 s with nothing to do. Its queue (a «SynchronousQueue») can't store tasks, only hand them over. Good for many short, bursty tasks; the risk is thousands of threads if tasks are long or arrive fast.

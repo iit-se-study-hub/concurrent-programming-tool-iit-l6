@@ -1,0 +1,157 @@
+#### T7 = W7 Lecture Notes + Week Codes/Tutorial 7- Executors.pdf (6 pages)
+
+=== T7-01 ===
+Question 01: Processing Student Marks Using ExecutorService [10 
+Marks]
+A university needs to process student marks. Each student has a separate 
+task to calculate their final mark. Instead of creating individual threads 
+manually, the university wants to use an ExecutorService with a fixed thread 
+pool.
+The Student class and StudentMarkCalculation class are already 
+implemented.
+Complete the missing sections of the Main class to satisfy the following 
+requirements:
+1. Create an ExecutorService using a fixed thread pool of 2 threads.
+2. Store five student objects in an ArrayList.
+3. Submit each student's calculation task to the executor using submit().
+4. Each task must print the executing thread's name, student's name, 
+final mark, and module outcome.
+5. Shut down the executor after submitting all tasks.
+6. Explain why all five tasks do not execute simultaneously.
+Question 02 – Processing customer support requests using 
+CachedThreadPool [10 marks]
+A customer support centre receives service requests from customers. Each 
+request must be processed independently. The number of incoming requests 
+may vary, and the system should create additional worker threads when 
+required. Instead of manually creating threads, the centre wants to use an 
+ExecutorService with a cached thread pool.
+The SupportRequest class is already implemented.
+public class SupportRequest {
+    private String customerName;
+    private String description;
+    public SupportRequest(String customerName,
+                          String description) {
+
+=== T7-02 ===
+        this.customerName = customerName;
+        this.description = description;
+    }
+    public void processRequest() {
+        System.out.println(
+            Thread.currentThread().getName()
+            + " processing request from "
+            + customerName
+            + ": " + description
+        );
+        try {
+            Thread.sleep(2000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+Complete the missing sections of the Main class.
+Requirements:
+1. Create a RequestProcessor class that implements Runnable Interface 
+and call the processRequest() in run method
+2. Create an ExecutorService using Executors.newCachedThreadPool().
+3. Create five customer support requests.
+4. Submit all five request-processing tasks to the executor using 
+submit().
+5. Each task should print the customer name, request description, and 
+executing thread name.
+6. Shut down the executor after submitting all tasks.
+
+=== T7-03 ===
+Question 03 – Processing bank transactions using 
+SingleThreadExecutor [10 marks]
+A bank needs to process customer transactions in a controlled manner. To 
+avoid multiple transactions executing simultaneously, the bank wants to use 
+an ExecutorService with a single worker thread.
+Each transaction must be processed sequentially in submission order.
+.
+Complete the missing sections of the Main class.
+Requirements:
+1. Create a Bank Transaction class with transactionId, customerName 
+and amount. Implement a method process transaction that prints 
+thread name, transaction id, customer name and amount
+2. Implement TransactionProcessor class that implements a Runnable 
+interface and call the processTransaction() in run method
+3. Create an ExecutorService using 
+Executors.newSingleThreadExecutor().
+4. Create four bank transaction objects.
+5. Submit all four transaction-processing tasks using submit().
+6. Each task should print the transaction ID, customer name, transaction 
+amount, and executing thread name.
+7. Ensure that transactions are processed sequentially.
+8. Shut down the executor after submitting all tasks.
+Question 04 – Scheduling automatic system backups using 
+ScheduledThreadPool [10 marks]
+A company wants to perform automatic system backups at regular intervals. 
+Instead of manually creating threads and managing delays, the company 
+wants to use a ScheduledExecutorService.
+
+=== T7-04 ===
+The BackupTask class is already implemented.
+Complete the missing sections of the Main class.
+Requirements:
+1. Create a ScheduledExecutorService using 
+Executors.newScheduledThreadPool(1).
+2. Create a backup task using the BackupTask class.
+3. Schedule the backup task to execute repeatedly with an initial delay 
+of 2 seconds and a fixed delay of 5 seconds after each execution 
+finishes.
+4. Each execution should print the backup message and the executing 
+thread name.
+5. Allow the backup task to execute for approximately 20 seconds.
+6. Cancel the scheduled task and shut down the scheduler.
+Given class:
+public class BackupTask implements Runnable {
+    @Override
+    public void run() {
+        System.out.println(
+            Thread.currentThread().getName()
+            + " - System backup completed at: "
+            + java.time.LocalTime.now()
+        );
+        try {
+            Thread.sleep(2000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+=== T7-05 ===
+}
+Question 5:
+An online shopping system needs to process multiple customer orders 
+concurrently. Each order requires some time to process. The system should 
+use an ExecutorService to manage the execution of these orders.
+Complete the following Java program according to the requirements.
+Requirements:
+1. Create an ExecutorService using a fixed thread pool of 3 threads.
+2. Create a list containing the following five orders:
+o
+Order 101
+o
+Order 102
+o
+Order 103
+o
+Order 104
+o
+Order 105
+3. Use a Runnable task to process each order.
+4. Each task should:
+o
+Display that the order has started processing.
+o
+Simulate processing time using Thread.sleep(2000).
+o
+Display that the order has been completed.
+5. Submit all five orders to the ExecutorService using a loop.
+6. Shut down the executor.
+7. Ensure that the main thread waits until all submitted tasks have 
+completed before printing "All orders have been processed.".
+
+=== T7-06 ===

@@ -1,0 +1,496 @@
+#### W1 Lecture Notes + Week Codes\Concurrent_and_Distributed_Systems_Week_01_Detailed_Lecture_Notes.docx
+CONCURRENT AND DISTRIBUTED SYSTEMS
+Week 01 Detailed Lecture Notes
+Introduction to Concurrent Programming and Creating Threads in Java
+20-credit Core Module
+Prepared from Lecture Note 01 and the Week01 Eclipse/Java project
+Lecturer: Guhanathan P
+Academic Year 2026/27
+
+Contents
+1. Module introduction and delivery structure
+2. Assessment structure and pass requirements
+3. Week 01 introduction and learning outcomes
+4. Sequential, concurrent and parallel execution
+5. Processes and threads
+6. The Java main thread and call stack
+7. Why calling run() directly is still sequential
+8. Creating threads by extending Thread
+9. start(), thread states and non-determinism
+10. Creating threads by implementing Runnable
+11. Runnable design rationale and limitations
+12. Preview: Callable and Future
+13. Week 01 thread lifecycle preview
+14. Final Week01 project code walkthrough
+15. Common misconceptions and key takeaways
+16. Lecture summary and preparation for Week 02
+
+1. Module introduction and delivery structure
+Concurrent and Distributed Systems is a 20-credit core module. The module is divided into two major sections: Concurrent Programming and Distributed Systems. The first part establishes how multiple activities can make progress within one Java application and how threads are created and managed; the later part moves to systems in which computation and communication span multiple processes or machines.
+Contact and communication: guhanathan.p@iit.ac.lk; WhatsApp 0775913330 (messages only, no calls). Allow three working days for an email response; if no response is received, send a polite reminder because the message may have been missed.
+1.1 Concurrent Programming teaching sequence
+1.  Introduction to concurrent programming and introduction to threads.
+2.  Thread life cycle.
+3.  Synchronisation using synchronized and explicit locks; inter-thread communication; the Producer–Consumer problem as a core concurrent programming pattern.
+4.  Explicit locks and semaphores.
+5.  Executor Framework, Callable and Future.
+6.  Virtual Threads and concurrent collections.
+7.  Revision targeted at the coursework.
+8.  Assignment clinic.
+2. Assessment structure and pass requirements
+The module contains two coursework components, each worth 50% of the module mark.
+Each coursework component must achieve at least 40/100. The source explicitly notes that 39.99 is not rounded to 40 under the stated UoW rule.
+The overall module mark must be at least 50/100. The source explicitly notes that 49.99 is not rounded to 50.
+Example: Coursework 01 = 40 and Coursework 02 = 40 gives an overall average of 40, so the module is not passed even though both component thresholds are met.
+Example: Coursework 01 = 60 and Coursework 02 = 40 gives an overall average of 50, so both component thresholds and the module-average threshold are met.
+3. Week 01 introduction and learning outcomes
+Week 01 establishes the conceptual and practical foundations required for the remainder of the Concurrent Programming section. The central question is not simply “How do I create a Thread object?” but “How can one application organise multiple units of execution so that tasks make progress independently, while understanding that scheduling order is not under ordinary application-level control?”
+The lecture progresses deliberately from a normal single-threaded Java program, through a misleading example that calls a method named run() but is still sequential, to genuine multithreaded execution using Thread.start(). It then compares the two classical Java approaches—extending Thread and implementing Runnable—and closes by previewing Callable, Future and the full Java thread lifecycle.
+3.1 Learning outcomes
+By the end of Week 01, you should be able to:
+Define sequential, concurrent and parallel execution and explain how concurrency is possible even on a single processor/core.
+Explain the role of processor time slices (quanta) and why thread execution order is non-deterministic.
+Distinguish a process from a thread, including memory/resource ownership and relative context-switching cost.
+Identify the main thread of a Java program and obtain the current Thread object and thread name.
+Explain why invoking run() directly does not create a new thread.
+Create a genuine thread by extending Thread and calling start().
+Create a genuine thread by implementing Runnable and supplying the Runnable to a Thread object.
+Use getState() to observe NEW and RUNNABLE states and explain how sleep() introduces TIMED_WAITING.
+Explain key limitations of Runnable and why Callable/Future are introduced later.
+Recognise the core Java thread states that will be studied in detail in the next lecture.
+4. Sequential, concurrent and parallel execution
+4.1 Sequential execution
+In a sequential program, one flow of execution performs one operation after another. If Task A must finish before Task B begins, and Task B must finish before Task C begins, there is no overlap in their progress. A conventional Java application still runs on a thread—the main thread—but there is only one application-level flow of execution unless additional threads are started.
+4.2 Concurrent execution
+Concurrent programming does not require multiple processors or multiple CPU cores. The source explicitly emphasises that concurrency was historically important even on single-core systems. A scheduler can allocate a small processor time slice, often called a quantum, to one runnable thread, pause it, give another runnable thread a turn, and later resume the first. Over a period of time, several tasks therefore make progress even though only one may be executing at an exact instant on a single core.
+
+
+4.3 Parallel execution
+Parallel programming means that two or more tasks are literally executing at the same instant on different processing units or cores. For example, Task 01 may execute on Processor/Core 1 while Task 02 executes on Processor/Core 2 and Task 03 executes on Processor/Core 3. Concurrency is therefore about overlapping progress and coordination; parallelism is about simultaneous physical execution. A multithreaded Java program can be concurrent on one core and may also run in parallel when multiple cores are available.
+5. Processes and threads
+5.1 Process
+A process is a program in execution. Conceptually, a process owns its own address space and process-level resources. Separate processes are isolated from one another more strongly than threads inside the same process.
+5.2 Thread
+A thread is a lightweight unit of execution within a process. The source describes it as a “program within a program”; a more precise formulation is that a thread is an execution path that belongs to a process. Threads in the same process share the process heap and many process resources, while each thread maintains its own execution stack and execution state.
+
+5.3 Context switching
+When the CPU stops executing one activity and begins executing another, execution context must be saved and restored. Switching between independent processes is generally more expensive than switching between threads in the same process because processes have stronger isolation and separate address spaces/resources. Thread switching is still not free, but threads are typically lighter-weight.
+5.4 Apartment and office analogy from the lecture
+The lecture uses an everyday analogy to make the distinction intuitive. If one person lives alone in an apartment, that person has exclusive access to the apartment’s resources. The apartment corresponds to a process and the person corresponds to the single thread: this resembles a single-threaded application. In an office, several people work inside the same environment and share office resources. The office corresponds to the process, and the people correspond to multiple threads: this resembles a multithreaded application with shared resources.
+
+6. The Java main thread and call stack
+Every normal Java application begins with at least one thread. When the JVM invokes main(), that code executes on the main thread. The current thread can be obtained using the static method Thread.currentThread(), which returns a Thread object. The thread name can then be obtained with the instance method getName().
+Demonstration 1 — identifying the main thread
+
+Expected output:
+
+Thread.currentThread() is a static method of Thread that returns the currently executing Thread object.
+getName() is an instance method of Thread that returns that thread’s name.
+The default name of the initial application thread is normally main.
+6.1 Method calls use the current thread’s stack
+Calling another ordinary method does not automatically create another thread. The method executes on the same thread and its stack frame is pushed onto that thread’s call stack. In the lecture example, main() calls callSomething(); both frames belong to the main thread.
+Demonstration 2 — call stack and exception on the main thread
+
+The lecture records output in the following form:
+
+The phrase Exception in thread "main" confirms that the exception arose while the main thread was executing. The stack trace then shows callSomething() above main(), matching the nested method-call structure.
+7. Why calling run() directly is still sequential
+A method being named run() does not make it concurrent. The first Worker example is an ordinary Java class with an ordinary run() method. If main() constructs Worker objects and invokes run() directly, every invocation executes on the main thread, one after another.
+Worker with an ordinary run() method
+
+Sequential use of Worker
+
+
+7.1 Adding a worker name and sleep() still does not create concurrency
+The lecture next adds a worker name and Thread.sleep(100). sleep() pauses the currently executing thread for approximately the requested time and places it in TIMED_WAITING, but if the only executing application thread is main, the program is still sequential.
+Named worker used sequentially
+
+
+8. Creating threads by extending Thread
+The first classical mechanism introduced in the lecture is to create a class that extends java.lang.Thread and override run(). The overridden run() method defines the work that the thread should execute.
+Worker extends Thread
+
+8.1 The critical mistake: invoking run() directly
+Even when Worker extends Thread, invoking w1.run() directly is still only a normal method call. The Thread object remains in the NEW state because start() has never been called. The run() body executes on whichever thread made the call—in this example, main.
+
+
+9. start(), thread states and non-determinism
+9.1 NEW to RUNNABLE
+A newly constructed Thread object is in the NEW state. When start() is invoked successfully, the JVM transitions it to RUNNABLE. RUNNABLE means the thread is eligible to execute and may either be waiting for processor time or actually executing. The Java Thread.State model does not expose separate READY and RUNNING enum values; both ideas are represented by RUNNABLE.
+
+9.2 Observing state with getState()
+
+The lecture records NEW before start() and RUNNABLE immediately after start(). Because scheduling is asynchronous, state observations in real programs are snapshots: a very short-lived thread might progress rapidly, so state inspection should not be treated as a deterministic coordination mechanism.
+9.3 Starting W1, W2 and W3
+
+The source’s sample output begins with the main-thread/state messages and then interleaves W1, W2 and W3. One recorded run is reproduced below. It is an example, not an ordering guarantee:
+
+
+9.4 Thread.sleep(100)
+Thread.sleep(100) is a static call that affects the current thread. In these examples, when a worker thread executes sleep(100), that worker moves into TIMED_WAITING for approximately 100 ms. After the timeout, it becomes eligible to run again. sleep() does not guarantee that it resumes at exactly 100 ms; it guarantees that it will not run before the sleep interval has elapsed, subject to interruption and scheduler behaviour.
+10. Creating threads by implementing Runnable
+The second classical mechanism is to separate the task from the Thread object. The task class implements Runnable and supplies the body of run(); a separate Thread object is constructed with that Runnable as its target.
+10.1 Why introduce Runnable when Thread already works?
+The lecture gives two complementary reasons:
+1.  Programmer perspective: Java does not support multiple inheritance of classes. If Worker extends Thread, it cannot also extend another class. Implementing Runnable leaves the class inheritance slot available.
+2.  Design perspective: inheritance normally models specialisation (“is-a”). In most cases the worker task is not conceptually a specialised kind of Thread; it merely supplies behaviour to be executed by a thread. Runnable models this behaviour more cleanly and encourages separation of the task from the execution mechanism.
+The lecture phrase “If main() is the body of the program, run() is the body of the thread” is a useful introductory shorthand: run() describes the task executed after a thread is started. More precisely, run() is the entry method for the task associated with that Thread.
+10.2 Runnable is a functional interface
+The JDK source shown in the lecture contains Oracle licensing boilerplate followed by the pedagogically important declaration below. The legal header is not reproduced here, but its presence in the JDK source was part of the source-file view shown during the lecture.
+
+Because Runnable declares one abstract method, it is a functional interface. This is also why later Java code can express Runnable tasks with lambda expressions, although lambdas are not required for the Week 01 examples.
+10.3 Worker implements Runnable
+Runnable version of Worker
+
+10.4 Constructing Thread(Runnable target, String name)
+Runnable supplied to Thread objects
+
+The constructor used is Thread(Runnable target, String name). The Runnable object provides the task; the Thread object provides the actual thread of execution and the name. As before, start()—not run()—must be used to request genuine multithreaded execution.
+11. Runnable design rationale and limitations
+The lecture explicitly identifies limitations of Runnable that motivate later abstractions:
+Runnable.run() returns void, so it cannot directly return a computed result to the caller.
+Runnable.run() does not declare checked exceptions. Therefore an implementation cannot widen the throws clause to add a checked exception such as IOException. Checked exceptions must be handled inside run() or transformed/communicated another way.
+A Thread can be waited for using join(), but join() only waits for completion; it does not provide a typed result from run().
+These limitations motivate Callable<V> together with Future<V>, introduced later in the module.
+
+12. Preview: Callable and Future
+The lecture names Callable as a third way of representing work that can be executed asynchronously. Callable differs from Runnable in two important ways: call() can return a value through generics, and call() is allowed to throw Exception. Callable normally works together with Future so that another part of the program can obtain the result or observe completion. The detailed treatment is planned for the Executor Framework / Callable / Future week, identified in the source as most probably Week 05.
+
+13. Week 01 thread lifecycle preview
+The lecture closes with a preview of thread lifecycle states. The detailed lifecycle is intentionally deferred to the next lecture, but Week 01 already demonstrates several transitions directly.
+
+
+14. Final Week01 Eclipse/Java project code walkthrough
+The uploaded Week01.zip contains an Eclipse project configured for Java 22. The project’s final source version uses the Runnable approach. The package is lk.gugsi.cp.weekday.week01 and the module declaration is module Week01. The compiled .class files are present under bin/, while the Java source is under src/.
+14.1 Final Worker.java from the project
+
+14.2 Final Main.java from the project
+
+14.3 module-info.java and Eclipse compiler configuration
+
+The Eclipse project settings specify source/compliance/target platform 22 with release mode enabled. This means the submitted project was configured against Java 22 language/compiler settings. The Week 01 concepts themselves—Thread, Runnable, start(), sleep(), getState()—are long-standing Java concurrency APIs and are not specific to Java 22.
+15. Common misconceptions and key takeaways
+16. Lecture summary and preparation for Week 02
+Week 01 begins with the key distinction between concurrency and parallelism: concurrent tasks can make overlapping progress even on one processor/core, while parallel tasks execute simultaneously on multiple processing units. Java expresses application-level concurrency through threads. A process contains resources and memory; threads are lighter-weight execution paths within that process and share process resources.
+Every Java application has a main thread. Ordinary method calls—including a method named run()—execute on the calling thread. Genuine new-thread execution begins only when Thread.start() is called. The lecture demonstrates NEW → RUNNABLE, uses sleep() to introduce TIMED_WAITING, and shows through W1/W2/W3 output that scheduling order is non-deterministic.
+Two classical thread-creation styles are introduced. Extending Thread is possible but couples the task to the Thread class and consumes Java’s single class-inheritance slot. Implementing Runnable separates task behaviour from the Thread object and is generally the cleaner design for these examples. Runnable nevertheless cannot return a value or declare checked exceptions from run(), which motivates the later use of Callable and Future.
+For Week 02, students should be comfortable explaining why start() and run() are different, what NEW/RUNNABLE/TIMED_WAITING mean, why thread ordering cannot be assumed, and how the main thread, Worker task and Thread object interact. The next lecture develops the complete thread lifecycle, including WAITING, BLOCKED and TERMINATED in more detail.
+Quick self-check before leaving Week 01
+1.  Can you explain how three threads can make progress on one CPU core?
+2.  Can you explain why process context switching is normally heavier than thread context switching?
+3.  What does Thread.currentThread().getName() return when called from main() in a normal Java application?
+4.  Why does w1.run() not create a new thread?
+5.  What is the state of a new Thread object before start()?
+6.  What state does start() make the thread eligible to enter?
+7.  Why can W2 print before W1 even when W1.start() appears first in the source code?
+8.  What does Thread.sleep(100) do to the current thread?
+9.  Why is implementing Runnable often preferable to extending Thread?
+10.  What two limitations of Runnable motivate Callable and Future?
+| Section | Planned teaching period | Delivery responsibility / focus
+| Concurrent Programming | Weeks 01–07, plus an assignment clinic in late December | Guhanathan P. The clinic is intended to demonstrate the core part of Coursework 01 and support assignment preparation.
+| Distributed Systems | Weeks 08–13 | Mr Tishan. Further information on the Distributed Systems coursework is to be provided during that section.
+| Coursework | Subject area | Weight | Timing / note
+| Coursework 01 | Concurrent Programming | 50% | Planned to be set at the end of November 2026 and due in the first week of January. The source note records “4th to 7th of Jan 2026”; because that date precedes the module delivery, it is chronologically inconsistent and should be confirmed as the intended January 2027 window.
+| Coursework 02 | Distributed Systems | 50% | Further details will be provided by Mr Tishan.
+| Key property: The order in which runnable threads obtain CPU time cannot normally be predicted from the order in which the application created or started them. This is why concurrent execution is described as non-deterministic.
+| Aspect | Sequential | Concurrent | Parallel
+| Flows of work | One | Two or more logically active tasks | Two or more tasks executing simultaneously
+| Requires multiple cores? | No | No | For simultaneous execution, yes
+| Scheduling/order concern | Predictable within one flow | Interleaving is generally non-deterministic | Interleaving and physical overlap may both occur
+| Week 01 focus | Starting point | Primary focus | Important distinction
+| Important limitation of the analogy: Threads share process memory and resources in ways that can create race conditions and visibility problems. These shared-state issues are the reason later weeks require synchronisation, locks, semaphores and concurrent collections.
+| public class Main {
+    public static void main(String[] args) {
+        System.out.println("Name of the Thread : "
+                + Thread.currentThread().getName());
+    }
+}
+| Name of the Thread : main
+| public class Main {
+    public static void main(String[] args) {
+        System.out.println("Name of the Thread : "
+                + Thread.currentThread().getName());
+        callSomething();
+    }
+
+    private static void callSomething() {
+        throw new IllegalArgumentException("Something wrong");
+    }
+}
+| Name of the Thread : main
+Exception in thread "main" java.lang.IllegalArgumentException: Something wrong
+    at Week01/lk.gugsi.cp.weekday.week01.Main.callSomething(Main.java:11)
+    at Week01/lk.gugsi.cp.weekday.week01.Main.main(Main.java:7)
+| public class Worker {
+    public void run() {
+        for (int i = 1; i <= 10; i++) {
+            System.out.println(Thread.currentThread().getName() + " : " + i);
+        }
+    }
+}
+| public static void main(String[] args) {
+    System.out.println("Name of the Thread : "
+            + Thread.currentThread().getName());
+
+    Worker w1 = new Worker();
+    w1.run();
+
+    Worker w2 = new Worker();
+    w2.run();
+
+    Worker w3 = new Worker();
+    w3.run();
+}
+| Answer to the lecture question “Is this a concurrent program?”: No. All three run() calls are normal method calls executed by the main thread. The method name run has no special effect unless a Thread is actually started.
+| public class Worker {
+    private String name;
+
+    public Worker(String name) {
+        this.name = name;
+    }
+
+    public void run() {
+        for (int i = 1; i <= 10; i++) {
+            System.out.println("Worker Name : " + name
+                    + " Thread name : "
+                    + Thread.currentThread().getName()
+                    + " : " + i);
+            try {
+                Thread.sleep(100); // TIMED_WAITING for about 100 ms
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+}
+| public static void main(String[] args) {
+    System.out.println("Name of the Thread : "
+            + Thread.currentThread().getName());
+
+    Worker w1 = new Worker("W1");
+    w1.run(); // executes on main
+
+    Worker w2 = new Worker("W2");
+    w2.run(); // executes on main
+
+    Worker w3 = new Worker("W3");
+    w3.run(); // executes on main
+}
+| public class Worker extends Thread {
+
+    public Worker(String name) {
+        super(name);
+    }
+
+    @Override
+    public void run() {
+        for (int i = 1; i <= 10; i++) {
+            System.out.println("Worker Name : "
+                    + Thread.currentThread().getName()
+                    + " : " + i);
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+}
+| Worker w1 = new Worker("W1"); // Thread object is NEW
+w1.run();                      // ordinary call; executes on main
+
+Worker w2 = new Worker("W2");
+w2.run();                      // ordinary call; executes on main
+
+Worker w3 = new Worker("W3");
+w3.run();                      // ordinary call; executes on main
+| Core rule: If the objective is to start a new platform thread, do not call run() directly. Call start(). start() performs JVM/thread-start machinery and causes the new thread eventually to execute its run() method.
+| Thread w1 = new Worker("W1");   // NEW
+w1.start();                    // NEW -> RUNNABLE
+| Thread w1 = new Worker("W1");
+
+System.out.println("Before starting the W1 Current state of W1 : "
+        + w1.getState());
+
+w1.start();
+
+System.out.println("After starting the W1 Current state of W1 : "
+        + w1.getState());
+| Thread w1 = new Worker("W1");
+w1.start();
+
+Thread w2 = new Worker("W2");
+w2.start();
+
+Thread w3 = new Worker("W3");
+w3.start();
+| Name of the Thread : main
+Before starting the W1 Current state of W1 : NEW
+After starting the W1 Current state of W1 : RUNNABLE
+Worker Name : W2 : 1
+Worker Name : W3 : 1
+Worker Name : W1 : 1
+Worker Name : W1 : 2
+Worker Name : W2 : 2
+Worker Name : W3 : 2
+Worker Name : W3 : 3
+Worker Name : W1 : 3
+Worker Name : W2 : 3
+Worker Name : W2 : 4
+Worker Name : W3 : 4
+Worker Name : W1 : 4
+Worker Name : W3 : 5
+Worker Name : W2 : 5
+Worker Name : W1 : 5
+Worker Name : W3 : 6
+Worker Name : W1 : 6
+Worker Name : W2 : 6
+Worker Name : W3 : 7
+Worker Name : W1 : 7
+Worker Name : W2 : 7
+Worker Name : W3 : 8
+Worker Name : W1 : 8
+Worker Name : W2 : 8
+Worker Name : W3 : 9
+Worker Name : W1 : 9
+Worker Name : W2 : 9
+Worker Name : W3 : 10
+Worker Name : W2 : 10
+Worker Name : W1 : 10
+| Non-determinism: Starting W1, then W2, then W3 does not imply that W1 will print first, or that the workers will alternate in a fixed pattern. The scheduler may choose a different order each run.
+| @FunctionalInterface
+public interface Runnable {
+    void run();
+}
+| package lk.gugsi.cp.weekday.week01;
+
+public class Worker implements Runnable {
+
+    @Override
+    // IOException cannot be added as a checked exception to Runnable.run().
+    // An overriding method may declare fewer/narrower checked exceptions,
+    // but not a broader checked exception when the parent declaration has none.
+    public void run() /* throws IOException */ {
+
+        for (int i = 1; i <= 10; i++) {
+            System.out.println("Worker Name : "
+                    + Thread.currentThread().getName()
+                    + " : " + i);
+            try {
+                Thread.sleep(100); // TIMED_WAITING for about 100 ms
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+}
+| package lk.gugsi.cp.weekday.week01;
+
+public class Main {
+
+    public static void main(String[] args) {
+        System.out.println("Name of the Thread : "
+                + Thread.currentThread().getName());
+
+        // Programming to the interface / supertype idea:
+        Thread w1 = new Thread(new Worker(), "W1");
+        System.out.println("Before starting the W1 Current state of W1 : "
+                + w1.getState());
+        w1.start();
+        System.out.println("After starting the W1 Current state of W1 : "
+                + w1.getState());
+
+        Thread w2 = new Thread(new Worker(), "W2");
+        w2.start();
+
+        Thread w3 = new Thread(new Worker(), "W3");
+        w3.start();
+    }
+
+    private static void callSomething() {
+        throw new IllegalArgumentException("Something wrong");
+    }
+}
+| Exception overriding rule: An overriding method may declare the same checked exceptions, narrower checked exceptions, or fewer checked exceptions than the overridden method. Because Runnable.run() declares no checked exceptions, an implementation cannot add throws IOException. Unchecked exceptions are not restricted in the same way.
+| // Conceptual preview only
+Callable<V> task;   // call() returns V and may throw Exception
+Future<V> result;   // represents the eventual result/completion
+| State | Meaning at this stage | Week 01 trigger / example
+| NEW | Thread object exists but has not been started. | new Thread(...) or new Worker(...) when Worker extends Thread.
+| RUNNABLE | Eligible to run; Java groups “ready” and “actually running” under this state. | start() moves NEW → RUNNABLE.
+| TIMED_WAITING | Temporarily waiting for a bounded period. | Thread.sleep(100).
+| WAITING | Waiting indefinitely for another action/event. | Named in the Week 01 lifecycle preview; studied in detail next lecture.
+| BLOCKED | Waiting to acquire a monitor lock. | Named in the Week 01 lifecycle preview; studied with synchronisation/lifecycle.
+| TERMINATED | run() has completed or the thread has otherwise ended. | Completion of the run() method.
+| Next lecture: The source explicitly states: “Let’s discuss the Thread Life Cycle in detail in the next lecture.” Week 01 therefore introduces the state names and key transitions without attempting the full lifecycle semantics.
+| package lk.gugsi.cp.weekday.week01;
+
+public class Worker implements Runnable {
+
+    //private String name;
+
+    @Override
+    // Exception IOException is not compatible with throws clause in Runnable.run()
+    // the error is because when you override you can throw fewer or narrower exception
+    public void run() /*throws IOException*/{
+
+        for (int i = 1; i <= 10; i++) {
+            System.out.println("Worker Name : "
+                    +Thread.currentThread().getName()+" : "+i);
+            try {
+                Thread.sleep(100);// send the Thread into TIMED_WAITING state for 100 ms
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+}
+| package lk.gugsi.cp.weekday.week01;
+
+public class Main {
+
+    public static void main(String[] args) {
+        System.out.println("Name of the Thread : "+Thread.currentThread().getName());
+        // callSomething();
+
+        // I'm following an object oriented design principle called
+        // Programming to the interface (interface here means super type)
+        Thread w1 = new Thread(new Worker(), "W1");// Thread 01 and name is "W1"
+        // I'm calling the constuctor Thread(Runnable target, String name)
+        // https://docs.oracle.com/javase/8/docs/api/java/lang/Thread.html#Thread-java.lang.Runnable-java.lang.String-
+        // w1 is in NEW state
+        //w1.run(); // runs in the main method and main method runs as part of Main Thread
+        System.out.println("Before starting the W1 Current state of W1 : "+w1.getState());
+        w1.start();// NEW -> RUNNABLE
+        System.out.println("After starting the W1 Current state of W1 : "+w1.getState());
+
+        Thread w2 = new Thread(new Worker(), "W2");// Thread 02 and name is "W2"
+        // w1 is in NEW state
+        //w2.run(); // runs in the main method and main method runs as part of Main Thread
+        w2.start(); // NEW -> RUNNABLE
+
+        Thread w3 = new Thread(new Worker(), "W3");// Thread 03 and name is "W3"
+        // w1 is in NEW state
+        //w3.run(); // runs in the main method and main method runs as part of Main Thread
+        w3.start(); // NEW -> RUNNABLE
+        // calling run() method will end run() is being executed in the main Thread
+    }
+
+    private static void callSomething() {
+        throw new IllegalArgumentException("Something wrong");
+    }
+
+}
+| module Week01 {
+}
+| Misconception | Correct understanding
+| “Concurrency requires multiple processors.” | False. A single core can run multiple tasks concurrently through scheduling and time-slicing.
+| “If a method is called run(), it runs on a new thread.” | False. run() is still a normal method when invoked directly.
+| “Extending Thread is enough to make an object run concurrently.” | False. The Thread must be started with start().
+| “If I start W1, W2, W3 in that order, they run in that order.” | False. Scheduling is non-deterministic.
+| “RUNNABLE means the thread is definitely executing on a CPU right now.” | Not necessarily. In Java, RUNNABLE includes both ready-to-run and actively running.
+| “sleep(100) puts every thread to sleep.” | False. Thread.sleep(100) affects the currently executing thread.
+| “Runnable can return a result from run().” | False. run() returns void; Callable/Future address result-bearing tasks.
+| “Runnable.run() can declare throws IOException.” | False. Runnable.run() declares no checked exceptions, so an override cannot add IOException.
+| “join() makes Runnable return a value.” | False. join() can wait for a Thread to finish, but it does not provide a typed result from run().

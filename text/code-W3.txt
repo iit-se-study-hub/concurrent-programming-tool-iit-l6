@@ -1,0 +1,332 @@
+
+//////// W3 Lecture Notes + Week Codes\Week3_Code\src\Main.java
+//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
+// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+public class Main {
+    public static void main(String[] args) {
+        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
+        // to see how IntelliJ IDEA suggests fixing it.
+        System.out.printf("Hello and welcome!");
+
+        for (int i = 1; i <= 5; i++) {
+            //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
+            // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
+            System.out.println("i = " + i);
+        }
+    }
+}
+//////// W3 Lecture Notes + Week Codes\Week3_Code\src\MultiOrder.java
+import java.util.ArrayList;
+import java.util.List;
+
+public class MultiOrder {
+    private List<String> orders;
+    private int capacity;
+
+    public MultiOrder(int capacity){
+        this.capacity=capacity;
+        orders=new ArrayList<>(capacity);
+    }
+
+    public synchronized void placeOrder(String food){
+        while (orders.size()==capacity){
+            try {
+                System.out.println(Thread.currentThread().getName()+ " Waiting...");
+                wait();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        // order can be placed
+        orders.add(food);// order is placed
+        System.out.println(Thread.currentThread().getName()+ " Placed order "+ food);
+        notifyAll();
+
+    }
+
+    public synchronized void takeOrder(){
+        while (orders.isEmpty()){
+            try {
+                System.out.println(Thread.currentThread().getName()+ " Waiting...");
+                wait();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        // order is available
+        String order=orders.remove(0);// consume the order
+        System.out.println(Thread.currentThread().getName()+ " Took the order " +order);
+        notifyAll();
+    }
+}
+
+//////// W3 Lecture Notes + Week Codes\Week3_Code\src\MultiOrderMain.java
+public class MultiOrderMain {
+    public static void main(String[] args) {
+        MultiOrder multiOrder= new MultiOrder(5);
+        Thread producer = new Thread(() -> {
+            for (int i = 0; i < 10; i++) {
+                multiOrder.placeOrder("Food "+i);
+            }
+        },"Producer");
+
+        Thread consumer = new Thread(() -> {
+            for (int i = 0; i < 10; i++) {
+                multiOrder.takeOrder();
+            }
+        },"Consumer");
+        producer.start();
+        consumer.start();
+    }
+}
+
+//////// W3 Lecture Notes + Week Codes\Week3_Code\src\Order.java
+public class Order {
+    private boolean orderAvailable=false;
+    private String order;
+
+    public synchronized void placeOrder(String food){
+        while (orderAvailable){
+            try {
+                System.out.println(Thread.currentThread().getName() + " Waiting....");
+                wait();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        // order is not available
+        this.order=food; // place the order
+        orderAvailable=true;
+        System.out.println(Thread.currentThread().getName()+ " placed the order "+ food);
+        notifyAll();
+    }
+
+    public synchronized void takeOrder(){
+        while (!orderAvailable){
+            try {
+                System.out.println(Thread.currentThread().getName()+ " Waiting...");
+                wait();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        // order is available
+        String currentOrder=order;// Consued the order
+        orderAvailable=false;
+        System.out.println(Thread.currentThread().getName()+ " Took the "+ currentOrder);
+        notifyAll();
+
+    }
+}
+
+//////// W3 Lecture Notes + Week Codes\Week3_Code\src\OrderMain.java
+public class OrderMain {
+    public static void main(String[] args) {
+        Order order= new Order();
+        Thread producer = new Thread(() -> {
+            for (int i = 0; i < 5; i++) {
+                order.placeOrder("Food "+i);
+            }
+        },"Producer");
+
+        Thread consumer = new Thread(() -> {
+            for (int i = 0; i < 5; i++) {
+                order.takeOrder();
+            }
+        },"Consumer");
+
+        producer.start();
+        consumer.start();
+    }
+}
+
+//////// W3 Lecture Notes + Week Codes\Week3_Code\src\SingleSlotBQMain.java
+public class SingleSlotBQMain {
+    public static void main(String[] args) {
+        SingleSlotBlockingQueue singleSlotBlockingQueue = new SingleSlotBlockingQueue();
+
+
+        Thread producer = new Thread(() -> {
+            for (int i = 0; i < 5; i++) {
+                singleSlotBlockingQueue.placeOrder("Food "+ i);
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+
+            }
+        }, "Producer");
+
+        Thread consumer = new Thread(() -> {
+            for (int i = 0; i < 5; i++) {
+                singleSlotBlockingQueue.takeOrder();
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+
+            }
+        }, "Consumer");
+        producer.start();
+        consumer.start();
+    }
+}
+
+//////// W3 Lecture Notes + Week Codes\Week3_Code\src\SingleSlotBlockingQueue.java
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+
+public class SingleSlotBlockingQueue {
+    private BlockingQueue<String> orders= new ArrayBlockingQueue<>(1);// single slot
+
+    public void placeOrder(String food){
+        try {
+            System.out.println(Thread.currentThread().getName()+ " placed order "+food);
+            orders.put(food);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void takeOrder(){
+        try {
+            String order= orders.take();
+            System.out.println(Thread.currentThread().getName()+ " Took order "+order);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+
+//////// W3 Lecture Notes + Week Codes\Week3_Code\src\SingleSlotReentrant.java
+import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.ReentrantLock;
+
+public class SingleSlotReentrant {
+    private boolean orderAvaiable=false;
+   private ReentrantLock lock = new ReentrantLock();
+    // used to define on which condition thread is put to wait
+    Condition condition= lock.newCondition();
+
+    private String order;
+
+    public void placeOrder(String food){
+        lock.lock(); // acquire  lock
+        try{
+            while (orderAvaiable){
+                System.out.println(Thread.currentThread().getName()+ " Waiting...");
+                condition.await();// puts the thread to wait
+            }
+
+            //order is not available
+            this.order=food;// placing the order
+            orderAvaiable=true;
+            System.out.println(Thread.currentThread().getName()+ " Placed order "+ food);
+            condition.signalAll();// notifies all thread in waiting state
+        }catch (InterruptedException e){
+            throw new RuntimeException(e);
+        }finally {
+            lock.unlock();
+        }
+    }
+    public void takeOrder() {
+        lock.lock();// acquire lock
+        try{
+            while (!orderAvaiable){
+                System.out.println(Thread.currentThread().getName()+" Waiting... ");
+                condition.await();
+            }
+            // order is available
+            String currentOrder=order;// consumes order
+            orderAvaiable=false;
+            System.out.println(Thread.currentThread().getName()+ " Took the order " +currentOrder );
+            condition.signalAll();// notifies the waiting threads
+
+        }catch (InterruptedException e){
+            throw new RuntimeException(e);
+        }finally {
+            lock.unlock();
+        }
+    }
+
+}
+
+//////// W3 Lecture Notes + Week Codes\Week3_Code\src\SingleSlotReentrantMain.java
+public class SingleSlotReentrantMain {
+    public static void main(String[] args) {
+        SingleSlotReentrant singleSlotReentrant = new SingleSlotReentrant();
+
+        Thread producer = new Thread(() -> {
+            for (int i = 0; i < 5; i++) {
+                singleSlotReentrant.placeOrder("Food " + i);
+            }
+        }, "Producer");
+
+        Thread consumer = new Thread(() -> {
+            for (int i = 0; i < 5; i++) {
+                singleSlotReentrant.takeOrder();
+            }
+        }, "Consumer");
+        producer.start();
+        consumer.start();
+    }
+}
+
+//////// W3 Lecture Notes + Week Codes\Week3_Code\src\ThreadLifeCycle.java
+public class ThreadLifeCycle {
+    private static Object lock = new Object();
+
+    public static void main(String[] args) throws InterruptedException {
+        Thread t1= new Thread(()->{
+            System.out.println(Thread.currentThread().getName()+" STATE: "+Thread.currentThread().getState());
+
+            synchronized (lock){
+                // T1 to wait for  seconds
+                try {
+                    Thread.sleep(2000);
+
+                    lock.wait();// T1 will put into wait state and releases the lock
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        }, "T1");
+
+        Thread t2 = new Thread(()->{
+            System.out.println("T2 trying to acquire the lock");
+            synchronized (lock){
+                lock.notifyAll();
+                System.out.println("T2 sending notification");
+            }
+
+        }, "T2");
+
+        // NEW
+        System.out.println("T1 STATE: "+t1.getState());
+        t1.start();
+        try {
+            Thread.sleep(200);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+
+        System.out.println("T1 STATE: " +t1.getState());
+
+        t2.start();
+
+        try {
+            Thread.sleep(200);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+
+        System.out.println("T2 STATE: " +t2.getState());
+        Thread.sleep(2100);
+
+        System.out.println("T1 STATE: "+ t1.getState());
+        System.out.println("T2 STATE: "+ t2.getState());
+
+    }
+}

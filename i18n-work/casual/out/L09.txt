@@ -1,0 +1,70 @@
+<<273>>
+«newSingleThreadExecutor()»: එක thread එකයි තියෙන්නේ, tasks run වෙන්නේ **FIFO order එකට එකින් එක**. Order එක වැදගත් වෙන තැන් වලට මේක මරු (bank transactions, logs වගේ).
+<<274>>
+«newScheduledThreadPool(n)» එකෙන් tasks පස්සේ හරි දිගටම හරි run කරන්න පුළුවන්. මේකෙන් «ScheduledExecutorService» එකක් return කරනවා, ඒකේ මේවා තියෙනවා: · «schedule(task, delay, unit)»: delay එකකට පස්සේ එක පාරක් run වෙනවා · «scheduleAtFixedRate(task, initial, period, unit)»: කලින් run එක **පටන් ගත්ත** වෙලාවේ ඉඳන් period එක ගණන් කරලා හැම period එකකටම සැරයක් අලුත් run එකක් පටන් ගන්නවා · «scheduleWithFixedDelay(task, initial, delay, unit)»: කලින් run එක **ඉවර වුණාට** පස්සේ delay එක ඉඳලා ඊළඟ එක පටන් ගන්නවා.
+<<275>>
+Lifecycle: «shutdown()» එකෙන් අලුත් tasks ගන්න එක නවත්තනවා, හැබැයි queue එකේ තියෙන ඒවා ඉවර කරනවා · «shutdownNow()» එකෙන් run වෙවී තියෙන tasks වලට interrupt කරලා පටන් ගත්තේ නැති ඒවා return කරනවා · «awaitTermination(30, SECONDS)» එකෙන් ඔක්කොම ඉවර වෙනකන් බලාගෙන ඉන්නවා. «shutdown()» දාන්න අමතක වුණොත් JVM එක නවතින්නේ නැතුව දිගටම alive තියෙනවා.
+<<276>>
+Week 7 salary example එක: threads 3ක් තියෙන fixed pool එකකට එක employee කෙනෙක්ට එක salary-calculation task එක ගානේ දෙනවා, threads ගානට වඩා employees ලා ඉන්නවා.
+<<277>>
+Output එකේ පෙන්නන්නේ «pool-1-thread-1», «pool-1-thread-2», «pool-1-thread-3», ඊටපස්සේ 4 වෙනි employee ට ආයෙත් thread-1. Pool එක 4 වෙනි thread එකක් හැදුවේ නෑ: thread-1 එයාගේ පළවෙනි task එක ඉවර කරාට පස්සේ ඒකම **reused** කරා.
+<<278>>
+එක account එකක bank transactions එන පිළිවෙලටම strictly run වෙන්න ඕනේ. මේකට හරියන ready-made pool එක මොකක්ද?
+<<279>>
+«Executors.newSingleThreadExecutor()»: එක thread එකක් FIFO queue එකකින් tasks එකින් එක ගන්නවා, ඒ නිසා අමතර locking නැතුවම order එක රැකෙනවා.
+<<280>>
+Heavy load එකක් යටතේ «newCachedThreadPool()» එකකින් server එකක් crash වෙන්න පුළුවන් ඇයි?
+<<281>>
+මේකේ ඇත්තටම thread limit එකක් නෑ («Integer.MAX_VALUE») වගේම මේකේ SynchronousQueue එකේ මුකුත් store වෙන්නෙත් නෑ, ඒ නිසා idle thread එකක් හම්බවෙන්නේ නැති හැම task එකකටම අලුත්ම thread එකක් හැදෙනවා. ගොඩක් වෙලා යන හරි ඉක්මනට එන හරි tasks එක්ක threads දහස් ගානක් හැදිලා, එක එකකට තමන්ගේම stack එකක් තියෙන නිසා JVM එකේ memory ඉවර වෙලා («OutOfMemoryError») යනවා.
+<<282>>
+ThreadPoolExecutor: core, max, queue සහ rejection
+<<283>>
+Core chefs ලා හැමදාම වැඩ කරනවා; rush hour එකේදී order counter එක පිරුණම temporary chefs ලාට කතා කරනවා; එයාලත් busy වුණාම අලුත් orders හරවලා යවනවා.
+<<284>>
+අලුත් task එකක්: **core** threads වලට වඩා අඩු නම් → අලුත් thread එකක්. නැත්නම් → **queue** එකට. Queue එක full නම් → **max** වෙනකන් අමතර threads. ඔක්කොම full නම් → **rejection policy** එක.
+<<285>>
+bounded queue = backpressure
+<<286>>
+Ready-made pools ඔක්කොම ඇත්තටම «ThreadPoolExecutor» එකක් තමයි, ඔයාටත් «new ThreadPoolExecutor(core, max, keepAlive, unit, workQueue)» එක්ක අවශ්‍ය නම් «ThreadFactory» එකක් සහ «RejectedExecutionHandler» එකක් දාලා එකක් හදාගන්න පුළුවන්. Settings වල තේරුම: · **core**: idle වෙලා තියෙද්දි පවා pool එක alive තියාගන්න threads ගාන · **max**: කවදාවත් තියෙන්න පුළුවන් උපරිම threads ගාන · **keepAlive**: core එකට වඩා වැඩිපුර හදපු idle extra thread එකක් අයින් කරන්න කලින් කොච්චර වෙලා ජීවත් වෙනවද කියන එක · **workQueue**: free thread එකක් එනකන් submit කරපු tasks බලාගෙන ඉන්න තැන.
+<<287>>
+Order එක වැදගත්: මුලින්ම core threads, ඊටපස්සේ **queue** එක, queue එක full වුණොත් විතරයි max වෙනකන් extra threads හැදෙන්නේ. Unbounded queue එකක් එක්ක pool එක කවදාවත් core එකට වඩා ලොකු වෙන්නේ නෑ.
+<<288>>
+Queues: «LinkedBlockingQueue()» unbounded (risk එක: memory) · «ArrayBlockingQueue(100)» bounded, **backpressure** දෙනවා · «SynchronousQueue» capacity එක බිංදුවයි, කෙලින්ම hand-off කරනවා (cached pool එකේ පාවිච්චි වෙන්නේ මේක).
+<<289>>
+core = max = 3 threads සහ «ArrayBlockingQueue(100)» එකක් තියෙන ThreadPoolExecutor එකකට slow tasks 200ක් එකපාර submit කරනවා.
+<<290>>
+Tasks 1–3 කෙලින්ම threads 3 උඩ පටන් ගන්නවා. Tasks 4–103 queue එකේ බලාගෙන ඉන්නවා (places 100ක් තියෙනවා). Pool එකට තව ලොකු වෙන්නත් බෑ (max එක 3 නිසා) queue එකත් full නිසා, tasks 104–200 **rejected** වෙනවා.
+<<291>>
+Rejection policies (queue එක full **සහ** max threads busy වුණාම): · «AbortPolicy» (default): «RejectedExecutionException» එකක් throw කරනවා · «CallerRunsPolicy»: submit කරපු thread එකම ඒක run කරනවා, එතකොට submit කරන එක slow වෙනවා (throttling) · «DiscardPolicy»: සද්ද නැතුවම ඒක අතෑරලා දානවා · «DiscardOldestPolicy»: queue එකේ තියෙන පරණම task එක අයින් කරලා ආයෙත් try කරනවා.
+<<292>>
+Custom [[ThreadFactory|threadfactory]] එකකින් තීරණය කරන්නේ pool threads හැදෙන විදිහ: name එක, priority එක, daemon flag එක. ඔයාගේ Week 7 «CustomThreadFactory» එකෙන් හැම thread එකක්ම "Worker Thread" විදිහට MAX_PRIORITY එක්ක name කරනවා.
+<<293>>
+«prestartAllCoreThreads()» එකෙන් පළවෙනි tasks එනකන් ඉන්නේ නැතුව core threads ටික ඒ වෙලාවෙම හදනවා. Tasks කෙලින්ම queue එකට දාන වෙලාවට මේක ප්‍රයෝජනවත් (Tutorial 8).
+<<294>>
+Week 7 «CustomThreadPool»: core 2 threads, max 4, queue එක 5යි, «DiscardOldestPolicy» rejection policy එක, සහ orders 15ක් ඉක්මනට submit කරනවා.
+<<295>>
+එකපාර උපරිම orders 9ක් තියාගන්න පුළුවන්: 2ක් core threads වල, 5ක් queue එකේ, සහ queue එක full වුණාම pool එක හදන extra threads වල තව 2ක්. 10 වෙනි order එක ආවම, policy එකෙන් ඒකට ඉඩ හදන්න queue එකේ තාම බලාගෙන ඉන්න **oldest** order එක විසි කරලා දානවා.
+<<296>>
+core 2, max 3, ArrayBlockingQueue(3). Slow tasks 5ක් ඉක්මනට submit කරනවා. එක එක තියෙන්නේ කොහෙද?
+<<297>>
+Tasks 1–2 core threads 2 උඩ පටන් ගන්නවා. Tasks 3–5 වලින් queue එක පිරෙනවා (slots 3). තාම extra thread එකක් ඕන වෙන්නේ නෑ. 6 වෙනි එකක් ආවොත් 3 වෙනි thread එක හැදෙනවා; 7 වෙනි එකක් ආවොත් reject වෙනවා.
+<<298>>
+වැඩ නැති කරගන්නේ නැතුව producer ව slow කරන rejection policy එක මොකක්ද?
+<<299>>
+«CallerRunsPolicy»: «execute/submit» call කරපු thread එකම task එක run කරනවා, ඒ නිසා ඒක ඉවර වෙනකන් එයාට තව ඒවා submit කරන්න බෑ.
+<<300>>
+Callable, Future, invokeAll සහ invokeAny
+<<301>>
+Future එකක් කියන්නේ busy café එකකින් ඔයාට හම්බවෙන order ticket එක වගේ: ඔයාට වෙන වැඩ කරන්න පුළුවන්, ඒක ready ද කියලා check කරන්න පුළුවන්, නැත්නම් counter එක ළඟ ඒක එනකන් බලාගෙන ඉන්න පුළුවන්.
+<<302>>
+«Callable<V>.call()» එකෙන් value එකක් return කරනවා වගේම exception throw කරන්නත් පුළුවන්. «submit()» එකෙන් «Future<V>» එකක් දෙනවා; «get()» එකෙන් result එක එනකන් බලාගෙන ඉන්නවා. «invokeAll» එකෙන් ඔක්කොම ඉවර වෙනකන් බලාගෙන ඉන්නවා, «invokeAny» එකෙන් පළවෙනියට success වෙන එක return කරනවා.
+<<303>>
+call() එකෙන් V return කරනවා
+<<304>>
+get() block වෙනවා
+<<305>>
+ExecutionException එකෙන් errors wrap කරනවා
+<<306>>
+«Runnable»: «void run()», result එකක් නෑ, checked exceptions throw කරන්න බෑ. [[Callable|callable]]«<V>»: «V call() throws Exception», value එකක් return කරනවා. ඔයාට උත්තරයක් ඕන වෙලාවට හරි errors report වෙන්න ඕන වෙලාවට හරි Callable පාවිච්චි කරන්න.
+<<307>>
+[[Future|future]] එකක් කියන්නේ තාම ready නැති result එකකට තියෙන handle එකක්: «get()» එක ඉවර වෙනකන් block වෙනවා · «get(5, SECONDS)» එක උපරිම 5 s බලාගෙන ඉඳලා «TimeoutException» එකක් throw කරනවා · «isDone()» · «cancel(true)» එක run වෙනවා නම් interrupt කරනවා · «isCancelled()».

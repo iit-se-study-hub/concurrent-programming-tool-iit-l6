@@ -1,0 +1,1028 @@
+#### S4 = W4 Lecture Notes + Week Codes/Semaphore.pdf (48 pages)
+
+=== S4-01 ===
+4. Semaphore
+
+=== S4-02 ===
+Semaphore
+What is a Semaphore?
+A Semaphore is a fundamental thread synchronization construct that serves as a powerful tool
+for coordinating access to shared resources in multithreaded applications. Think of a
+semaphore as a sophisticated gatekeeper that manages a fixed number of permits or tokens -
+threads must acquire a permit before accessing a protected resource and return it when
+finished. This mechanism is essential in scenarios where you have limited resources that cannot
+handle unlimited concurrent access, such as database connections, file handles, network
+sockets, or any expensive computational resources that need controlled access.
+The beauty of semaphores lies in their dual nature: they can function both as signaling
+mechanisms between threads to avoid the infamous "missed signal" problem that plagues basic
+wait/notify constructs, and as sophisticated locks that can guard critical sections of code. Unlike
+simple mutual exclusion locks that allow only one thread at a time, semaphores can be
+configured to allow a specific number of threads to access a resource simultaneously. This
+flexibility makes them incredibly versatile for implementing resource pools, rate limiters, and
+complex coordination patterns where multiple threads need to work together in a controlled
+manner.
+Java 5 introduced the java.util.concurrent.Semaphore class, which provides a robust, production-
+ready implementation that eliminates the need to create custom semaphore implementations.
+This built-in semaphore offers advanced features like fairness policies (ensuring threads acquire
+permits in FIFO order), timeout mechanisms for acquire operations, support for acquiring
+multiple permits atomically, and comprehensive monitoring capabilities. The implementation is
+highly optimized for performance and handles edge cases that might be overlooked in custom
+implementations, making it the preferred choice for real-world applications where reliability and
+efficiency are paramount.
+Essential Built-in Semaphore Methods
+Java's built-in Semaphore class provides a comprehensive set of methods that make thread
+coordination both simple and powerful. The core acquisition methods include acquire() which
+blocks until a permit becomes available, and its non-blocking counterpart tryAcquire() which
+returns immediately with a boolean result. The tryAcquire(long timeout, TimeUnit unit) variant
+
+=== S4-03 ===
+provides a middle ground, waiting for a specified time before giving up. These methods can
+also accept an integer parameter to acquire multiple permits atomically, which is crucial for
+operations that require multiple resources simultaneously.
+The release mechanism is straightforward with the release() method, which can also accept a
+parameter to release multiple permits at once. What makes Java's implementation particularly
+robust is its handling of interruption - all blocking methods properly respond to thread
+interruption by throwing InterruptedException, allowing for clean shutdown and cancellation
+patterns. The semaphore also provides monitoring methods like availablePermits() to check
+current permit availability, getQueueLength() to see how many threads are waiting, and
+hasQueuedThreads() for quick contention checking.
+The constructor options allow fine-tuning of semaphore behavior through the permit count and
+fairness policy. A fair semaphore (new Semaphore(permits, true)) maintains a FIFO queue of
+waiting threads, preventing starvation but with slightly reduced performance. An unfair
+semaphore (the default) allows threads to "jump the queue" if permits become available just as
+they request them, providing better throughput but potentially allowing some threads to wait
+longer than others. This choice between fairness and performance makes the semaphore
+adaptable to different application requirements.
+Core Semaphore Methods
+Method
+Description
+Behavior
+acquire()
+Acquires one permit, blocking if
+necessary
+Waits until permit
+available
+acquire(int permits)
+Acquires multiple permits
+atomically
+Waits until all permits
+available
+tryAcquire()
+Attempts immediate acquisition
+Returns true/false
+immediately
+tryAcquire(timeout,
+unit)
+Attempts acquisition with timeout
+Waits up to specified time
+release()
+Releases one permit
+Never blocks
+availablePermits()
+Returns current permit count
+For monitoring purposes
+
+=== S4-04 ===
+Using Semaphores for Signaling
+One of the most powerful applications of semaphores is for signaling between threads, where
+they solve the critical "missed signal" problem that occurs with basic wait() and notify()
+mechanisms. In traditional wait/notify scenarios, if a thread calls notify() before another thread
+calls wait(), the signal is lost forever, potentially causing the waiting thread to block indefinitely.
+Semaphores elegantly solve this by maintaining an internal count of signals - when a thread
+"sends" a signal by calling acquire(), the permit count increases, and this signal persists until
+another thread "receives" it by calling release() (note that in signaling contexts, the method
+names seem reversed, but this follows the semaphore's permit-based model).
+This signaling capability is invaluable for producer-consumer scenarios, pipeline processing, or
+any situation where threads need to coordinate their activities. For example, consider a data
+processing pipeline where one thread processes raw data and signals completion to a
+downstream thread that formats the results. With semaphores, the processing thread can signal
+completion even if the formatting thread isn't ready to receive the signal yet - the semaphore
+will store this signal until the formatting thread is ready to act on it. This decoupling of timing
+between threads makes applications much more robust and less prone to race conditions.
+The signaling pattern becomes even more powerful when combined with resource
+management. A semaphore can simultaneously track available resources and coordinate
+between producer and consumer threads. This dual functionality eliminates the need for
+separate synchronization mechanisms and reduces the complexity of concurrent code. The
+reliability of semaphore-based signaling makes it an excellent choice for implementing robust
+inter-thread communication patterns that need to handle varying timing and load conditions
+gracefully.
+import java.util.concurrent.Semaphore;
+public class SignalingExample {
+    // Semaphore for signaling between threads
+    private static Semaphore signal = new Semaphore(0);
+    
+    public static void main(String[] args) {
+        // Producer thread that prepares data
+        Thread producer = new Thread(() -> {
+            try {
+                System.out.println("Producer: Preparing data...");
+Thread.sleep(2000); // Simulate work
+
+=== S4-05 ===
+
+
+                Thread.sleep(2000); // Simulate work
+                
+                System.out.println("Producer: Data ready! Sending signal.
+                signal.release(); // Send signal
+                
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        
+        // Consumer thread that waits for data
+        Thread consumer = new Thread(() -> {
+            try {
+                System.out.println("Consumer: Waiting for data...");
+                signal.acquire(); // Wait for signal
+                
+                System.out.println("Consumer: Received signal! Processing
+                Thread.sleep(1000); // Simulate processing
+                System.out.println("Consumer: Processing complete.");
+                
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        
+        // Start consumer first to show signaling works regardless of ord
+        consumer.start();
+        producer.start();
+    }
+}
+        
+Counting Semaphore for Resource Management
+A counting semaphore extends the basic signaling concept by maintaining a count of available
+permits rather than just a binary signal state. This makes it perfect for managing pools of
+identical resources where multiple threads can work simultaneously, but the total number of
+concurrent operations must be limited. The internal counter tracks how many resources are
+currently available - when threads acquire permits, the count decreases, and when they release
+
+=== S4-06 ===
+permits, the count increases. This automatic bookkeeping eliminates the need for manual
+resource tracking and prevents the common bugs associated with resource management.
+The power of counting semaphores becomes evident in real-world scenarios like database
+connection pools, thread pools, or any situation with expensive resources that have natural
+limits. For instance, if your database can handle 20 concurrent connections efficiently, you
+create a semaphore with 20 permits. Each thread that needs database access acquires a permit
+(potentially waiting if all 20 connections are in use), performs its database operations, and then
+releases the permit for other threads to use. This pattern automatically prevents overwhelming
+the database while ensuring fair access to all threads that need database services.
+What makes counting semaphores particularly valuable is their ability to handle variable load
+gracefully. During low-traffic periods, threads get immediate access to resources since permits
+are readily available. During high-traffic periods, the semaphore naturally creates a queue of
+waiting threads, preventing system overload while maintaining fair access. The counting
+mechanism also supports bulk operations - a thread can acquire multiple permits if it needs
+multiple resources, and the semaphore will atomically grant all requested permits or make the
+thread wait until all are available, preventing partial resource allocation that could lead to
+deadlocks.
+import java.util.concurrent.Semaphore;
+public class DatabaseConnectionPool {
+    // Pool with 3 database connections
+    private static Semaphore connectionPool = new Semaphore(3);
+    
+    public static void accessDatabase(String user, String operation) {
+        try {
+            System.out.println(user + " requesting database connection fo
+            
+            // Acquire a connection from the pool
+            connectionPool.acquire();
+            
+            System.out.println(user + " got connection. Available: " + 
+                             connectionPool.availablePermits());
+            
+            // Simulate database operation
+            Thread.sleep(2000 + (int)(Math.random() * 2000));
+            
+            System.out.println(user + " completed " + operation);
+
+=== S4-07 ===
+
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            // Always return connection to pool
+            connectionPool.release();
+            System.out.println(user + " released connection. Available: "
+                             connectionPool.availablePermits());
+        }
+    }
+    
+    public static void main(String[] args) throws InterruptedException {
+        // Multiple users trying to access database
+        String[] users = {"Alice", "Bob", "Charlie", "Diana", "Eve"};
+        String[] operations = {"SELECT users", "UPDATE inventory", "INSER
+                              "DELETE temp", "CREATE index"};
+        
+        for (int i = 0; i < users.length; i++) {
+            String user = users[i];
+            String operation = operations[i];
+            
+            new Thread(() -> accessDatabase(user, operation)).start();
+            Thread.sleep(500); // Stagger requests
+        }
+    }
+}
+        
+Bounded Semaphore Concept
+While Java's built-in semaphore is inherently bounded by its initial permit count, understanding
+the bounded semaphore concept is crucial for grasping how semaphores prevent resource
+overflow and provide backpressure in systems. A bounded semaphore has both a maximum
+capacity (the bound) and a current count of available permits. When threads try to add permits
+beyond the maximum capacity, they must wait until other threads consume some permits,
+creating a natural flow control mechanism. This bidirectional blocking - threads can wait both
+for permits to become available and for space to add new permits - makes bounded
+semaphores ideal for producer-consumer scenarios where you need to prevent unbounded
+resource accumulation.
+
+=== S4-08 ===
+The bounded nature of semaphores is particularly important in systems where memory usage
+or resource consumption must be carefully controlled. Consider a image processing application
+where you have a queue of images to process - without bounds, a fast producer could fill up all
+available memory with pending images before consumers can process them. A bounded
+semaphore naturally throttles the producer when the queue reaches capacity, forcing it to wait
+until consumers make progress. This creates a self-regulating system that adapts to the relative
+speeds of producers and consumers without requiring complex coordination logic.
+In Java's implementation, the bound is established at construction time and cannot be
+exceeded through normal operations. However, the release() method can potentially add more
+permits than were originally available if called without corresponding acquire() calls, so careful
+programming is essential. The bounded behavior becomes particularly valuable when combined
+with timeout mechanisms - producers can attempt to add work with a timeout, and if the
+system is overloaded, they can either wait, discard the work, or route it elsewhere. This flexibility
+makes bounded semaphores a cornerstone of robust, scalable concurrent systems.
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+public class BoundedBufferExample {
+    private static final int BUFFER_SIZE = 5;
+    
+    // Semaphores to track empty and full slots
+    private static Semaphore emptySlots = new Semaphore(BUFFER_SIZE);
+    private static Semaphore fullSlots = new Semaphore(0);
+    
+    // Simple buffer simulation
+    private static int itemCount = 0;
+    
+    public static void produce(String producer, int item) {
+        try {
+            System.out.println(producer + " wants to produce item " + ite
+            
+            // Wait for empty slot (bounded behavior)
+            emptySlots.acquire();
+            
+            // Simulate adding item to buffer
+            itemCount++;
+            System.out.println(producer + " produced item " + item + 
+                             ". Buffer size: " + itemCount + "/" + BUFFER
+
+=== S4-09 ===
+/
+            
+            // Signal that an item is available
+            fullSlots.release();
+            
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+    
+    public static void consume(String consumer) {
+        try {
+            System.out.println(consumer + " wants to consume an item");
+            
+            // Wait for available item
+            if (fullSlots.tryAcquire(3, TimeUnit.SECONDS)) {
+                // Simulate removing item from buffer
+                itemCount--;
+                System.out.println(consumer + " consumed an item. " +
+                                 "Buffer size: " + itemCount + "/" + BUFF
+                
+                // Signal that a slot is available
+                emptySlots.release();
+            } else {
+                System.out.println(consumer + " timed out waiting for ite
+            }
+            
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+    
+    public static void main(String[] args) throws InterruptedException {
+        // Start producers
+        for (int i = 1; i <= 3; i++) {
+            final int producerId = i;
+            new Thread(() -> {
+                for (int item = 1; item <= 3; item++) {
+                    produce("Producer-" + producerId, 
+                           producerId * 10 + item);
+                    try {
+                        Thread.sleep(1000);
+
+=== S4-10 ===
+
+
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+            }).start();
+        }
+        
+        // Start consumers
+        for (int i = 1; i <= 2; i++) {
+            final int consumerId = i;
+            new Thread(() -> {
+                for (int j = 0; j < 4; j++) {
+                    consume("Consumer-" + consumerId);
+                    try {
+                        Thread.sleep(1500);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+            }).start();
+        }
+    }
+}
+        
+Using Semaphores as Locks
+Semaphores can function as sophisticated locking mechanisms by setting the permit count to
+control how many threads can simultaneously access a critical section. When you create a
+semaphore with a single permit (new Semaphore(1)), it behaves like a traditional mutex or
+binary lock, allowing only one thread at a time to enter the protected code section. The thread
+calls acquire() before entering the critical section and release() when exiting, ensuring mutual
+exclusion. This pattern is particularly useful when you need the additional features that
+semaphores provide over basic synchronized blocks, such as timeout capabilities, fairness
+policies, or the ability to check lock status without blocking.
+The real power of semaphore-based locking emerges when you need to allow multiple threads
+
+=== S4-11 ===
+e ea po e o se
+ap o e based oc
+g e
+e ges
+e
+you
+eed to a o
+u t p e t
+eads
+to access a resource simultaneously, but still maintain some level of control. For example, if you
+have a resource that can safely handle 3 concurrent users (like a server that can process 3
+requests efficiently), you can create a semaphore with 3 permits. This creates a "counting lock"
+that allows exactly 3 threads to operate concurrently while blocking additional threads until one
+of the active threads finishes. This pattern is invaluable for rate limiting, resource pool
+management, or any scenario where you need controlled concurrency rather than complete
+mutual exclusion.
+When using semaphores as locks, the try-finally pattern becomes absolutely critical to prevent
+deadlocks and resource leaks. The acquire() call should always be followed by a try block, with
+the release() call in the finally block to ensure the permit is returned even if an exception occurs.
+This pattern is more robust than traditional synchronized blocks in some scenarios because
+semaphores can be released by different threads than those that acquired them (though this
+should be done carefully), and they provide more flexibility in terms of timeout handling and
+fair queuing of waiting threads.
+import java.util.concurrent.Semaphore;
+public class SemaphoreAsLockExample {
+    // Mutex-like semaphore (1 permit)
+    private static Semaphore mutex = new Semaphore(1);
+    
+    // Multi-access semaphore (3 permits)
+    private static Semaphore multiAccess = new Semaphore(3);
+    
+    private static int sharedCounter = 0;
+    
+    // Critical section protected by mutex
+    public static void incrementCounter(String threadName) {
+        try {
+            System.out.println(threadName + " waiting for exclusive acces
+            mutex.acquire();
+            
+            System.out.println(threadName + " entered critical section");
+            
+            // Critical section - only one thread can be here
+            int temp = sharedCounter;
+            Thread.sleep(1000); // Simulate some work
+            sharedCounter = temp + 1;
+            
+
+=== S4-12 ===
+            System.out.println(threadName + " incremented counter to: " +
+            
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            mutex.release();
+            System.out.println(threadName + " left critical section");
+        }
+    }
+    
+    // Resource that allows 3 concurrent users
+    public static void useSharedResource(String threadName) {
+        try {
+            System.out.println(threadName + " requesting shared resource 
+            multiAccess.acquire();
+            
+            System.out.println(threadName + " using shared resource. " +
+                             "Active users: " + (3 - multiAccess.availabl
+            
+            // Simulate resource usage
+            Thread.sleep(2000);
+            
+            System.out.println(threadName + " finished using shared resou
+            
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            multiAccess.release();
+            System.out.println(threadName + " released shared resource");
+        }
+    }
+    
+    public static void main(String[] args) throws InterruptedException {
+        System.out.println("=== Testing Mutex Behavior ===");
+        
+        // Test mutex behavior
+        for (int i = 1; i <= 3; i++) {
+            String threadName = "Thread-" + i;
+            new Thread(() -> incrementCounter(threadName)).start();
+        }
+        
+Th
+d
+l
+(5000)
+
+=== S4-13 ===
+
+
+        Thread.sleep(5000);
+        
+        System.out.println("\n=== Testing Multi-Access Resource ===");
+        
+        // Test multi-access resource
+        for (int i = 1; i <= 6; i++) {
+            String threadName = "User-" + i;
+            new Thread(() -> useSharedResource(threadName)).start();
+            Thread.sleep(300); // Stagger requests
+        }
+    }
+}
+        
+Advanced Semaphore Features
+Java's built-in Semaphore class provides several advanced features that make it suitable for
+production systems and complex synchronization scenarios. The fairness policy is one of the
+most important features - when enabled, it ensures that threads acquire permits in the order
+they requested them, preventing thread starvation that can occur in high-contention scenarios.
+Fair semaphores maintain a FIFO queue of waiting threads, which provides predictable behavior
+and ensures that no thread waits indefinitely, though this comes with a slight performance
+overhead due to the additional queue management.
+The timeout mechanisms in semaphores are crucial for building responsive applications that
+can't afford to block indefinitely. The tryAcquire() method with timeout parameters allows
+threads to wait for a reasonable amount of time before giving up, enabling graceful
+degradation when resources are scarce. This is particularly valuable in web applications or
+distributed systems where hanging threads can cascade into system-wide failures. The ability to
+acquire multiple permits atomically is another powerful feature - threads can request exactly the
+resources they need, and the semaphore ensures they either get all requested permits or wait
+until all become available, preventing partial resource allocation issues.
+Monitoring and debugging capabilities make Java's semaphore implementation enterprise-
+ready. Methods like availablePermits(), getQueueLength(), and hasQueuedThreads() provide
+real-time visibility into semaphore state, which is essential for performance tuning and
+troubleshooting. These methods allow you to implement adaptive behaviors, such as choosing
+alternative code paths when contention is high, or triggering alerts when queue lengths
+indicate potential bottlenecks. The combination of these advanced features makes Java's
+semaphore a rob st fo ndation for comple conc rrent s stems that need to handle ar ing
+
+=== S4-14 ===
+semaphore a robust foundation for complex concurrent systems that need to handle varying
+loads and provide predictable performance characteristics.
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+public class AdvancedSemaphoreFeatures {
+    private static Semaphore fairSemaphore = new Semaphore(2, true);
+    private static Semaphore unfairSemaphore = new Semaphore(2, false);
+    
+    public static void demonstrateFairness() {
+        System.out.println("=== Fairness Demonstration ===");
+        
+        // Fill up the semaphore first
+        try {
+            fairSemaphore.acquire(2);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        
+        // Create threads that will queue up
+        for (int i = 1; i <= 4; i++) {
+            final int threadNum = i;
+            new Thread(() -> {
+                try {
+                    System.out.println("Fair Thread-" + threadNum + " wai
+                    long startTime = System.currentTimeMillis();
+                    
+                    fairSemaphore.acquire();
+                    long waitTime = System.currentTimeMillis() - startTim
+                    
+                    System.out.println("Fair Thread-" + threadNum + 
+                                     " acquired permit after " + waitTime
+                    
+                    Thread.sleep(500);
+                    fairSemaphore.release();
+                    
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+}
+
+=== S4-15 ===
+                }
+            }).start();
+            
+            try {
+                Thread.sleep(100); // Ensure threads start in order
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        
+        // Release permits after threads are queued
+        try {
+            Thread.sleep(1000);
+            fairSemaphore.release(2);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+    
+    public static void demonstrateTimeout() {
+        System.out.println("\n=== Timeout Demonstration ===");
+        
+        Semaphore timeoutSemaphore = new Semaphore(1);
+        
+        // Thread that holds the permit for a long time
+        new Thread(() -> {
+            try {
+                timeoutSemaphore.acquire();
+                System.out.println("Long-running task started...");
+                Thread.sleep(5000); // Hold permit for 5 seconds
+                timeoutSemaphore.release();
+                System.out.println("Long-running task completed");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }).start();
+        
+        // Thread that tries to acquire with timeout
+        new Thread(() -> {
+            try {
+                Thread.sleep(1000); // Let first thread acquire permit
+System.out.println("Attempting to acquire with 2-second t
+
+=== S4-16 ===
+                System.out.println( Attempting to acquire with 2 second t
+                
+                if (timeoutSemaphore.tryAcquire(2, TimeUnit.SECONDS)) {
+                    System.out.println("Successfully acquired permit with
+                    timeoutSemaphore.release();
+                } else {
+                    System.out.println("Timeout occurred - permit not ava
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }).start();
+    }
+    
+    public static void demonstrateMonitoring() {
+        System.out.println("\n=== Monitoring Demonstration ===");
+        
+        Semaphore monitorSemaphore = new Semaphore(3);
+        
+        // Monitor thread
+        new Thread(() -> {
+            for (int i = 0; i < 10; i++) {
+                System.out.println("Monitor: Available permits = " + 
+                                 monitorSemaphore.availablePermits() +
+                                 ", Queue length = " + 
+                                 monitorSemaphore.getQueueLength() +
+                                 ", Has queued threads = " +
+                                 monitorSemaphore.hasQueuedThreads());
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }).start();
+        
+        // Create threads that will cause contention
+        for (int i = 1; i <= 5; i++) {
+            final int threadNum = i;
+            new Thread(() -> {
+                try {
+
+=== S4-17 ===
+                    monitorSemaphore.acquire();
+                    System.out.println("Worker-" + threadNum + " acquired
+                    Thread.sleep(3000);
+
+=== S4-18 ===
+
+=== S4-19 ===
+
+=== S4-20 ===
+
+=== S4-21 ===
+
+=== S4-22 ===
+
+=== S4-23 ===
+
+=== S4-24 ===
+
+=== S4-25 ===
+
+=== S4-26 ===
+
+=== S4-27 ===
+
+=== S4-28 ===
+
+=== S4-29 ===
+
+=== S4-30 ===
+
+=== S4-31 ===
+Semaphore Tutorial Tasks
+These tutorial tasks will help you understand semaphores through practical, everyday scenarios.
+Each task builds your understanding step by step, from basic concepts to real-world
+applications.
+Task 1: Coffee Shop Seating System
+🍕 Scenario: Busy Coffee Shop
+Problem: You manage a small coffee shop with only 4 tables. Customers can order coffee
+anytime, but they can only sit down if a table is available. When all tables are occupied,
+customers must wait for someone to leave.
+Your Goal: Create a Java program that simulates this coffee shop using semaphores to
+manage table access.
+Step-by-Step Instructions:
+1. Create a class called CoffeeShop
+2. Add a semaphore with 4 permits (for 4 tables)
+3. Create a method visitCoffeeShop(String customerName)
+4. Inside the method:
+Print that the customer arrived
+Use acquire() to get a table
+Print that the customer is sitting and drinking
+Simulate drinking time with Thread.sleep()
+Use release() to free the table
+Print that the customer left
+5. In main method, create 8 customer threads (more than available tables)
+6. Start all threads and observe the waiting behavior
+
+=== S4-32 ===
+🎯 Challenge Requirements:
+Use proper try-finally blocks
+Handle InterruptedException correctly
+Show available tables count using availablePermits()
+Make drinking time random (1-3 seconds)
+💡 Solution Template:
+import java.util.concurrent.Semaphore;
+public class CoffeeShop {
+    // TODO: Create semaphore with 4 permits
+    private static Semaphore __________ = new Semaphore(____);
+    
+    public static void visitCoffeeShop(String customerName) {
+        try {
+            System.out.println(customerName + " arrived at coffee shop
+            System.out.println("Available tables: " + tables.available
+            
+            // TODO: Acquire a table
+            __________.acquire();
+            
+            System.out.println(customerName + " found a table and is d
+            
+            // TODO: Simulate drinking time (1-3 seconds randomly)
+            int drinkingTime = __________ + (int)(Math.random() * ____
+            Thread.sleep(drinkingTime);
+            
+            System.out.println(customerName + " finished coffee");
+            
+        } catch (InterruptedException e) {
+            // TODO: Handle interruption properly
+            
+} fi
+ll
+{
+
+=== S4-33 ===
+
+
+        } finally {
+            // TODO: Release the table
+            
+            System.out.println(customerName + " left the coffee shop"
+            System.out.println("Available tables: " + tables.available
+        }
+    }
+    
+    public static void main(String[] args) {
+        // TODO: Create 8 customer threads
+        String[] customers = {"Alice", "Bob", "Charlie", "Diana", 
+                             "Eve", "Frank", "Grace", "Henry"};
+        
+        for (String customer : customers) {
+            // TODO: Create and start thread for each customer
+            
+        }
+    }
+}
+            
+Task 2: Apartment Laundry Room
+🧺 Scenario: Shared Washing Machines
+Problem: Your apartment building has 2 washing machines in the basement laundry room.
+Residents can use them anytime, but only 2 people can do laundry simultaneously. Others
+must wait their turn.
+Your Goal: Simulate this laundry room system where residents queue up to use the washing
+machines.
+Step-by-Step Instructions:
+1. Create a class called LaundryRoom
+2. Add a semaphore with 2 permits (for 2 washing machines)
+3 Create a method doLaundry(String residentName)
+
+=== S4-34 ===
+3. Create a method doLaundry(String residentName)
+4. Inside the method:
+Print that the resident needs to do laundry
+Try to acquire a washing machine (with timeout)
+If successful, simulate washing cycle
+If timeout, print that resident will try later
+Always release the machine when done
+5. Create 6 resident threads
+6. Show machine availability status
+🎯 Challenge Requirements:
+Use tryAcquire() with 5-second timeout
+Create realistic resident names
+Show busy/available machine count
+Handle both successful and timeout scenarios
+💡 Solution Template:
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+public class LaundryRoom {
+    private static final int TOTAL_MACHINES = 2;
+    // TODO: Create semaphore for washing machines
+    private static Semaphore __________ = new Semaphore(____);
+    
+    public static void doLaundry(String residentName) {
+        try {
+            System.out.println(residentName + " needs to do laundry")
+            System.out.println("Machines available: " + 
+                             washingMachines.availablePermits() + "/" 
+            
+
+=== S4-35 ===
+
+
+            // TODO: Try to acquire machine with 5-second timeout
+            if (washingMachines.tryAcquire(__, TimeUnit.SECONDS)) {
+                System.out.println(residentName + " got a washing mach
+                System.out.println("Machines in use: " + 
+                                 (TOTAL_MACHINES - washingMachines.ava
+                                 "/" + TOTAL_MACHINES);
+                
+                // TODO: Simulate washing cycle (3-5 seconds)
+                Thread.sleep(____);
+                
+                System.out.println(residentName + " finished washing"
+            } else {
+                // TODO: Handle timeout case
+                System.out.println(residentName + " __________________
+            }
+            
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.out.println(residentName + " was interrupted");
+        } finally {
+            // TODO: Release machine only if we acquired it
+            // Hint: Check how to avoid releasing if we didn't acquire
+        }
+    }
+    
+    public static void main(String[] args) throws InterruptedException
+        String[] residents = {"Alice-2A", "Bob-1B", "Charlie-3C", 
+                             "Diana-2B", "Eve-1A", "Frank-3A"};
+        
+        for (String resident : residents) {
+            // TODO: Create and start thread for each resident
+            
+            // TODO: Add small delay between residents arriving
+            Thread.sleep(500);
+        }
+    }
+}
+            
+
+=== S4-36 ===
+Task 3: School Computer Lab
+💻 Scenario: Student Computer Lab
+Problem: Your school's computer lab has 6 computers available for students. Students come
+to work on assignments, research, or projects. The lab operates on a first-come, first-served
+basis.
+Your Goal: Create a system that manages computer access and shows real-time lab status to
+help students know when computers become available.
+Step-by-Step Instructions:
+1. Create a class called ComputerLab
+2. Add a semaphore with 6 permits (for 6 computers)
+3. Create a method useComputer(String studentName, String task)
+4. Add a monitoring thread that shows lab status every 2 seconds
+5. Create different types of students with different usage times:
+Quick tasks (1-2 seconds): checking email, printing
+Medium tasks (3-4 seconds): research, homework
+Long tasks (5-6 seconds): programming, projects
+6. Create 10 student threads with mixed task types
+7. Show queue information and lab utilization
+🎯 Challenge Requirements:
+Implement fair semaphore to prevent student starvation
+Show waiting queue length
+Display lab utilization percentage
+Handle different task durations realistically
+Add timestamps to all output messages
+
+=== S4-37 ===
+💡 Solution Template:
+import java.util.concurrent.Semaphore;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+public class ComputerLab {
+    private static final int TOTAL_COMPUTERS = 6;
+    // TODO: Create fair semaphore for computers
+    private static Semaphore __________ = new Semaphore(____, true);
+    
+    private static String getCurrentTime() {
+        return LocalTime.now().format(DateTimeFormatter.ofPattern("HH
+    }
+    
+    public static void useComputer(String studentName, String task, in
+        try {
+            System.out.println("[" + getCurrentTime() + "] " + 
+                             studentName + " needs computer for: " + t
+            
+            // TODO: Acquire a computer
+            computers.acquire();
+            
+            System.out.println("[" + getCurrentTime() + "] " + 
+                             studentName + " got computer #" + 
+                             (TOTAL_COMPUTERS - computers.availablePer
+            
+            // TODO: Simulate computer usage
+            Thread.sleep(duration * 1000);
+            
+            System.out.println("[" + getCurrentTime() + "] " + 
+                             studentName + " finished " + task);
+            
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            // TODO: Release computer
+            
+            System.out.println("[" + getCurrentTime() + "] " + 
+studentName + " left computer");
+
+=== S4-38 ===
+                             studentName + " left computer");
+        }
+    }
+    
+    public static void startMonitoring() {
+        new Thread(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    int available = computers.availablePermits();
+                    int inUse = TOTAL_COMPUTERS - available;
+                    int waiting = computers.getQueueLength();
+                    int utilization = (inUse * 100) / TOTAL_COMPUTERS
+                    
+                    System.out.println("[" + getCurrentTime() + "] LAB
+                                     inUse + "/" + TOTAL_COMPUTERS + 
+                                     utilization + "% utilization), " 
+                                     waiting + " students waiting");
+                    
+                    Thread.sleep(2000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }).start();
+    }
+    
+    public static void main(String[] args) throws InterruptedException
+        System.out.println("Computer Lab opened at " + getCurrentTime
+        
+        // TODO: Start monitoring thread
+        
+        
+        // Students with different tasks and durations
+        Object[][] students = {
+            {"Alice", "Email check", 1},
+            {"Bob", "Programming project", 6},
+            {"Charlie", "Research paper", 4},
+            {"Diana", "Print documents", 1},
+            {"Eve", "Homework assignment", 3},
+            {"Frank", "Web development", 5},
+            {"Grace", "Quick email", 1},
+
+=== S4-39 ===
+
+
+{
+,
+Q
+,
+},
+            {"Henry", "Data analysis", 4},
+            {"Ivy", "Online quiz", 2},
+            {"Jack", "Code debugging", 5}
+        };
+        
+        for (Object[] student : students) {
+            String name = (String) student[0];
+            String task = (String) student[1];
+            int duration = (Integer) student[2];
+            
+            // TODO: Create and start thread for each student
+            new Thread(() -> useComputer(name, task, duration)).start
+            
+            Thread.sleep(800); // Students arrive every 0.8 seconds
+        }
+    }
+}
+            
+Learning Objectives Summary
+After completing these tasks, you should understand:
+Concept
+Task 1
+Task 2
+Task 3
+Basic semaphore
+usage
+✅ acquire/release
+pattern
+✅ with timeout
+handling
+✅ with fair ordering
+Resource
+management
+✅ Fixed table count
+✅ Limited
+machines
+✅ Computer
+allocation
+Error handling
+✅ try-finally blocks
+✅ Timeout
+scenarios
+✅ Interruption
+handling
+Monitoring
+✅ Available permits
+✅ Machine
+status
+✅ Queue length &
+utilization
+Real-world
+✅Service industry
+✅ Shared
+✅ Educational
+
+=== S4-40 ===
+application
+✅ Service industry
+resources
+setting
+Common Pitfalls to Avoid:
+Forgetting finally blocks: Always release permits in finally block
+Not handling timeouts: Check return value of tryAcquire()
+Releasing without acquiring: Only release permits you actually acquired
+Ignoring interruption: Properly handle InterruptedException
+Resource leaks: Ensure every acquire has a corresponding release
+E t
+i
+Id
+
+=== S4-41 ===
+
+=== S4-42 ===
+
+=== S4-43 ===
+
+=== S4-44 ===
+
+=== S4-45 ===
+
+=== S4-46 ===
+
+=== S4-47 ===
+
+=== S4-48 ===

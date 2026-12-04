@@ -1,0 +1,6 @@
+<<604>>
+A එකට එයාගේ snapshot එකේ තියෙන **items 3** හරහා කිසිම exception එකක් නැතුව වැඩේ ඉවර කරගන්න පුළුවන්; 4 වෙනි එක පේන්න ගන්නේ පස්සේ යන loops වලදී විතරයි. සාමාන්‍ය ArrayList එකක් නම් «ConcurrentModificationException» එකක් throw කරන්න (නැත්නම් thread-safe නැති නිසා පිස්සු නටන්න) ඉඩ තියෙනවා.
+<<605>>
+Chat app එකකට එන හැම message එකක්ම (තත්පරයට දහස් ගාණක්) CopyOnWriteArrayList එකක store කරනවා කියලා හිතන්න. එතකොට මොකක්ද අවුල් යන්නේ?
+<<606>>
+හැම message එකකටම ලොකු වෙවී යන මුළු array එකම copy වෙනවා: එතකොට writes O(n) වෙනවා, memory churn වෙනවා, ඒ වගේම app එක හොඳටම slow වෙනවා. Writes වැඩි data වලට concurrent queue එකක් (නැත්නම් synchronized/bounded structure එකක්) පාවිච්චි කරන්න.

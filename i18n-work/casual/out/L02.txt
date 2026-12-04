@@ -1,0 +1,66 @@
+<<43>>
+Interrupt එක නිකංම ගිලලා දාන්න එපා. ඔයා «InterruptedException» එක catch කරද්දී, Java වලින් දැනටමත් ඒ thread එකේ "interrupted" flag එක clear කරලා ඉවරයි. ඒ හින්දා catch block එක ඇතුළේ එක්කෝ thread එක නවත්තන්න, නැත්නම් ආයෙත් flag එක set කරන්න «Thread.currentThread().interrupt()» call කරන්න. එතකොට ඔයාගේ method එක call කරපු අනිත් methods වලටත් කවුරුහරි මේ thread එකට නවතින්න කියලා තියෙනවා කියලා දකින්න පුළුවන්.
+<<44>>
+«t.join()» දැම්මම «t» ඉවර වෙනකම් **call කරන** thread එකට බලාගෙන ඉන්න වෙනවා. «t.join(2000)» කිව්වොත් උපරිම තත්පර 2 ක් විතරයි බලාගෙන ඉන්නේ. Worker threads ටික වැඩ ඉවර වුණාට පස්සේ main එකෙන් අන්තිම result එක print කරන්න ඕන වෙලාවට මේක පාවිච්චි කරන්න.
+<<45>>
+කවදාවත් «Thread.stop()» (හරි «suspend()»/«resume()» හරි) පාවිච්චි කරන්න එපා: ඒකෙන් thread එකක් වැඩ කර කර ඉන්න මැද්දෙම මරලා දානවා, එතකොට share කරපු data බාගෙට update වෙලා ඉතුරු වෙන්න පුළුවන්. ඒ වෙනුවට **සහයෝගයෙන්** නවත්තන්න: worker විසින් flag එකක් (නැත්නම් එයාගේ interrupt status එක) check කරලා එයාම තනියම exit වෙලා යනවා.
+<<46>>
+සහයෝගයෙන් නවත්තන්න දාන stop flag එක හැම thread එකකටම හරියට පේන්න ඕනේ: worker එක ඇතුළේ «while (running) {…}» එක්ක «private volatile boolean running = true;» දාලා, «shutdown()» ඇතුළේ «running = false» කරන්න ඕනේ. Week 1 example එකෙත් ඔය හේතුව හින්දම තමයි «synchronized» getters සහ setters පාවිච්චි කරලා තියෙන්නේ.
+<<47>>
+[[daemon thread]] එකක් කියන්නේ background එකේ ඉඳන් උදව් කරන helper කෙනෙක් (monitoring, cleanup, logging වගේ වැඩ වලට). **ඕනෑම non-daemon (user) thread එකක්** පණ පිටින් තියෙනකම් JVM එක දිගටම run වෙනවා, හැබැයි ඒක daemon threads වෙනුවෙන් බලාගෙන ඉන්නේ **නෑ**; JVM එක exit වෙද්දී ඒවා නිකංම කපලා දානවා.
+<<48>>
+«t.setDaemon(true)» කියන එක «t.start()» කරන්න **කලින්** call කරන්න ඕනේ, නැත්නම් «IllegalThreadStateException» එකක් throw වෙනවා. ඒක check කරන්න «isDaemon()» පාවිච්චි කරන්න. Data save කරන එකක් හරි payment එකක් හරි වගේ අනිවාර්යයෙන්ම ඉවර වෙන්න ඕන වැඩකට නම් කවදාවත් daemon එකක් පාවිච්චි කරන්න එපා.
+<<49>>
+ඔයාගේ Week 1 «CreateConcurrency» program එකේ තියෙන task threads තුනම daemon threads. «main» එකෙන් ඒවා start කරලා ඒ ගමන්ම ඉවර වෙන හින්දා, ඒ threads මොකුත් print කරන්නත් කලින් JVM එක exit වෙලා යන්න ඉඩ තියෙනවා.
+<<50>>
+Main එකෙන් තත්පර 5 ක් run වෙන normal thread එකකුයි, හැමදාම loop වෙන daemon එකකුයි start කරලා main එක return වෙනවා. එතකොට program එක ඉවර වෙන්නේ කවද්ද?
+<<51>>
+තත්පර 5 කට විතර පස්සේ, අර normal thread එක ඉවර වුණාම. JVM එක පණ පිටින් ඉන්න **non-daemon** thread එක ඉවර වෙනකම් බලාගෙන ඉඳලා exit වෙනවා, එතකොට daemon එක loop එක මැද්දෙම නතර වෙනවා.
+<<52>>
+Thread priority සහ scheduling
+<<53>>
+Priority කියන්නේ scheduler එකට කරන පොඩි ආචාරශීලී ඉල්ලීමක් විතරයි, හරියට පාර්සලේක ගහන "priority" sticker එකක් වගේ: ඒක ටිකක් ඉක්මනට යන්න පුළුවන්, හැබැයි කිසිම පොරොන්දුවක් නෑ.
+<<54>>
+Priorities තියෙන්නේ 1 ඉඳන් 10 වෙනකම් (default එක 5). වැඩි priority එකක් තියෙන thread එකකට වැඩි CPU time එකක් ලැබෙන්න **ඉඩ තියෙනවා**, හැබැයි කවුද මුලින් run වෙන්නේ, කවුද මුලින් ඉවර වෙන්නේ කියන order එකට කවදාවත් guarantee එකක් නෑ.
+<<55>>
+preemptive + round robin
+<<56>>
+n කියන්නේ 1–10 අතර අගයක් වෙද්දී «t.setPriority(n)» වලින් ඒක set කරන්න පුළුවන්. Constants ටික තමයි: «Thread.MIN_PRIORITY» = 1, «Thread.NORM_PRIORITY» = 5, «Thread.MAX_PRIORITY» = 10. අලුත් thread එකක් පටන් ගන්නේ ඒක හදපු කෙනාගේ priority එකත් එක්කයි (main එකෙන් හදන threads වලට 5).
+<<57>>
+Threads කීපයක් [[runnable]] තත්ත්වයේ තියෙනකොට, scheduler එක වැඩි priority එකක් තියෙන ඒවට වැඩි කැමැත්තක් දක්වන්න **පුළුවන්**. ඒක කොච්චර දුරට වෙනවද කියන එක JVM එකයි operating system එකයි මත depend වෙනවා; Java වලින් CPU time එකෙන් මෙච්චර ප්‍රතිශතයක් දෙනවා කියලා කිසිම පොරොන්දුවක් දෙන්නේ නෑ.
+<<58>>
+High-priority thread එකක් අනිවාර්යයෙන්ම මුලින් run වෙන්නෙවත් මුලින් ඉවර වෙන්නෙවත් නෑ, ඒ වගේම අඩු priority තියෙන threads වලට ඒකට කලින් හරි ඒක run වෙන අතරමැද හරි run වෙන්න පුළුවන්. Program එකක් හරියට වැඩ කරවන්න කවදාවත් priority පාවිච්චි කරන්න එපා; ඒකට synchronization පාවිච්චි කරන්න.
+<<59>>
+[[Preemptive scheduling|preemptive scheduling]]: දැනට run වෙවී තියෙන thread එකකට බාධා කරලා (interrupt කරලා) වෙනත් (උදාහරණයක් විදිහට වැඩි priority තියෙන) thread එකකට CPU එක දෙන්න scheduler එකට පුළුවන්. **Round robin**: runnable threads මාරුවෙන් මාරුවට තමන්ගේ වාරය ගන්නවා, හැම එකකටම නියමිත [[time slice]] එකක් ලැබෙනවා.
+<<60>>
+ThreadPriority demo එකෙන් 1–10 වෙනකම් priorities තියෙන threads 10 ක් start කරනවා. ඒක දෙපාරක් run කරලා බලන්න: output එක එන order එක වෙනස් වෙනවා, ඒ වගේම priority-10 thread එක හැමවෙලේම විශ්වාසයෙන් මුලට එන්නෙත් නෑ.
+<<61>>
+Thread A එකට priority 10 කුත් thread B එකට priority 1 කුත් තියෙනවා. දෙකම එකම වෙලාවේ start කරනවා. එතකොට A මුලින්ම ඉවර වෙනවා කියලා guarantee එකක් තියෙනවද?
+<<62>>
+නෑ. A ට scheduling වලදී වැඩි ප්‍රමුඛතාවයක් ලැබෙන්න පුළුවන්, හැබැයි OS එකට තාමත් B ව මුලින් run කරන්න හරි දෙක මාරුවෙන් මාරුවට (interleave කරලා) run කරන්න හරි පුළුවන්. Priority කියන්නේ නිකං ඉඟියක් (hint එකක්) විතරයි.
+<<63>>
+Race conditions සහ synchronized
+<<64>>
+එක bathroom එකයි, එක යතුරයි. යතුර අතේ තියෙන කෙනා ඇතුළට යනවා; ඒක ආපහු භාර දෙනකම් අනිත් හැමෝම එළියට වෙලා බලාගෙන ඉන්නවා.
+<<65>>
+«count++» කියන්නේ පියවර තුනක් (read, add, write), ඒ හින්දා threads දෙකකට update එකක් මඟහැරෙන්න (lose වෙන්න) පුළුවන්. «synchronized» දැම්මම එක වෙලාවකට එක thread එකකට විතරක් object එකේ lock එක අල්ලගෙන ඉන්න දීලා, ඒ පියවර ටික බෙදන්න බැරි තනි ඒකකයක් බවට පත් කරනවා.
+<<66>>
+lost update
+<<67>>
+Threads කීපයක් data share කරගද්දී, ඒකෙන් අඩුම තරමේ එකක් හරි ඒකට write කරනවා නම්, සහ අන්තිම result එක timing එක මත depend වෙනවා නම් එතනදී [[race condition]] එකක් වෙනවා. හරියට දෙන්නෙක් එකම මොහොතේ අන්තිම concert ticket එක book කරන්න හදනවා වගේ.
+<<68>>
+Threads දෙකකට updates නැති වෙන්නේ ඇයි: «this.count += value» කියන එක එක පියවරක් වගේ පෙනුණට CPU එකෙන් ඒක පියවර තුනකින් කරන්නේ: 1. «count» එක read කරනවා · 2. «value» එක add කරනවා · 3. result එක ආපහු write කරනවා. දැන් «count» එක 0 වෙලා තියෙද්දී A සහ B කියන threads දෙකම 1 ගාණේ add කරනවා කියලා හිතන්න: A 0 read කරනවා, B ත් 0 read කරනවා, A 1 write කරනවා, B ත් 1 write කරනවා. Increments දෙකක් run වුණාට අන්තිම අගය 2 නෙවෙයි 1 යි. මේකට තමයි **lost update** එකක් කියන්නේ.
+<<69>>
+«synchronized» එකතු කළාම මුළු method එකම [[atomic]] වෙනවා: «public synchronized void add(int value) { count += value; }». [[critical section]] එක ඇතුළේ එක වෙලාවකට ඉන්න පුළුවන් එක thread එකකට විතරයි.
+<<70>>
+ආකාර හතර තමයි: · **instance method**: «this» එක lock කරනවා · **static method**: «ClassName.class» එක lock කරනවා · **instance block** «synchronized (obj) {…}»: ඔයා තෝරගන්න ඕනෑම object එකක් lock කරනවා · **static block** «synchronized (ClassName.class) {…}»: class එක lock කරනවා.
+<<71>>
+Lock එක අයිති වෙන්නේ **object** එකට මිසක් method එකට නෙවෙයි. Thread A ඉන්නේ «add()» ඇතුළේ නම්, Thread B ට **එකම** object එකේ «subtract()» එකටවත් «getCount()» එකටවත් ඇතුළු වෙන්න බෑ. Counter objects තුනකට වෙනම locks තුනක් තියෙනවා, ඒ හින්දා වෙනස් objects පාවිච්චි කරන threads එකිනෙකාව block කරගන්නේ නෑ.
+<<72>>
+Static synchronized methods වලින් lock කරන්නේ ඒ තනි «Class» object එක. Instances 100 ක් තිබුණත්, එක වෙලාවකට එක thread එකකට විතරයි ඒ class එකේ ඕනෑම static synchronized method එකක් run කරන්න පුළුවන්.
+<<73>>
+[[synchronized block]] එකකට පුළුවන් share කරපු data වලට අත තියන කොටස විතරක් lock කරන්න («synchronized (this) { count += value; }»), එතකොට ඊට කලින් සහ පස්සේ තියෙන print වෙන වැඩ ටික නිදහසේ run වෙනවා. පොඩි critical sections = අඩු බලාගෙන ඉඳීමක්.
+<<74>>
+Threads දෙකක් එකිනෙකා «increment()» එක 10,000 පාර ගාණේ call කරනවා. «synchronized» නැත්නම් එකතුව සාමාන්‍යයෙන් **20,000 ට වඩා අඩු** අගයක් වෙන්නේ; ඒක දැම්මොත් හැමවෙලේම හරියටම 20,000 යි.
+<<75>>
+**හැම** access එකක්ම synchronize කරන්න, read කරන ඒවත් එක්කම. Synchronized setter එකක් එක්ක unsynchronized getter එකක් තිබුණොත්, read කරන කෙනාට පරණ (stale) හරි බාගෙට update වුණු හරි අගයක් පේන්න ඉඩ තියෙනවා.

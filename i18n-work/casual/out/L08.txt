@@ -1,0 +1,70 @@
+<<238>>
+ඔයාගේ Week 6 «MultiSlotSharedBuffer» එකේ semaphore තුනේ idea එක පාවිච්චි කරලා තියෙනවා (empty 5යි, occupied 0යි, mutex 1යි), හැබැයි «removeItem()» එකෙන් «tryAcquire(2 ms)» එකේ result එක ගණන් ගන්නේ නැතුව ඉන්නවා. ඒක නිසා වැඩේ අවුල් වෙන්නේ ඇයි කියලා බලන්න **Code walkthroughs** වල ඒක open කරලා බලන්න.
+<<239>>
+Buffer capacity එක 10යි. «empty», «full» සහ «mutex» වල starting values මොනවද?
+<<240>>
+«empty» = 10, «full» = 0, «mutex» = 1.
+<<241>>
+Producer විසින් item එක add කරන්න කලින් නැතුව, «mutex.release()» කළාට **පස්සේ** «full.release()» call කරන්නේ ඇයි?
+<<242>>
+«full» එකෙන් කියන්නේ "item එකක් ready" කියන එකයි. Buffer එකට item එක දාන්න කලින් ඒක release කළොත්, එතන නැති දෙයක් අයින් කරන්න consumer කෙනෙක් try කරන්න ඉඩ තියෙනවා. ඒ වගේම මුලින්ම mutex එක release කරන එකෙන් critical section එක පුළුවන් තරම් කෙටි වෙනවා.
+<<243>>
+Deadlock, livelock සහ starvation
+<<244>>
+Philosophers ලා පස් දෙනයි, forks පහයි. හැමෝම එකපාර තමන්ගේ වම් අත පැත්තේ fork එක ගත්තොත්, කාටවත් දකුණු පැත්තේ එක ගන්න වෙන්නේ නෑ.
+<<245>>
+Deadlock එකක් වෙන්න මේ හතරම ඕනේ: mutual exclusion, hold-and-wait, no preemption, circular wait. **හැමවෙලේම එකම order එකකට locks ගන්න** එකෙන් මේකෙන් එකක්, සාමාන්‍යයෙන් circular wait එක කඩන්න පුළුවන්.
+<<246>>
+Coffman conditions 4
+<<247>>
+lock ordering
+<<248>>
+tryLock + back off
+<<249>>
+Dining philosophers (Dijkstra, 1965): philosophers ලා පස් දෙනෙක් කල්පනා කරනවා සහ කනවා; කන්න නම් එක්කෙනෙක්ට දෙපැත්තේ තියෙන forks **දෙකම** ඕනේ; එක fork එකක් තියාගන්න පුළුවන් එක්කෙනෙක්ට විතරයි. හැමෝම එකපාර වම් පැත්තේ fork එක ගත්තොත්, හැමෝටම දකුණු පැත්තේ එක එනකම් සදාකල් බලන් ඉන්න වෙනවා.
+<<250>>
+[[deadlock]]: threads දෙකක් හෝ ඊට වැඩි ගාණක් සදාකල් block වෙලා ඉන්න එක, හැමෝම බලන් ඉන්නේ තව කෙනෙක් අල්ලගෙන ඉන්න දෙයක් එනකම්. Classic උදාහරණය: Thread A ළඟ Lock1 තියෙනවා, එයාට Lock2 ඕනේ; Thread B ළඟ Lock2 තියෙනවා, එයාට Lock1 ඕනේ.
+<<251>>
+Deadlock එකක් වෙන්න නම් මේ හතරම එකපාර තියෙන්න ඕනේ: · **mutual exclusion**: resource එකක් එක පාරකට තියාගන්න පුළුවන් එක thread එකකට විතරයි · **hold and wait**: thread එකක් තව දේවල් එනකම් බලන් ඉන්න ගමන් තමන් ළඟ තියෙන දේත් අල්ලගෙන ඉන්නවා · **no preemption**: thread එකකින් resource එකක් බලෙන් ගන්න කාටවත් බෑ · **circular wait**: T1 බලන් ඉන්නවා T2 වෙනකම්, T2 බලන් ඉන්නවා T3 වෙනකම්, …, අන්තිම එක්කෙනා බලන් ඉන්නවා T1 වෙනකම්. මේකෙන් ඕනෑම එකක් කැඩුවොත් deadlock එකක් වෙන්න බෑ.
+<<252>>
+Deadlock වළක්වගන්න ක්‍රම: · **lock ordering**: හැම thread එකක්ම එකම global order එකකට locks ගන්නවා, එතකොට රවුමක් හැදෙන්න බෑ · «tryLock(timeout)»: දෙවැනි lock එක වෙලාවට ආවේ නැත්නම්, වැඩේ අතෑරලා තමන් ළඟ තියෙන එකත් release කරලා පස්සේ ආයේ try කරනවා · හැමදේම cover වෙන එක ලොකු lock එකක් දාන එක (ලේසියි, හැබැයි concurrency එක අඩුයි) · locks කොහෙත්ම පාවිච්චි නොකරන «AtomicInteger» වගේ lock-free classes පාවිච්චි කරන එක.
+<<253>>
+0–4 වෙනකම් number කරපු philosophers ලා පස් දෙනෙක් මේසයක් වටේ ඉඳගෙන ඉන්නවා, එක්කෙනාගේ වම් පැත්තේ fork i සහ දකුණු පැත්තේ fork (i+1) mod 5 තියෙනවා. හැම fork එකක්ම «Semaphore(1)» එකක්. හැමෝම මුලින්ම වම් පැත්තේ fork එක ගත්තොත්, හැමෝම එක fork එකක් අල්ලගෙන සදාකල් බලන් ඉන්නවා.
+<<254>>
+විසඳුම: හැම philosopher කෙනෙක්ම මුලින්ම ගන්න ඕනේ **අඩු number එක තියෙන** fork එක, «min(left, right)», ඊටපස්සේ «max(left, right)». දැන් Philosopher 4 අනිත් අයට වඩා අනිත් පැත්තට, ඒ කියන්නේ fork 4 ට කලින් fork 0 ගන්න අත දානවා, එතකොට බලන් ඉන්න රවුම සම්පූර්ණ වෙන්නේ නෑ.
+<<255>>
+Week 3 bank transfer demo: transfers තුනක් එකම වෙලාවේ run වෙනවා, account 1 ඉඳන් 2 ට, account 2 ඉඳන් 3 ට සහ account 3 ඉඳන් 1 ට. හැම «transfer» එකක්ම මුලින් තමන්ගේ account එක lock කරලා ඊටපස්සේ අනිත් එක lock කරනවා.
+<<256>>
+මේ transfers තුනෙන් හැදෙන්නෙත් dining philosophers ලාගේ වගේම රවුමක්: හැම එකක්ම එක account එකක lock එක අල්ලගෙන ඊළඟ account එක එනකම් බලන් ඉන්නවා, ඒ නිසා තුනම deadlock වෙන්න පුළුවන්. විසඳුම: හැමවෙලේම accounts දෙක fixed order එකකට lock කරන්න, උදාහරණයක් විදිහට මුලින්ම අඩු account number එක තියෙන එක.
+<<257>>
+[[livelock]]: threads block වෙලා **නෑ**; එයාලා දිගටම එකිනෙකාට react කර කර ඉන්නවා මිසක් කිසිම ප්‍රගතියක් නෑ, හරියට කොරිඩෝවක දෙන්නෙක් එකිනෙකාට ඉඩ දෙන්න දෙපැත්තට පැන පැන සදාකල් එතනම ඉන්නවා වගේ. විසඳුම: ආයේ try කරන්න කලින් random back-off එකක් දෙන එක, නැත්නම් priority rule එකක් දාන එක.
+<<258>>
+[[starvation]]: thread එකකට run වෙන්න පුළුවන් වුණත් resource එක හම්බවෙන්නේ හරිම කලාතුරකින් හෝ කොහෙත්ම නැති වෙන එක, උදාහරණයක් විදිහට unfair locks එක්ක, දිගටම එන readers ලා නිසා writer කෙනෙක්ට අවස්ථාව නැති වෙන එක, නැත්නම් low priority නිසා. විසඳුම: fair locks/semaphores (FIFO) හෝ ageing පාවිච්චි කරන එක.
+<<259>>
+Deadlock එකක් අඳුරගන්න විදිහ: thread dump එකකින් පෙන්නනවා threads එකිනෙකා මත රවුමකට BLOCKED වෙලා ඉන්නවා කියලා (loop එකක් තියෙන wait-for graph එකක්). Recovery කරනවා කියන්නේ අන්තිම විසඳුම විදිහට එක thread එකක් interrupt කරන එක හෝ kill කරන එකයි.
+<<260>>
+Deadlock එකක් වෙන්න නම් අනිවාර්යයෙන්ම තියෙන්න ඕනේ conditions හතර නම් කරන්න.
+<<261>>
+Mutual exclusion, hold and wait, no preemption, circular wait.
+<<262>>
+Livelock එකක් deadlock එකකින් වෙනස් වෙන්නේ කොහොමද?
+<<263>>
+Deadlock එකකදී threads block වෙලා මොකුත්ම නොකර ඉන්නවා. Livelock එකකදී එයාලා active (RUNNABLE, CPU පාවිච්චි කරනවා සහ state වෙනස් කරනවා) හැබැයි දිගටම එකිනෙකාගේ වැඩ undo කරගන්න නිසා තාමත් කිසිම progress එකක් නෑ.
+<<264>>
+Thread pools සහ Executor framework එක
+<<265>>
+Fixed chefs ලා ටීම් එකක් ඉන්න restaurant kitchen එකක් වගේ: orders කවුන්ටරේ පෝලිමට එනවා, ෆ්‍රී වෙන ඕනෑම කෙනෙක් ඊළඟ order එක උයනවා.
+<<266>>
+හැම task එකකටම thread එක ගාණේ හදන එකට ලොකු වියදමක් යනවා (≈1 MB stack, OS calls). Pool එකකින් කරන්නේ threads කීපයක් reuse කරන එක: ඔයා **tasks submit කරනවා**, ExecutorService එකෙන් ඒවා run කරනවා.
+<<267>>
+හැමවෙලේම shutdown() කරන්න
+<<268>>
+හැම අලුත් thread එකකටම memory (1 MB ක විතර stack එකක්), system call එකක්, scheduler set-up එකක් සහ පස්සේ clean-up එකක් වැය වෙනවා. 10 µs වල task එකකට වැඩේ කරනවට වඩා 5–10× ගුණයක් වැඩි වෙලාවක් thread එක හදන්න යන්න පුළුවන්.
+<<269>>
+හැම request එකකටම අලුත් thread එකක් start කරන web server එකක් ගැන හිතන්න. Requests 10,000 කදී ඒක 12 GB ක විතර thread stacks සහ threads අතර නිතර switch වීමක් වෙලා, අන්තිමට «OutOfMemoryError» එකකින් නතර වෙන්නේ. Threads 20 ක [[thread pool]] එකක් ඒ load එකම handle කරන්නේ එකම threads 20 request එකෙන් request එකට **reuse** කරලයි.
+<<270>>
+Hierarchy එක: · «Executor»: එක method එකයි, «execute(Runnable)» · «ExecutorService» ඒක extend කරනවා «submit», «shutdown», «shutdownNow», «awaitTermination», «invokeAll», «invokeAny» එක්ක · «ThreadPoolExecutor»: ඇත්තම implementation එක · «Executors»: ready-made pools තියෙන **factory** class එකක්.
+<<271>>
+«Executors.newFixedThreadPool(n)»: threads n ගාණක්, **unbounded** «LinkedBlockingQueue» එකක්. Steady load එකකට හොඳයි; අවදානම: memory ඉවර වෙනකම්ම queue එක ලොකු වෙන්න පුළුවන්.
+<<272>>
+«newCachedThreadPool()» එකෙන් idle වෙලාවට threads තියාගන්නේ නෑ, task එකක් එද්දී හැම thread එකක්ම busy නම් අලුත් එකක් හදනවා (උපරිම සීමාවක් නැතුව), සහ කරන්න දෙයක් නැතුව 60 s ක් හිටියොත් thread එකක් මැරෙන්න අරිනවා. මේකේ queue එකට («SynchronousQueue» එකකට) tasks store කරන්න බෑ, අතට දෙන්න විතරයි පුළුවන්. පොඩි, එකපාර කඩාගෙන එන tasks ගොඩකට හොඳයි; අවදානම තමයි tasks දිග නම් හෝ වේගෙන් ආවොත් threads දහස් ගාණක් හැදෙන එක.

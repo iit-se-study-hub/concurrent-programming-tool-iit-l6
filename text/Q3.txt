@@ -1,0 +1,1802 @@
+#### Q3 = W3 Lecture Notes + Week Codes/CP Lecture 03 QnA.pdf (39 pages)
+
+=== Q3-01 ===
+EXAM QUESTIONS WITH DETAILED 
+MARKING SCHEMES
+8 MARKS THEORY QUESTIONS (16 points @ 0.5 
+marks each)
+Theory Question 1: Thread State Transitions and Life-Cycle (8 marks)
+Question: Explain the complete life-cycle of a Java thread from creation to termination. For 
+each of the six thread states, describe:
+
+What the state represents
+
+What API calls cause transitions INTO that state
+
+What events cause transitions OUT of that state
+
+The practical significance of that state
+Model Answer with Marking Scheme:
+Part A: NEW State (1 mark = 2 points)
+1. What it represents: Thread object created but start() not yet called; thread hasn't 
+begun execution (0.5 marks)
+2. Transitions IN: Constructor called (Thread t = new Thread(runnable)); Transitions 
+OUT: start() method called → RUNNABLE; Significance: Allows thread 
+configuration before execution (setName, setPriority, setDaemon) (0.5 marks)
+Part B: RUNNABLE State (1.5 marks = 3 points)
+3. What it represents: Thread is either ready to run (in ready queue) or currently 
+executing on CPU; JVM combines both into single state (0.5 marks)
+4. Transitions IN: From NEW via start(); from BLOCKED when lock acquired; from 
+WAITING/TIMED_WAITING when notified or time expires (0.5 marks)
+5. Transitions OUT: To BLOCKED (lock acquisition fails); to WAITING (wait/join); 
+to TIMED_WAITING (sleep/timed operations); to TERMINATED (run() 
+completes); Significance: This is the active execution state (0.5 marks)
+Part C: BLOCKED State (1.5 marks = 3 points)
+6. What it represents: Thread waiting to acquire a monitor lock that another thread 
+currently holds (0.5 marks)
+7. Transitions IN: Attempting synchronized block/method or lock.lock() when lock 
+held by another thread (0.5 marks)
+
+=== Q3-02 ===
+8. Transitions OUT: When lock becomes available, thread acquires it and moves to 
+RUNNABLE; Significance: Indicates contention for shared resources (0.5 marks)
+Part D: WAITING State (1.5 marks = 3 points)
+9. What it represents: Thread waiting indefinitely for another thread to perform a 
+specific action (notify/notifyAll or thread termination) (0.5 marks)
+10. Transitions IN: Object.wait() without timeout, Thread.join() without timeout, 
+LockSupport.park(), Condition.await() without timeout (0.5 marks)
+11. Transitions OUT: notify()/notifyAll() called on same object, target thread terminates 
+(for join), LockSupport.unpark(); Significance: Efficient waiting without busy-
+waiting/CPU consumption (0.5 marks)
+Part E: TIMED_WAITING State (1.5 marks = 3 points)
+12. What it represents: Thread waiting for a specified period of time (0.5 marks)
+13. Transitions IN: Thread.sleep(ms), Object.wait(ms), Thread.join(ms), 
+LockSupport.parkNanos(), Condition.await(time, unit) (0.5 marks)
+14. Transitions OUT: When specified time expires (timeout) OR early notification (for 
+wait/await) OR target thread terminates early (for join); moves to 
+RUNNABLE; Significance: Allows timed operations and periodic tasks (0.5 marks)
+Part F: TERMINATED State (1 mark = 2 points)
+15. What it represents: Thread has completed execution and cannot be restarted (0.5 
+marks)
+16. Transitions IN: run() method completes normally OR uncaught exception 
+thrown; Transitions OUT: None - terminal state; Significance: Resources can be 
+garbage collected; calling start() again throws IllegalThreadStateException (0.5 
+marks)
+Theory Question 2: Natural Termination vs Poison Pill (8 marks)
+Question: Compare and contrast natural termination and poison pill termination patterns in 
+Producer-Consumer systems. Discuss:
+
+How each pattern works
+
+Advantages and disadvantages of each
+
+When to use each pattern
+
+Potential problems with each approach
+Model Answer with Marking Scheme:
+Part A: Natural Termination Explanation (2 marks = 4 points)
+1. How it works: System tracks number of active producers using a counter 
+(activeProducers) (0.5 marks)
+
+=== Q3-03 ===
+2. Each producer calls producerDone() when finished, decrementing the counter (0.5 
+marks)
+3. Consumers check: if activeProducers == 0 AND queue is empty, return null and 
+terminate (0.5 marks)
+4. producerDone() calls signalAll() to wake waiting consumers to re-check exit 
+condition (0.5 marks)
+Part B: Natural Termination Advantages/Disadvantages (2 marks = 4 points)
+5. Advantage 1: No coupling between producer count and consumer count; scales 
+independently (0.5 marks)
+6. Advantage 2: No buffer space wasted on sentinel values; all buffer space usable for 
+real data (0.5 marks)
+7. Disadvantage 1: Requires tracking producer count; slightly more complex 
+implementation (0.5 marks)
+8. Disadvantage 2: All producers must reliably call producerDone() (typically in finally 
+block) or consumers wait forever (0.5 marks)
+Part C: Poison Pill Explanation (2 marks = 4 points)
+9. How it works: Sentinel value (e.g., null, "<<STOP>>", special object) enqueued to 
+signal termination (0.5 marks)
+10. Producers enqueue poison pill after completing work (0.5 marks)
+11. Consumers check for poison pill; when detected, exit loop and terminate (0.5 marks)
+12. With multiple consumers: need N poison pills for N consumers, each consumer re-
+enqueues pill for others (0.5 marks)
+Part D: Poison Pill Advantages/Disadvantages (2 marks = 4 points)
+13. Advantage 1: Simpler implementation; no need to track active producer count (0.5 
+marks)
+14. Advantage 2: Termination signal travels through normal queue mechanism; leverages 
+existing infrastructure (0.5 marks)
+15. Disadvantage 1: Requires knowing consumer count at design time; doesn't scale well 
+with dynamic consumer count (0.5 marks)
+16. Disadvantage 2: Consumes buffer space; poison pills take queue slots that could hold 
+real data (0.5 marks)
+When to Use Each:
+
+Natural Termination: Preferred when consumer count is unknown/dynamic, or when 
+buffer space is precious
+
+Poison Pill: Suitable when consumer count is fixed and known, simpler scenarios
+Theory Question 3: Thread Safety and Synchronization Mechanisms (8 
+marks)
+Question: Explain why synchronization is necessary in multi-threaded programs. Discuss:
+
+=== Q3-04 ===
+
+Race conditions and how they occur
+
+The happens-before relationship
+
+How different synchronization mechanisms (synchronized, locks, volatile) provide 
+thread safety
+
+The cost of synchronization
+Model Answer with Marking Scheme:
+Part A: Race Conditions (2 marks = 4 points)
+1. Definition: Race condition occurs when multiple threads access shared data 
+concurrently and at least one thread modifies the data (0.5 marks)
+2. Why problematic: Final result depends on unpredictable thread scheduling; non-
+deterministic behavior (0.5 marks)
+3. Example scenario: Counter increment (read-modify-write): Thread A reads 5, Thread 
+B reads 5, both write 6 instead of 7 (0.5 marks)
+4. Consequence: Data corruption, incorrect program behavior, hard-to-reproduce bugs 
+(0.5 marks)
+Part B: Happens-Before Relationship (2 marks = 4 points)
+5. Definition: Memory visibility guarantee - if action A happens-before action B, then 
+changes by A are visible to B (0.5 marks)
+6. Program order rule: Within single thread, actions happen-before subsequent actions 
+in program order (0.5 marks)
+7. Monitor lock rule: Unlock happens-before subsequent lock on same monitor; ensures 
+memory consistency (0.5 marks)
+8. Volatile variable rule: Write to volatile variable happens-before subsequent read; 
+provides visibility without locks (0.5 marks)
+Part C: Synchronization Mechanisms (3 marks = 6 points)
+9. synchronized keyword: Provides mutual exclusion (only one thread in critical 
+section) AND memory visibility (0.5 marks)
+10. Ensures happens-before: operations before unlock visible to thread acquiring same 
+lock (0.5 marks)
+11. ReentrantLock: Explicit lock with same guarantees as synchronized plus additional 
+features (tryLock, fairness, interruptible) (0.5 marks)
+12. Requires manual unlock in finally block; provides same memory semantics as 
+synchronized (0.5 marks)
+13. volatile: Lightweight synchronization for single variable reads/writes; guarantees 
+visibility but NOT atomicity (0.5 marks)
+14. Every write immediately visible to other threads; prevents instruction reordering; 
+suitable for flags but not compound operations (0.5 marks)
+Part D: Cost of Synchronization (1 mark = 2 points)
+15. Performance overhead: Lock acquisition/release takes CPU cycles; contention 
+causes threads to block/wait (0.5 marks)
+
+=== Q3-05 ===
+16. Reduced parallelism: Locks serialize execution; threads wait instead of executing; 
+over-synchronization kills concurrency benefits (0.5 marks)
+Theory Question 4: Reader-Writer Problem and Solutions (8 marks)
+Question: Explain the Reader-Writer problem in concurrent programming. Discuss:
+
+Problem definition and constraints
+
+Why simple mutual exclusion is insufficient
+
+How ReentrantReadWriteLock solves the problem
+
+Starvation issues and fairness
+Model Answer with Marking Scheme:
+Part A: Problem Definition (2 marks = 4 points)
+1. Scenario: Multiple threads need to access shared data; some only read (readers), 
+others modify (writers) (0.5 marks)
+2. Constraint 1: Multiple readers can access simultaneously without conflicts (reads 
+don't modify data) (0.5 marks)
+3. Constraint 2: Writers require exclusive access; no other readers OR writers allowed 
+during write (prevents inconsistent reads) (0.5 marks)
+4. Goal: Maximize concurrency (allow concurrent reads) while ensuring correctness 
+(exclusive writes) (0.5 marks)
+Part B: Why Simple Mutual Exclusion Insufficient (2 marks = 4 points)
+5. Problem with synchronized: Treats all access uniformly; only ONE thread (reader 
+OR writer) allowed at a time (0.5 marks)
+6. Lost concurrency opportunity: Multiple readers could safely proceed 
+simultaneously but are unnecessarily blocked (0.5 marks)
+7. Performance impact: In read-heavy workloads (common in databases, caches), 
+serializing reads severely limits throughput (0.5 marks)
+8. Analogy: Library with one book - everyone waits even though multiple people can 
+read simultaneously (0.5 marks)
+Part C: ReentrantReadWriteLock Solution (3 marks = 6 points)
+9. Mechanism: Provides two separate locks from single ReadWriteLock instance: 
+readLock() and writeLock() (0.5 marks)
+10. Read lock behavior: Shared lock - multiple threads can hold read lock 
+simultaneously; blocks if write lock held (0.5 marks)
+11. Write lock behavior: Exclusive lock - only one thread can hold; blocks all other 
+readers and writers (0.5 marks)
+12. Lock upgrading NOT supported: Cannot upgrade from read lock to write lock; 
+must release read, then acquire write (prevents deadlock) (0.5 marks)
+13. Memory semantics: Write lock release happens-before read lock acquisition; ensures 
+readers see latest writes (0.5 marks)
+
+=== Q3-06 ===
+14. Performance benefit: In read-heavy scenarios (90% reads, 10% writes), throughput 
+dramatically increases compared to synchronized (0.5 marks)
+Part D: Starvation and Fairness (1 mark = 2 points)
+15. Writer starvation: In unfair mode with continuous readers, writers may wait 
+indefinitely (readers keep acquiring read lock) (0.5 marks)
+16. Fairness solution: Fair mode (ReentrantReadWriteLock(true)) uses FIFO queue; if 
+writer waiting, new readers blocked until writer completes; prevents starvation at cost 
+of some throughput (0.5 marks)
+12 MARKS THEORY QUESTIONS (24 points @ 0.5 
+marks each)
+Theory Question 1: Producer-Consumer Pattern Complete Analysis (12 
+marks)
+Question: Provide a comprehensive analysis of the Producer-Consumer pattern. Discuss:
+
+Problem definition and real-world applications
+
+Why bounded buffer is necessary
+
+Thread states involved at each operation
+
+Difference between signal() vs signalAll()
+
+Common pitfalls and how to avoid them
+
+Natural termination vs poison pill strategies
+Model Answer with Marking Scheme:
+Part A: Problem Definition (2 marks = 4 points)
+1. Core problem: Multiple producer threads generate data; multiple consumer threads 
+process data; need coordination without race conditions or busy-waiting (0.5 marks)
+2. Decoupling: Producers and consumers work at different rates; buffer allows them to 
+operate independently without direct synchronization (0.5 marks)
+3. Real-world example 1: Web server - request handlers (producers) add requests to 
+queue; worker threads (consumers) process requests (0.5 marks)
+4. Real-world example 2: Video streaming - network thread (producer) receives 
+packets; decoder thread (consumer) processes packets (0.5 marks)
+Part B: Why Bounded Buffer Necessary (2 marks = 4 points)
+5. Memory constraint: Unbounded buffer allows producers to add unlimited items; if 
+producers faster than consumers, buffer grows unboundedly consuming all memory 
+(0.5 marks)
+
+=== Q3-07 ===
+6. Backpressure mechanism: Bounded buffer forces producers to wait when full; 
+provides natural flow control (0.5 marks)
+7. Fairness: Prevents fast producers from monopolizing resources; ensures consumers 
+get CPU time (0.5 marks)
+8. Practical example: Download buffer - if download faster than disk write, bounded 
+buffer prevents RAM exhaustion (0.5 marks)
+Part C: Thread States Analysis (3 marks = 6 points)
+9. Producer calling put() on full buffer: Thread acquires lock (RUNNABLE), checks 
+while(full), calls await(), enters WAITING state, releases lock (0.5 marks)
+10. Producer waking from WAITING: Consumer signals notFull, producer moves 
+WAITING → RUNNABLE, re-acquires lock, exits while loop, adds item (0.5 marks)
+11. Consumer calling take() on empty buffer: Acquires lock, checks while(empty), 
+calls await(), enters WAITING, releases lock (0.5 marks)
+12. Thread attempting lock acquisition: If lock held by another thread, attempting 
+thread enters BLOCKED state (NOT WAITING) until lock available (0.5 marks)
+13. TIMED_WAITING: If producer/consumer uses sleep() or await(timeout), enters 
+TIMED_WAITING; automatically returns to RUNNABLE after timeout (0.5 marks)
+14. TERMINATED: When take() returns null (natural termination) or loop breaks, 
+consumer's run() exits, thread enters TERMINATED state (0.5 marks)
+Part D: signal() vs signalAll() (2 marks = 4 points)
+15. signal() behavior: Wakes exactly ONE thread waiting on the condition; JVM chooses 
+which thread (0.5 marks)
+16. signal() problem: If multiple types of waiters exist (some waiting on notFull, others 
+on notEmpty), wrong thread may wake; leads to deadlock or starvation (0.5 marks)
+17. signalAll() behavior: Wakes ALL threads waiting on the condition; each re-checks 
+condition via while loop (0.5 marks)
+18. When to use each: Use signal() when ONLY one type of waiter and one thread 
+should proceed; use signalAll() when unsure or multiple conditions possible (safer 
+default) (0.5 marks)
+Part E: Common Pitfalls (3 marks = 6 points)
+19. Pitfall 1 - Using if instead of while: Thread wakes up, condition rechecked; another 
+thread may have consumed item; if doesn't recheck, leads to 
+IndexOutOfBoundsException (0.5 marks)
+20. Solution: ALWAYS use while(condition) { await(); } not if(condition) { await(); } - 
+handles spurious wakeups (0.5 marks)
+21. Pitfall 2 - Forgetting producerDone(): Consumer waits forever because 
+activeProducers never reaches 0; zombie threads (0.5 marks)
+22. Solution: Call producerDone() in finally block of producer.run(); ensures call even if 
+exception occurs (0.5 marks)
+23. Pitfall 3 - Busy waiting: while(queue.isEmpty()) { } without await(); burns CPU at 
+100% doing nothing useful (0.5 marks)
+24. Solution: Use condition.await() which puts thread in WAITING state releasing CPU 
+for other threads (0.5 marks)
+
+=== Q3-08 ===
+Part F: Termination Strategies Comparison (2 marks = 4 points)
+25. Natural termination - How it works: Track active producers; when all call 
+producerDone() AND queue empty, consumers exit (0.5 marks)
+26. Natural termination - Advantages: Scales with dynamic consumer count; no buffer 
+space wasted; cleaner design (0.5 marks)
+27. Poison pill - How it works: Sentinel value enqueued; consumers detect and exit; 
+need N pills for N consumers (0.5 marks)
+28. Poison pill - Trade-offs: Simpler implementation but requires knowing consumer 
+count; wastes buffer space; couples producers to consumer count (0.5 marks)
+Theory Question 2: Thread Safety, Visibility, and Memory Consistency (12 
+marks)
+Question: Explain thread safety in Java with focus on memory visibility and consistency. 
+Discuss:
+
+What makes code thread-safe
+
+Java Memory Model basics
+
+volatile keyword and its guarantees
+
+synchronized and its memory effects
+
+happens-before relationships
+
+Common thread safety mistakes
+Model Answer with Marking Scheme:
+Part A: Thread Safety Definition (2 marks = 4 points)
+1. Definition: Code is thread-safe if it functions correctly when accessed by multiple 
+threads simultaneously, regardless of scheduling or interleaving (0.5 marks)
+2. Three requirements: Atomicity (operations complete fully or not at all), Visibility 
+(changes by one thread visible to others), Ordering (operations appear in expected 
+order) (0.5 marks)
+3. Why challenging: CPUs use caches; each thread may see different values; 
+compiler/CPU can reorder instructions for optimization (0.5 marks)
+4. Example of unsafe code: count++ is three operations (read, increment, write); two 
+threads can both read 5, increment to 6, write 6 instead of 7 (0.5 marks)
+Part B: Java Memory Model Basics (3 marks = 6 points)
+5. Main memory vs working memory: Each thread has local working memory (cache); 
+main memory shared by all threads (0.5 marks)
+6. Visibility problem: Thread A updates variable in local cache; Thread B may not see 
+update because it reads from its own cache or main memory (0.5 marks)
+7. Reordering: Compiler and CPU can reorder instructions for performance if no data 
+dependency within single thread (0.5 marks)
+8. Impact on multi-threading: Reordering safe for single thread but breaks multi-
+threaded code expectations (0.5 marks)
+
+=== Q3-09 ===
+9. Example: x=1; ready=true; may execute as ready=true; x=1; Another thread seeing 
+ready==true may read x==0 (0.5 marks)
+10. JMM solution: Provides synchronization constructs (synchronized, volatile, locks) 
+that prevent reordering and guarantee visibility (0.5 marks)
+Part C: volatile Keyword (2 marks = 4 points)
+11. Guarantee 1 - Visibility: Write to volatile variable immediately flushed to main 
+memory; reads always fetch from main memory, never cache (0.5 marks)
+12. Guarantee 2 - Ordering: Prevents reordering around volatile operations; all 
+operations before volatile write happen-before subsequent volatile read (0.5 marks)
+13. What volatile does NOT provide: Atomicity for compound operations; count++ still 
+broken even if count is volatile (requires three operations) (0.5 marks)
+14. Best use cases: Boolean flags (done, running, shutdown), single-variable updates 
+where atomicity not needed, double-checked locking (with proper pattern) (0.5 marks)
+Part D: synchronized Memory Effects (2 marks = 4 points)
+15. Beyond mutual exclusion: synchronized provides BOTH mutual exclusion (only one 
+thread in critical section) AND memory visibility (0.5 marks)
+16. Entry effect: When entering synchronized block, thread invalidates local cache; reads 
+fresh values from main memory (0.5 marks)
+17. Exit effect: When exiting synchronized block, thread flushes changes in local cache 
+to main memory; all modifications become visible (0.5 marks)
+18. Monitor lock semantics: Unlock of monitor happens-before subsequent lock of same 
+monitor; ensures memory consistency across threads (0.5 marks)
+Part E: Happens-Before Relationships (3 marks = 6 points)
+19. Definition: If A happens-before B, then memory writes by A are visible to B; 
+provides ordering guarantee (0.5 marks)
+20. Program order rule: Within single thread, statement S1 happens-before statement S2 
+if S1 comes before S2 in program order (0.5 marks)
+21. Monitor lock rule: Unlock on monitor M happens-before every subsequent lock on 
+M; transitively, operations before unlock visible after lock (0.5 marks)
+22. Volatile variable rule: Write to volatile variable V happens-before every subsequent 
+read of V (0.5 marks)
+23. Thread start rule: Thread.start() call happens-before any action in started thread (0.5 
+marks)
+24. Thread termination rule: Any action in thread happens-before another thread detects 
+termination via join() or isAlive() (0.5 marks)
+Part F: Common Thread Safety Mistakes (2 marks = 4 points)
+25. Mistake 1 - Check-then-act race: if(map.containsKey(k)) { value = map.get(k); } - 
+between check and act, another thread may remove key; leads to null (0.5 marks)
+26. Solution: Use atomic operations or synchronize entire sequence: synchronized(map) { 
+if(contains) { get; } } (0.5 marks)
+
+=== Q3-10 ===
+27. Mistake 2 - Forgetting synchronization: Assuming 32-bit writes atomic; actually 
+long/double writes are NOT atomic without synchronization on 32-bit JVM (0.5 
+marks)
+28. Mistake 3 - Partial synchronization: Synchronizing setter but not getter; reader may 
+see partially updated object (some fields old, some new); breaks invariants (0.5 
+marks)
+Theory Question 3: Deadlock, Livelock, and Starvation (12 marks)
+Question: Explain the three liveness problems in concurrent programming: deadlock, 
+livelock, and starvation. For each, discuss:
+
+Definition and how it occurs
+
+Conditions necessary for the problem
+
+Real-world examples
+
+Prevention and detection strategies
+
+Recovery mechanisms
+Model Answer with Marking Scheme:
+Part A: Deadlock - Definition and Occurrence (2 marks = 4 points)
+1. Definition: Two or more threads permanently blocked, each waiting for resource held 
+by another; circular wait with no progress possible (0.5 marks)
+2. Classic example: Thread A holds Lock1, waits for Lock2; Thread B holds Lock2, 
+waits for Lock1; both wait forever (0.5 marks)
+3. Dining philosophers: 5 philosophers, 5 forks; each philosopher needs 2 adjacent 
+forks to eat; all grab left fork simultaneously, wait for right fork forever (0.5 marks)
+4. Why serious: System completely halts; no automatic recovery without external 
+intervention; often requires restart (0.5 marks)
+Part B: Deadlock - Necessary Conditions (2 marks = 4 points)
+5. Mutual exclusion: At least one resource must be held in non-sharable mode; only one 
+thread can use resource at a time (0.5 marks)
+6. Hold and wait: Thread holds at least one resource while waiting to acquire additional 
+resources held by other threads (0.5 marks)
+7. No preemption: Resources cannot be forcibly taken away; thread must voluntarily 
+release (0.5 marks)
+8. Circular wait: Chain of threads where each holds resource needed by next: 
+T1→R2→T2→R3→T3→R1→T1 (0.5 marks)
+Part C: Deadlock - Prevention Strategies (2 marks = 4 points)
+9. Lock ordering: Impose total ordering on all locks; always acquire locks in same 
+order (e.g., by object hash code or lock ID); breaks circular wait (0.5 marks)
+10. tryLock with timeout: Use lock.tryLock(timeout); if fails, release held locks and 
+retry; prevents indefinite waiting (0.5 marks)
+
+=== Q3-11 ===
+11. Single lock: Use one global lock for all related operations; eliminates multiple-lock 
+scenarios but reduces concurrency (0.5 marks)
+12. Lock-free algorithms: Use atomic operations (AtomicInteger, CAS) instead of locks; 
+no locks means no deadlock (0.5 marks)
+Part D: Livelock - Definition and Characteristics (2 marks = 4 points)
+13. Definition: Threads are active (not blocked) but make no progress; continuously 
+respond to each other's actions in way that prevents progress (0.5 marks)
+14. Difference from deadlock: Threads not blocked; states change; CPU consumed; but 
+system still makes no progress (0.5 marks)
+15. Hallway analogy: Two people meet in narrow hallway; both step aside; block each 
+other again; both step aside again; repeat forever (0.5 marks)
+16. Real example: Two transactions repeatedly abort and retry in response to each other; 
+neither completes; lock handoff protocol fails (0.5 marks)
+Part E: Livelock - Prevention (1 mark = 2 points)
+17. Randomized retry: When operation fails, wait random time before retry; breaks 
+synchronization between threads (0.5 marks)
+18. Priority scheme: Give threads different priorities; higher priority thread proceeds; 
+lower priority backs off (0.5 marks)
+Part F: Starvation - Definition and Causes (2 marks = 4 points)
+19. Definition: Thread unable to gain regular access to shared resources; makes progress 
+but unacceptably slowly or not at all (0.5 marks)
+20. Cause 1 - Unfair locks: High-priority or lucky threads repeatedly acquire lock; low-
+priority threads perpetually wait (0.5 marks)
+21. Cause 2 - Reader starvation of writers: With continuous readers and unfair 
+ReadWriteLock, writers may wait indefinitely (0.5 marks)
+22. Cause 3 - CPU scheduling: Low-priority threads get insufficient CPU time; other 
+threads dominate CPU (0.5 marks)
+Part G: Starvation - Prevention (1 mark = 2 points)
+23. Fair locks: Use ReentrantLock(true) or ReentrantReadWriteLock(true); FIFO queue 
+ensures every waiting thread eventually proceeds (0.5 marks)
+24. Aging algorithm: Gradually increase priority of waiting threads; eventually reaches 
+high enough priority to be scheduled (0.5 marks)
+Part H: Detection and Recovery (2 marks = 4 points)
+25. Deadlock detection: Monitor wait-for graphs; cycle detection algorithm; if cycle 
+found, deadlock exists (0.5 marks)
+26. Thread dump analysis: JVM thread dump shows threads in BLOCKED state; 
+manual analysis identifies circular wait pattern (0.5 marks)
+27. Recovery - Resource preemption: Force one thread to release lock (via interrupt); 
+allows others to proceed; requires thread cooperation (0.5 marks)
+
+=== Q3-12 ===
+28. Recovery - Thread termination: Kill one thread in deadlock cycle; frees resources 
+but may leave system in inconsistent state; last resort (0.5 marks)
+Theory Question 4: Monitor-Based Synchronization (12 marks)
+Question: Explain the monitor concept in concurrent programming as implemented in Java. 
+Discuss:
+
+What a monitor is and its components
+
+How Java implements monitors
+
+Intrinsic locks vs explicit locks
+
+Condition variables and wait/notify mechanism
+
+Monitor invariants
+
+Comparison with semaphores
+Model Answer with Marking Scheme:
+Part A: Monitor Definition and Components (2 marks = 4 points)
+1. Definition: High-level synchronization construct providing mutual exclusion and 
+condition synchronization in single abstraction (0.5 marks)
+2. Mutual exclusion: Only one thread can execute monitor methods at a time; automatic 
+enforcement (0.5 marks)
+3. Condition synchronization: Threads can wait for conditions to become true; other 
+threads signal when conditions change (0.5 marks)
+4. Monitor components: Lock (mutex), condition variables (wait queues), shared data, 
+monitor methods (operations on shared data) (0.5 marks)
+Part B: Java Monitor Implementation (3 marks = 6 points)
+5. Every Java object is a monitor: Every object has intrinsic lock (monitor lock) and 
+wait set (condition variable) (0.5 marks)
+6. synchronized keyword: Methods/blocks synchronized on object use object's intrinsic 
+lock (0.5 marks)
+7. Entry set: Threads attempting to enter synchronized method/block when lock held 
+wait in entry set (BLOCKED state) (0.5 marks)
+8. Wait set: Threads calling object.wait() move to wait set (WAITING state); released 
+from lock (0.5 marks)
+9. notify() mechanism: Moves one thread from wait set to entry set (WAITING → 
+BLOCKED); must compete for lock (0.5 marks)
+10. notifyAll() mechanism: Moves all threads from wait set to entry set; all compete; 
+JVM scheduler determines winner (0.5 marks)
+Part C: Intrinsic Locks vs Explicit Locks (2 marks = 4 points)
+11. Intrinsic lock advantages: Simple syntax, automatic lock release (no forget-to-
+unlock bugs), exception-safe (unlock on any exit) (0.5 marks)
+
+=== Q3-13 ===
+12. Intrinsic lock limitations: No timeout, no tryLock, no fairness control, can't separate 
+multiple wait conditions easily (0.5 marks)
+13. Explicit locks advantages: tryLock(), lockInterruptibly(), timed lock acquisition, 
+fair/unfair modes, multiple Condition objects (0.5 marks)
+14. Explicit lock requirements: Manual unlock in finally block required; more verbose; 
+easy to forget unlock leading to deadlock (0.5 marks)
+Part D: Wait/Notify Mechanism Details (3 marks = 6 points)
+15. wait() semantics: Thread must hold monitor lock; atomically releases lock and enters 
+WAITING state; re-acquires lock before returning (0.5 marks)
+16. Why atomic release: Prevents race condition between releasing lock and entering 
+wait state; without atomicity, notification could be lost (0.5 marks)
+17. notify() semantics: Thread must hold monitor lock; selects one thread from wait set 
+(implementation-dependent choice); selected thread moves to entry set but doesn't run 
+until lock released (0.5 marks)
+18. Spurious wakeups: Thread may wake from wait() without corresponding notify(); 
+ALWAYS use while(condition) not if(condition) (0.5 marks)
+19. IllegalMonitorStateException: Thrown if thread calls wait()/notify() without 
+holding monitor lock; prevents inconsistent state (0.5 marks)
+20. Signal-and-continue semantics: In Java, notifying thread continues execution; 
+notified thread waits until lock released; differs from signal-and-exit in other systems 
+(0.5 marks)
+Part E: Monitor Invariants (1 mark = 2 points)
+21. Definition: Properties that must be true before and after each monitor method 
+execution; maintained by mutual exclusion (0.5 marks)
+22. Example: In bounded buffer, invariant is 0 ≤ size ≤ capacity; all methods must 
+preserve this (0.5 marks)
+Part F: Monitors vs Semaphores (3 marks = 6 points)
+23. Abstraction level: Monitors higher-level, encapsulate shared data with operations; 
+semaphores low-level, just counter and wait/signal (0.5 marks)
+24. Lock ownership: Monitor lock has owner (thread that acquired); semaphore has no 
+ownership, any thread can signal (0.5 marks)
+25. Condition variables: Monitors support multiple named conditions (notFull, 
+notEmpty); semaphores provide single wait mechanism (0.5 marks)
+26. Error detection: Monitors prevent wait/notify without lock 
+(IllegalMonitorStateException); semaphores allow signal without acquire (more error-
+prone) (0.5 marks)
+27. Use cases: Monitors better for complex shared data structures with multiple 
+conditions; semaphores better for resource counting, simple signaling (0.5 marks)
+28. Java implementation: synchronized/wait/notify implements monitors; 
+java.util.concurrent.Semaphore implements semaphores (0.5 marks)
+
+=== Q3-14 ===
+8 MARKS QUESTIONS (16 points @ 0.5 marks each)
+Question 1: Thread Life-Cycle States and Transitions (8 marks)
+Question: Explain the six thread states in Java and describe the events that cause transitions 
+between RUNNABLE and non-runnable states. Include at least two code examples 
+demonstrating different state transitions.
+Model Answer with Marking Scheme:
+Part A: Six Thread States (3 marks = 6 points)
+1. NEW - Thread object created but start() not yet called (0.5 marks)
+2. RUNNABLE - Thread is ready to run or currently executing; includes both ready and 
+running states (0.5 marks)
+3. BLOCKED - Thread waiting to acquire a monitor lock that another thread holds (0.5 
+marks)
+4. WAITING - Thread waiting indefinitely until another thread performs a specific 
+action (notify/notifyAll or thread termination) (0.5 marks)
+5. TIMED_WAITING - Thread waiting for a specified period of time (0.5 marks)
+6. TERMINATED - Thread has completed execution of run() method (0.5 marks)
+Part B: Transitions from RUNNABLE to Non-Runnable (3 marks = 6 points)
+7. RUNNABLE → BLOCKED: Thread attempts to acquire a lock currently held by 
+another thread (0.5 marks)
+8. BLOCKED → RUNNABLE: Lock becomes available and thread acquires it (0.5 
+marks)
+9. RUNNABLE → WAITING: Thread calls wait() on an object or join() on another 
+thread without timeout (0.5 marks)
+10. WAITING → RUNNABLE: Another thread calls notify()/notifyAll() or target 
+thread terminates (0.5 marks)
+11. RUNNABLE → TIMED_WAITING: Thread calls sleep(time), wait(time), or 
+join(time) (0.5 marks)
+12. TIMED_WAITING → RUNNABLE: Specified time expires or early notification 
+received (0.5 marks)
+Part C: Code Examples (2 marks = 4 points)
+13. Code example showing RUNNABLE → TIMED_WAITING transition (e.g., 
+Thread.sleep()) (0.5 marks)
+14. Correct syntax and context in code example (0.5 marks)
+15. Code example showing RUNNABLE → WAITING transition (e.g., object.wait() or 
+thread.join()) (0.5 marks)
+16. Correct syntax and context in second code example (0.5 marks)
+
+=== Q3-15 ===
+Example Code for Full Marks:
+// Example 1: TIMED_WAITING
+Thread t1 = new Thread(() -> {
+    Thread.sleep(1000); // RUNNABLE → TIMED_WAITING
+});
+// Example 2: WAITING
+Thread t2 = new Thread(() -> {
+    t1.join(); // RUNNABLE → WAITING until t1 terminates
+});
+Question 2: MultiSlotMailbox Implementation (8 marks)
+Question: Implement a bounded buffer (MultiSlotMailbox) using ReentrantLock and 
+Conditions. Your implementation should support multiple producers and consumers with 
+natural termination. Explain how your implementation ensures thread safety.
+Model Answer with Marking Scheme:
+Part A: Class Structure and Fields (2 marks = 4 points)
+1. Queue data structure declared (e.g., ArrayDeque<T>) (0.5 marks)
+2. Capacity field to limit buffer size (0.5 marks)
+3. ReentrantLock declared with fair parameter set to true (0.5 marks)
+4. Two Condition variables: notFull and notEmpty (0.5 marks)
+Part B: Constructor Implementation (1 mark = 2 points)
+5. Constructor accepts capacity and producer count parameters (0.5 marks)
+6. Initializes activeProducers count for natural termination (0.5 marks)
+Part C: put() Method (2 marks = 4 points)
+7. lock.lock() called before critical section (0.5 marks)
+8. while loop checks if queue is full (not if statement) (0.5 marks)
+9. notFull.await() called when queue is full → thread enters WAITING (0.5 marks)
+10. After adding item, notEmpty.signal() called to wake one consumer (0.5 marks)
+Part D: take() Method (2 marks = 4 points)
+11. while loop checks if queue is empty (0.5 marks)
+12. Returns null when activeProducers == 0 and queue empty (natural termination) (0.5 
+marks)
+13. notEmpty.await() called when queue empty but producers active (0.5 marks)
+14. After removing item, notFull.signal() called to wake one producer (0.5 marks)
+Part E: Thread Safety Explanation (1 mark = 2 points)
+
+=== Q3-16 ===
+15. Explanation that lock ensures mutual exclusion - only one thread in critical section 
+(0.5 marks)
+16. Explanation that Conditions prevent busy-waiting and use WAITING state (0.5 
+marks)
+Code Template for Full Marks:
+public class MultiSlotMailbox<T> {
+    private final Queue<T> q = new ArrayDeque<>(); // Point 1
+    private final int capacity; // Point 2
+    private int activeProducers;
+    private final ReentrantLock lock = new ReentrantLock(true); // Point 3
+    private final Condition notFull = lock.newCondition(); // Point 4
+    private final Condition notEmpty = lock.newCondition();
+    public MultiSlotMailbox(int capacity, int producerCount) { // Point 5
+        this.capacity = capacity;
+        this.activeProducers = producerCount; // Point 6
+    }
+    public void put(T item) throws InterruptedException {
+        lock.lock(); // Point 7
+        try {
+            while (q.size() == capacity) { // Point 8
+                notFull.await(); // Point 9
+            }
+            q.add(item);
+            notEmpty.signal(); // Point 10
+        } finally {
+            lock.unlock();
+        }
+    }
+    public T take() throws InterruptedException {
+        lock.lock();
+        try {
+            while (q.isEmpty()) { // Point 11
+                if (activeProducers == 0) return null; // Point 12
+                notEmpty.await(); // Point 13
+            }
+            T v = q.remove();
+            notFull.signal(); // Point 14
+            return v;
+        } finally {
+            lock.unlock();
+        }
+    }
+}
+Question 3: Reader-Writer Lock Usage (8 marks)
+Question: Explain the Reader-Writer problem and demonstrate how 
+ReentrantReadWriteLock solves it. Provide a complete implementation of a thread-safe 
+statistics class that allows multiple readers and exclusive writers. Explain the thread states 
+involved.
+
+=== Q3-17 ===
+Model Answer with Marking Scheme:
+Part A: Reader-Writer Problem Definition (2 marks = 4 points)
+1. Multiple readers can access shared resource simultaneously without conflicts (0.5 
+marks)
+2. Writers require exclusive access - no other readers or writers allowed (0.5 marks)
+3. Problem: How to maximize concurrency while preventing data corruption (0.5 marks)
+4. Real-world examples: database queries (read) vs updates (write), dashboards vs 
+managers (0.5 marks)
+Part B: ReentrantReadWriteLock Solution (2 marks = 4 points)
+5. Provides separate read lock and write lock from single ReadWriteLock instance (0.5 
+marks)
+6. Read lock is shared - multiple threads can hold simultaneously (0.5 marks)
+7. Write lock is exclusive - blocks all other readers and writers (0.5 marks)
+8. Fair mode (true parameter) prevents writer/reader starvation (0.5 marks)
+Part C: Implementation Code (3 marks = 6 points)
+9. ReadWriteLock instance declared and initialized (0.5 marks)
+10. Read operation correctly uses readLock().lock() and unlock() in try-finally (0.5 
+marks)
+11. Write operation correctly uses writeLock().lock() and unlock() in try-finally (0.5 
+marks)
+12. Shared data field (e.g., counter) properly protected (0.5 marks)
+13. Read method returns data without modification (0.5 marks)
+14. Write method modifies data under exclusive lock (0.5 marks)
+Part D: Thread States Explanation (1 mark = 2 points)
+15. Readers attempting to acquire read lock during write are BLOCKED (0.5 marks)
+16. Writers attempting to acquire write lock while any lock held are BLOCKED (0.5 
+marks)
+Complete Code for Full Marks:
+import java.util.concurrent.locks.*;
+class RWStats {
+    private final ReadWriteLock rw = new ReentrantReadWriteLock(true); // 
+Points 5, 8
+    private int completedOrders = 0; // Point 12
+    void inc() { // Write operation - Points 11, 14
+        rw.writeLock().lock();
+        try {
+            completedOrders++;
+        } finally {
+            rw.writeLock().unlock();
+        }
+    }
+
+=== Q3-18 ===
+    int snapshot() { // Read operation - Points 10, 13
+        rw.readLock().lock();
+        try {
+            return completedOrders;
+        } finally {
+            rw.readLock().unlock();
+        }
+    }
+}
+Question 4: Common Pitfalls in Concurrent Programming (8 marks)
+Question: Discuss FOUR common pitfalls in Java concurrent programming and provide 
+code examples showing both incorrect and correct implementations for each. Explain why the 
+incorrect versions fail.
+Model Answer with Marking Scheme:
+Pitfall 1: Forgetting Producer Termination (2 marks = 4 points)
+1. Incorrect code showing missing producerDone() call (0.5 marks)
+2. Explanation: Consumers wait forever as activeProducers never reaches 0 (0.5 marks)
+3. Correct code with producerDone() in finally block (0.5 marks)
+4. Explanation: finally ensures termination signal even if exception occurs (0.5 marks)
+Pitfall 2: Using notify() Instead of notifyAll() (2 marks = 4 points)
+5. Incorrect code using signal() when multiple threads wait (0.5 marks)
+6. Explanation: Only one thread wakes; others may remain stuck causing starvation (0.5 
+marks)
+7. Correct code using signalAll() (0.5 marks)
+8. Explanation: All waiting threads wake and re-check condition, ensuring progress (0.5 
+marks)
+Pitfall 3: Busy Waiting (2 marks = 4 points)
+9. Incorrect code showing while loop without wait/await (0.5 marks)
+10. Explanation: CPU continuously burns cycles checking condition (0.5 marks)
+11. Correct code using condition.await() (0.5 marks)
+12. Explanation: Thread enters WAITING state, releasing CPU for other threads (0.5 
+marks)
+Pitfall 4: Ignoring InterruptedException (2 marks = 4 points)
+13. Incorrect code with empty catch block (0.5 marks)
+14. Explanation: Thread interrupt flag lost, shutdown mechanisms fail (0.5 marks)
+15. Correct code restoring interrupt flag with Thread.currentThread().interrupt() (0.5 
+marks)
+16. Explanation: Preserves interrupt status for higher-level code to handle (0.5 marks)
+
+=== Q3-19 ===
+Example Code for Full Marks:
+// Pitfall 1
+// ❌ WRONG - Points 1, 2
+public void run() {
+    try {
+        queue.put(item);
+    } catch (InterruptedException e) {
+    } // Missing producerDone() → consumers wait forever
+}
+// ✅ CORRECT - Points 3, 4
+public void run() {
+    try {
+        queue.put(item);
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+    } finally {
+        queue.producerDone(); // Ensures termination signal
+    }
+}
+// Pitfall 2
+// ❌ WRONG - Points 5, 6
+notEmpty.signal(); // Only wakes ONE thread, others starve
+// ✅ CORRECT - Points 7, 8
+notEmpty.signalAll(); // Wakes ALL waiting threads
+// Pitfall 3
+// ❌ WRONG - Points 9, 10
+while (queue.isEmpty()) {
+    // Busy wait - burns CPU
+}
+// ✅ CORRECT - Points 11, 12
+while (queue.isEmpty()) {
+    condition.await(); // Thread enters WAITING
+}
+// Pitfall 4
+// ❌ WRONG - Points 13, 14
+try {
+    Thread.sleep(1000);
+} catch (InterruptedException e) {
+    // Ignored - interrupt status lost
+}
+// ✅ CORRECT - Points 15, 16
+try {
+    Thread.sleep(1000);
+} catch (InterruptedException e) {
+    Thread.currentThread().interrupt(); // Restore flag
+}
+Question 5: Demonstrating Thread States (8 marks)
+
+=== Q3-20 ===
+Question: Write a complete Java program that demonstrates all six thread states (NEW, 
+RUNNABLE, BLOCKED, WAITING, TIMED_WAITING, TERMINATED) with getState() 
+calls. Explain how each state is achieved and print the states to prove the transitions.
+Model Answer with Marking Scheme:
+Part A: NEW and RUNNABLE States (2 marks = 4 points)
+1. Thread created but not started - demonstrates NEW state (0.5 marks)
+2. getState() called and printed before start() showing NEW (0.5 marks)
+3. Thread started with start() - transitions to RUNNABLE (0.5 marks)
+4. getState() called immediately after start() showing RUNNABLE (0.5 marks)
+Part B: TIMED_WAITING State (2 marks = 4 points)
+5. Thread calls Thread.sleep(ms) inside run() method (0.5 marks)
+6. Main thread polls getState() during sleep showing TIMED_WAITING (0.5 marks)
+7. Correct timing to catch TIMED_WAITING (using short delay in main) (0.5 marks)
+8. Explanation that sleep() causes RUNNABLE → TIMED_WAITING transition (0.5 
+marks)
+Part C: BLOCKED State (2 marks = 4 points)
+9. Two threads compete for same synchronized block or lock (0.5 marks)
+10. First thread acquires lock, second thread becomes BLOCKED (0.5 marks)
+11. getState() called on second thread showing BLOCKED (0.5 marks)
+12. Explanation that failed lock acquisition causes RUNNABLE → BLOCKED (0.5 
+marks)
+Part D: WAITING and TERMINATED States (2 marks = 4 points)
+13. Thread calls join() without timeout - main thread enters WAITING (0.5 marks)
+14. Alternative: thread calls wait() on object - enters WAITING (0.5 marks)
+15. After run() completes, join() returns and thread is TERMINATED (0.5 marks)
+16. getState() called after join() showing TERMINATED (0.5 marks)
+Complete Code for Full Marks:
+public class ThreadStateDemo {
+    public static void main(String[] args) throws Exception {
+        final Object lock = new Object();
+  
+        // Points 1, 2: NEW state
+        Thread t1 = new Thread(() -> {
+            synchronized (lock) {
+                try {
+                    Thread.sleep(200); // Point 5: TIMED_WAITING
+                } catch (InterruptedException ignored) {}
+            }
+        });
+        System.out.println("State before start: " + t1.getState()); // NEW
+  
+        // Points 3, 4: RUNNABLE state
+
+=== Q3-21 ===
+        t1.start();
+        System.out.println("State after start: " + t1.getState()); // 
+RUNNABLE
+  
+        Thread.sleep(10); // Let t1 acquire lock
+  
+        // Points 9, 10, 11, 12: BLOCKED state
+        Thread t2 = new Thread(() -> {
+            synchronized (lock) { // Will BLOCK waiting for t1
+                System.out.println("T2 got lock");
+            }
+        });
+        t2.start();
+        Thread.sleep(20); // Give t2 time to block
+        System.out.println("T2 state (blocked on lock): " + t2.getState()); 
+// BLOCKED
+  
+        // Points 6, 7, 8: TIMED_WAITING state
+        Thread.sleep(50);
+        System.out.println("T1 state (during sleep): " + t1.getState()); // 
+TIMED_WAITING
+  
+        // Points 13, 15, 16: WAITING → TERMINATED
+        t1.join(); // Main thread enters WAITING
+        t2.join();
+        System.out.println("T1 final state: " + t1.getState()); // 
+TERMINATED
+        System.out.println("T2 final state: " + t2.getState()); // 
+TERMINATED
+    }
+}
+12 MARKS QUESTIONS (24 points @ 0.5 marks each)
+Question 1: Complete Producer-Consumer System (12 marks)
+Question: Design and implement a complete Coffee Shop ordering system using the 
+Producer-Consumer pattern. Your solution must include:
+
+MultiSlotMailbox with natural termination
+
+Customer (Producer) and Barista (Consumer) classes
+
+A demo program that prints thread states at key points
+
+Explanation of how each thread state is achieved
+Provide the complete code and explain the concurrency control mechanisms used.
+Model Answer with Marking Scheme:
+Part A: MultiSlotMailbox Implementation (4 marks = 8 points)
+1. Class declaration with generic type parameter <T> (0.5 marks)
+2. Queue<T> field using ArrayDeque implementation (0.5 marks)
+
+=== Q3-22 ===
+3. Capacity field and activeProducers counter (0.5 marks)
+4. ReentrantLock declared with fair=true parameter (0.5 marks)
+5. Two Condition variables: notFull for producers, notEmpty for consumers (0.5 marks)
+6. Constructor validates parameters (capacity > 0, producerCount >= 0) (0.5 marks)
+7. Constructor initializes capacity and activeProducers correctly (0.5 marks)
+8. producerDone() method decrements activeProducers and signals all consumers (0.5 
+marks)
+Part B: put() Method Implementation (2 marks = 4 points)
+9. lock.lock() before critical section, lock.unlock() in finally block (0.5 marks)
+10. while loop (not if) checks q.size() == capacity (0.5 marks)
+11. notFull.await() called when full - thread enters WAITING state (0.5 marks)
+12. After adding item: q.add(), then notEmpty.signal() to wake one consumer (0.5 marks)
+Part C: take() Method Implementation (2 marks = 4 points)
+13. lock.lock() with finally unlock pattern (0.5 marks)
+14. while loop checks q.isEmpty() (0.5 marks)
+15. Natural termination: returns null when activeProducers==0 AND queue empty (0.5 
+marks)
+16. notEmpty.await() when empty but producers active; notFull.signal() after removal 
+(0.5 marks)
+Part D: Customer (Producer) Class (1.5 marks = 3 points)
+17. Implements Runnable interface with proper fields (mailbox, id, count, thinkMs) (0.5 
+marks)
+18. run() method: for loop calls box.put() for each order (0.5 marks)
+19. Thread.sleep(thinkMs) after each put - demonstrates TIMED_WAITING (0.5 marks)
+Part E: Barista (Consumer) Class (1.5 marks = 3 points)
+20. Implements Runnable with fields (mailbox, name, brewMs) (0.5 marks)
+21. run() method: while(true) loop calls box.take() (0.5 marks)
+22. Breaks loop when take() returns null; sleeps after processing order (0.5 marks)
+Part F: Demo Program with State Printing (1 mark = 2 points)
+23. Creates mailbox, customer threads, and barista threads correctly (0.5 marks)
+24. Prints states before start (NEW), after start (RUNNABLE), during execution, and 
+after join (TERMINATED) (0.5 marks)
+Complete Code for Full Marks:
+import java.util.*;
+import java.util.concurrent.locks.*;
+// Points 1-8: MultiSlotMailbox
+public class MultiSlotMailbox<T> { // Point 1
+    private final Queue<T> q = new ArrayDeque<>(); // Point 2
+
+=== Q3-23 ===
+    private final int capacity; // Point 3
+    private int activeProducers; // Point 3
+    private final ReentrantLock lock = new ReentrantLock(true); // Point 4
+    private final Condition notFull = lock.newCondition(); // Point 5
+    private final Condition notEmpty = lock.newCondition(); // Point 5
+    public MultiSlotMailbox(int capacity, int producerCount) { // Point 6
+        if (capacity <= 0 || producerCount < 0) 
+            throw new IllegalArgumentException();
+        this.capacity = capacity; // Point 7
+        this.activeProducers = producerCount; // Point 7
+    }
+    // Points 9-12: put() method
+    public void put(T item) throws InterruptedException {
+        lock.lock(); // Point 9
+        try {
+            while (q.size() == capacity) { // Point 10
+                notFull.await(); // Point 11
+            }
+            q.add(Objects.requireNonNull(item)); // Point 12
+            notEmpty.signal(); // Point 12
+        } finally {
+            lock.unlock(); // Point 9
+        }
+    }
+    // Points 13-16: take() method
+    public T take() throws InterruptedException {
+        lock.lock(); // Point 13
+        try {
+            while (q.isEmpty()) { // Point 14
+                if (activeProducers == 0) return null; // Point 15
+                notEmpty.await(); // Point 16
+            }
+            T v = q.remove(); // Point 16
+            notFull.signal(); // Point 16
+            return v;
+        } finally {
+            lock.unlock(); // Point 13
+        }
+    }
+    // Point 8: producerDone()
+    public void producerDone() {
+        lock.lock();
+        try {
+            activeProducers--;
+            notEmpty.signalAll();
+        } finally {
+            lock.unlock();
+        }
+    }
+}
+// Points 17-19: Customer class
+class Customer implements Runnable { // Point 17
+    private final MultiSlotMailbox<String> box;
+    private final int id, count, thinkMs;
+
+=== Q3-24 ===
+    Customer(MultiSlotMailbox<String> box, int id, int count, int thinkMs) 
+{
+        this.box = box; this.id = id; 
+        this.count = count; this.thinkMs = thinkMs;
+    }
+    public void run() {
+        try {
+            for (int i = 1; i <= count; i++) { // Point 18
+                box.put("C" + id + "-Order" + i);
+                Thread.sleep(thinkMs); // Point 19: TIMED_WAITING
+            }
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        } finally {
+            box.producerDone();
+        }
+    }
+}
+// Points 20-22: Barista class
+class Barista implements Runnable { // Point 20
+    private final MultiSlotMailbox<String> box;
+    private final String name;
+    private final int brewMs;
+    Barista(MultiSlotMailbox<String> box, String name, int brewMs) {
+        this.box = box; this.name = name; this.brewMs = brewMs;
+    }
+    public void run() { // Point 21
+        try {
+            while (true) {
+                String order = box.take();
+                if (order == null) break; // Point 22
+                System.out.println(name + " preparing " + order);
+                Thread.sleep(brewMs); // Point 22
+            }
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        System.out.println(name + " done.");
+    }
+}
+// Points 23-24: Demo
+public class CoffeeShopDemo {
+    public static void main(String[] args) throws Exception {
+        int CUST = 3, BAR = 2, CAP = 5, ORDERS = 4;
+        MultiSlotMailbox<String> box = new MultiSlotMailbox<>(CAP, 
+CUST); // Point 23
+        Thread[] customers = new Thread[CUST];
+        for (int i = 0; i < CUST; i++)
+            customers[i] = new Thread(new Customer(box, i+1, ORDERS, 30), 
+                "Customer-" + (i+1));
+        Thread[] baristas = new Thread[BAR];
+        for (int i = 0; i < BAR; i++)
+            baristas[i] = new Thread(new Barista(box, "Barista-" + (i+1), 
+50),
+
+=== Q3-25 ===
+                "Barista-" + (i+1));
+        // Point 24: State printing
+        System.out.println(customers[0].getName() + " -> " + 
+            customers[0].getState()); // NEW
+        for (Thread t : customers) t.start();
+        for (Thread t : baristas) t.start();
+        System.out.println(baristas[0].getName() + " after start -> " + 
+            baristas[0].getState()); // RUNNABLE
+        // Poll states during execution
+        for (int i = 0; i < 6; i++) {
+            System.out.printf("State: %s=%s, %s=%s%n",
+                customers[0].getName(), customers[0].getState(),
+                baristas[0].getName(), baristas[0].getState());
+            Thread.sleep(40);
+        }
+        for (Thread t : customers) t.join();
+        for (Thread t : baristas) t.join();
+        System.out.println(baristas[0].getName() + " final -> " + 
+            baristas[0].getState()); // TERMINATED
+    }
+}
+Question 2: BankAccount with Reader-Writer Lock (12 marks)
+Question: Implement a complete thread-safe BankAccount class using 
+ReentrantReadWriteLock. Your implementation must include:
+
+deposit() and withdraw() methods (write operations)
+
+getBalance() method (read operation)
+
+transfer() method between two accounts (avoiding deadlock)
+
+A demo program with multiple depositor, withdrawer, and balance checker threads
+Explain how the Reader-Writer lock improves concurrency compared to synchronized 
+methods.
+Model Answer with Marking Scheme:
+Part A: Class Structure and Lock Initialization (2 marks = 4 points)
+1. BankAccount class with private double balance field (0.5 marks)
+2. ReentrantReadWriteLock declared with fair=true (0.5 marks)
+3. Constructor accepts initial balance parameter (0.5 marks)
+4. toString() method for account identification (0.5 marks)
+Part B: deposit() Method (2 marks = 4 points)
+5. Uses writeLock().lock() before critical section (0.5 marks)
+6. Increments balance by amount parameter (0.5 marks)
+
+=== Q3-26 ===
+7. Prints formatted output showing depositor thread, amount, and new balance (0.5 
+marks)
+8. writeLock().unlock() in finally block (0.5 marks)
+Part C: withdraw() Method (2 marks = 4 points)
+9. Uses writeLock().lock() with finally unlock (0.5 marks)
+10. Validates balance >= amount before withdrawal (0.5 marks)
+11. Returns boolean indicating success/failure (0.5 marks)
+12. Prints appropriate message for success or insufficient funds (0.5 marks)
+Part D: getBalance() Method (1 mark = 2 points)
+13. Uses readLock().lock() instead of writeLock (0.5 marks)
+14. Returns balance value without modification; readLock().unlock() in finally (0.5 
+marks)
+Part E: transfer() Method with Deadlock Avoidance (3 marks = 6 points)
+15. Accepts target BankAccount and amount as parameters (0.5 marks)
+16. Implements lock ordering based on System.identityHashCode() (0.5 marks)
+17. Determines first and second account to lock (prevents deadlock) (0.5 marks)
+18. Locks both accounts in consistent order (0.5 marks)
+19. Performs balance check and transfer atomically (0.5 marks)
+20. Unlocks in reverse order in finally block (0.5 marks)
+Part F: Demo Program (2 marks = 4 points)
+21. Creates BankAccount instance with initial balance (0.5 marks)
+22. Creates and starts multiple depositor threads (0.5 marks)
+23. Creates and starts multiple withdrawer threads (0.5 marks)
+24. Creates balance checker thread that periodically calls getBalance() (0.5 marks)
+Complete Code for Full Marks:
+import java.util.concurrent.locks.*;
+// Points 1-4: Class structure
+public class BankAccount { // Point 1
+    private double balance;
+    private final ReadWriteLock rwLock = new 
+ReentrantReadWriteLock(true); // Point 2
+    public BankAccount(double initialBalance) { // Point 3
+        this.balance = initialBalance;
+    }
+    // Points 5-8: deposit() method
+    public void deposit(double amount) {
+        rwLock.writeLock().lock(); // Point 5
+        try {
+            balance += amount; // Point 6
+
+=== Q3-27 ===
+            System.out.printf("%s deposited %.2f, Balance: %.2f%n", // 
+Point 7
+                Thread.currentThread().getName(), amount, balance);
+        } finally {
+            rwLock.writeLock().unlock(); // Point 8
+        }
+    }
+    // Points 9-12: withdraw() method
+    public boolean withdraw(double amount) {
+        rwLock.writeLock().lock(); // Point 9
+        try {
+            if (balance >= amount) { // Point 10
+                balance -= amount;
+                System.out.printf("%s withdrew %.2f, Balance: %.2f%n",
+                    Thread.currentThread().getName(), amount, balance);
+                return true; // Point 11
+            } else {
+                System.out.printf("%s insufficient funds: %.2f < 
+%.2f%n", // Point 12
+                    Thread.currentThread().getName(), balance, amount);
+                return false;
+            }
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+    // Points 13-14: getBalance() method
+    public double getBalance() {
+        rwLock.readLock().lock(); // Point 13
+        try {
+            return balance; // Point 14
+        } finally {
+            rwLock.readLock().unlock(); // Point 14
+        }
+    }
+    // Points 15-20: transfer() method
+    public boolean transfer(BankAccount target, double amount) { // Point 
+15
+        // Deadlock avoidance by consistent lock ordering
+        BankAccount first = System.identityHashCode(this) < // Point 16
+                           System.identityHashCode(target) ? this : target; 
+// Point 17
+        BankAccount second = first == this ? target : this; // Point 17
+        first.rwLock.writeLock().lock(); // Point 18
+        second.rwLock.writeLock().lock(); // Point 18
+        try {
+            if (this.balance >= amount) { // Point 19
+                this.balance -= amount;
+                target.balance += amount;
+                System.out.printf("%s transferred %.2f%n",
+                    Thread.currentThread().getName(), amount);
+                return true;
+            }
+            return false;
+        } finally {
+            second.rwLock.writeLock().unlock(); // Point 20
+            first.rwLock.writeLock().unlock(); // Point 20
+
+=== Q3-28 ===
+        }
+    }
+    @Override
+    public String toString() { // Point 4
+        return String.format("Account@%x", System.identityHashCode(this));
+    }
+}
+// Points 21-24: Demo program
+public class BankAccountDemo {
+    public static void main(String[] args) throws InterruptedException {
+        BankAccount account = new BankAccount(1000.0); // Point 21
+        // Point 22: Depositor threads
+        Thread depositor1 = new Thread(() -> {
+            for (int i = 0; i < 5; i++) {
+                account.deposit(100.0);
+                try { Thread.sleep(50); } 
+                catch (InterruptedException ignored) {}
+            }
+        }, "Depositor-1");
+        Thread depositor2 = new Thread(() -> {
+            for (int i = 0; i < 5; i++) {
+                account.deposit(150.0);
+                try { Thread.sleep(75); } 
+                catch (InterruptedException ignored) {}
+            }
+        }, "Depositor-2");
+        // Point 23: Withdrawer thread
+        Thread withdrawer1 = new Thread(() -> {
+            for (int i = 0; i < 5; i++) {
+                account.withdraw(200.0);
+                try { Thread.sleep(100); } 
+                catch (InterruptedException ignored) {}
+            }
+        }, "Withdrawer-1");
+        // Point 24: Balance checker thread
+        Thread checker = new Thread(() -> {
+            for (int i = 0; i < 10; i++) {
+                System.out.printf("[Checker] Current balance: %.2f%n",
+                    account.getBalance());
+                try { Thread.sleep(30); } 
+                catch (InterruptedException ignored) {}
+            }
+        }, "Balance-Checker");
+        depositor1.start();
+        depositor2.start();
+        withdrawer1.start();
+        checker.start();
+        depositor1.join();
+        depositor2.join();
+        withdrawer1.join();
+        checker.join();
+        System.out.printf("Final balance: %.2f%n", account.getBalance());
+
+=== Q3-29 ===
+    }
+}
+Explanation of Improved Concurrency (not graded separately but enhances answer):
+
+With synchronized methods, only ONE thread (reader OR writer) can access at a time
+
+With ReadWriteLock, MULTIPLE readers can access simultaneously while no writer 
+active
+
+This significantly improves throughput when reads >> writes (common in banking 
+scenarios)
+
+Writers still get exclusive access to prevent data corruption
+Question 3: Statement Generator System (12 marks)
+Question: Design and implement a financial transaction processing system using Producer-
+Consumer pattern. Your solution must include:
+
+Transaction class with id, type, amount, timestamp
+
+TransactionQueue with bounded capacity
+
+DataCollector threads (producers) generating random transactions
+
+StatementGenerator threads (consumers) processing and aggregating transactions
+
+Complete demo showing natural termination
+Explain how this pattern supports scalability and parallel processing.
+Model Answer with Marking Scheme:
+Part A: Transaction Class (2 marks = 4 points)
+1. Transaction class with private fields: id (String), type (String), amount (double), 
+timestamp (long) (0.5 marks)
+2. Constructor accepts id, type, amount; automatically sets timestamp to 
+System.currentTimeMillis() (0.5 marks)
+3. Getter methods for all fields (0.5 marks)
+4. toString() method returning formatted string representation (0.5 marks)
+Part B: TransactionQueue Implementation (3 marks = 6 points)
+5. Queue<Transaction> using ArrayDeque and capacity field (0.5 marks)
+6. activeCollectors counter for natural termination (0.5 marks)
+7. ReentrantLock and two Conditions (notFull, notEmpty) (0.5 marks)
+8. Constructor accepts capacity and collector count (0.5 marks)
+9. addTransaction() method with while loop, await, and signal (0.5 marks)
+10. getTransaction() returns null when activeCollectors==0 and queue empty (0.5 marks)
+Part C: collectorDone() Method (1 mark = 2 points)
+11. Locks, decrements activeCollectors, and signalAll() (0.5 marks)
+
+=== Q3-30 ===
+12. Called in finally block of DataCollector.run() (0.5 marks)
+Part D: DataCollector Class (2 marks = 4 points)
+13. Implements Runnable with TransactionQueue, collectorId, transactionCount fields 
+(0.5 marks)
+14. Random instance and String[] txnTypes = {"DEPOSIT", "WITHDRAWAL", 
+"TRANSFER"} (0.5 marks)
+15. run() method loops transactionCount times creating transactions (0.5 marks)
+16. Generates random transaction type and amount; calls queue.addTransaction() (0.5 
+marks)
+Part E: StatementGenerator Class (3 marks = 6 points)
+17. Implements Runnable with TransactionQueue and List<Transaction> 
+processedTransactions (0.5 marks)
+18. run() method: while(true) loop calling queue.getTransaction() (0.5 marks)
+19. Breaks when getTransaction() returns null (natural termination) (0.5 marks)
+20. Adds each transaction to processedTransactions list (0.5 marks)
+21. Thread.sleep() to simulate processing time (0.5 marks)
+22. generateFinalStatement() method calculates totals by transaction type (0.5 marks)
+Part F: Demo Program (1 mark = 2 points)
+23. Creates TransactionQueue with appropriate capacity and collector count (0.5 marks)
+24. Creates multiple collector and generator threads, starts them, and joins all (0.5 marks)
+Complete Code for Full Marks:
+import java.util.*;
+import java.util.concurrent.locks.*;
+// Points 1-4: Transaction class
+class Transaction { // Point 1
+    private final String id;
+    private final String type;
+    private final double amount;
+    private final long timestamp;
+    public Transaction(String id, String type, double amount) { // Point 2
+        this.id = id;
+        this.type = type;
+        this.amount = amount;
+        this.timestamp = System.currentTimeMillis();
+    }
+    // Point 3: Getters
+    public String getId() { return id; }
+    public String getType() { return type; }
+    public double getAmount() { return amount; }
+    public long getTimestamp() { return timestamp; }
+    @Override
+    public String toString() { // Point 4
+
+=== Q3-31 ===
+        return String.format("%s: %s $%.2f at %d", id, type, amount, 
+timestamp);
+    }
+}
+// Points 5-10: TransactionQueue
+class TransactionQueue {
+    private final Queue<Transaction> queue = new ArrayDeque<>(); // Point 5
+    private final int capacity; // Point 5
+    private int activeCollectors; // Point 6
+    private final ReentrantLock lock = new ReentrantLock(true); // Point 7
+    private final Condition notFull = lock.newCondition(); // Point 7
+    private final Condition notEmpty = lock.newCondition(); // Point 7
+    public TransactionQueue(int capacity, int collectorCount) { // Point 8
+        this.capacity = capacity;
+        this.activeCollectors = collectorCount;
+    }
+    // Point 9: addTransaction()
+    public void addTransaction(Transaction txn) throws InterruptedException 
+{
+        lock.lock();
+        try {
+            while (queue.size() == capacity) {
+                notFull.await();
+            }
+            queue.add(txn);
+            notEmpty.signal();
+        } finally {
+            lock.unlock();
+        }
+    }
+    // Point 10: getTransaction()
+    public Transaction getTransaction() throws InterruptedException {
+        lock.lock();
+        try {
+            while (queue.isEmpty()) {
+                if (activeCollectors == 0) return null;
+                notEmpty.await();
+            }
+            Transaction txn = queue.remove();
+            notFull.signal();
+            return txn;
+        } finally {
+            lock.unlock();
+        }
+    }
+    // Points 11-12: collectorDone()
+    public void collectorDone() { // Point 11
+        lock.lock();
+        try {
+            activeCollectors--;
+            notEmpty.signalAll();
+        } finally {
+            lock.unlock();
+        }
+    }
+}
+
+=== Q3-32 ===
+// Points 13-16: DataCollector
+class DataCollector implements Runnable { // Point 13
+    private final TransactionQueue queue;
+    private final int collectorId;
+    private final int transactionCount;
+    private final Random random = new Random(); // Point 14
+    private final String[] txnTypes = {"DEPOSIT", "WITHDRAWAL", 
+"TRANSFER"}; // Point 14
+    public DataCollector(TransactionQueue queue, int id, int count) {
+        this.queue = queue;
+        this.collectorId = id;
+        this.transactionCount = count;
+    }
+    @Override
+    public void run() {
+        try {
+            System.out.printf("[Collector-%d] Starting data collection...
+%n", 
+                collectorId);
+  
+            for (int i = 1; i <= transactionCount; i++) { // Point 15
+                String txnId = String.format("TXN-%d-%03d", collectorId, 
+i);
+                String type = txnTypes[random.nextInt(txnTypes.length)]; // 
+Point 16
+                double amount = 100.0 + random.nextDouble() * 900.0; // 
+Point 16
+  
+                Transaction txn = new Transaction(txnId, type, amount);
+                queue.addTransaction(txn); // Point 16
+  
+                System.out.printf("[Collector-%d] Collected: %s%n", 
+                    collectorId, txn);
+  
+                Thread.sleep(random.nextInt(100) + 50);
+            }
+  
+            System.out.printf("[Collector-%d] Collection complete.%n", 
+                collectorId);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            queue.collectorDone(); // Point 12
+        }
+    }
+}
+// Points 17-22: StatementGenerator
+class StatementGenerator implements Runnable { // Point 17
+    private final TransactionQueue queue;
+    private final String generatorName;
+    private final List<Transaction> processedTransactions = new 
+ArrayList<>(); // Point 17
+    public StatementGenerator(TransactionQueue queue, String name) {
+        this.queue = queue;
+        this.generatorName = name;
+    }
+
+=== Q3-33 ===
+    @Override
+    public void run() {
+        try {
+            System.out.printf("[%s] Starting statement generation...%n", 
+                generatorName);
+  
+            while (true) { // Point 18
+                Transaction txn = queue.getTransaction();
+                if (txn == null) break; // Point 19
+  
+                System.out.printf("[%s] Processing: %s%n", 
+                    generatorName, txn.getId());
+  
+                processedTransactions.add(txn); // Point 20
+                Thread.sleep(150); // Point 21
+  
+                System.out.printf("[%s] Generated entry for: %s%n", 
+                    generatorName, txn.getId());
+            }
+  
+            generateFinalStatement();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+    // Point 22: generateFinalStatement()
+    private void generateFinalStatement() {
+        System.out.printf("%n[%s] ===== FINAL STATEMENT =====%n", 
+            generatorName);
+        System.out.printf("Total Transactions: %d%n", 
+            processedTransactions.size());
+  
+        double totalDeposits = 0, totalWithdrawals = 0, totalTransfers = 0;
+  
+        for (Transaction txn : processedTransactions) {
+            switch (txn.getType()) {
+                case "DEPOSIT":
+                    totalDeposits += txn.getAmount();
+                    break;
+                case "WITHDRAWAL":
+                    totalWithdrawals += txn.getAmount();
+                    break;
+                case "TRANSFER":
+                    totalTransfers += txn.getAmount();
+                    break;
+            }
+        }
+  
+        System.out.printf("Total Deposits: $%.2f%n", totalDeposits);
+        System.out.printf("Total Withdrawals: $%.2f%n", totalWithdrawals);
+        System.out.printf("Total Transfers: $%.2f%n", totalTransfers);
+        System.out.printf("Net Change: $%.2f%n", 
+            totalDeposits - totalWithdrawals);
+        System.out.println("============================\n");
+    }
+}
+// Points 23-24: Demo
+public class StatementGeneratorDemo {
+
+=== Q3-34 ===
+    public static void main(String[] args) throws InterruptedException {
+        int NUM_COLLECTORS = 3;
+        int NUM_GENERATORS = 2;
+        int QUEUE_CAPACITY = 10;
+        int TRANSACTIONS_PER_COLLECTOR = 8;
+        TransactionQueue queue = new TransactionQueue( // Point 23
+            QUEUE_CAPACITY, NUM_COLLECTORS);
+        System.out.println("=== Statement Generation System ===\n");
+        // Create collectors
+        Thread[] collectors = new Thread[NUM_COLLECTORS];
+        for (int i = 0; i < NUM_COLLECTORS; i++) {
+            collectors[i] = new Thread(
+                new DataCollector(queue, i + 1, 
+TRANSACTIONS_PER_COLLECTOR),
+                "Collector-" + (i + 1)
+            );
+        }
+        // Create generators
+        Thread[] generators = new Thread[NUM_GENERATORS];
+        for (int i = 0; i < NUM_GENERATORS; i++) {
+            generators[i] = new Thread(
+                new StatementGenerator(queue, "Generator-" + (i + 1)),
+                "Generator-" + (i + 1)
+            );
+        }
+        // Point 24: Start and join all
+        for (Thread t : collectors) t.start();
+        for (Thread t : generators) t.start();
+        for (Thread t : collectors) t.join();
+        for (Thread t : generators) t.join();
+        System.out.println("\n=== System Shutdown Complete ===");
+    }
+}
+Explanation of Scalability and Parallel Processing:
+This pattern supports scalability through:
+1. Multiple Collectors: System can have N collectors working in parallel, each 
+generating transactions independently
+2. Multiple Generators: M generators process transactions concurrently, dividing 
+workload
+3. Bounded Buffer: Prevents memory overflow regardless of collector speed
+4. Loose Coupling: Collectors and generators don't know about each other, only the 
+queue
+5. Easy Scaling: Adding more collectors/generators is trivial - just increase N or M
+6. Load Balancing: First available generator gets next transaction (no manual 
+assignment)
+7. Natural Termination: System cleanly shuts down when all collectors done
+
+=== Q3-35 ===
+Question 5: Complete Comparison of Synchronization Mechanisms (12 
+marks)
+Question: Compare and contrast the following synchronization mechanisms in Java with 
+complete code examples for each:
+1. synchronized keyword (intrinsic locks)
+2. ReentrantLock with Conditions
+3. ReentrantReadWriteLock
+4. Semaphore
+For each mechanism, provide a practical use case, implementation, and discuss 
+advantages/disadvantages.
+Model Answer with Marking Scheme:
+Part A: synchronized Keyword (3 marks = 6 points)
+1. Definition: Built-in Java keyword for mutual exclusion using object's intrinsic lock 
+(0.5 marks)
+2. Syntax: synchronized(object) or synchronized method (0.5 marks)
+3. Code example showing synchronized method or block (0.5 marks)
+4. Advantage 1: Simple syntax, automatic lock release (0.5 marks)
+5. Advantage 2: No risk of forgetting to unlock (0.5 marks)
+6. Disadvantage: No timeout, no tryLock, no fairness guarantee, cannot separate 
+read/write (0.5 marks)
+Part B: ReentrantLock with Conditions (3 marks = 6 points)
+7. Definition: Explicit lock with lock() and unlock() methods, supports Conditions (0.5 
+marks)
+8. Features: tryLock(), lockInterruptibly(), fair/unfair modes (0.5 marks)
+9. Code example with lock(), try-finally, and Condition.await()/signal() (0.5 marks)
+10. Advantage 1: More flexible - timeout, tryLock, fairness control (0.5 marks)
+11. Advantage 2: Multiple condition variables possible (notFull, notEmpty) (0.5 marks)
+12. Disadvantage: Manual unlock required, more verbose, easy to forget unlock (0.5 
+marks)
+Part C: ReentrantReadWriteLock (3 marks = 6 points)
+13. Definition: Provides separate read and write locks from single ReadWriteLock (0.5 
+marks)
+14. Read lock is shared (multiple readers), write lock is exclusive (0.5 marks)
+15. Code example showing readLock() for reads and writeLock() for writes (0.5 marks)
+16. Advantage 1: Allows concurrent reads, improving throughput when reads >> writes 
+(0.5 marks)
+17. Advantage 2: Prevents writer starvation with fair mode (0.5 marks)
+
+=== Q3-36 ===
+18. Disadvantage: More complex, potential for writer starvation in unfair mode, overhead 
+(0.5 marks)
+Part D: Semaphore (3 marks = 6 points)
+19. Definition: Counting semaphore limiting number of threads accessing resource (0.5 
+marks)
+20. Methods: acquire() decrements, release() increments permit count (0.5 marks)
+21. Code example with Semaphore(n) and acquire/release in try-finally (0.5 marks)
+22. Advantage 1: Allows N threads concurrent access (not just 1 or unlimited) (0.5 marks)
+23. Advantage 2: Useful for resource pools (connection pools, thread pools) (0.5 marks)
+24. Disadvantage: No ownership concept, any thread can release (not just holder) (0.5 
+marks)
+Complete Code Examples for Full Marks:
+import java.util.concurrent.locks.*;
+import java.util.concurrent.Semaphore;
+// Points 1-6: synchronized keyword
+class SynchronizedCounter { // Point 1
+    private int count = 0;
+    // Point 2, 3: synchronized method
+    public synchronized void increment() {
+        count++;
+    }
+    public synchronized int getCount() {
+        return count;
+    }
+  
+    // Alternative: synchronized block
+    public void incrementBlock() {
+        synchronized(this) { // Point 2
+            count++;
+        }
+    }
+}
+// Point 4: Simple syntax, automatic unlock
+// Point 5: Can't forget to unlock
+// Point 6: No timeout, tryLock, or fairness control
+// Points 7-12: ReentrantLock with Conditions
+class BoundedBuffer<T> { // Point 7
+    private final Queue<T> queue = new ArrayDeque<>();
+    private final int capacity;
+    private final ReentrantLock lock = new ReentrantLock(true); // Point 8: 
+fair mode
+    private final Condition notFull = lock.newCondition(); // Point 11
+    private final Condition notEmpty = lock.newCondition(); // Point 11
+    public BoundedBuffer(int capacity) {
+        this.capacity = capacity;
+    }
+    // Point 9: lock(), try-finally, Condition.await()/signal()
+
+=== Q3-37 ===
+    public void put(T item) throws InterruptedException {
+        lock.lock(); // Point 7
+        try {
+            while (queue.size() == capacity) {
+                notFull.await(); // Point 9
+            }
+            queue.add(item);
+            notEmpty.signal(); // Point 9
+        } finally {
+            lock.unlock(); // Point 12: manual unlock
+        }
+    }
+    public T take() throws InterruptedException {
+        lock.lock();
+        try {
+            while (queue.isEmpty()) {
+                notEmpty.await();
+            }
+            T item = queue.remove();
+            notFull.signal();
+            return item;
+        } finally {
+            lock.unlock();
+        }
+    }
+    // Point 10: tryLock with timeout
+    public boolean tryPut(T item, long timeoutMs) throws 
+InterruptedException {
+        if (lock.tryLock(timeoutMs, TimeUnit.MILLISECONDS)) { // Point 10
+            try {
+                if (queue.size() < capacity) {
+                    queue.add(item);
+                    notEmpty.signal();
+                    return true;
+                }
+                return false;
+            } finally {
+                lock.unlock();
+            }
+        }
+        return false;
+    }
+}
+// Point 10: More flexible - timeout, tryLock
+// Point 11: Multiple condition variables
+// Point 12: Must remember to unlock
+// Points 13-18: ReentrantReadWriteLock
+class SharedData { // Point 13
+    private int value = 0;
+    private final ReadWriteLock rwLock = new 
+ReentrantReadWriteLock(true); // Point 13, 17
+    // Point 15: Read operation - shared lock
+    public int read() { // Point 14: multiple readers allowed
+        rwLock.readLock().lock();
+        try {
+            return value;
+        } finally {
+
+=== Q3-38 ===
+            rwLock.readLock().unlock();
+        }
+    }
+    // Point 15: Write operation - exclusive lock
+    public void write(int newValue) { // Point 14: exclusive access
+        rwLock.writeLock().lock();
+        try {
+            value = newValue;
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+}
+// Point 16: Concurrent reads improve throughput
+// Point 17: Fair mode prevents starvation
+// Point 18: More complex, overhead for lock management
+// Points 19-24: Semaphore
+class ConnectionPool { // Point 19
+    private final Semaphore semaphore; // Point 19
+    private final List<Connection> connections = new ArrayList<>();
+    public ConnectionPool(int poolSize) {
+        semaphore = new Semaphore(poolSize); // Point 19: limit N threads
+        for (int i = 0; i < poolSize; i++) {
+            connections.add(new Connection(i));
+        }
+    }
+    // Point 21: acquire/release pattern
+    public Connection getConnection() throws InterruptedException {
+        semaphore.acquire(); // Point 20: decrements permits
+        // In real implementation, return actual connection
+        return connections.get(0);
+    }
+    public void releaseConnection(Connection conn) {
+        semaphore.release(); // Point 20: increments permits
+    }
+    // Point 21: Usage with try-finally
+    public void useConnection() throws InterruptedException {
+        Connection conn = getConnection();
+        try {
+            // Use connection
+        } finally {
+            releaseConnection(conn); // Point 21
+        }
+    }
+}
+// Point 22: Allows N concurrent threads (not just 1)
+// Point 23: Perfect for resource pools
+// Point 24: No ownership - any thread can release
+class Connection {
+    private int id;
+    Connection(int id) { this.id = id; }
+}
+// Comparison Summary Table (enhances answer quality):
+
+=== Q3-39 ===
+/*
++-------------------+------------------+-------------------
++----------------------+
+| Mechanism         | Fairness         | Multiple Conds    | Read/Write 
+Split     |
++-------------------+------------------+-------------------
++----------------------+
+| synchronized      | No guarantee     | No                | No 
+|
+| ReentrantLock     | Optional (fair)  | Yes               | No 
+|
+| ReadWriteLock     | Optional (fair)  | No                | Yes 
+|
+| Semaphore         | Optional (fair)  | No                | No 
+|
++-------------------+------------------+-------------------
++----------------------+
+*/
+When to Use Each Mechanism:
+1. synchronized: Simple cases, single condition, automatic lock management
+2. ReentrantLock: Need timeout, tryLock, fairness, or multiple conditions (Producer-
+Consumer)
+3. ReadWriteLock: Many readers, few writers (caches, statistics, configuration)
+4. Semaphore: Resource pools, rate limiting, controlling concurrent access count

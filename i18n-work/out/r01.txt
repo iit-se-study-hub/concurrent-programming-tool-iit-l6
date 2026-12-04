@@ -1,0 +1,40 @@
+<<30001>>
+Concurrency වලට processors එකකට වඩා ඕන **නැහැ**: එක core එකක වුණත් threads නිකම්ම වාරෙන් වාරේ run වෙනවා. ඇත්තටම concurrency හොයාගත්තේ single-core machines වලට. Hardware එකේ cores කිහිපයක් තියෙන වෙලාවට concurrency run වෙන එක ක්‍රමයක් විතරයි parallelism කියන්නේ.
+<<30002>>
+Interrupt එක ගිලගන්න එපා. ඔයා «InterruptedException» එක catch කරන වෙලාව වෙද්දී Java දැනටමත් thread එකේ "interrupted" flag එක clear කරලා. ඒ නිසා catch block එක ඇතුළේ එක්කෝ thread එක නවත්වන්න, නැත්නම් «Thread.currentThread().interrupt()» call කරලා flag එක ආයෙත් set කරන්න. එතකොට ඔයාගේ method එක call කරපු methods වලටත් කවුරුහරි thread එක නවත්වන්න ඉල්ලුවා කියලා පේනවා.
+<<30003>>
+Threads දෙකක් updates නැති කරගන්නේ ඇයි: «this.count += value» බලන්න එක step එකක් වගේ වුණාට CPU එක කරන්නේ steps තුනක්: 1. «count» read කරනවා · 2. «value» එකතු කරනවා · 3. උත්තරේ ආපහු write කරනවා. දැන් «count» 0 වෙලා තියෙද්දී threads A සහ B දෙකම 1 ක් එකතු කරනවා කියලා හිතන්න: A 0 read කරනවා, B 0 read කරනවා, A 1 write කරනවා, B 1 write කරනවා. Increments දෙකක් run වුණා, හැබැයි අවසාන අගය 2 නෙවෙයි 1. මේකට කියන්නේ **lost update** එකක් කියලා.
+<<30004>>
+Tutorial 1 Q6: ඉතුරු වෙලා තියෙන්නේ ticket එකයි. Thread A සහ Thread B දෙකම run කරන්නේ "ticket එකක් තියෙනවද බලලා, ඊට පස්සේ book කරන්න" කියන එක. මොකක්ද වැරදෙන්න පුළුවන්, ඒකට විසඳුම මොකක්ද?
+<<30005>>
+දෙන්නම book කරන්න කලින් දෙන්නටම «available == 1» පේන්න පුළුවන්, ඒ නිසා දෙන්නම book කරලා count එක −1 වෙනවා (shared resource එක තමයි ticket count එක). **check-and-book** එක atomic step එකක් කරන්න: දෙකම එකම «synchronized» method එකක් හරි block එකක් ඇතුළට දාන්න.
+<<30006>>
+Synchronized **instance method** එකක් lock කරන්නේ «this» (ඒක call කරපු object එක). **static method** එකක් lock කරන්නේ «ClassName.class». **instance block** එකක් «synchronized (x) {…}» lock කරන්නේ වරහන් ඇතුළේ දාන ඕනම object x එක (ගොඩක් වෙලාවට «this» හරි private lock object එකක් හරි). **static block** එකක් lock කරන්නේ «ClassName.class».
+<<30007>>
+දෙවෙනි, වෙනම ප්‍රශ්නයක්: හැම CPU core එකක්ම තමන් පාවිච්චි කරන values වල වේගවත් copy එකක් (cache එකක්) තියාගන්නවා. Core 1 එකේ තියෙන Thread A තමන්ගේ cache එකට «count = 1» write කරනවා; core 2 එකේ තියෙන Thread B තාමත් තමන්ගේ cache එකෙන් 0 read කරනවා. B කරන්නේ A එක්ක race කරන එක නෙවෙයි, A කරපු write එක තාම B ට **පේන්නේ** නැහැ විතරයි. මේක **visibility** ප්‍රශ්නයක්.
+<<30008>>
+«synchronized» visibility ප්‍රශ්නය හදන්නේ කොහොමද: synchronized block එකකින් **එළියට යද්දී** thread එකේ වෙනස්කම් main memory එකට write වෙනවා; block එකකට **ඇතුළු වෙද්දී** main memory එකෙන් ආයෙත් read කරනවා. ඒ නිසා A unlock කරලා පස්සේ B එකම object එක lock කරද්දී, A ගේ unlock එක B ගේ lock එකට [[happens-before]] වෙනවා, ඒ වගේම A write කරපු හැම දෙයක්ම B ට පේනවා කියලා සහතිකයි.
+<<30009>>
+මොන වැඩේට මොන tool එකද: · එක thread එකක් set කරලා අනිත් ඒවා read කරන සරල on/off flag එකක් හරි status එකක් හරි: «volatile» · threads කිහිපයක් එකතු කරන counter එකක්: «synchronized», නැත්නම් «count.incrementAndGet()» එක්ක [[AtomicInteger|atomicinteger]] (lock එකක් ඕන නැහැ) · එකට වෙනස් වෙන්න ඕන fields කිහිපයක්: «synchronized» · write කරනවට වඩා ගොඩක් වැඩියෙන් read කරන data: «ReentrantReadWriteLock».
+<<30010>>
+Double-checked locking Singleton එකෙන් shared object එකක් හදන්නේ ඒක මුලින්ම ඕන වෙන වෙලාවේදී විතරයි, ඒකත් ආරක්ෂිතව. «private static volatile Singleton instance;» කියලා declare කරන්න. «getInstance()» ඇතුළේ: «instance» null නම්, «Singleton.class» lock කරලා, null ද කියලා **ආයෙත්** බලන්න (ඔයා බලාගෙන ඉද්දී වෙන thread එකක් ඒක හදලා තියෙන්න පුළුවන්), ඊට පස්සේ හදන්න. «volatile» නැත්නම්, constructor එක ඉවර නොවුණු object එකක reference එකක් (**partially constructed** object එකක්) වෙන thread එකකට ලැබෙන්න පුළුවන්.
+<<30011>>
+**String literals** උඩ lock කරන්න එපා: Java එක එක literal text එකට shared copy එකක් විතරයි තියාගන්නේ (ඒක "interned" කියලා කියනවා), ඒ නිසා ඔයාගේ code එකේ «"Alice"» සහ කිසිම සම්බන්ධයක් නැති code එකක «"Alice"» කියන්නේ එකම object එක. එතකොට ඔයා නාඳුනන අය එක්ක lock එකක් share කරගන්නවා. **boxed numbers** උඩත් lock කරන්න එපා: −128 ඉඳන් 127 වෙනකම් «Integer» values cache කරලා share කරනවා, ඊට ලොකු ඒවා එහෙම නැහැ, ඒ නිසා number එක අනුව හැසිරීම වෙනස් වෙනවා.
+<<30012>>
+**public** object එකක් උඩ lock කරන්න එපා. පිටින් තියෙන ඕනම code එකකටත් ඒක lock කරන්න පුළුවන්, උදාහරණයක් විදිහට «synchronized (example.lock) { Thread.sleep(60000); }», එතකොට ඔයාගේ class එකේම methods විනාඩියක් ඒ lock එක එනකම් හිරවෙලා ඉන්නවා.
+<<30013>>
+Performance tips: · lock එක ඇතුළේ තියාගන්න shared data අල්ලන කොටස විතරයි (method එකක් balance එකක් update කරලා පස්සේ තත්පර 3ක් යන slow e-mail එකක් යවනවා නම්, lock කරන්න update එක විතරයි, e-mail එක නෙවෙයි) · loop එක වටේ එක පාරක් lock කළාම ඇති වෙලාවට loop එක ඇතුළේ 1000 පාරක් lock එක ගන්න එපා · I/O (files, network) කරද්දී කවදාවත් lock එකක් අල්ලගෙන ඉන්න එපා · share නොකරන data synchronize කරන්න එපා.
+<<30014>>
+«synchronized» වල සීමා හතරක් සහ ඒ වෙනුවට පාවිච්චි කරන්න ඕන දේවල්: · එකට read කරන එක ආරක්ෂිත වුණත් readers අනිත් readers ව block කරනවා: «ReentrantReadWriteLock» පාවිච්චි කරන්න · fairness නැහැ (බලාගෙන ඉන්න threads වලට පිළිවෙළට සේවය ලැබෙන්නේ නැහැ): «new ReentrantLock(true)» පාවිච්චි කරන්න · ටික වෙලාවක් බලාගෙන ඉඳලා අත්හරින්න ක්‍රමයක් නැහැ: «lock.tryLock(5, TimeUnit.SECONDS)» පාවිච්චි කරන්න · ඒකෙන් ඉඩ දෙන්නේ හරියටම thread 1කට, කවදාවත් "3ක් වෙනකම්" නෙවෙයි: «new Semaphore(3)» පාවිච්චි කරන්න.
+<<30015>>
+Thread එකක් states අතර යන්නේ කොහොමද: · NEW සිට RUNNABLE: «start()» call කරනවා · RUNNABLE සිට BLOCKED: lock එක වෙන කෙනෙක් අල්ලගෙන ඉන්න synchronized block එකකට ඇතුළු වෙන්න හදනවා · BLOCKED සිට RUNNABLE: lock එක ලැබෙනවා · RUNNABLE සිට WAITING: «wait()» හරි «join()» හරි call කරනවා · WAITING සිට RUNNABLE: notify කරනවා, නැත්නම් join කරපු thread එක ඉවර වෙනවා · RUNNABLE සිට TIMED_WAITING: «sleep(t)», «wait(t)» හරි «join(t)» හරි · RUNNABLE සිට TERMINATED: «run()» ඉවර වෙනවා.
+<<30016>>
+එක value එකක් තියාගන්න mailbox එකක්. «slot» එකේ ඒක තියාගන්නවා, «available» කියන්නේ ඒක පිරිලද කියලා. Producers «put()» call කරනවා, consumers «get()» call කරනවා, ඒ methods දෙකම «synchronized».
+<<30017>>
+«put»: «while (available) wait(); slot = value; available = true; notifyAll();». Mailbox එක පිරිලා තියෙනකම් ඒක බලාගෙන ඉන්නවා, ඊට පස්සේ ඒක පුරවලා බලාගෙන ඉන්න consumers ව අවදි කරනවා. «get» කියන්නේ ඒකේ කණ්ණාඩි රූපය: «while (!available) wait(); available = false; notifyAll(); return slot;».
+<<30018>>
+[[condition]] එකක් කියන්නේ lock එකකට සම්බන්ධ වෙනම waiting room එකක්, ඒ නිසා producers ලට සහ consumers ලට වෙනම rooms වල බලාගෙන ඉන්න පුළුවන්. «Condition notFull = lock.newCondition();» කියලා එකක් හදන්න. ඊට පස්සේ «notFull.await()» වැඩ කරන්නේ «wait()» වගේ, «notEmpty.signalAll()» වැඩ කරන්නේ «notifyAll()» වගේ, හැබැයි ඒකෙන් අවදි කරන්නේ **ඒ** condition එක උඩ බලාගෙන ඉන්න threads විතරයි.
+<<30019>>
+ReentrantLock එකක් සහ Conditions දෙකක් එක්ක ආයෙත් හදපු one-slot mailbox එක: «put» mailbox එක පිරිලා තියෙනකම් «notFull» උඩ බලාගෙන ඉඳලා, value එක දාලා, ඊට පස්සේ «notEmpty» signal කරනවා (consumer කෙනෙක්ව අවදි කරන්න). «get» ඒක හිස්ව තියෙනකම් «notEmpty» උඩ බලාගෙන ඉඳලා, value එක අරගෙන, ඊට පස්සේ «notFull» signal කරනවා (producer කෙනෙක්ව අවදි කරන්න). බලාගෙන ඉන්න තැන වටේ «while»-loop නීතිය තාමත් අදාළයි.
+<<30020>>
+«synchronized» සහ «ReentrantLock» සසඳමු: · syntax: synchronized කෙටියි; ReentrantLock වලට lock/try/finally ඕන · unlock කරන එක: automatic vs ඔයාම «unlock()» call කරන්න ඕන · fairness: නැහැ vs optional · waiting rooms: එක wait set එකයි vs ඕන තරම් Conditions · අත්හරින එක: බැහැ vs «tryLock()» හරි «tryLock(timeout)» හරි.

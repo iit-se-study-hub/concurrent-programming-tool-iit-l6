@@ -1,0 +1,90 @@
+<<348>>
+Why it matters later: a «synchronized» instance method locks **one object**, a «static synchronized» method locks the **whole class**. You can only follow that if you know instance vs static.
+<<349>>
+«final» on a field means it is assigned once and never re-pointed: «private final Object lock = new Object();». That is why lock objects are «private final».
+<<350>>
+«Counter c1 = new Counter(); Counter c2 = new Counter();» Each Counter has «int count» and «static int total». How many «count» variables and how many «total» variables exist?
+<<351>>
+Two «count» variables (one per object) and only one «total» (static, shared by the class).
+<<352>>
+Inheritance, interfaces and @Override
+<<353>>
+An interface is a job contract: "whoever signs must be able to do run()". A class can sign many contracts but has only one parent.
+<<354>>
+«extends» = inherit from **one** parent class. «implements» = promise to provide an interface's methods (you may implement **many**). «@Override» replaces a parent's or interface's method.
+<<355>>
+extends: one parent only
+<<356>>
+implements: many interfaces
+<<357>>
+@Override run()
+<<358>>
+Inheritance lets a class reuse another: «class MyThread extends Thread» gets everything a Thread has, then changes the parts it needs.
+<<359>>
+«@Override public void run() {…}» replaces the parent's «run()». The annotation asks the compiler to check you really are overriding (a typo like «Run()» would then be an error).
+<<360>>
+An [[interface]] lists methods without bodies. «Runnable» has one method: «void run()». «class MyRunnable implements Runnable» must provide «run()».
+<<361>>
+Java allows only **one** parent class but **many** interfaces. A class that already «extends Employee» cannot also extend «Thread», but it can still «implements Runnable». That is the main reason Runnable is preferred.
+<<362>>
+Interfaces you will meet: «Runnable» (run), «Callable<V>» (call), «Executor» / «ExecutorService», «Lock», «BlockingQueue<E>», «ThreadFactory». You program to the interface and pick a class later («ExecutorService ex = Executors.newFixedThreadPool(3)»).
+<<363>>
+Polymorphism: a «Thread» variable can hold a «MyThread» object, and calling «start()» runs **MyThread's** «run()». The object's real class decides which method runs.
+<<364>>
+«class Report extends Document» needs to run on its own thread. Can it «extends Thread»? What should it do?
+<<365>>
+No, Java allows only one superclass and it already extends Document. It should «implements Runnable» and be passed to «new Thread(report)».
+<<366>>
+Anonymous classes and lambdas
+<<367>>
+A named class is a printed manual; a lambda is a sticky note with the one instruction you need right now.
+<<368>>
+An anonymous class writes a one-off class inline. A lambda «() -> {…}» is the short form for an interface with **one** method, such as Runnable or Callable.
+<<369>>
+new Runnable() {…}
+<<370>>
+one-method interface
+<<371>>
+effectively final
+<<372>>
+Anonymous class: «Runnable task = new Runnable() { public void run() { … } };» defines and creates a nameless class in one go. Handy for small, one-time jobs.
+<<373>>
+[[lambda|lambda]]: «Runnable task = () -> System.out.println("hi");». «()» is the parameter list (none), «->» means "does", the right side is the body. Use «{ }» for several statements.
+<<374>>
+Lambdas work only for a **functional interface**: an interface with exactly one abstract method. Runnable («run») and Callable («call») qualify, so both can be lambdas.
+<<375>>
+A lambda that returns a value becomes a Callable: «executor.submit(() -> 6 * 7)» returns a «Future<Integer>». A lambda body without a return value is treated as a Runnable.
+<<376>>
+Lambdas can only use local variables that are **effectively final** (never reassigned). That is why loops copy the counter first: «final int n = i; new Thread(() -> print(n)).start();».
+<<377>>
+Why does this not compile? «for (int i = 0; i < 3; i++) new Thread(() -> System.out.println(i)).start();»
+<<378>>
+«i» changes on every loop step, so it is not effectively final. Copy it first: «int n = i;» and print «n» inside the lambda.
+<<379>>
+Exceptions: try, catch, finally and throws
+<<380>>
+try is the trapeze act, catch is the safety net, and finally is the crew that always tidies the ring afterwards, fall or no fall.
+<<381>>
+Code that can fail goes in «try». «catch» handles a specific exception. «finally» **always** runs, which is why unlocks and releases go there. Checked exceptions must be caught or declared with «throws».
+<<382>>
+finally always runs
+<<383>>
+throws InterruptedException
+<<384>>
+«try { Thread.sleep(1000); } catch (InterruptedException e) { … }». If something in «try» throws, Java jumps to the matching «catch» and skips the rest of the «try».
+<<385>>
+**Checked** exceptions (like «InterruptedException», «ExecutionException») must be caught or declared: «void work() throws InterruptedException». **Unchecked** ones («RuntimeException», «IllegalStateException», «NullPointerException») don't have to be.
+<<386>>
+«finally { … }» runs whether the «try» finished normally, threw, or returned early. That is why every «lock.unlock()» and «sem.release()» lives in «finally».
+<<387>>
+An empty «catch» or one that only prints hides the problem. For «InterruptedException» call «Thread.currentThread().interrupt();» to keep the signal.
+<<388>>
+Wrapping: an exception thrown inside a task comes back from «future.get()» wrapped in «ExecutionException». «e.getCause()» gives the original one.
+<<389>>
+try-with-resources: «try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) { … }» closes the resource automatically at the end of the block, even after an exception.
+<<390>>
+«lock.lock(); doWork(); lock.unlock();» What goes wrong if «doWork()» throws, and how do you fix it?
+<<391>>
+«unlock()» is skipped, so the lock stays held forever and every other thread blocks. Fix: «lock.lock(); try { doWork(); } finally { lock.unlock(); }».
+<<392>>
+Generics, collections and wrapper types

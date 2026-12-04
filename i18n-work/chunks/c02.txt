@@ -1,0 +1,84 @@
+<<68>>
+Why [[runnable]] is preferred: Java has single inheritance, so a class that extends «Thread» cannot extend anything else; it separates the **task** from the **thread** that runs it; and the same «Runnable» can be handed to an [[ExecutorService|executorservice]] later.
+<<69>>
+Runnables suit [[thread pools|thread pool]]: tasks wait in a queue like customers at a coffee shop, and whichever thread (barista) is free takes the next one.
+<<70>>
+«t.run()» is just an ordinary method call. It runs on the calling thread (usually «main»), one after another. Only «t.start()» asks the JVM for a new thread, which then calls «run()» for you.
+<<71>>
+«start()» can be called **once** per Thread object. A second «start()» throws «IllegalThreadStateException», even after the thread has finished. To run the job again, create a new Thread.
+<<72>>
+In the counting example, «main» prints "Main program continues..." immediately, while the new thread prints Count 1 to 5 a second apart. Main does not wait unless you call «join()».
+<<73>>
+Tutorial 1 Q4: «MyThread.run()» prints «Thread.currentThread().getName()». What is printed with «t1.start()», and what with «t1.run()»?
+<<74>>
+With «start()»: a new thread's name such as «Thread-0». With «run()»: «main», because the method ran on the main thread and no new thread was created.
+<<75>>
+Tutorial 1 Q5: t1 prints A:1–5 and t2 prints B:1–5. Will the output always be all the A lines then all the B lines?
+<<76>>
+No. The scheduler may interleave them, e.g. «A:1, B:1, A:2, A:3, B:2…». Each thread's own lines stay in order, but the mix between threads changes from run to run.
+<<77>>
+Names, sleep, join, interrupt and daemon threads
+<<78>>
+Daemon threads are the night cleaners: when the last office worker goes home, the building closes, whether they've finished or not.
+<<79>>
+Name threads to debug them, «sleep()» and «join()» to wait, «interrupt()» to ask a thread to stop, and «setDaemon(true)» (before «start()») for background helpers the JVM won't wait for.
+<<80>>
+join() waits for a thread
+<<81>>
+never stop()
+<<82>>
+setDaemon before start
+<<83>>
+Name a thread with «new Thread(task, "Task Worker")» or «setName(…)». Read it back with «getName()». Inside any code, «Thread.currentThread()» tells you which thread is running it.
+<<84>>
+«Thread.sleep(3000)» pauses the **current** thread for 3000 ms (3 seconds). It throws the checked «InterruptedException», so it needs a «try/catch» (or «throws»).
+<<85>>
+Why the catch? Another thread can [[interrupt]] a sleeping thread to wake it early. Java makes you decide what to do when that happens.
+<<86>>
+Don't swallow the interrupt. In the catch block, either stop or call «Thread.currentThread().interrupt()» to restore the interrupt flag so the code above you can see it.
+<<87>>
+«t.join()» makes the **calling** thread wait until «t» finishes. «t.join(2000)» waits at most 2 seconds. Use it when main must print a final result after workers are done.
+<<88>>
+Never use «Thread.stop()» (or «suspend()»/«resume()»): it kills a thread mid-work and can leave shared data half-updated. Stop **cooperatively**: the worker checks a flag (or its interrupt status) and exits on its own.
+<<89>>
+A cooperative stop flag must be visible across threads: «private volatile boolean running = true;» with «while (running) {…}» in the worker and «running = false» in «shutdown()». The Week 1 example uses «synchronized» getters and setters for the same reason.
+<<90>>
+A [[daemon thread]] is a background helper (monitoring, cleanup, logging). The JVM keeps running while **any non-daemon (user) thread** is alive, but it does **not** wait for daemon threads; they are cut off when the JVM exits.
+<<91>>
+«t.setDaemon(true)» must be called **before** «t.start()», otherwise it throws «IllegalThreadStateException». Check with «isDaemon()». Never use a daemon for work that must finish, like saving data or a payment.
+<<92>>
+In your Week 1 «CreateConcurrency» program all three task threads are daemons. «main» starts them and ends straight away, so the JVM may exit before they print anything.
+<<93>>
+Main starts one normal thread that runs 5 seconds and one daemon that loops forever, then main returns. When does the program end?
+<<94>>
+After about 5 seconds, when the normal thread finishes. The JVM waits for the live **non-daemon** thread, then exits and the daemon is stopped mid-loop.
+<<95>>
+Thread priority and scheduling
+<<96>>
+Priority is a polite request to the scheduler, like a "priority" sticker on a parcel: it may move faster, but nothing is promised.
+<<97>>
+Priorities run from 1 to 10 (default 5). A higher priority **may** get more CPU time, but it never guarantees order, who runs first or who finishes first.
+<<98>>
+preemptive + round robin
+<<99>>
+Set it with «t.setPriority(n)» where n is 1–10. Constants: «Thread.MIN_PRIORITY» = 1, «Thread.NORM_PRIORITY» = 5, «Thread.MAX_PRIORITY» = 10. A new thread starts with its creator's priority (5 for threads made by main).
+<<100>>
+When several threads are [[runnable]], the scheduler **may** prefer higher-priority ones. How much depends on the JVM and the operating system; Java promises no percentage of CPU time.
+<<101>>
+A high-priority thread does not necessarily run first or finish first, and lower-priority threads can run before or between it. Never use priority to make a program correct; use synchronization.
+<<102>>
+[[Preemptive scheduling|preemptive scheduling]]: the scheduler can interrupt a running thread to give the CPU to another (e.g. higher-priority) thread. **Round robin**: runnable threads take turns, each for a fixed [[time slice]].
+<<103>>
+The ThreadPriority demo starts 10 threads with priorities 1–10. Run it twice: the output order changes, and the priority-10 thread is not reliably first.
+<<104>>
+Thread A has priority 10 and thread B has priority 1. Both are started at the same time. Is A guaranteed to finish first?
+<<105>>
+No. A may get more scheduling preference, but the OS can still run B first or interleave them. Priority is only a hint.
+<<106>>
+Race conditions and synchronized
+<<107>>
+One bathroom, one key. Whoever holds the key goes in; everyone else waits outside until it is handed back.
+<<108>>
+«count++» is three steps (read, add, write), so two threads can lose an update. «synchronized» makes the steps one indivisible unit by letting only one thread hold the object's lock.
+<<109>>
+lost update

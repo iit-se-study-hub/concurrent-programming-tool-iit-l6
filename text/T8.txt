@@ -1,0 +1,159 @@
+#### T8 = W8 Lecture Notes + Week Codes/Tutorial Week 8.pdf (5 pages)
+
+=== T8-01 ===
+1
+2026 Tutorial week 8
+Duration: 2 Hours Topics Covered:
+1.
+Custom Thread Pool Executor Class (Producer-Consumer Tasks)
+2.
+Callable and Future (Thread Creation and Task Execution)
+Question 01: E-Commerce Order Processing using a 
+Custom ThreadPoolExecutor
+An e-commerce platform needs a high-performance order processing system. The 
+system follows a Producer-Consumer pattern where the web frontend generates 
+orders and places them into a shared bounded queue, while a custom 
+ThreadPoolExecutor acts as the consumer engine to process them.
+Requirements (use the given code template):
+1.
+Create an OrderTask class that implements Runnable. Its constructor should 
+accept a String orderId. In its run() method, print the executing thread's 
+name and the order ID, then simulate processing time using 
+Thread.sleep(1000).
+2.
+Create a shared ArrayBlockingQueue<Runnable> with a capacity of 10 to act 
+as the buffer between the producer and consumers.
+3.
+Implement an OrderProducer class that implements Runnable. In its run() 
+method, simulate receiving 8 orders ("Order-1" to "Order-8"). For each order, 
+instantiate an OrderTask and add it to the shared queue using put(). Add a 
+200ms delay between the creation of each order.
+4.
+In the Main class, instantiate a custom ThreadPoolExecutor with the 
+following parameters:
+a.
+Core pool size: 2
+b.
+Maximum pool size: 4
+c.
+Keep-alive time: 60 seconds
+
+=== T8-02 ===
+2
+d.
+Work queue: The shared ArrayBlockingQueue<Runnable>
+5.
+Start a separate basic Thread to execute the OrderProducer.
+6.
+Pre-start all core threads in the executor using prestartAllCoreThreads() so 
+they are ready to consume items from the queue.
+ (Note: The 
+ThreadPoolExecutor automatically acts as the consumer, pulling tasks from 
+the shared queue without needing a manually coded consumer loop.)
+7.
+Add a block comment at the end of your code explaining the advantage of 
+using this bounded queue approach over Executors.newFixedThreadPool() 
+in this scenario.
+Question 02 – Managing Assignment Submissions with a 
+Custom ThreadPoolExecutor
+An online learning management system at a university processes student assignment 
+uploads. To optimize server resources and prevent memory overflow during peak 
+submission deadlines, the system requires a custom ThreadPoolExecutor with 
+specific core and maximum thread limits, along with a bounded queue, rather than 
+a default cached or fixed thread pool.
+Requirements (use the code template given):
+●
+Create a SubmissionTask class that implements the Runnable interface, 
+accepting a studentId (String) in its constructor.
+●
+Implement the run() method to print the studentId and the executing 
+thread's name, simulate a 2-second file upload process using 
+Thread.sleep(2000), and print a completion message.
+●
+In the Main class, instantiate a custom ThreadPoolExecutor using its explicit 
+constructor with the following parameters:
+○
+Core pool size of 2 threads.
+○
+Maximum pool size of 4 threads.
+○
+Keep-alive time of 5 seconds.
+
+=== T8-03 ===
+3
+○
+An ArrayBlockingQueue with a bounded capacity of 3 to hold pending 
+tasks.
+○
+A ThreadPoolExecutor.CallerRunsPolicy() as the rejected execution 
+handler.
+●
+Use a loop to create and submit 9 student SubmissionTask objects to the 
+executor.
+●
+Shut down the executor gracefully using shutdown().
+●
+Add a block comment at the end of the Main class explaining the execution 
+flow: specifically, what happens when the 6th task is submitted (exceeding 
+core size + queue capacity) and how the CallerRunsPolicy handles the 8th 
+and 9th tasks.
+Question 03: Calculating Employee Bonuses using 
+Callable and Future
+A corporate HR system needs to calculate annual bonuses for its employees. The 
+calculation for each employee involves complex database lookups and takes time. 
+Because the calculation returns a specific financial value, Runnable is insufficient. 
+The system must use the Callable interface and Future objects. The Employee class 
+is already implemented:
+Requirements (use the given code template):
+1. Create a BonusCalculator class that implements Callable<Double>. Its 
+constructor should accept an Employee object.
+2. In the call() method, simulate a complex calculation by pausing the thread 
+for 2 seconds using Thread.sleep(2000). Calculate the bonus as 15% of the 
+employee's base salary and return this Double value.
+3. In the Main class, create an ExecutorService using a fixed thread pool of 3 
+threads.
+4. Create a List<Future<Double>> to hold the results of the submitted tasks.
+
+=== T8-04 ===
+4
+5. Instantiate a List of 5 Employee objects with different salaries.
+6. Submit a BonusCalculator task for each employee to the executor and add 
+the returned Future object to your futures list.
+7. Iterate through your collections, call get() on each Future to retrieve the 
+calculated bonus, and print the employee's name alongside their calculated 
+bonus. (Note: Handle the necessary InterruptedException and 
+ExecutionException).
+8. Shut down the executor.
+Question 04: Parallel API Data Fetching using invokeAll()
+A travel aggregator website needs to fetch flight ticket prices from three different 
+airlines (Airline A, Airline B, and Airline C) simultaneously. To minimize user wait 
+time, the system should dispatch all requests concurrently and wait for all of them 
+to complete before displaying the results.
+Requirements:
+1.
+Create a PriceFetcher class that implements Callable<String>. The 
+constructor should accept the airline's name.
+2.
+In the call() method, simulate a network delay using Thread.sleep() with 
+a random duration between 1 to 3 seconds. Return a string format: "[Airline 
+Name]: $ [Random Price]".
+3.
+In the Main class, create an ExecutorService (Cached or Fixed).
+4.
+Create an ArrayList<Callable<String>> and add three PriceFetcher tasks 
+to it (one for each airline).
+5.
+Use the executor.invokeAll(tasks) method to execute all tasks in the list 
+concurrently. This will return a List<Future<String>>.
+6.
+Iterate through the returned Future list, retrieve the results using get(), and 
+print each airline's price to the console.
+7.
+Shut down the executor.
+
+=== T8-05 ===
+5
+8.
+Briefly explain how invokeAll() differs from looping through the tasks and 
+calling submit() individually on each one.
+Prepared By Methma Rathnayake

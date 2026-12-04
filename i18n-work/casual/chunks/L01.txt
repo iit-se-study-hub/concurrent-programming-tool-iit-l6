@@ -1,0 +1,84 @@
+<<1>>
+Concurrency, parallelism, processes and threads
+<<2>>
+One cook switching between three pans is **concurrency**. Three cooks each at their own pan is **parallelism**.
+<<3>>
+Concurrency = many tasks **in progress** at once (they take turns). Parallelism = many tasks **running at the same instant** (needs several cores).
+<<4>>
+one core can be concurrent
+<<5>>
+threads share the heap
+<<6>>
+A [[thread]] is a worker inside your program. The program (the [[process]]) is the factory; threads are the workers who can do different jobs at the same time.
+<<7>>
+On **one CPU core** the scheduler gives each thread a tiny slice of time (a [[quantum|time slice]]) and switches between them so fast it looks simultaneous. The lecture calls this "fake concurrency", but the better name is **concurrency through interleaving**.
+<<8>>
+With **two or more cores**, two threads can execute instructions at exactly the same instant. That is "true concurrency", which is really [[parallelism]].
+<<9>>
+Concurrency does **not** need more than one processor: on a single core, threads simply take turns. It was invented for single-core machines. Parallelism is just one way concurrency can run, when the hardware has several cores.
+<<10>>
+A [[process]] has its own memory and resources. Threads inside one process **share** the heap, the code and open files; each thread only gets its **own stack** and program counter. That is why threads are called "lightweight": creating one and [[switching|context switch]] between them is much cheaper than for processes.
+<<11>>
+Every Java program already has one thread: «main». «Thread.currentThread().getName()» inside «main()» prints «main».
+<<12>>
+The order in which threads run is **nondeterministic**: the OS scheduler decides. Starting threads in order (Worker-0, Worker-1, …) does not mean they print in that order, and two runs of the same program can differ.
+<<13>>
+Tutorial 1 Q1: a single-core CPU switches between three runnable threads. Concurrency, parallelism or both?
+<<14>>
+**Concurrency only.** One core can run one instruction stream at a time, so the threads interleave. Nothing runs at the same instant.
+<<15>>
+A four-core computer runs eight threads; some are waiting while others execute. Which is it?
+<<16>>
+**Both.** Up to four threads run at the same instant on four cores (parallelism), and the eight threads also take turns on those cores (concurrency).
+<<17>>
+Creating and starting threads
+<<18>>
+«start()» hires a new worker for the job. «run()» does the job yourself, so nothing runs alongside you.
+<<19>>
+Put the work in «run()» but launch it with «start()». Calling «run()» directly runs it on the current thread: no new thread, no concurrency.
+<<20>>
+extends Thread
+<<21>>
+implements Runnable (preferred)
+<<22>>
+start() once only
+<<23>>
+«new Thread()» on its own makes a worker with no job: it starts and stops at once. You give it a job in one of two ways: subclass «Thread» and override «run()», or hand it a «Runnable».
+<<24>>
+The four ways on the slides: · **extend Thread**: «class MyThread extends Thread { public void run() {…} }» then «new MyThread().start()» · **implement Runnable**: «new Thread(new MyRunnable(), "Thread-02").start()» · **lambda** (Java 8+): «new Thread(() -> {…}, "Thread-03")» · **anonymous class** of either «Thread» or «Runnable».
+<<25>>
+Why [[runnable]] is preferred: Java has single inheritance, so a class that extends «Thread» cannot extend anything else; it separates the **task** from the **thread** that runs it; and the same «Runnable» can be handed to an [[ExecutorService|executorservice]] later.
+<<26>>
+Runnables suit [[thread pools|thread pool]]: tasks wait in a queue like customers at a coffee shop, and whichever thread (barista) is free takes the next one.
+<<27>>
+«t.run()» is just an ordinary method call. It runs on the calling thread (usually «main»), one after another. Only «t.start()» asks the JVM for a new thread, which then calls «run()» for you.
+<<28>>
+«start()» can be called **once** per Thread object. A second «start()» throws «IllegalThreadStateException», even after the thread has finished. To run the job again, create a new Thread.
+<<29>>
+In the counting example, «main» prints "Main program continues..." immediately, while the new thread prints Count 1 to 5 a second apart. Main does not wait unless you call «join()».
+<<30>>
+Tutorial 1 Q4: «MyThread.run()» prints «Thread.currentThread().getName()». What is printed with «t1.start()», and what with «t1.run()»?
+<<31>>
+With «start()»: a new thread's name such as «Thread-0». With «run()»: «main», because the method ran on the main thread and no new thread was created.
+<<32>>
+Tutorial 1 Q5: t1 prints A:1–5 and t2 prints B:1–5. Will the output always be all the A lines then all the B lines?
+<<33>>
+No. The scheduler may interleave them, e.g. «A:1, B:1, A:2, A:3, B:2…». Each thread's own lines stay in order, but the mix between threads changes from run to run.
+<<34>>
+Names, sleep, join, interrupt and daemon threads
+<<35>>
+Daemon threads are the night cleaners: when the last office worker goes home, the building closes, whether they've finished or not.
+<<36>>
+Name threads to debug them, «sleep()» and «join()» to wait, «interrupt()» to ask a thread to stop, and «setDaemon(true)» (before «start()») for background helpers the JVM won't wait for.
+<<37>>
+join() waits for a thread
+<<38>>
+never stop()
+<<39>>
+setDaemon before start
+<<40>>
+Name a thread with «new Thread(task, "Task Worker")» or «setName(…)». Read it back with «getName()». Inside any code, «Thread.currentThread()» tells you which thread is running it.
+<<41>>
+«Thread.sleep(3000)» pauses the **current** thread for 3000 ms (3 seconds). It throws the checked «InterruptedException», so it needs a «try/catch» (or «throws»).
+<<42>>
+Why the catch? Another thread can [[interrupt]] a sleeping thread to wake it early. Java makes you decide what to do when that happens.

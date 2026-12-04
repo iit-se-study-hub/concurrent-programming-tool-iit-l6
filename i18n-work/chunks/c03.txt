@@ -1,0 +1,74 @@
+<<110>>
+A [[race condition]] happens when threads share data, at least one writes to it, and the result depends on the timing. Like two people booking the last concert ticket at the same moment.
+<<111>>
+«this.count += value» is really: 1. read «count» · 2. add · 3. write back. A reads 0, B reads 0, A writes 1, B writes 1. Two increments, final value 1: a **lost update**.
+<<112>>
+Add «synchronized» and the whole method becomes [[atomic]]: «public synchronized void add(int value) { count += value; }». The [[critical section]] can only be inside one thread at a time.
+<<113>>
+The four forms: · **instance method**: locks «this» · **static method**: locks «ClassName.class» · **instance block** «synchronized (obj) {…}»: locks any object you choose · **static block** «synchronized (ClassName.class) {…}»: locks the class.
+<<114>>
+The lock belongs to the **object**, not the method. If Thread A is inside «add()», Thread B cannot enter «subtract()» or «getCount()» on the **same** object. Three Counter objects have three separate locks, so threads using different objects don't block each other.
+<<115>>
+Static synchronized methods lock the one «Class» object. Even with 100 instances, only one thread at a time can run any static synchronized method of that class.
+<<116>>
+A [[synchronized block]] can lock just the part that touches shared data («synchronized (this) { count += value; }») while the printing before and after runs freely. Smaller critical sections = less waiting.
+<<117>>
+Two threads each call «increment()» 10,000 times. Without «synchronized» the total is usually **less than 20,000**; with it, always exactly 20,000.
+<<118>>
+Synchronize **every** access, reads too. A synchronized setter with an unsynchronized getter can let a reader see a stale or half-updated value.
+<<119>>
+Tutorial 1 Q6: one ticket left; Thread A and Thread B both "check available tickets → book 1". What can go wrong, and what is the fix?
+<<120>>
+Both can see «available == 1» before either books, so both book and the count goes to −1 (the shared resource is the ticket count). Make **check-and-book** one atomic step: put both inside one «synchronized» method or block.
+<<121>>
+Name the lock object used by each of the four forms of «synchronized».
+<<122>>
+Instance method → «this». Static method → «ClassName.class». Instance block → the object in brackets (often «this» or a private lock object). Static block → «ClassName.class».
+<<123>>
+Reentrancy, visibility and volatile
+<<124>>
+Without synchronization each thread may read its own old copy, like a colleague reading yesterday's notes instead of the shared whiteboard.
+<<125>>
+«synchronized» gives **mutual exclusion + visibility**. «volatile» gives **visibility only**: fine for a stop flag, wrong for «count++».
+<<126>>
+reentrant = lock counter
+<<127>>
+[[reentrant]]: a thread that already holds a lock can enter another block guarded by the **same** lock without blocking itself. Like holding a master key: you can go back through a door you've already unlocked.
+<<128>>
+Java keeps a **lock counter**. Each re-entry adds 1, each exit takes 1 away, and the lock is released only at 0. So a synchronized «outerMethod()» can call synchronized «innerMethod()», and a synchronized recursive method works. Without reentrancy the thread would deadlock itself.
+<<129>>
+Each core may cache values. Thread A writes «count = 1» into its cache; Thread B still reads 0 from its own cache. That is a **visibility** problem, separate from the race problem.
+<<130>>
+Rules: **leaving** a synchronized block flushes changes to main memory; **entering** one refreshes from main memory. So A's unlock [[happens-before]] B's later lock of the same object, and B sees everything A wrote.
+<<131>>
+[[volatile]] makes every read and write of one variable go to main memory, so a change is visible at once. It does **not** lock anything: «private volatile boolean stopRequested» is enough for a stop flag, but «volatile int count; count++» is still a race.
+<<132>>
+Choosing: · simple flag/status → «volatile» · counter → «synchronized» or [[AtomicInteger|atomicinteger]] («count.incrementAndGet()», lock-free) · several fields that must change together → «synchronized» · read-heavy data → «ReentrantReadWriteLock».
+<<133>>
+Double-checked locking Singleton: «private static volatile Singleton instance;» then check «null», lock «Singleton.class», check «null» again, create. Without «volatile», another thread could see a reference to a **partially constructed** object.
+<<134>>
+Your Week 2 «VolatileVariable» program: a thread loops «while (running)», main sleeps 1 s then sets «running = false». Because «running» is «volatile», the loop sees the change and stops.
+<<135>>
+Why is «private volatile int count; void inc() { count++; }» still unsafe?
+<<136>>
+«volatile» only makes each read and write visible. «count++» is read, add, write: two threads can still read the same value and lose an update. Use «synchronized» or «AtomicInteger».
+<<137>>
+Give three happens-before rules.
+<<138>>
+**Program order**: earlier statements in a thread happen-before later ones. **Monitor lock**: an unlock happens-before every later lock of the same monitor. **Volatile**: a write to a volatile variable happens-before every later read of it. (Also: «start()» happens-before the new thread's actions; a thread's actions happen-before another thread's «join()» returns.)
+<<139>>
+Choosing locks well, and the limits of synchronized
+<<140>>
+A lock is a tollbooth. The longer each car stops, the longer the queue, so do only the paying at the booth.
+<<141>>
+Lock on a **private final** object, keep critical sections short, and when «synchronized» can't do the job reach for ReadWriteLock, fair ReentrantLock, «tryLock(timeout)» or Semaphore(N).
+<<142>>
+never lock on String/Integer
+<<143>>
+fine-grained locks
+<<144>>
+Don't lock on **String literals**: «"Alice"» is interned, so unrelated code locking on the same text blocks you. Don't lock on **boxed numbers**: «Integer» −128…127 are cached and shared, larger ones aren't, so behaviour is inconsistent.
+<<145>>
+Don't lock on a **public** object: outside code can grab it («synchronized (example.lock) { sleep 60 s }») and freeze your class.
+<<146>>
+Safe choices: «this» (for classes you control), «ClassName.class» for static data, or best: «private final Object lock = new Object();» that nobody else can see.
