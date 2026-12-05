@@ -66,14 +66,19 @@ header.top .clock .t { padding: 0; background: none; border: 0; font-size: 13px 
 .tb-timer { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 2px 2px 11px; background: var(--sunk) }
 .tb-go { width: 28px; height: 28px; border-radius: 50% !important; padding: 0 !important; display: grid !important; place-items: center; font-size: 0 !important; min-width: 0 }
 .tb-go svg { width: 13px; height: 13px; fill: currentColor; stroke: none }
-header.top .lsearch { flex: 0 0 auto; width: 34px; max-width: none; transition: width .18s }
-header.top .lsearch input { box-sizing: border-box; height: 34px; cursor: pointer }
+/* The search keeps a 34px slot in the row; opened, its field slides out leftwards OVER the tabs instead of squeezing them under it. */
+header.top .lsearch { --lsw: min(300px, 40vw); flex: 0 0 auto; width: 34px; height: 34px; max-width: none }
+header.top .lsearch input { position: absolute; z-index: 3; top: 0; right: 0; width: 100%; box-sizing: border-box; height: 34px; cursor: pointer; transition: width .18s }
+header.top .lsearch .ico, header.top .lsearch .clr, header.top .lsearch kbd { z-index: 4 }
+header.top .lsearch .ico { transition: left .18s }
+header.top .lsearch:focus-within input, header.top .lsearch:has(input:not(:placeholder-shown)) input { width: var(--lsw); box-shadow: 0 6px 20px rgba(0,0,0,.12) }
+header.top .lsearch:focus-within .ico, header.top .lsearch:has(input:not(:placeholder-shown)) .ico { left: calc(34px - var(--lsw) + 9px) }
+header.top .lsearch .res { left: auto; right: 0 }
 header.top .lsearch:not(:focus-within):not(:has(input:not(:placeholder-shown))) input { padding-right: 0 }
 header.top .lsearch:not(:focus-within):not(:has(input:not(:placeholder-shown))) input::placeholder { color: transparent }
 header.top .lsearch:not(:focus-within):not(:has(input:not(:placeholder-shown))) kbd { display: none }
-header.top .lsearch:focus-within, header.top .lsearch:has(input:not(:placeholder-shown)) { width: min(300px, 40vw) }
 header.top .lsearch:focus-within input { cursor: text }
-header.top .lsearch .ico { left: 9px }
+header.top .lsearch:not(:focus-within):not(:has(input:not(:placeholder-shown))) .ico { left: 9px }
 .fc-open.tb-focus { width: 34px; height: 34px; padding: 0 !important; justify-content: center; font-size: 0 !important; gap: 0 !important; border-radius: 50% }
 .fc-open.tb-focus svg { margin: 0 !important }
 header.top .ak-open.tb-focus { width: 34px; height: 34px; padding: 0; font-size: 0; gap: 0; justify-content: center; border-radius: 50% }
@@ -98,13 +103,17 @@ header.top .ak-open.tb-focus span { display: none }
   header.top .clock { gap: 4px }
   header.top .brand { flex: 1 0 auto; min-width: max-content }
   .tb-ic, .fc-open.tb-focus, header.top .ak-open.tb-focus { width: 30px; height: 30px }
-  header.top .lsearch { width: 30px }
+  header.top .lsearch { width: 30px; height: 30px; --lsw: min(220px, 55vw) }
   header.top .lsearch input { height: 30px }
-  header.top .lsearch .ico { left: 7px }
+  header.top .lsearch:not(:focus-within):not(:has(input:not(:placeholder-shown))) .ico { left: 7px }
+  /* phones: the tabs have their own row, so the box simply grows to the right in place */
+  header.top .lsearch:focus-within, header.top .lsearch:has(input:not(:placeholder-shown)) { width: var(--lsw) }
+  header.top .lsearch:focus-within input, header.top .lsearch:has(input:not(:placeholder-shown)) input { width: 100%; box-shadow: none }
+  header.top .lsearch:focus-within .ico, header.top .lsearch:has(input:not(:placeholder-shown)) .ico { left: 7px }
+  header.top .lsearch .res { left: 0; right: auto }
   .tb-timer { padding-left: 8px; gap: 4px }
   .tb-go { width: 24px; height: 24px }
   header.top .clock > .fs button { width: 26px; height: 26px }
-  header.top .lsearch:focus-within, header.top .lsearch:has(input:not(:placeholder-shown)) { width: min(220px, 55vw) }
   .tb-more .tb-pop { position: fixed; left: 12px; right: 12px; top: auto; margin-top: 8px }
 }`;
 d.head.appendChild(st);

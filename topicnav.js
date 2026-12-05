@@ -15,6 +15,10 @@ const st = document.createElement("style");
 st.textContent = `
 #strip { display: none !important }
 #tnav { padding-bottom: 8px }
+/* With the top bar hidden (fullscreen.js, body.hdr-off) the header stays as a thin strip holding only the topic bar; room is left for the show-bar button. */
+body.hdr-off header.top:has(> #tnav:not([hidden])) { display: block }
+body.hdr-off header.top > :not(#tnav) { display: none !important }
+body.hdr-off #tnav { padding-top: 6px; padding-right: 56px }
 @media (min-width: 641px) {
   .tn-seg { height: 8px; border-radius: 4px }
   .tn-line .t { font-size: 14.5px }
