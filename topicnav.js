@@ -19,6 +19,7 @@ st.textContent = `
 body.hdr-off header.top:has(> #tnav:not([hidden])) { display: block }
 body.hdr-off header.top > :not(#tnav) { display: none !important }
 body.hdr-off #tnav { padding-top: 6px; padding-right: 56px }
+body.hdr-off .tn-bub { bottom: auto; top: calc(100% + 2px) }   /* nothing above the bar here, so the topic name drops below it */
 @media (min-width: 641px) {
   .tn-seg { height: 8px; border-radius: 4px }
   .tn-line .t { font-size: 14.5px }
