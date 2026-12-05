@@ -54,6 +54,12 @@ html.rp-pick .rp-bar, html.rp-pick .rp-bar * { cursor: pointer !important }
 .rp-dlg .rp-msg.bad { color: var(--over, #B91C1C) }
 .rp-dlg .rp-msg.ok { color: var(--good, #047857); font-weight: 600 }
 .rp-dlg .rp-note { margin: 10px 0 0; font-size: 12px; color: var(--muted, #586378) }
+/* on-screen keyboard up: the form sits in the part of the screen the keyboard leaves free */
+.rp-dlg.rp-kb { margin: 0 auto; bottom: auto; padding: 12px 14px }
+.rp-dlg.rp-kb .rp-where, .rp-dlg.rp-kb .rp-note { display: none }
+.rp-dlg.rp-kb blockquote { max-height: 3.4em; margin-bottom: 6px }
+.rp-dlg.rp-kb textarea { min-height: 72px }
+.rp-dlg.rp-kb .rp-row { margin-top: 8px }
 `;
 const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -184,6 +190,21 @@ function build() {
   dlg.querySelector("#rp-cancel").addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
   dlg.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); send(); });
+  const vv = window.visualViewport;
+  if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
+  dlg.addEventListener("focusin", () => setTimeout(fit, 350));
+  dlg.addEventListener("close", fit);
+}
+/* Keyboard-avoiding: when an on-screen keyboard covers the page, pin the form to the top of what is
+   still visible and cap its height there, then keep the field being typed in on screen. */
+function fit() {
+  const vv = window.visualViewport; if (!dlg || !vv) return;
+  const kb = dlg.open && document.documentElement.clientHeight - vv.height > 120;
+  dlg.classList.toggle("rp-kb", kb);
+  dlg.style.top = kb ? vv.offsetTop + 8 + "px" : "";
+  dlg.style.maxHeight = kb ? vv.height - 16 + "px" : "";
+  const f = document.activeElement;
+  if (kb && f && dlg.contains(f) && f.matches("textarea, input")) f.scrollIntoView({ block: "nearest" });
 }
 const q = (id) => dlg.querySelector("#" + id);
 function say(t, cls) { const m = q("rp-msg"); m.textContent = t; m.className = "rp-msg" + (cls ? " " + cls : ""); }
