@@ -141,6 +141,13 @@
     if (d.body.dataset.mode === "drill") { var f = $("qa-from"), m = f && f.textContent.match(/\d+/); return m ? t("Question") + " " + m[0] : t("Practice drill"); }
     return topicNow();
   }
+  /* the tile the stuck clock watches: a lesson point (not just its topic) or a drill / ICT question */
+  function tileKey() {
+    var m = d.body.dataset.mode, f = $("qa-from");
+    if ((m === "drill" || m === "ict") && f) return m + ":" + f.textContent.replace(/\s+/g, " ").trim().slice(0, 80);
+    var st = $("s-steps"), steps = st ? [].slice.call(st.querySelectorAll(".step")) : [], cur = st && st.querySelector(".step.cur");
+    return topicNow() + "#" + (cur ? steps.indexOf(cur) : -1);
+  }
 
   /* ── State ── */
   var S = load(KEY, null);   /* { on, dur, goal:{type,n}, fs, focused, paused, why, base:{a,r}, topics:[], away:{n,sec}, awayAt } */
@@ -259,8 +266,8 @@
         S.focused = Math.max(0, S.focused - IDLE); S.tileSec = Math.max(0, (S.tileSec || 0) - IDLE); pause("idle", lastInput);
       } else { S.focused += Math.min(dt, 5); S.tileSec = (S.tileSec || 0) + Math.min(dt, 5); }
     }
-    var w = where();   /* stuck nudge: the clock restarts on every new tile, and fires once per tile */
-    if (w !== S.tile) { S.tile = w; S.tileSec = 0; S.nudged = false; S.glow = false; }
+    var w = where(), k = tileKey();   /* stuck nudge: the clock restarts on every new tile, and fires once per tile */
+    if (k !== S.tile) { S.tile = k; S.tileSec = 0; S.nudged = false; S.glow = false; }
     else if (!S.nudged && S.tileSec >= STUCK) {
       S.nudged = true; S.glow = true; buzz([30, 80, 30]);
       toast("⏳", t("10 min on one tile"), (w ? w + " · " : "") + t("note what's stuck and move on?"), false);
