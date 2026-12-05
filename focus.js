@@ -1,13 +1,14 @@
 /* Focus mode: an iOS-style study session.
    - Setup sheet: length (15/25/45/60 min), an optional goal (drill questions or lesson topics), full screen on/off.
    - While on: the top bar hides and a floating "island" pill shows the time left and goal progress; tap it for Pause / End.
+   - Stuck nudge: 10 focused minutes on one tile (lesson topic or drill question) shows a banner and the pill glows amber until tapped.
    - Drift nudge: switching tab or 3 min with no input pauses the clock; coming back resumes it with a short "welcome back" banner.
    - End (time up, goal reached or End): a summary sheet, then an optional 5-minute break screen.
    Only focused minutes count. Everything is kept on this device (localStorage "<site>:focus"), so a reload carries on.
    Same file on CP Rehearsal and FM Rehearsal: <script src="focus.js" data-site="fm"> picks FM's storage. */
 (function () {
   var d = document, SITE = (d.currentScript && d.currentScript.getAttribute("data-site")) || "cp";
-  var PFX = SITE === "fm" ? "fmr:" : "cpr:", KEY = PFX + "focus", IDLE = 180;
+  var PFX = SITE === "fm" ? "fmr:" : "cpr:", KEY = PFX + "focus", IDLE = 180, STUCK = 600;
   var prefs = d.querySelector(".prefs");
   if (!prefs) return;
   var t = function (s) { return typeof tr === "function" ? tr(s) : s; };
@@ -64,6 +65,8 @@
     /* island pill */
     ".fc-island { position: fixed; z-index: 55; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 26px; background: #0b0b0c; color: #f5f5f7; font: 600 14px var(--fc-font); box-shadow: 0 8px 30px rgba(0,0,0,.28); overflow: hidden; cursor: pointer; animation: fc-pop .6s var(--fc-spring); transition: border-radius .45s var(--fc-ease), box-shadow .3s }",
     ".fc-island.open { border-radius: 30px; cursor: default }",
+    ".fc-island.nudge { box-shadow: 0 0 0 3px #FF9F0A, 0 8px 30px rgba(0,0,0,.28); animation: fc-glow 2.4s ease-in-out infinite } .fc-island.nudge .fc-dot { background: #FF9F0A } .fc-stuck { font-style: normal; color: #FF9F0A }",
+    "@keyframes fc-glow { 50% { box-shadow: 0 0 0 3px rgba(255,159,10,.35), 0 0 18px 4px rgba(255,159,10,.45), 0 8px 30px rgba(0,0,0,.28) } }",
     ".fc-island.done { box-shadow: 0 0 0 3px #34C759, 0 8px 30px rgba(0,0,0,.28) }",
     "@keyframes fc-pop { 0% { scale: .4; opacity: 0 } 100% { scale: 1; opacity: 1 } }",
     ".fc-island[data-x=l] { left: max(12px, env(safe-area-inset-left, 0px)); transform: none } .fc-island[data-x=r] { left: auto; right: max(12px, env(safe-area-inset-right, 0px)); transform: none }",
@@ -253,8 +256,14 @@
     var now = Date.now(), dt = (now - lastTick) / 1000; lastTick = now;
     if (!S.paused && !d.hidden) {
       if ((now - lastInput) / 1000 > IDLE) {   /* went idle: those idle minutes were not focus */
-        S.focused = Math.max(0, S.focused - IDLE); pause("idle", lastInput);
-      } else S.focused += Math.min(dt, 5);
+        S.focused = Math.max(0, S.focused - IDLE); S.tileSec = Math.max(0, (S.tileSec || 0) - IDLE); pause("idle", lastInput);
+      } else { S.focused += Math.min(dt, 5); S.tileSec = (S.tileSec || 0) + Math.min(dt, 5); }
+    }
+    var w = where();   /* stuck nudge: the clock restarts on every new tile, and fires once per tile */
+    if (w !== S.tile) { S.tile = w; S.tileSec = 0; S.nudged = false; S.glow = false; }
+    else if (!S.nudged && S.tileSec >= STUCK) {
+      S.nudged = true; S.glow = true; buzz([30, 80, 30]);
+      toast("⏳", t("10 min on one tile"), (w ? w + " · " : "") + t("note what's stuck and move on?"), false);
     }
     persist(); paintIsland();
     var p = progress();
@@ -376,16 +385,17 @@
     if (!island) return;
     var on = force == null ? !island.classList.contains("open") : force;
     island.classList.toggle("open", on); island.querySelector(".fc-bar").setAttribute("aria-expanded", String(on));
+    if (on && S && S.glow) { S.glow = false; persist(); paintIsland(); }
     if (on) buzz(6);
   }
   var quietT;
   function paintIsland() {
     if (!island || !S) return;
     var left = S.dur - S.focused, p = progress();
-    island.classList.toggle("paused", S.paused);
+    island.classList.toggle("paused", S.paused); island.classList.toggle("nudge", !!S.glow);
     island.querySelector(".fc-time").textContent = mmss(left);
     island.querySelector(".fc-ring .fg").setAttribute("stroke-dashoffset", String(59.7 * (1 - Math.min(1, S.focused / S.dur))));
-    var lbl = p ? "<b>" + Math.min(p.have, p.n) + "</b>/" + p.n + " " + (S.goal.type === "drill" ? t("Qs") : t("topics")) : (S.paused ? t("Paused") : t("Focusing"));
+    var lbl = S.glow ? '<i class="fc-stuck">' + t("10 min here") + "</i>" : p ? "<b>" + Math.min(p.have, p.n) + "</b>/" + p.n + " " + (S.goal.type === "drill" ? t("Qs") : t("topics")) : (S.paused ? t("Paused") : t("Focusing"));
     var g = island.querySelector(".fc-goal");
     if (g.innerHTML !== lbl) {   /* new label: show it, then fold the pill back to its rings after 2 seconds */
       g.innerHTML = lbl; island.classList.remove("quiet");
