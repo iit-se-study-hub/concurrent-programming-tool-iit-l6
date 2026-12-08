@@ -30,7 +30,7 @@
 
   if (typeof SI_UI !== "undefined") {
     SI_UI["New version available"] = "නව සංස්කරණයක් ඇත";
-    SI_UI["Refresh"] = "යළි පූරණය කරන්න";
+    SI_UI["Refresh"] = "Refresh කරන්න";
     SI_UI["Later"] = "පසුව";
   }
   var t = function (s) { return typeof tr === "function" ? tr(s) : s; };
