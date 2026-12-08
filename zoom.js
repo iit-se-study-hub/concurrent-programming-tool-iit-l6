@@ -506,6 +506,8 @@
   /* Capture phase so the page's own keys (Space = next point, etc.) don't fire under the popup. */
   addEventListener("keydown", (e) => {
     if (!open || lbOpen() || document.querySelector("dialog[open]")) return;
+    /* typing in a text box (the AI chat, search) is never a shortcut */
+    if (e.target.closest && e.target.closest("input, select, textarea, [contenteditable]")) return;
     if (e.key === "Escape") hide();
     else if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") step(1);
     else if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") step(-1);

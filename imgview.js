@@ -291,6 +291,7 @@
 
   addEventListener("keydown", (e) => {
     if (lb.hidden || isClosing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest && e.target.closest("input, select, textarea, [contenteditable]")) return;
     const k = e.key;
     if (k === "+" || k === "=") zm.step(1); else if (k === "-" || k === "_") zm.step(-1); else if (k === "0") zm.reset(true); else return;
     e.preventDefault(); e.stopPropagation();
