@@ -641,7 +641,9 @@ svg .fork.held line { stroke: var(--accent) }
 .wk i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--good) }
 
 /* Bookmarks (lesson points saved for later) */
-.step .sh .bm-btn { margin-left: 0 }
+/* its own class, not .tts: a .tts tap starts reading aloud */
+.bm-btn { flex: 0 0 auto; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); vertical-align: middle; cursor: pointer }
+.bm-btn:hover { color: var(--accent); border-color: var(--accent) }
 .bm-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round }
 .bm-btn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft) }
 .bm-btn[aria-pressed="true"] svg { fill: currentColor }

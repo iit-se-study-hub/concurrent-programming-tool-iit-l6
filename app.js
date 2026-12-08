@@ -702,7 +702,7 @@ const markKey = (L, i) => L.id + "|" + i;
 const isMarked = (L, i) => { const m = marks[markKey(L, i)]; return !!(m && !m.x); };
 const bmSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg>';
 const bmBtn = (L, i) => { const on = isMarked(L, i), l = tr(on ? "Remove bookmark (B)" : "Bookmark this point (B)");
-  return `<button class="tts bm-btn" type="button" data-bm="${esc(markKey(L, i))}" aria-pressed="${on}" aria-label="${l}" title="${l}">${bmSvg}</button>`; };
+  return `<button class="bm-btn" type="button" data-bm="${esc(markKey(L, i))}" aria-pressed="${on}" aria-label="${l}" title="${l}">${bmSvg}</button>`; };
 function toggleMark(key) {
   const [id, n] = key.split("|"), L = LESSONS.find((x) => x.id === id), p = L && L.pts[+n]; if (!p) return;
   const on = !isMarked(L, +n);
