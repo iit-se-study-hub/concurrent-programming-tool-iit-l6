@@ -110,7 +110,8 @@ function splitLines(s, tight) {
       let items = cuts(sen, (t, i) => t.startsWith(" · ", i) ? 3 : 0).map((x) => x.replace(/\s*·$/, ""));
       const list = items.length > 1;
       let intro = null;
-      if (list) { const head = cuts(items[0], (t, i) => (t[i] === ":" && t[i + 1] === " ") ? 2 : 0); if (head.length > 1) { intro = head[0]; items[0] = head.slice(1).join(" "); } }
+      if (list && /:$/.test(items[0])) intro = items.shift();
+      else if (list) { const head = cuts(items[0], (t, i) => (t[i] === ":" && t[i + 1] === " ") ? 2 : 0); if (head.length > 1) { intro = head[0]; items[0] = head.slice(1).join(" "); } }
       const push = (t, li) => { lines.push({ t, s: lines._next, li }); lines._next = false; };
       const fill = (text, li) => {
         let first = true;
@@ -118,6 +119,10 @@ function splitLines(s, tight) {
         cuts(text, (t, i) => (t[i] === ";" && t[i + 1] === " ") ? 2 : 0).forEach((cl) => {
           let cur = "";
           cuts(cl, breakAt).forEach((part) => {
+            /* A long «name»: heading would fill the line and leave its ":" alone on the next one: show the
+               name by itself and its description on the lines below */
+            const lead = !cur && /^«[^»]*»:$/.test(part) && visLen(part) > 26;
+            if (lead) { push(part.slice(0, -1), li && (first ? "li" : "lic")); first = false; return; }
             if (cur && !/^«[^»]*»$/.test(cur) && visLen(cur + " " + part) > max) { push(cur, li && (first ? "li" : "lic")); first = false; cur = part; }
             else cur = cur ? cur + " " + part : part;
           });
