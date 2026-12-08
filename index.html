@@ -13,6 +13,8 @@
 <script>
 /* Set the saved theme before anything paints, so there is no flash of the wrong colours. White is the default. */
 (function () { var t = "light"; try { var v = JSON.parse(localStorage.getItem("cpr:theme")); if (v === "blue" || v === "oled" || v === "light") t = v; } catch (e) {} document.documentElement.setAttribute("data-theme", t); })();
+/* after "Continue on another device" merged and reloaded: keep the page hidden until handoff.js plays the wave in (3 s safety net) */
+(function () { try { if (sessionStorage.getItem("cpr:ho-land")) { var h = document.documentElement; h.classList.add("ho-land"); setTimeout(function () { h.classList.remove("ho-land"); }, 3000); } } catch (e) {} })();
 /* Vercel Web Analytics (the plain-HTML form of @vercel/analytics). Only the Vercel site serves /_vercel/insights,
    so it is skipped on the claude.ai Artifact and the local preview. Cookieless page-view counts. */
 window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -680,6 +682,7 @@ svg .fork.held line { stroke: var(--accent) }
 @media (max-width: 640px) { .bm-th { width: 64px; height: 40px } .bm-card { padding: 12px; gap: 10px; flex-wrap: wrap } .bm-main { flex-basis: calc(100% - 80px) } #bm-list .bm-acts { margin-left: auto } }
 </style>
 <link rel="stylesheet" href="mobile.css">
+<style>html.ho-land body { opacity: 0 }</style>
 </head>
 <body>
 

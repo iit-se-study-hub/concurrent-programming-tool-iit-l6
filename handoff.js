@@ -34,7 +34,18 @@ if (typeof SI_UI !== "undefined") Object.assign(SI_UI, {
   "Nothing on this device is removed. Each code works once.": "මෙම device එකේ කිසිම දෙයක් මැකෙන්නේ නෑ. එක code එකක් එක පාරයි වැඩ.",
   "Code not found or expired": "Code එක හම්බුණේ නෑ, නැත්නම් කල් ඉකුත් වෙලා",
   "No connection. Try again when online.": "Connection එකක් නෑ. Online වුණාම ආයෙ try කරන්න.",
-  "Merged. Opening where you left off…": "එකතු කළා. ඔයා නතර කරපු තැන open කරනවා…"
+  "Send": "යවන්න",
+  "Receive": "ගන්න",
+  "New code": "අලුත් code එකක්",
+  "Expired": "කල් ඉකුත් වුණා",
+  "On the other device, open Settings → Continue on another device → Receive, then type the code or scan it.": "අනිත් device එකේ Settings → වෙනත් device එකක දිගටම කරන්න → ගන්න open කරලා, code එක type කරන්න නැත්නම් scan කරන්න.",
+  "Drill answers": "Drill උත්තර",
+  "Bookmarks": "Bookmarks",
+  "Topics visited": "බලපු මාතෘකා",
+  "Drawings": "ඇඳීම්",
+  "Sent": "යැව්වේ",
+  "point": "කරුණ",
+  "Merged. Opening where you left off…":"එකතු කළා. ඔයා නතර කරපු තැන open කරනවා…"
 });
 
 /* ── Which saved keys travel, and how each one merges ── */
@@ -57,17 +68,29 @@ function collect(draw) {
   const here = window.REHEARSAL_SEARCH && REHEARSAL_SEARCH.here ? REHEARSAL_SEARCH.here() : null;
   return { v: 1, app: APP, at: Date.now(), here, keys, other };
 }
+const ICO = {
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>',
+  mark: '<path d="M6 3h12v18l-6-4.5L6 21z"/>',
+  map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  redo: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>'
+};
+const ico = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 function summary(p) {
   const k = p.keys || {}, mcq = J(k.mcq, {}), marks = J(k.bookmarks, {}), vis = J(k.visited, []);
   const answered = Object.values(mcq).filter((q) => q && (q.ok || q.done)).length;
   const bm = Object.values(marks).filter((m) => m && !m.x).length;
   const draws = Object.keys(k).filter((x) => DRAW.test(x)).length;
   const L = p.here && typeof LESSONS !== "undefined" ? LESSONS.find((x) => x.id === p.here.id) : null;
-  const out = [];
-  if (L) out.push(`<b>${esc(lessonName(L))}</b>${p.here.pt >= 0 ? " · " + tr("point") + " " + (p.here.pt + 1) : ""}`);
-  out.push(`${answered} ${tr("drill answers")} · ${bm} ${tr("bookmarks")} · ${Array.isArray(vis) ? vis.length : 0} ${tr("topics visited")}` + (draws ? ` · ${draws} ${tr("drawings")}` : ""));
-  out.push(`<span class="ho-mut">${tr("Sent")} ${new Date(p.at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>`);
-  return out.join("<br>");
+  const row = (i, t, n) => `<div class="ho-row">${ico(i)}<span>${t}</span><b>${n}</b></div>`;
+  let h = "";
+  if (L) h += `<div class="ho-row ho-here">${ico("book")}<span><b>${esc(lessonName(L))}</b>${p.here.pt >= 0 ? `<small>${tr("point")} ${p.here.pt + 1}</small>` : ""}</span></div>`;
+  h += row("check", tr("Drill answers"), answered) + row("mark", tr("Bookmarks"), bm) + row("map", tr("Topics visited"), Array.isArray(vis) ? vis.length : 0);
+  if (draws) h += row("pen", tr("Drawings"), draws);
+  return h + `<div class="ho-when">${tr("Sent")} ${new Date(p.at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>`;
 }
 const lessonName = (L) => { const i = typeof LESSONS !== "undefined" ? LESSONS.indexOf(L) : -1; return (window.I18N && I18N.lang === "si" && typeof SI !== "undefined" && SI["LESSONS." + i + ".title"]) || L.title; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -226,158 +249,352 @@ function qrSVG(text) {
 }
 window.REHEARSAL_QR = qrSVG;   /* for checking */
 
-/* ── The panel ── */
+/* ── The panel: an iOS-style sheet. Centred card on tablets and computers, bottom sheet on phones (drag down to close).
+   Spring motion throughout; prefers-reduced-motion turns it into plain fades. ── */
+const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const IOS = "cubic-bezier(.32,.72,0,1)";
+const SPRING = (() => {
+  if (!CSS.supports("animation-timing-function", "linear(0, 1)")) return IOS;
+  const pts = []; let x = 0, v = 0; const dt = 1 / 60;
+  for (let i = 0; i < 60; i++) { v += (170 * (1 - x) - 22 * v) * dt; x += v * dt; pts.push(+x.toFixed(4)); }
+  pts[pts.length - 1] = 1;
+  return "linear(0, " + pts.join(", ") + ")";
+})();
+const phone = () => matchMedia("(max-width: 640px)").matches;
+const anim = (el, kf, o) => (reduce() || !el.animate ? null : el.animate(kf, { easing: SPRING, duration: 520, fill: "none", ...o }));
+
 const css = d.createElement("style");
 css.textContent = `
-.ho-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(10,12,16,.45); display: grid; place-items: center; padding: 16px }
+.ho-scrim { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(8,10,14,.34);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px) }
 .ho-scrim[hidden] { display: none }
-.ho { width: min(460px, 100%); max-height: calc(100dvh - 32px); overflow: auto; box-sizing: border-box; background: var(--surface); color: var(--fg); border: 1px solid var(--line);
-  border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.35); padding: 18px 20px 20px; font: 400 14px/1.45 var(--f-display, system-ui, sans-serif) }
-.ho h2 { margin: 0 0 12px; font-size: 17px; display: flex; justify-content: space-between; align-items: center; gap: 10px }
-.ho-x { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--sunk); color: var(--muted); font-size: 18px; cursor: pointer }
-.ho-tabs { display: flex; background: var(--sunk); border-radius: 999px; padding: 3px; margin-bottom: 14px }
-.ho-tabs button { flex: 1; border: 0; background: none; color: var(--muted); border-radius: 999px; padding: 8px 10px; font: 600 13px var(--f-display, system-ui); cursor: pointer }
-.ho-tabs button[aria-pressed="true"] { background: var(--accent); color: var(--surface) }
+.ho { position: relative; width: min(420px, 100%); max-height: calc(100dvh - 40px); overflow: hidden auto; overscroll-behavior: contain; box-sizing: border-box;
+  background: var(--surface); color: var(--fg); border-radius: 26px; padding: 14px 18px 20px;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.12), 0 30px 80px rgba(0,0,0,.32), 0 4px 14px rgba(0,0,0,.10);
+  font: 400 15px/1.4 var(--f-display, -apple-system, system-ui, sans-serif); scrollbar-width: none }
+.ho::-webkit-scrollbar { display: none }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  html:not(.zc-noglass) .ho { background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 .5px rgba(0,0,0,.12), 0 30px 80px rgba(0,0,0,.32) }
+}
+.ho-grab { display: none; width: 38px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--fg) 22%, transparent); margin: -4px auto 10px }
+.ho-head { display: grid; grid-template-columns: 32px 1fr 32px; align-items: center; margin-bottom: 14px; touch-action: none }
+.ho-head h2 { grid-column: 2; margin: 0; text-align: center; font-size: 17px; font-weight: 650; letter-spacing: -.01em }
+.ho-x { grid-column: 3; width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer;
+  background: color-mix(in srgb, var(--fg) 9%, transparent); color: var(--muted); transition: transform .3s ${IOS}, background .2s }
+.ho-x svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round }
+.ho-x:active { transform: scale(.88) }
+/* segmented control with a sliding thumb */
+.ho-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 2px; border-radius: 10px; background: color-mix(in srgb, var(--fg) 8%, transparent); margin-bottom: 18px }
+.ho-seg i { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: 8px; background: var(--surface);
+  box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); transition: transform .45s ${SPRING} }
+.ho-seg[data-on="get"] i { transform: translateX(100%) }
+.ho-seg button { position: relative; z-index: 1; border: 0; background: none; padding: 7px 6px; font: 600 13px var(--f-display, system-ui); color: var(--fg); cursor: pointer; opacity: .62; transition: opacity .25s }
+.ho-seg button[aria-pressed="true"] { opacity: 1 }
+.ho-pages { position: relative }
 .ho-sec[hidden] { display: none }
-.ho-sec > * + * { margin-top: 12px }
-.ho .btn { cursor: pointer }
-.ho-chk { display: flex; gap: 8px; align-items: center; color: var(--muted); font-weight: 600; font-size: 13px }
-.ho-qr { display: grid; place-items: center }
-.ho-qr svg { width: min(240px, 70vw); height: auto; border-radius: 10px }
-.ho-code { text-align: center; font: 700 44px/1.2 var(--f-mono, monospace); letter-spacing: .08em }
-.ho-link { display: flex; gap: 6px }
-.ho-link input, .ho-in input { flex: 1; min-width: 0; box-sizing: border-box; border: 1px solid var(--line); background: var(--sunk); color: var(--fg); border-radius: 10px; padding: 8px 10px; font: 500 13px var(--f-mono, monospace) }
-.ho-in { display: flex; gap: 6px; flex-wrap: wrap }
-.ho-in input { font-size: 24px; letter-spacing: .2em; text-transform: uppercase; flex: 0 1 120px; text-align: center }
-.ho-mut { color: var(--muted); font-size: 12.5px }
-.ho-msg { min-height: 1em; font-size: 13px; color: var(--muted) }
-.ho-msg.bad { color: #DC2626 }
-.ho-sum { background: var(--sunk); border-radius: 12px; padding: 12px 14px }
-.ho-acts { display: flex; gap: 8px; flex-wrap: wrap }
-.ho-cam { width: 100%; border-radius: 12px; background: #000; aspect-ratio: 4 / 3; object-fit: cover }
+/* send */
+.ho-qrbox { position: relative; width: 212px; height: 212px; margin: 0 auto; padding: 12px; box-sizing: content-box; background: #fff; border-radius: 22px;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.08), 0 10px 30px rgba(0,0,0,.12) }
+.ho-qrbox svg { display: block; width: 100%; height: 100%; transition: filter .4s, opacity .4s }
+.ho-qrbox.wait::after { content: ""; position: absolute; inset: 12px; border-radius: 10px;
+  background: linear-gradient(100deg, #eef0f4 30%, #f8f9fb 50%, #eef0f4 70%); background-size: 300% 100%; animation: ho-shim 1.2s linear infinite }
+.ho-qrbox.dead svg { filter: blur(6px); opacity: .35 }
+.ho-renew { position: absolute; inset: 0; margin: auto; width: max-content; height: 40px; display: none; align-items: center; gap: 6px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: var(--accent); color: #fff; font: 600 14px var(--f-display, system-ui); cursor: pointer; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent) }
+.ho-renew svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+.ho-qrbox.dead .ho-renew { display: inline-flex }
+@keyframes ho-shim { to { background-position: -300% 0 } }
+.ho-tiles { display: flex; justify-content: center; gap: 10px; margin: 18px 0 8px }
+.ho-tile { width: 56px; height: 66px; border-radius: 16px; display: grid; place-items: center; background: color-mix(in srgb, var(--fg) 7%, transparent);
+  font: 700 34px/1 var(--f-mono, ui-monospace, monospace); color: var(--fg); position: relative; transition: box-shadow .2s, background .2s }
+.ho-bar { height: 3px; width: 120px; margin: 4px auto 6px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 10%, transparent); overflow: hidden }
+.ho-bar b { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; border-radius: inherit }
+.ho-exp { text-align: center; font: 500 12.5px var(--f-mono, monospace); color: var(--muted); font-variant-numeric: tabular-nums }
+.ho-how { text-align: center; color: var(--muted); font-size: 13px; margin: 12px 6px 16px }
+/* inset grouped list */
+.ho-list { border-radius: 14px; background: color-mix(in srgb, var(--fg) 5%, transparent); overflow: hidden }
+.ho-li { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px; box-sizing: border-box; border: 0; background: none; color: var(--fg);
+  font: 500 15px var(--f-display, system-ui); text-align: left; cursor: pointer; transition: background .15s }
+.ho-li + .ho-li { box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--fg) 12%, transparent) }
+.ho-li:active { background: color-mix(in srgb, var(--fg) 7%, transparent) }
+.ho-li > svg, .ho-row > svg { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.ho-li > span:not(.ho-sw) { flex: 1 }
+.ho-li small { color: var(--muted); font-size: 13px; margin-left: 4px }
+.ho-li .ho-done { color: #16A34A }
+.ho-sw { position: relative; width: 51px; height: 31px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 16%, transparent); flex: none; transition: background .25s }
+.ho-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.18), 0 0 0 .5px rgba(0,0,0,.04); transition: transform .4s ${SPRING} }
+.ho-li[aria-checked="true"] .ho-sw { background: #34C759 }
+.ho-li[aria-checked="true"] .ho-sw::after { transform: translateX(20px) }
+.ho-li:disabled { opacity: .45; cursor: default }
+/* receive */
+.ho-entry { position: relative; width: max-content; margin: 4px auto 6px }
+.ho-entry input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; font-size: 16px; text-transform: uppercase; caret-color: transparent; cursor: text }
+.ho-entry .ho-tile.cur { box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent); background: var(--surface) }
+.ho-entry .ho-tile.cur:empty::after { content: ""; width: 2px; height: 30px; border-radius: 1px; background: var(--accent); animation: ho-blink 1s steps(1) infinite }
+@keyframes ho-blink { 50% { opacity: 0 } }
+.ho-msg { min-height: 20px; text-align: center; font-size: 13px; color: var(--muted); margin: 6px 0 10px }
+.ho-msg.bad { color: #FF3B30 }
+.ho-cam { display: block; width: 100%; border-radius: 16px; background: #000; aspect-ratio: 4 / 3; object-fit: cover; margin-top: 12px }
 .ho-cam[hidden] { display: none }
+.ho-sum { border-radius: 16px; background: color-mix(in srgb, var(--fg) 5%, transparent); padding: 4px 14px; margin-top: 4px }
+.ho-sum[hidden], .ho-go[hidden] { display: none }
+.ho-row { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 15px }
+.ho-row + .ho-row { box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--fg) 12%, transparent) }
+.ho-row > span { flex: 1; display: flex; flex-direction: column; padding: 8px 0 }
+.ho-row > b { font-variant-numeric: tabular-nums; font-weight: 650 }
+.ho-here small { color: var(--muted); font-size: 13px }
+.ho-when { text-align: right; font-size: 12px; color: var(--muted); padding: 2px 0 10px }
+.ho-go { display: flex; flex-direction: column; gap: 6px; margin-top: 14px }
+.ho-big { position: relative; height: 50px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font: 600 16px var(--f-display, system-ui); cursor: pointer;
+  display: grid; place-items: center; transition: transform .3s ${IOS}, filter .2s, background .3s, width .45s ${SPRING}, border-radius .45s ${SPRING}; margin: 0 auto; width: 100% }
+.ho-big:active { transform: scale(.97); filter: brightness(.95) }
+.ho-big svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+.ho-big svg path { stroke-dasharray: 24; stroke-dashoffset: 24 }
+.ho-big.done { width: 50px; border-radius: 25px; background: #34C759 }
+.ho-big.done svg path { animation: ho-draw .45s .2s ease-out forwards }
+@keyframes ho-draw { to { stroke-dashoffset: 0 } }
+.ho-txt { height: 40px; border: 0; background: none; color: var(--accent); font: 500 15px var(--f-display, system-ui); cursor: pointer; border-radius: 10px }
+.ho-txt:active { background: color-mix(in srgb, var(--accent) 10%, transparent) }
+.ho-foot { text-align: center; color: var(--muted); font-size: 12.5px; margin: 16px 8px 0 }
+.ho-btn { display: inline-flex }
+@keyframes ho-shake { 0%,100% { transform: none } 15% { transform: translateX(-10px) } 30% { transform: translateX(9px) } 45% { transform: translateX(-7px) } 60% { transform: translateX(5px) } 75% { transform: translateX(-3px) } }
+.ho-shake { animation: ho-shake .5s ${IOS} }
+/* the merge wave: frosted, tinted layer whose round edge is a soft 220px feather */
+.ho-wave { position: fixed; inset: 0; z-index: 90; pointer-events: auto;
+  background: radial-gradient(circle at var(--x) var(--y), color-mix(in srgb, var(--accent) 22%, var(--bg)) 0, color-mix(in srgb, var(--bg) 86%, transparent) 60%);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-mask-image: radial-gradient(circle at var(--x) var(--y), #000 calc(var(--ho-r) - 220px), transparent var(--ho-r));
+  mask-image: radial-gradient(circle at var(--x) var(--y), #000 calc(var(--ho-r) - 220px), transparent var(--ho-r)) }
+/* coming in, the hole opens from the middle: clear inside, frost outside */
+.ho-wave.in { -webkit-mask-image: radial-gradient(circle at var(--x) var(--y), transparent calc(var(--ho-r) - 220px), #000 var(--ho-r));
+  mask-image: radial-gradient(circle at var(--x) var(--y), transparent calc(var(--ho-r) - 220px), #000 var(--ho-r)) }
+.ho-ring { position: fixed; z-index: 91; width: 120px; height: 120px; border-radius: 50%; pointer-events: none;
+  border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 35%, transparent) }
+@media (max-width: 640px) {
+  .ho-scrim { place-items: end center; padding: 0 }
+  .ho { width: 100%; max-height: calc(100dvh - 24px); border-radius: 26px 26px 0 0; padding: 10px 18px calc(22px + env(safe-area-inset-bottom, 0px)) }
+  .ho-grab { display: block }
+}
+@media (prefers-reduced-motion: reduce) { .ho-seg i, .ho-sw::after, .ho-big { transition: none } .ho-shake { animation: none } .ho-qrbox.wait::after { animation: none } }
 `;
 d.head.appendChild(css);
 
-let scrim = null, timer = 0, stream = null, scanT = 0;
+let scrim = null, sheet = null, timer = 0, stream = null, scanT = 0, live = null, closing = false;
 const $ = (s) => scrim.querySelector(s);
+const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 function build() {
   scrim = d.createElement("div"); scrim.className = "ho-scrim"; scrim.hidden = true;
   scrim.innerHTML = `<div class="ho" role="dialog" aria-modal="true" aria-labelledby="ho-t">
-    <h2><span id="ho-t">${tr("Continue on another device")}</span><button type="button" class="ho-x" aria-label="${tr("Close")}">×</button></h2>
-    <div class="ho-tabs" role="group"><button type="button" data-t="send" aria-pressed="true">${tr("Send from this device")}</button><button type="button" data-t="get" aria-pressed="false">${tr("Receive on this device")}</button></div>
+    <div class="ho-grab" aria-hidden="true"></div>
+    <div class="ho-head"><h2 id="ho-t">${tr("Continue on another device")}</h2><button type="button" class="ho-x" aria-label="${tr("Close")}">${X}</button></div>
+    <div class="ho-seg" role="group" data-on="send"><i></i><button type="button" data-t="send" aria-pressed="true">${tr("Send")}</button><button type="button" data-t="get" aria-pressed="false">${tr("Receive")}</button></div>
+    <div class="ho-pages">
     <div class="ho-sec" data-s="send">
-      <label class="ho-chk"><input type="checkbox" id="ho-draw"> <span>${tr("Include pen drawings")} <span class="ho-mut" id="ho-dn"></span></span></label>
-      <div class="ho-acts"><button type="button" class="btn primary" id="ho-make">${tr("Make code")}</button></div>
-      <div id="ho-out" hidden>
-        <div class="ho-qr" id="ho-qr"></div>
-        <div class="ho-code" id="ho-code"></div>
-        <p class="ho-mut">${tr("On the other device: Settings → Continue on another device → type this code or scan the QR. Or open the link.")}</p>
-        <div class="ho-link"><input id="ho-url" readonly aria-label="Link"><button type="button" class="btn" id="ho-copy">${tr("Copy link")}</button></div>
+      <div class="ho-qrbox wait" id="ho-qr"><div id="ho-qrsvg"></div><button type="button" class="ho-renew" id="ho-renew">${ico("redo")}${tr("New code")}</button></div>
+      <div class="ho-tiles" id="ho-code" aria-live="polite"><span class="ho-tile"></span><span class="ho-tile"></span><span class="ho-tile"></span></div>
+      <div class="ho-bar"><b id="ho-bar"></b></div>
+      <div class="ho-exp" id="ho-smsg" role="status">&nbsp;</div>
+      <p class="ho-how">${tr("On the other device, open Settings → Continue on another device → Receive, then type the code or scan it.")}</p>
+      <div class="ho-list">
+        <button type="button" class="ho-li" id="ho-copy">${ico("link")}<span>${tr("Copy link")}</span></button>
+        <button type="button" class="ho-li" id="ho-draw" role="switch" aria-checked="false">${ico("pen")}<span>${tr("Include pen drawings")}<small id="ho-dn"></small></span><span class="ho-sw"></span></button>
       </div>
-      <div class="ho-msg" id="ho-smsg" role="status"></div>
     </div>
     <div class="ho-sec" data-s="get" hidden>
-      <div class="ho-in"><input id="ho-in" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M" aria-label="${tr("Code")}">
-        <button type="button" class="btn primary" id="ho-get">${tr("Get")}</button><button type="button" class="btn" id="ho-scan" hidden>${tr("Scan QR")}</button></div>
+      <label class="ho-entry" id="ho-entry"><div class="ho-tiles" style="margin:0"><span class="ho-tile"></span><span class="ho-tile"></span><span class="ho-tile"></span></div>
+        <input id="ho-in" maxlength="3" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" aria-label="${tr("Code")}"></label>
+      <div class="ho-msg" id="ho-gmsg" role="status">${tr("Type the 3-character code")}</div>
+      <div class="ho-list" id="ho-scanl" hidden><button type="button" class="ho-li" id="ho-scan">${ico("cam")}<span>${tr("Scan QR")}</span></button></div>
       <video class="ho-cam" id="ho-cam" playsinline muted hidden></video>
       <div class="ho-sum" id="ho-sum" hidden></div>
-      <div class="ho-acts" id="ho-acts" hidden><button type="button" class="btn primary" id="ho-merge">${tr("Merge into this device")}</button><button type="button" class="btn" id="ho-cancel">${tr("Cancel")}</button></div>
-      <p class="ho-mut">${tr("Nothing on this device is removed. Each code works once.")}</p>
-      <div class="ho-msg" id="ho-gmsg" role="status"></div>
-    </div></div>`;
+      <div class="ho-go" id="ho-acts" hidden><button type="button" class="ho-big" id="ho-merge"><span>${tr("Merge into this device")}</span></button><button type="button" class="ho-txt" id="ho-cancel">${tr("Cancel")}</button></div>
+      <p class="ho-foot">${tr("Nothing on this device is removed. Each code works once.")}</p>
+    </div></div></div>`;
   d.body.appendChild(scrim);
+  sheet = $(".ho");
   scrim.addEventListener("click", (e) => { if (e.target === scrim) close(); });
   $(".ho-x").onclick = close;
   scrim.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } });
-  scrim.querySelectorAll(".ho-tabs button").forEach((b) => b.onclick = () => tab(b.dataset.t));
-  $("#ho-make").onclick = make;
-  $("#ho-copy").onclick = async () => { const u = $("#ho-url"); try { await navigator.clipboard.writeText(u.value); } catch (e) { u.select(); d.execCommand("copy"); } $("#ho-copy").textContent = tr("Copied"); setTimeout(() => $("#ho-copy").textContent = tr("Copy link"), 1500); };
+  scrim.querySelectorAll(".ho-seg button").forEach((b) => b.onclick = () => tab(b.dataset.t, true));
+  $("#ho-renew").onclick = make;
+  $("#ho-draw").onclick = () => { const b = $("#ho-draw"), on = b.getAttribute("aria-checked") !== "true"; b.setAttribute("aria-checked", String(on)); make(); };
+  $("#ho-copy").onclick = async () => {
+    if (!live) return;
+    try { await navigator.clipboard.writeText(live.url); } catch (e) { const t = d.createElement("textarea"); t.value = live.url; d.body.appendChild(t); t.select(); d.execCommand("copy"); t.remove(); }
+    const s = $("#ho-copy span"); s.textContent = tr("Copied"); s.classList.add("ho-done"); anim(s, [{ transform: "scale(.9)", opacity: .4 }, { transform: "none", opacity: 1 }], { duration: 400 });
+    setTimeout(() => { s.textContent = tr("Copy link"); s.classList.remove("ho-done"); }, 1600);
+  };
   const inp = $("#ho-in");
-  inp.addEventListener("input", () => { inp.value = clean(inp.value); if (inp.value.length === LEN) fetchCode(inp.value); });
+  inp.addEventListener("input", () => { inp.value = clean(inp.value); paintEntry(); if (inp.value.length === LEN) fetchCode(inp.value); else if (!got) msg(tr("Type the 3-character code")); });
+  ["focus", "blur", "keyup", "click"].forEach((ev) => inp.addEventListener(ev, paintEntry));
   inp.addEventListener("keydown", (e) => { if (e.key === "Enter") fetchCode(clean(inp.value)); });
-  $("#ho-get").onclick = () => fetchCode(clean(inp.value));
-  $("#ho-cancel").onclick = () => { got = null; $("#ho-sum").hidden = $("#ho-acts").hidden = true; msg("get", ""); };
+  $("#ho-cancel").onclick = () => { got = null; inp.value = ""; paintEntry(); reveal(() => { $("#ho-sum").hidden = $("#ho-acts").hidden = true; }); msg(tr("Type the 3-character code")); inp.focus(); };
   $("#ho-merge").onclick = doMerge;
   if ("BarcodeDetector" in window) {
-    BarcodeDetector.getSupportedFormats().then((f) => { if (f.includes("qr_code")) $("#ho-scan").hidden = false; }).catch(() => {});
+    BarcodeDetector.getSupportedFormats().then((f) => { if (f.includes("qr_code")) $("#ho-scanl").hidden = false; }).catch(() => {});
     $("#ho-scan").onclick = () => (stream ? stopCam() : scan());
   }
+  dragToClose();
 }
 const LEN = 3;
 const clean = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, LEN);
-const msg = (which, t, bad) => { const m = $(which === "send" ? "#ho-smsg" : "#ho-gmsg"); m.textContent = t; m.classList.toggle("bad", !!bad); };
-function tab(t) {
-  scrim.querySelectorAll(".ho-tabs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
-  scrim.querySelectorAll(".ho-sec").forEach((s) => s.hidden = s.dataset.s !== t);
-  if (t !== "get") stopCam();
+function msg(t, bad) { const m = $("#ho-gmsg"); m.textContent = t; m.classList.toggle("bad", !!bad); if (bad) shake(); }
+function shake() { const e = $("#ho-entry"); e.classList.remove("ho-shake"); void e.offsetWidth; e.classList.add("ho-shake"); }
+function paintEntry() {
+  const inp = $("#ho-in"), v = inp.value, focus = d.activeElement === inp;
+  $("#ho-entry").querySelectorAll(".ho-tile").forEach((t, i) => {
+    const ch = v[i] || "";
+    if (t.textContent !== ch) { t.textContent = ch; if (ch) anim(t, [{ transform: "scale(.7)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420 }); }
+    t.classList.toggle("cur", focus && i === Math.min(v.length, LEN - 1) && v.length < LEN);
+  });
+}
+/* Animate the sheet's height across a change made by fn (page switch, summary in or out). */
+function reveal(fn) {
+  const h0 = sheet.offsetHeight; fn(); const h1 = sheet.offsetHeight;
+  if (h0 !== h1) anim(sheet, [{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 480 });
+}
+function tab(t, user) {
+  const seg = $(".ho-seg"), from = seg.dataset.on;
+  seg.dataset.on = t;
+  scrim.querySelectorAll(".ho-seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
+  const next = $(`.ho-sec[data-s="${t}"]`);
+  reveal(() => scrim.querySelectorAll(".ho-sec").forEach((s) => s.hidden = s !== next));
+  if (user && from !== t) anim(next, [{ transform: `translateX(${t === "get" ? 28 : -28}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 460 });
+  if (t === "send" && !live) make();
+  if (t === "get") { stopCam(); setTimeout(() => { $("#ho-in").focus(); paintEntry(); }, user ? 60 : 380); }
+  else stopCam();
 }
 function open(t, code) {
   if (!scrim) build();
+  closing = false;
   scrim.hidden = false;
   const n = Object.keys(localStorage).filter((k) => k.startsWith(PFX) && DRAW.test(k.slice(PFX.length))).length;
-  $("#ho-dn").textContent = n ? "(" + n + ")" : "";
+  $("#ho-dn").textContent = n ? " " + n : "";
   $("#ho-draw").disabled = !n;
-  tab(t || "send");
-  if (code) { $("#ho-in").value = code; fetchCode(code); }
-  else setTimeout(() => (t === "get" ? $("#ho-in") : $("#ho-make")).focus(), 30);
+  anim(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: "ease-out" });
+  anim(sheet, phone() ? [{ transform: "translateY(100%)" }, { transform: "none" }] : [{ transform: "translateY(16px) scale(.94)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560 });
+  tab(t || "send", false);
+  if (code) { $("#ho-in").value = code; paintEntry(); fetchCode(code); }
 }
-function close() { if (!scrim) return; scrim.hidden = true; stopCam(); clearInterval(timer); }
+function close() {
+  if (!scrim || scrim.hidden || closing) return;
+  closing = true; stopCam(); clearInterval(timer);
+  const done = () => { scrim.hidden = true; closing = false; sheet.style.transform = ""; };
+  if (reduce()) return done();
+  const cur = getComputedStyle(sheet).transform;
+  sheet.animate(phone() ? [{ transform: cur === "none" ? "none" : cur }, { transform: "translateY(100%)" }] : [{ transform: "none", opacity: 1 }, { transform: "scale(.96)", opacity: 0 }], { duration: phone() ? 320 : 200, easing: phone() ? IOS : "ease-in", fill: "forwards" })
+    .finished.then(() => { sheet.getAnimations().forEach((a) => a.cancel()); done(); });
+  scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-in", fill: "forwards" }).finished.then(() => scrim.getAnimations().forEach((a) => a.cancel()));
+}
+/* Phones: pull the sheet down by its top (grabber and title) to close it, like iOS. */
+function dragToClose() {
+  const head = [$(".ho-grab"), $(".ho-head")];
+  let y0 = 0, t0 = 0, dy = 0, on = false;
+  head.forEach((h) => h.addEventListener("pointerdown", (e) => { if (!phone() || e.target.closest("button")) return; on = true; y0 = e.clientY; t0 = e.timeStamp; dy = 0; h.setPointerCapture(e.pointerId); sheet.style.transition = "none"; }));
+  head.forEach((h) => h.addEventListener("pointermove", (e) => { if (!on) return; dy = Math.max(0, e.clientY - y0); sheet.style.transform = `translateY(${dy}px)`; scrim.style.background = `rgba(8,10,14,${.34 * (1 - Math.min(1, dy / 400))})`; }));
+  const end = (e) => {
+    if (!on) return; on = false; scrim.style.background = "";
+    const v = dy / Math.max(1, e.timeStamp - t0);
+    if (dy > 120 || v > .6) close();
+    else { anim(sheet, [{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 480 }); sheet.style.transform = ""; }
+  };
+  head.forEach((h) => { h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end); });
+}
 
 async function make() {
-  const b = $("#ho-make"); b.disabled = true; msg("send", "…");
+  const q = $("#ho-qr"); q.classList.add("wait"); q.classList.remove("dead"); $("#ho-qrsvg").innerHTML = ""; live = null;
+  $("#ho-code").querySelectorAll(".ho-tile").forEach((t) => t.textContent = "");
+  $("#ho-smsg").textContent = " "; $("#ho-bar").getAnimations().forEach((a) => a.cancel()); clearInterval(timer);
   try {
-    const data = await pack(collect($("#ho-draw").checked));
+    const data = await pack(collect($("#ho-draw").getAttribute("aria-checked") === "true"));
     const r = await fetch("/api/handoff", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: APP, data }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.code) throw new Error(j.error || "HTTP " + r.status);
-    const url = location.origin + "/?go=" + j.code;
-    $("#ho-qr").innerHTML = qrSVG(url);
-    $("#ho-code").textContent = j.code;
-    $("#ho-url").value = url;
-    $("#ho-out").hidden = false;
-    const end = Date.now() + (j.ttl || 600) * 1000;
-    clearInterval(timer);
+    live = { code: j.code, url: location.origin + "/?go=" + j.code };
+    q.classList.remove("wait");
+    $("#ho-qrsvg").innerHTML = qrSVG(live.url);
+    anim($("#ho-qrsvg"), [{ transform: "scale(.86)", opacity: 0, filter: "blur(6px)" }, { transform: "none", opacity: 1, filter: "none" }], { duration: 560 });
+    $("#ho-code").querySelectorAll(".ho-tile").forEach((t, i) => { t.textContent = j.code[i]; anim(t, [{ transform: "translateY(10px) scale(.7)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, delay: 120 + i * 70, fill: "backwards" }); });
+    const ms = (j.ttl || 600) * 1000, end = Date.now() + ms;
+    const bar = $("#ho-bar");
+    if (bar.animate) bar.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: ms, easing: "linear", fill: "forwards" });
     const tick = () => {
       const s = Math.round((end - Date.now()) / 1000);
-      if (s <= 0) { clearInterval(timer); $("#ho-out").hidden = true; msg("send", tr("Expired. Make a new code."), true); return; }
-      msg("send", tr("Expires in") + " " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"));
+      if (s <= 0) { clearInterval(timer); live = null; q.classList.add("dead"); $("#ho-smsg").textContent = tr("Expired"); return; }
+      $("#ho-smsg").textContent = tr("Expires in") + " " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
     };
     tick(); timer = setInterval(tick, 1000);
-  } catch (e) { msg("send", navigator.onLine ? String(e.message || e) : tr("No connection. Try again when online."), true); }
-  finally { b.disabled = false; }
+  } catch (e) {
+    q.classList.remove("wait"); q.classList.add("dead");
+    $("#ho-smsg").textContent = navigator.onLine ? String(e.message || e) : tr("No connection. Try again when online.");
+  }
 }
 
 let got = null, busy = "";
 async function fetchCode(code) {
   if (busy === code || (got && $("#ho-in").value === code && !$("#ho-sum").hidden)) return;   /* typed + Enter: one lookup only */
-  if (code.length !== LEN) { msg("get", tr("Type the 3-character code"), true); return; }
-  stopCam(); msg("get", "…"); got = null; busy = code;
+  if (code.length !== LEN) { msg(tr("Type the 3-character code"), true); return; }
+  stopCam(); msg("…"); got = null; busy = code;
   try {
     const r = await fetch("/api/handoff?code=" + code, { cache: "no-store" });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(r.status === 404 ? tr("Code not found or expired") : j.error || "HTTP " + r.status);
     const p = await unpack(j.data);
     if (!p || p.app !== APP) throw new Error("This code is for another site");
-    got = p;
-    $("#ho-sum").innerHTML = summary(p); $("#ho-sum").hidden = $("#ho-acts").hidden = false; msg("get", "");
-    $("#ho-merge").focus();
-  } catch (e) { msg("get", navigator.onLine ? String(e.message || e) : tr("No connection. Try again when online."), true); }
+    got = p; msg("");
+    $("#ho-in").blur(); paintEntry();
+    reveal(() => { $("#ho-sum").innerHTML = summary(p); $("#ho-sum").hidden = $("#ho-acts").hidden = false; });
+    [...$("#ho-sum").children, $("#ho-acts")].forEach((el, i) => anim(el, [{ transform: "translateY(14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, delay: i * 45, fill: "backwards" }));
+  } catch (e) {
+    msg(navigator.onLine ? String(e.message || e) : tr("No connection. Try again when online."), true);
+    const inp = $("#ho-in"); inp.value = ""; paintEntry(); inp.focus();
+  }
   finally { busy = ""; }
+}
+/* Merge, iOS style: the button turns into a green tick, then a soft, blurred wave spreads out from it and frosts
+   the whole page. The page reloads behind the frost, and on the new page (landing code at the bottom, html.ho-land
+   in index.html) the wave pulls back from the middle with a feathered edge while the page comes into focus. */
+let waveOK = false;
+try { CSS.registerProperty({ name: "--ho-r", syntax: "<length>", inherits: false, initialValue: "0px" }); waveOK = true; } catch (e) { waveOK = CSS.supports("mask-image", "radial-gradient(circle, #000, transparent)"); }
+function wave(x, y, out) {
+  const w = d.createElement("div"); w.className = "ho-wave";
+  w.style.setProperty("--x", x + "px"); w.style.setProperty("--y", y + "px");
+  if (!out) w.classList.add("in");
+  d.body.appendChild(w);
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 260;
+  if (reduce() || !waveOK) { w.style.setProperty("--ho-r", out ? far + "px" : "0px"); return w.animate([{ opacity: out ? 0 : 1 }, { opacity: out ? 1 : 0 }], { duration: 300, fill: "forwards" }); }
+  /* rings riding the wave front */
+  if (out) [0, 140].forEach((dl) => { const r = d.createElement("div"); r.className = "ho-ring"; r.style.left = x + "px"; r.style.top = y + "px"; d.body.appendChild(r);
+    r.animate([{ transform: "translate(-50%,-50%) scale(.2)", opacity: .7 }, { transform: `translate(-50%,-50%) scale(${far / 60})`, opacity: 0 }], { duration: 1000, delay: dl, easing: IOS, fill: "both" }).finished.then(() => r.remove()); });
+  /* out: the frost grows from the button; in: a clear hole grows from the middle (the class flips the mask) */
+  return w.animate([{ "--ho-r": "0px" }, { "--ho-r": far + "px" }], { duration: out ? 950 : 1000, easing: IOS, fill: "forwards" });
 }
 function doMerge() {
   if (!got) return;
   merge(got); got = null;
-  msg("get", tr("Merged. Opening where you left off…"));
-  setTimeout(() => location.reload(), 500);
+  const b = $("#ho-merge");
+  b.disabled = true; $("#ho-cancel").style.visibility = "hidden";
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>`;
+  b.classList.add("done");
+  msg(tr("Merged. Opening where you left off…"));
+  try { sessionStorage.setItem(PFX + "ho-land", "1"); } catch (e) {}
+  setTimeout(() => {
+    const r = b.getBoundingClientRect();
+    anim(sheet, [{ transform: "none", filter: "none" }, { transform: "scale(.92)", filter: "blur(8px)", opacity: .0 }], { duration: 700, easing: IOS, fill: "forwards" });
+    const a = wave(r.left + r.width / 2, r.top + r.height / 2, true);
+    (a ? a.finished : Promise.resolve()).then(() => location.reload());
+  }, reduce() ? 0 : 750);
 }
 
 /* Camera scan, inside the installed app too (Chrome on Android, Safari 17+ have BarcodeDetector). */
 async function scan() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-    const v = $("#ho-cam"); v.srcObject = stream; v.hidden = false; await v.play();
-    $("#ho-scan").textContent = tr("Stop camera");
+    const v = $("#ho-cam"); v.srcObject = stream;
+    reveal(() => { v.hidden = false; });
+    await v.play();
+    $("#ho-scan span").textContent = tr("Stop camera");
     const det = new BarcodeDetector({ formats: ["qr_code"] });
     const loop = async () => {
       if (!stream) return;
@@ -388,19 +605,20 @@ async function scan() {
           let code = "";
           try { code = new URL(raw).searchParams.get("go") || ""; } catch (e) { code = raw; }
           code = clean(code);
-          if (code.length === LEN) { $("#ho-in").value = code; return fetchCode(code); }
+          if (code.length === LEN) { $("#ho-in").value = code; paintEntry(); return fetchCode(code); }
         }
       } catch (e) {}
       scanT = setTimeout(loop, 250);
     };
     loop();
-  } catch (e) { stopCam(); msg("get", String(e.message || e), true); }
+  } catch (e) { stopCam(); msg(String(e.message || e), true); }
 }
 function stopCam() {
   clearTimeout(scanT);
+  const had = !!stream;
   if (stream) stream.getTracks().forEach((t) => t.stop());
   stream = null;
-  if (scrim) { const v = $("#ho-cam"); v.srcObject = null; v.hidden = true; $("#ho-scan").textContent = tr("Scan QR"); }
+  if (scrim) { const v = $("#ho-cam"); v.srcObject = null; if (had) reveal(() => { v.hidden = true; }); else v.hidden = true; $("#ho-scan span").textContent = tr("Scan QR"); }
 }
 
 /* Button in the settings menu, next to the other actions. */
@@ -418,8 +636,15 @@ const u = new URL(location.href), go = clean(u.searchParams.get("go"));
 if (u.searchParams.has("go")) { u.searchParams.delete("go"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
 if (go.length === LEN) setTimeout(() => open("get", go), 300);
 
-/* After a merge: back to the sender's lesson point. */
+/* After a merge: back to the sender's lesson point, then fade the page in (index.html hid it with html.ho-land). */
 let back = null;
-try { back = JSON.parse(sessionStorage.getItem(PFX + "ho-go") || "null"); sessionStorage.removeItem(PFX + "ho-go"); } catch (e) {}
-if (back && back.id && window.REHEARSAL_SEARCH && /^(learn|recall|basics)$/.test(back.mode || "learn")) setTimeout(() => { try { REHEARSAL_SEARCH.open(back.id, back.pt); } catch (e) {} }, 200);
+try { back = JSON.parse(sessionStorage.getItem(PFX + "ho-go") || "null"); sessionStorage.removeItem(PFX + "ho-go"); sessionStorage.removeItem(PFX + "ho-land"); } catch (e) {}
+if (back && back.id && window.REHEARSAL_SEARCH && /^(learn|recall|basics)$/.test(back.mode || "learn")) try { REHEARSAL_SEARCH.open(back.id, back.pt); scrollTo({ top: 0 }); } catch (e) {}
+const html = d.documentElement;
+if (html.classList.contains("ho-land")) requestAnimationFrame(() => {
+  const w = wave(innerWidth / 2, innerHeight / 2, false);
+  html.classList.remove("ho-land");
+  anim(d.body, [{ filter: "blur(14px)", transform: "scale(1.03)" }, { filter: "blur(0)", transform: "none" }], { duration: 1000, easing: IOS });
+  (w ? w.finished : Promise.resolve()).then(() => { d.querySelectorAll(".ho-wave").forEach((x) => x.remove()); });
+});
 })();
