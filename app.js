@@ -754,9 +754,13 @@ function renderMarks() {
   const card = ({ key, m, L, j }) => {
     const p = L && j >= 0 ? L.pts[j] : null, lessonNo = L ? LESSONS.filter((x) => trackOf(x) === trackOf(L)).indexOf(L) + 1 : "";
     const head = L ? `${lessonNo} ${esc(SHORT[L.id] || L.title)} · ${tr(LAYER[p ? p.k : m.k] || "")}` : tr("Lesson removed");
-    const body = p ? (p.k === "chk" ? mdl(p.q) : mdl(p.t)) : `<p>${esc(m.s || "")}</p><p class="bm-gone">${tr("This point was moved or removed.")}</p>`;
+    /* The card is a block the point pop-up (zoom.js) can open: tap it to read the point full size, with its picture,
+       and step through the other bookmarks. The Open lesson button goes to the lesson itself. */
+    const body = p ? (p.setup ? `<div class="setup"><b>${tr("The situation")}</b>${mdl(p.setup)}</div>` : "") + (p.k === "chk" ? `<div>${mdl(p.q)}</div><div class="why"><b>${tr("Answer")}</b>${mdl(p.a)}</div>` : mdl(p.t)) + (p.why ? `<div class="why"><b>${tr("Why it matters")}</b>${md(autolink(p.why))}</div>` : "") + ptFigure(p.fig, L.title)
+      : `<p>${esc(m.s || "")}</p><p class="bm-gone">${tr("This point was moved or removed.")}</p>`;
     const fig = p && p.fig ? `<img class="bm-th" src="${esc(p.fig.img)}" alt="" loading="lazy">` : "";
-    return `<div class="bm-card${p ? "" : " gone"}" ${p ? `data-open="${esc(L.id)}|${j}" role="button" tabindex="0"` : ""}>${fig}<div class="bm-main"><div class="bm-h">${head}</div><div class="bm-t">${body}</div></div><button type="button" class="bm-x" data-unmark="${esc(key)}" aria-label="${tr("Remove bookmark")}" title="${tr("Remove bookmark")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+    const go = p ? `<button type="button" class="btn sm bm-go" data-goto="${esc(L.id)}|${j}">${tr("Open lesson")} →</button>` : "";
+    return `<article class="bm-card${p ? "" : " gone"}" data-say>${fig}<div class="bm-main"><div class="sh bm-h">${head}</div><div class="body bm-t">${body}</div></div><div class="bm-acts">${go}<button type="button" class="bm-x" data-unmark="${esc(key)}" aria-label="${tr("Remove bookmark")}" title="${tr("Remove bookmark")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></article>`;
   };
   box.classList.toggle("full", marksFull);
   if (marksSort === "new") { box.innerHTML = list.sort((a, b) => b.m.at - a.m.at).map(card).join(""); return; }
@@ -773,12 +777,15 @@ function renderMarks() {
 }
 $("bm-list").addEventListener("click", (e) => {
   const x = e.target.closest("[data-unmark]");
-  if (x) { marks[x.dataset.unmark] = { at: Date.now(), x: 1 }; store.set("bookmarks", marks); syncMcq(); paintMarks(); return; }
-  if (e.target.closest("a, button, .term, [data-img]")) return;
-  const c = e.target.closest("[data-open]"); if (!c) return;
-  const [id, j] = c.dataset.open.split("|"); REHEARSAL_SEARCH.open(id, +j);
+  if (x) { marks[x.dataset.unmark] = { at: Date.now(), x: 1 }; store.set("bookmarks", marks); syncMcq(); paintMarks(); }
 });
-$("bm-list").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-open]")) { e.preventDefault(); e.target.click(); } });
+/* Open lesson: from the list, or from the copy of the card in the point pop-up (closed first with Esc). */
+document.addEventListener("click", (e) => {
+  const g = e.target.closest && e.target.closest("[data-goto]"); if (!g) return;
+  e.preventDefault(); e.stopPropagation();
+  if (document.querySelector(".zc-pop")) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  const [id, j] = g.dataset.goto.split("|"); setTimeout(() => REHEARSAL_SEARCH.open(id, +j), 0);
+}, true);
 document.querySelectorAll("#bm-sort button").forEach((b) => b.onclick = () => { marksSort = b.dataset.s; store.set("marksSort", marksSort); renderMarks(); });
 $("bm-full").onclick = () => { marksFull = !marksFull; renderMarks(); };
 /* Owner devices joined with ?akid=owner-… (ask.js) share drill progress through /api/sync: answers made on any of

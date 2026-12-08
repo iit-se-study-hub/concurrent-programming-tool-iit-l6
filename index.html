@@ -152,14 +152,14 @@ svg .unused { fill: var(--muted) }
 .src svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2 }
 .extra { font-family: var(--f-mono); font-size: 10.5px; padding: 2px 7px; border-radius: 5px; background: var(--sunk); color: var(--muted); border: 1px dashed var(--line); text-transform: uppercase; letter-spacing: .04em }
 .sh .srcwrap { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap }
-.step .body { font-family: var(--f-script); font-size: 17px; line-height: 1.55; overflow-wrap: anywhere }
+.step .body, .bm-card .body { font-family: var(--f-script); font-size: 17px; line-height: 1.55; overflow-wrap: anywhere }
 .step .body code { font-size: 13.5px }
 /* A code chip in a lesson point stays in one piece: it moves to the next line whole instead of splitting mid-chip (it still wraps inside if longer than the line). */
 .step .body code:not(.cblk) { display: inline-block; max-width: 100%; box-sizing: border-box; line-height: 1.45; margin: 1px 0 }
-.step .setup { font-family: var(--f-script); font-size: 15.5px; line-height: 1.5; background: var(--sunk); border-left: 3px solid var(--line); border-radius: 6px; padding: 7px 10px; margin-bottom: 8px; color: var(--fg) }
-.step .setup > b:first-child { display: block; font-family: var(--f-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px }
-.step .why { font-family: var(--f-script); font-size: 15px; line-height: 1.45; color: var(--muted); margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line) }
-.step .why > b:first-child { font-family: var(--f-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; margin-right: 6px }
+.step .setup, .bm-card .setup { font-family: var(--f-script); font-size: 15.5px; line-height: 1.5; background: var(--sunk); border-left: 3px solid var(--line); border-radius: 6px; padding: 7px 10px; margin-bottom: 8px; color: var(--fg) }
+.step .setup > b:first-child, .bm-card .setup > b:first-child { display: block; font-family: var(--f-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px }
+.step .why, .bm-card .why { font-family: var(--f-script); font-size: 15px; line-height: 1.45; color: var(--muted); margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line) }
+.step .why > b:first-child, .bm-card .why > b:first-child { font-family: var(--f-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; margin-right: 6px }
 .step.flag { background: var(--warn-soft); border-color: var(--warn) }
 .step.flag .chip.layer { background: var(--warn); border-color: var(--warn); color: var(--surface) }
 .step.chk .ans { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line) }
@@ -655,13 +655,19 @@ svg .fork.held line { stroke: var(--accent) }
 .bm-sp { flex: 1 }
 .bm-wk { margin: 22px 0 4px; font: 600 12px var(--f-mono, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--c); display: flex; align-items: center; gap: 8px }
 .bm-wk::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--c) }
-.bm-card { display: flex; gap: 14px; align-items: flex-start; padding: 14px; margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); cursor: pointer }
+.bm-card { display: flex; gap: 14px; align-items: flex-start; padding: 14px; margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); cursor: zoom-in }
+.bm-acts { flex: 0 0 auto; display: flex; align-items: center; gap: 8px }
+.bm-go { white-space: nowrap }
+#bm-list .bm-t figure { display: none }   /* the list shows a thumbnail; the pop-up shows the picture full size */
+.bm-card .sh.bm-h { display: block }
+.zc-pop .bm-th, .zc-pop .bm-x, .bm-card .rp-flag { display: none }   /* report a mistake from the lesson itself */
+.zc-pop .bm-acts { position: absolute; top: 16px; right: 64px }
 .bm-card:hover, .bm-card:focus-visible { border-color: var(--accent) }
 .bm-card.gone { cursor: default; opacity: .75 }
 .bm-th { flex: 0 0 auto; width: 96px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #fff }
 .bm-main { flex: 1; min-width: 0 }
 .bm-h { font: 600 11.5px var(--f-mono, monospace); color: var(--muted); margin-bottom: 4px }
-.bm-t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
+#bm-list .bm-t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
 .bm-t p { margin: 0 0 4px }
 #bm-list.full .bm-t { display: block; overflow: visible }
 .bm-gone { color: var(--muted); font-style: italic }
@@ -671,7 +677,7 @@ svg .fork.held line { stroke: var(--accent) }
 .bm-empty { text-align: center; padding: 60px 20px; color: var(--muted) }
 .bm-empty svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; display: block; margin: 0 auto 10px }
 .bm-empty b { color: var(--fg); font-size: 17px }
-@media (max-width: 640px) { .bm-th { width: 64px; height: 40px } .bm-card { padding: 12px; gap: 10px } }
+@media (max-width: 640px) { .bm-th { width: 64px; height: 40px } .bm-card { padding: 12px; gap: 10px; flex-wrap: wrap } .bm-main { flex-basis: calc(100% - 80px) } #bm-list .bm-acts { margin-left: auto } }
 </style>
 <link rel="stylesheet" href="mobile.css">
 </head>

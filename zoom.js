@@ -4,7 +4,7 @@
    becomes the current one); this only adds the popup on top. */
 (function () {
   "use strict";
-  const BLOCK = "#s-steps .step, .chunks .chunk, #w-list .w";
+  const BLOCK = "#s-steps .step, .chunks .chunk, #w-list .w, #bm-list .bm-card:not(.gone)";
   const SKIP = "button, a, input, select, textarea, label, summary, .term, .rp-flag, [data-ref], [data-img], [contenteditable]";
   const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const IOS = "cubic-bezier(.32,.72,0,1)";
