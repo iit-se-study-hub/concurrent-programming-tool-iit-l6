@@ -720,16 +720,63 @@ const ptText = (p) => plain(p.k === "chk" ? p.q : p.t);
 const markKey = (L, i) => L.id + "|" + i;
 const isMarked = (L, i) => { const m = marks[markKey(L, i)]; return !!(m && !m.x); };
 const bmSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg>';
-const bmBtn = (L, i) => { const on = isMarked(L, i), l = tr(on ? "Remove bookmark (B)" : "Bookmark this point (B)");
-  return `<button class="bm-btn" type="button" data-bm="${esc(markKey(L, i))}" aria-pressed="${on}" aria-label="${l}" title="${l}">${bmSvg}</button>`; };
-function toggleMark(key) {
+/* Each bookmark has a category, c: Memorize, Hard or Look up later. Bookmarks made before categories count as Look up later. */
+const BM_CATS = [["mem", "Memorize"], ["hard", "Hard"], ["later", "Look up later"]];
+const catOf = (m) => (m && BM_CATS.some(([c]) => c === m.c) ? m.c : "later");
+const catName = (c) => tr((BM_CATS.find(([x]) => x === c) || BM_CATS[2])[1]);
+if (typeof SI_UI !== "undefined") Object.assign(SI_UI, {
+  "Memorize": "කටපාඩම් කරන්න", "Hard": "අමාරුයි", "Look up later": "පස්සේ බලන්න", "Bookmark as": "Bookmark කරන්නේ",
+  "Bookmarked as": "Bookmark කරලා තියෙන්නේ", "All": "ඔක්කොම", "Change bookmark (B)": "Bookmark එක වෙනස් කරන්න (B)",
+  "No points in this list yet.": "මේ list එකේ තාම points නැහැ.", "Change category": "Category එක වෙනස් කරන්න"
+});
+const bmLabel = (on) => tr(on ? "Change bookmark (B)" : "Bookmark this point (B)");
+const bmBtn = (L, i) => { const on = isMarked(L, i), l = bmLabel(on);
+  return `<button class="bm-btn" type="button" data-bm="${esc(markKey(L, i))}" data-c="${on ? catOf(marks[markKey(L, i)]) : ""}" aria-pressed="${on}" aria-haspopup="menu" aria-label="${l}" title="${l}">${bmSvg}</button>`; };
+/* c = a category to save the point under, or null to remove the bookmark */
+function setMark(key, c) {
   const [id, n] = key.split("|"), L = LESSONS.find((x) => x.id === id), p = L && L.pts[+n]; if (!p) return;
-  const on = !isMarked(L, +n);
-  marks[key] = on ? { at: Date.now(), s: ptText(p).slice(0, 140), k: p.k } : { at: Date.now(), x: 1 };
+  if (c) { marks[key] = { at: Date.now(), s: ptText(p).slice(0, 140), k: p.k, c }; store.set("bmLast", c); }
+  else marks[key] = { at: Date.now(), x: 1 };
   store.set("bookmarks", marks); syncMcq();
-  if (navigator.vibrate) try { navigator.vibrate(on ? 12 : 6); } catch (e) {}
+  if (navigator.vibrate) try { navigator.vibrate(c ? 12 : 6); } catch (e) {}
   paintMarks();
 }
+/* The B key: bookmark under the category used last, or remove the bookmark */
+function toggleMark(key) {
+  const [id, n] = key.split("|"), L = LESSONS.find((x) => x.id === id); if (!L) return;
+  setMark(key, isMarked(L, +n) ? null : store.get("bmLast", "later"));
+}
+/* The category menu: opens from a bookmark button, or from the category tag on a card in the Bookmarks tab */
+let bmMenu = null;
+function closeBmMenu() { const m = bmMenu; if (!m) return; bmMenu = null; m.classList.remove("on"); setTimeout(() => m.remove(), 200); }
+function openBmMenu(btn, key) {
+  if (bmMenu && bmMenu._key === key) { closeBmMenu(); return; }
+  closeBmMenu();
+  const [id, n] = key.split("|"), L = LESSONS.find((x) => x.id === id); if (!L) return;
+  const on = isMarked(L, +n), cur = on ? catOf(marks[key]) : "";
+  const m = document.createElement("div"); m.className = "bm-menu"; m.setAttribute("role", "menu"); m._key = key;
+  m.innerHTML = `<b>${tr(on ? "Bookmarked as" : "Bookmark as")}</b>` + BM_CATS.map(([c, l]) => `<button type="button" role="menuitemradio" aria-checked="${c === cur}" data-cat="${c}"><i class="bm-dot" data-c="${c}"></i><span>${tr(l)}</span><svg class="bm-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`).join("")
+    + (on ? `<button type="button" class="bm-rm" data-cat="">${tr("Remove bookmark")}</button>` : "");
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  const x = Math.min(innerWidth - w - 8, Math.max(8, r.right - w)); let y = r.bottom + 8, up = false;
+  if (y + h > innerHeight - 8) { y = Math.max(8, r.top - h - 8); up = true; }
+  m.style.left = x + "px"; m.style.top = y + "px";
+  m.style.transformOrigin = `${Math.round(r.left + r.width / 2 - x)}px ${up ? "100%" : "0"}`;
+  void m.offsetWidth; m.classList.add("on");   /* style flushed first, so it still animates in */
+  m.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cat]"); if (!b) return;
+    e.stopPropagation(); const c = b.dataset.cat;
+    if (c !== cur) { m.querySelectorAll("[data-cat]").forEach((x) => x.setAttribute("aria-checked", String(x === b))); setMark(key, c || null); }
+    setTimeout(closeBmMenu, c && c !== cur ? 140 : 0);
+  });
+  m._btn = btn; m._top = r.top; bmMenu = m;
+}
+document.addEventListener("pointerdown", (e) => { if (bmMenu && !bmMenu.contains(e.target) && !(e.target.closest && e.target.closest("[data-bm], [data-bmcat]"))) closeBmMenu(); }, true);
+window.addEventListener("keydown", (e) => { if (bmMenu && e.key === "Escape") { e.stopPropagation(); e.preventDefault(); closeBmMenu(); } }, true);
+/* close once the page scrolls the button away, not on the small scroll that can still be settling when it opens */
+window.addEventListener("scroll", () => { if (bmMenu && Math.abs(bmMenu._btn.getBoundingClientRect().top - bmMenu._top) > 40) closeBmMenu(); }, true);
+window.addEventListener("resize", closeBmMenu);
 /* Every live bookmark, with the point it points at now (j = -1 when it can no longer be found). */
 function markList() {
   return Object.entries(marks).filter(([k, m]) => okMark(k, m) && !m.x).map(([key, m]) => {
@@ -747,8 +794,8 @@ function markList() {
 function paintMarks() {
   document.querySelectorAll("[data-bm]").forEach((b) => {
     const [id, n] = b.dataset.bm.split("|"), L = LESSONS.find((x) => x.id === id); if (!L) return;
-    const on = isMarked(L, +n), l = tr(on ? "Remove bookmark (B)" : "Bookmark this point (B)");
-    b.setAttribute("aria-pressed", String(on)); b.title = l; b.setAttribute("aria-label", l);
+    const on = isMarked(L, +n), l = bmLabel(on);
+    b.setAttribute("aria-pressed", String(on)); b.title = l; b.setAttribute("aria-label", l); b.dataset.c = on ? catOf(marks[b.dataset.bm]) : "";
   });
   const n = markList().length, c = $("m-marks") && $("m-marks").querySelector(".bm-n");
   if (c) { c.textContent = n ? String(n) : ""; c.hidden = !n; }
@@ -756,20 +803,27 @@ function paintMarks() {
   if (mode === "marks") renderMarks();
 }
 document.addEventListener("click", (e) => {
-  const b = e.target.closest && e.target.closest("[data-bm]"); if (!b) return;
-  e.preventDefault(); e.stopPropagation(); toggleMark(b.dataset.bm);
+  const b = e.target.closest && e.target.closest("[data-bm], [data-bmcat]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation(); openBmMenu(b, b.dataset.bm || b.dataset.bmcat);
 }, true);
-let marksSort = store.get("marksSort", "topic"), marksFull = false;
+let marksSort = store.get("marksSort", "topic"), marksFull = false, marksCat = store.get("marksCat", "");
 function renderMarks() {
-  const list = markList(), box = $("bm-list");
+  const every = markList(), box = $("bm-list");
+  if (marksCat && !BM_CATS.some(([c]) => c === marksCat)) marksCat = "";
+  const tally = (c) => every.filter((x) => !c || catOf(x.m) === c).length;
+  $("bm-cats").innerHTML = [["", "All"], ...BM_CATS].map(([c, l]) => `<button type="button" data-fc="${c}" aria-pressed="${c === marksCat}"${c ? ` data-c="${c}"` : ""}>${c ? `<i class="bm-dot" data-c="${c}"></i>` : ""}${tr(l)}<em>${tally(c)}</em></button>`).join("");
+  $("bm-cats").hidden = !every.length;
+  const list = every.filter((x) => !marksCat || catOf(x.m) === marksCat);
   $("bm-count").textContent = list.length === 1 ? tr("1 point") : tr("{0} points", list.length);
   document.querySelectorAll("#bm-sort button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === marksSort)));
   $("bm-full").textContent = tr(marksFull ? "Show short" : "Read all in full");
   $("bm-full").hidden = !list.length;
+  if (!list.length && every.length) { box.innerHTML = `<div class="bm-empty"><p>${tr("No points in this list yet.")}</p></div>`; return; }
   if (!list.length) { box.innerHTML = `<div class="bm-empty">${bmSvg}<b>${tr("Save points to come back to")}</b><p>${tr("Tap the bookmark button on any lesson point, or press B on the point you are on. Saved points show up here.")}</p></div>`; return; }
   const card = ({ key, m, L, j }) => {
     const p = L && j >= 0 ? L.pts[j] : null, lessonNo = L ? LESSONS.filter((x) => trackOf(x) === trackOf(L)).indexOf(L) + 1 : "";
-    const head = L ? `${lessonNo} ${esc(SHORT[L.id] || L.title)} · ${tr(LAYER[p ? p.k : m.k] || "")}` : tr("Lesson removed");
+    const cat = catOf(m), tag = p ? `<button type="button" class="bm-cat" data-bmcat="${esc(key)}" data-c="${cat}" aria-haspopup="menu" title="${tr("Change category")}"><i class="bm-dot" data-c="${cat}"></i>${catName(cat)}</button>` : "";
+    const head = (L ? `${lessonNo} ${esc(SHORT[L.id] || L.title)} · ${tr(LAYER[p ? p.k : m.k] || "")}` : tr("Lesson removed")) + tag;
     /* The card is a block the point pop-up (zoom.js) can open: tap it to read the point full size, with its picture,
        and step through the other bookmarks. The Open lesson button goes to the lesson itself. */
     const body = p ? (p.setup ? `<div class="setup"><b>${tr("The situation")}</b>${mdl(p.setup)}</div>` : "") + (p.k === "chk" ? `<div>${mdl(p.q)}</div><div class="why"><b>${tr("Answer")}</b>${mdl(p.a)}</div>` : mdl(p.t)) + (p.why ? `<div class="why"><b>${tr("Why it matters")}</b>${md(autolink(p.why))}</div>` : "") + ptFigure(p.fig, L.title)
@@ -802,6 +856,7 @@ document.addEventListener("click", (e) => {
   if (document.querySelector(".zc-pop")) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   const [id, j] = g.dataset.goto.split("|"); setTimeout(() => REHEARSAL_SEARCH.open(id, +j), 0);
 }, true);
+$("bm-cats").addEventListener("click", (e) => { const b = e.target.closest("[data-fc]"); if (!b) return; marksCat = b.dataset.fc; store.set("marksCat", marksCat); renderMarks(); });
 document.querySelectorAll("#bm-sort button").forEach((b) => b.onclick = () => { marksSort = b.dataset.s; store.set("marksSort", marksSort); renderMarks(); });
 $("bm-full").onclick = () => { marksFull = !marksFull; renderMarks(); };
 /* Owner devices joined with ?akid=owner-… (ask.js) share drill progress through /api/sync: answers made on any of

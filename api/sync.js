@@ -18,7 +18,7 @@ function clean(o) {
   }
   return out;
 }
-/* Bookmarked lesson points: { "<lesson id>|<point index>": { at, s?, k?, x? } }. x = removed: a removal is kept
+/* Bookmarked lesson points: { "<lesson id>|<point index>": { at, s?, k?, c?, x? } }. c = category: mem, hard or later. x = removed: a removal is kept
    (with its time) instead of deleted, so another device can't bring the bookmark back. Newest change wins. */
 function cleanMarks(o) {
   const out = {};
@@ -26,7 +26,7 @@ function cleanMarks(o) {
   for (const [k, v] of Object.entries(o).slice(0, 800)) {
     if (!/^[A-Za-z0-9_-]{1,40}\|\d{1,3}$/.test(k) || !v || typeof v !== "object") continue;
     const at = Math.round(+v.at || 0); if (!(at > 0)) continue;
-    out[k] = v.x ? { at, x: 1 } : { at, s: String(v.s || "").slice(0, 140), k: String(v.k || "").slice(0, 12) };
+    out[k] = v.x ? { at, x: 1 } : { at, s: String(v.s || "").slice(0, 140), k: String(v.k || "").slice(0, 12), ...(/^(mem|hard|later)$/.test(v.c) ? { c: v.c } : {}) };
   }
   return out;
 }
