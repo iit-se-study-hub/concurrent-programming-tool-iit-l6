@@ -19,8 +19,15 @@ st.textContent = `
    Focus mode (focus.js, body.focus-on without .focus-bar) hides the top bar the same way. */
 body.hdr-off header.top:has(> #tnav:not([hidden])), body.focus-on:not(.focus-bar) header.top:has(> #tnav:not([hidden])) { display: block }
 body.hdr-off header.top > :not(#tnav) { display: none !important }
-body.hdr-off #tnav, body.focus-on:not(.focus-bar) #tnav { padding-top: 6px; padding-right: 56px }
+body.hdr-off #tnav, body.focus-on:not(.focus-bar) #tnav { padding-top: 6px; display: flex; align-items: center; gap: 10px }
+body.hdr-off #tnav { padding-right: 56px }   /* room for the show-bar button */
 body.hdr-off #tnav .tn-line, body.focus-on:not(.focus-bar) #tnav .tn-line { display: none }   /* just the bar here: the page already shows the topic name */
+body.hdr-off #tnav .tn-scrub, body.focus-on:not(.focus-bar) #tnav .tn-scrub { flex: 1 1 0; min-width: 0 }
+/* ...so the metro map gets its own small button at the end of the bar instead */
+.tn-mapbtn { display: none; flex: 0 0 auto; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); place-items: center; cursor: pointer }
+.tn-mapbtn:hover, .tn-mapbtn:focus-visible { color: var(--accent); border-color: var(--accent) }
+.tn-mapbtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block }
+body.hdr-off .tn-mapbtn, body.focus-on:not(.focus-bar) .tn-mapbtn { display: grid }
 body.hdr-off .tn-bub, body.focus-on:not(.focus-bar) .tn-bub { bottom: auto; top: calc(100% + 2px) }   /* nothing above the bar here, so the topic name drops below it */
 @media (min-width: 641px) {
   .tn-seg { height: 8px; border-radius: 4px }
@@ -96,6 +103,10 @@ const nav = document.createElement("div"); nav.id = "tnav"; nav.className = "wra
 nav.innerHTML = `<div class="tn-scrub" role="slider" aria-label="Topic" tabindex="0"></div>
   <button type="button" class="tn-line" aria-haspopup="dialog" title="Show all topics"><span class="g"></span><span class="t"></span><span class="n"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>`;
 strip.after(nav);
+const mapBtn = document.createElement("button"); mapBtn.type = "button"; mapBtn.className = "tn-mapbtn";
+mapBtn.title = "Show all topics"; mapBtn.setAttribute("aria-label", "Show all topics"); mapBtn.setAttribute("aria-haspopup", "dialog");
+mapBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8M8 6h4a4 4 0 0 1 4 4v0M8 18h4a4 4 0 0 0 4-4"/></svg>';
+nav.appendChild(mapBtn);
 const scrub = nav.querySelector(".tn-scrub"), line = nav.querySelector(".tn-line");
 let bub = null, hot = -1;
 
@@ -209,6 +220,7 @@ function closeMap() {
   line.focus({ preventScroll: true });
 }
 line.addEventListener("click", openMap);
+mapBtn.addEventListener("click", openMap);
 /* While the map is open, keep keys away from the page shortcuts and let Esc close it. */
 window.addEventListener("keydown", (e) => {
   if (!sheet || !sheet.isConnected) return;

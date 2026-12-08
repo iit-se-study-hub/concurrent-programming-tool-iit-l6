@@ -394,8 +394,13 @@
     if (!reduce()) pop.animate([px(r, getComputedStyle(el).borderRadius), px(to, "22px")], { duration: 620, easing: SPRING });
     pop.querySelector(".zc-x").focus({ preventScroll: true });
 
-    /* Tapping the empty space around the card moves to the next block; on the last block it closes. The X and Esc always close. */
-    scrim.addEventListener("click", () => { if (!open) return; const el = live(open.key); if (el && canStep(el, 1)) step(1); else hide(); });
+    /* Tapping the empty space around the card: left half goes to the previous block, right half to the next;
+       past the first or last block it closes. The X and Esc always close. */
+    scrim.addEventListener("click", (e) => {
+      if (!open) return;
+      const d = e.clientX < innerWidth / 2 ? -1 : 1, el = live(open.key);
+      if (el && canStep(el, d)) step(d); else hide();
+    });
     scrim.addEventListener("wheel", (e) => e.preventDefault(), { passive: false });
     scrim.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
     bar.addEventListener("click", (e) => {
