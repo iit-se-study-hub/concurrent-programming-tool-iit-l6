@@ -508,7 +508,7 @@ function renderSteps() {
 function ptFigure(f, title) {
   if (!f) return "";
   const src = I18N.lang === "si" && f.imgSi ? f.imgSi : f.img;   /* a block may have its own Sinhala picture */
-  return `<figure class="ptimg"><button type="button" data-img="${esc(src)}" data-img-title="${esc(title)}" data-img-cap="${esc(f.cap)}" aria-label="${tr("Enlarge picture: ")}${esc(f.cap)}"><img src="${esc(src)}" alt="${esc(f.cap)}" width="1024" height="572" loading="lazy"></button><figcaption>${esc(f.cap)} <span>· ${tr("AI picture, labels checked against the slide")}</span></figcaption></figure>`;
+  return `<figure class="ptimg"><button type="button" data-img="${esc(src)}" data-img-title="${esc(title)}" data-img-cap="${esc(f.cap)}" aria-label="${tr("Enlarge picture: ")}${esc(f.cap)}"><img src="${esc(src)}" alt="${esc(f.cap)}" width="1024" height="572" loading="lazy"></button><figcaption>${esc(f.cap)} <span>· ${tr(f.drawn ? "Diagram, values checked against the slide" : "AI picture, labels checked against the slide")}</span></figcaption></figure>`;
 }
 function go(i) { ti = (i + TL.length) % TL.length; pi = 0; renderTopic(); scrollTo({ top: 0 }); }
 /* Open a lesson by id from anywhere (drill, exam, code): switches to its tab first. */

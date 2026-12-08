@@ -30,7 +30,7 @@ const FIGS = {
   "multislot-1": ["A circular buffer: putIndex and takeIndex wrap around with % length.", "Circular buffer එකක්: putIndex සහ takeIndex % length එකෙන් වටේට යනවා."],
   "rw-3": ["Readers can share; a writer can't be in with anyone.", "Readers ලට share කරන්න පුළුවන්; writer කෙනෙක්ට කාත් එක්කවත් ඉන්න බෑ."],
   "semaphore-1": ["P takes a permit (blocks at 0); V gives one back and wakes a waiter.", "P permit එකක් ගන්නවා (0 නම් block වෙනවා); V එකක් ආපහු දීලා waiter කෙනෙක්ව අවදි කරනවා."],
-  "semaphore-5": ["Returning without release() leaks a permit; soon the gate stays shut for everyone.", "release() නොකර return වුණොත් permit එකක් leak වෙනවා; ටික වෙලාවකින් gate එක හැමෝටම වැහෙනවා."],
+  "semaphore-5": ["Four ways to break the pass count: a leaked pass, a count above N, two passes lost every round, and a lost interrupt.", "Pass count එක කැඩෙන විදි හතරක්: leak වෙන pass එකක්, N ට වඩා වැඩි count එකක්, හැම round එකකම pass දෙකක් නැති වෙන එක, නැති වෙන interrupt එකක්."],
   "semaphore-6": ["A counting semaphore guards N resources; a binary semaphore is a single key.", "Counting semaphore එකක් resources N ක් ආරක්ෂා කරනවා; binary semaphore එකක් කියන්නේ එක key එකක්."],
   "semuse-0": ["A Semaphore(5) in front of a database: at most five connections in use, the rest wait.", "Database එකක් ඉස්සරහ Semaphore(5): එකවර connections පහක් විතරයි, අනිත් අය wait කරනවා."],
   "semuse-4": ["Fair: permits in arrival order. Unfair: a newcomer can barge ahead.", "Fair: ආපු පිළිවෙළට permits. Unfair: අලුතෙන් ආපු කෙනෙක්ට ඉස්සරහට පනින්න පුළුවන්."],
@@ -278,6 +278,8 @@ const FIG_FILES = {
   "create-5": ["create-5.png"],
   "liveness-6": ["liveness-6.png"]
 };
+/* Pictures drawn entirely in code (no AI): their note says so instead of "AI picture". */
+const FIG_DRAWN = new Set(["semaphore-5"]);
 for (const key in FIGS) {
   const cut = key.lastIndexOf("-"), id = key.slice(0, cut), j = +key.slice(cut + 1);
   const li = LESSONS.findIndex((L) => L.id === id), p = li >= 0 && LESSONS[li].pts[j];
@@ -285,9 +287,11 @@ for (const key in FIGS) {
   const files = FIG_FILES[key];
   p.fig = { img: "img/points/" + (files ? files[0] : key + ".webp"), cap: FIGS[key][0] };
   if (files && files[1]) p.fig.imgSi = "img/points/" + files[1];
+  if (FIG_DRAWN.has(key)) p.fig.drawn = true;
   if (typeof SI !== "undefined" && FIGS[key][1]) SI["LESSONS." + li + ".pts." + j + ".fig.cap"] = FIGS[key][1];
 }
 if (typeof SI_UI !== "undefined") {
   SI_UI["AI picture, labels checked against the slide"] = "AI Generated Image";
+  SI_UI["Diagram, values checked against the slide"] = "Diagram එකක්, values slide එකත් එක්ක check කරලා";
   SI_UI["Enlarge picture: "] = "පින්තූරය විශාල කරන්න: ";
 }
