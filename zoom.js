@@ -156,7 +156,7 @@
     const prev = canStep(el, -1), next = canStep(el, 1);
     const chev = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
     return `<button type="button" class="zc-arrow" data-d="-1"${prev ? "" : " disabled"} aria-label="${tr("Previous")}" title="${tr("Previous")}">${chev("M15 5l-7 7 7 7")}</button>` +
-      `<span class="zc-mid">${glassHTML()}<span class="zc-count">${i + 1} / ${s.length}</span><span class="zc-size" role="group" aria-label="${tr("Text size")}">` +
+      `<span class="zc-mid">${pillHTML(el)}${glassHTML()}<span class="zc-count">${i + 1} / ${s.length}</span><span class="zc-size" role="group" aria-label="${tr("Text size")}">` +
       `<button type="button" data-z="-1" aria-label="${tr("Smaller text")}" title="${tr("Smaller text")}">−</button><output>${Math.round(scale * 100)}%</output>` +
       `<button type="button" data-z="1" aria-label="${tr("Larger text")}" title="${tr("Larger text")}">+</button></span>${langHTML()}${layHTML(el)}</span>` +
       `<button type="button" class="zc-arrow" data-d="1"${next ? "" : " disabled"} aria-label="${tr("Next")}" title="${tr("Next")}">${chev("M9 5l7 7-7 7")}</button>`;
@@ -169,6 +169,22 @@
   document.documentElement.classList.toggle("zc-noglass", !glassOn);
   const glassHTML = () => `<button type="button" class="zc-lay zc-glass" data-glass aria-pressed="${glassOn}" aria-label="${tr("Liquid glass")}" title="${tr("Liquid glass")}">` +
     `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3h13l-1.7 16.3a2 2 0 0 1-2 1.7H9.2a2 2 0 0 1-2-1.7z"/><path d="M6.4 10.5c1.9-1 3.7 1 5.6 0s3.7-1 5.6 0"/><path d="M9 6v2.2"/></svg></button>`;
+  /* The topic progress pill above a lesson point (topicnav.js): shown or hidden with the bar icon left of the glass button, remembered. */
+  let pillShow = true;
+  try { pillShow = localStorage.getItem("zcPill") !== "off"; } catch (e) {}
+  document.documentElement.classList.toggle("zc-nopill", !pillShow);
+  const pillHTML = (el) => el.matches("#s-steps .step[data-i]") && document.getElementById("tnav") ?
+    `<button type="button" class="zc-lay zc-pillbtn" data-pill aria-pressed="${pillShow}" aria-label="${tr("Progress bar")}" title="${tr("Show or hide the progress bar")}">` +
+    `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8.5" width="19" height="7" rx="3.5"/><path d="M6 12h6" stroke-width="3"/></svg></button>` : "";
+  function togglePill() {
+    pillShow = !pillShow;
+    try { localStorage.setItem("zcPill", pillShow ? "on" : "off"); } catch (e) {}
+    document.documentElement.classList.toggle("zc-nopill", !pillShow);
+    document.querySelectorAll("[data-pill]").forEach((b) => b.setAttribute("aria-pressed", String(pillShow)));
+    if (!open) return;
+    const p = open.pop, t0 = p.offsetTop, h0 = p.offsetHeight, to = size(); place(to);
+    if (!reduce()) p.animate([{ top: t0 + "px", height: h0 + "px" }, { top: to.top + "px", height: to.height + "px" }], { duration: 420, easing: SPRING });
+  }
   /* One switch for everything glass: the top bar, the card and its bar. Both glass buttons (top bar, card bar) show the same state. */
   function toggleGlass() {
     glassOn = !glassOn;
@@ -340,7 +356,7 @@
   }
   const glass = (bar) => lens(bar, "zc-lg", bar.offsetWidth, bar.offsetHeight, bar.offsetHeight / 2, 2.5);
   const px = (r, rad) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: rad });
-  const pillRoom = () => { const n = document.getElementById("tnav"); return !!(open && open.card && open.card.matches("#s-steps .step[data-i]") && n && !n.hidden); };
+  const pillRoom = () => { const n = document.getElementById("tnav"); return !!(pillShow && open && open.card && open.card.matches("#s-steps .step[data-i]") && n && !n.hidden); };
   /* Tell the page which block is open (null = closed), so topicnav.js can show its progress pill. */
   const tell = () => document.dispatchEvent(new CustomEvent("zc:change", { detail: open ? open.card : null }));
   function place(r) { Object.assign(open.pop.style, px(r, "22px")); }
@@ -412,6 +428,7 @@
       const z = e.target.closest("[data-z]"); if (z) return zoomText(+z.dataset.z);
       const l = e.target.closest("[data-l]"); if (l) return setLang(l.dataset.l);
       if (e.target.closest("[data-glass]")) return toggleGlass();
+      if (e.target.closest("[data-pill]")) return togglePill();
       if (e.target.closest("[data-lay]")) return toggleLayout();
     });
     pop.addEventListener("click", (e) => {

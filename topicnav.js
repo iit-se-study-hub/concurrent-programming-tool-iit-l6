@@ -47,7 +47,7 @@ body.hdr-off .tn-bub, body.focus-on:not(.focus-bar) .tn-bub { bottom: auto; top:
   display: flex; align-items: center; gap: 12px; box-sizing: border-box; padding: 5px 6px 5px 18px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
   box-shadow: 0 6px 22px rgba(0,0,0,.18); transition: opacity .25s, transform .35s cubic-bezier(.2,.8,.2,1); pointer-events: none }
 #tn-pill.in { opacity: 1; transform: translate(-50%, 0); pointer-events: auto }
-#tn-pill[hidden] { display: none }
+#tn-pill[hidden], html.zc-nopill #tn-pill { display: none }
 #tn-pill .tn-scrub { flex: 1 1 0; min-width: 0; padding: 8px 0; cursor: default; pointer-events: none }
 #tn-pill .tn-seg { height: 8px; border-radius: 4px }
 #tn-pill .tn-pl { flex: 0 1 auto; max-width: 38%; font: 600 12px var(--f-mono, monospace); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
