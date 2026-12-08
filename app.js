@@ -435,7 +435,7 @@ function setTrack(t) {
   if (TL.length && LESSONS.includes(TL[ti])) store.set("topic-" + track, ti);
   track = t; store.set("track", t); TL = LESSONS.filter((L) => trackOf(L) === t);
   ti = Math.min(store.get("topic-" + t, t === "core" ? store.get("topic", 0) : 0), TL.length - 1);
-  buildStrip();
+  buildStrip(); paintStrip();   /* a rebuilt strip has no current or visited marks until painted */
 }
 const visited = new Set(store.get("visited", []));
 /* Used by the phone topic map (topicnav.js): unmark one topic, or clear the visited marks of the list on screen

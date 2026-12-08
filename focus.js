@@ -25,7 +25,9 @@
   css.textContent = [
     ":root { --fc-ease: cubic-bezier(.32,.72,0,1); --fc-spring: cubic-bezier(.34,1.56,.64,1); --fc-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Noto Sans Sinhala', sans-serif;",
     "  --fc-glass: color-mix(in srgb, var(--surface) 78%, transparent); --fc-fill: color-mix(in srgb, var(--fg) 7%, transparent); --fc-sep: color-mix(in srgb, var(--fg) 12%, transparent) }",
-    "body.focus-on:not(.focus-bar) header.top, body.focus-on .hdr-show { display: none !important } body.focus-on:not(.focus-bar)::before { display: none }",
+    "body.focus-on:not(.focus-bar) header.top:not(:has(> #tnav:not([hidden]))), body.focus-on:not(.focus-bar) header.top > :not(#tnav), body.focus-on .hdr-show { display: none !important } body.focus-on:not(.focus-bar)::before { display: none }" +
+    /* the topic bar (topicnav.js) stays while focusing, as with the top bar hidden; a pill at the top sits just under it */
+    "body.focus-on:not(.focus-bar):has(#tnav:not([hidden])) .fc-island:not([data-y=b]) { top: calc(env(safe-area-inset-top, 0px) + 50px) }",
     /* header button */
     ".fc-open { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; border: 0; border-radius: 999px; background: var(--accent); color: var(--surface); font: 600 14px var(--fc-font); cursor: pointer; transition: transform .25s var(--fc-spring), filter .2s }",
     ".fc-open:hover { filter: brightness(1.08) } .fc-open:active { transform: scale(.94) }",
