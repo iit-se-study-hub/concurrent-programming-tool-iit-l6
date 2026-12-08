@@ -59,7 +59,6 @@ header.top .clock > .fs button { width: 30px; height: 30px }
 .tb-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s }
 .tb-sw[aria-checked="true"] { background: var(--accent) }
 .tb-sw[aria-checked="true"]::after { transform: translateX(18px) }
-@media (min-width: 641px) { .tb-navrow { display: none !important } }
 .tb-acts .rp-open { display: inline-flex; align-items: center; gap: 6px }
 header.top .clock { flex: 0 0 auto; gap: 6px }
 header.top .clock .t { padding: 0; background: none; border: 0; font-size: 13px }
@@ -156,7 +155,7 @@ function fill() {
 const acts = d.createElement("div"); acts.className = "tb-acts";
 ["voice-btn", "reset"].forEach((id) => { const b = d.getElementById(id); if (b) acts.appendChild(b); });
 const rp = clock.querySelector(".rp-open"); if (rp) acts.appendChild(rp);
-/* Lesson buttons (phones): the floating Previous / Next bar. navtoggle.js hides it by default. */
+/* Lesson buttons: show or hide the floating Previous / Next bar (navtoggle.js), on any screen. */
 const navRow = d.createElement("div"); navRow.className = "tb-row tb-navrow";
 navRow.innerHTML = "<span>" + T("Lesson buttons") + '</span><button type="button" class="tb-sw" role="switch" aria-checked="false" aria-label="' + T("Show lesson buttons") + '"></button>';
 const sw = navRow.querySelector(".tb-sw");
