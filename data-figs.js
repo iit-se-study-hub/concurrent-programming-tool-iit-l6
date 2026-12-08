@@ -67,7 +67,7 @@ const FIGS = {
   "visibility-0": ["Reentrant: one master key opens both doors of the same lock, and the count goes to 2.", "Reentrant: එකම lock එකේ දොරවල් දෙකම එක master key එකකින් අරින්න පුළුවන්, count එක 2 වෙනවා."],
   "multislot-3": ["Backpressure: the fast baker must wait while the conveyor is full.", "Backpressure: conveyor එක full නම් වේගවත් baker ට wait කරන්න වෙනවා."],
   "rw-5": ["Writer starvation: readers keep walking in, so the writer never gets a turn.", "Writer starvation: readers දිගටම ඇතුල් වෙන නිසා writer ට කවදාවත් වාරයක් ලැබෙන්නේ නෑ."],
-  "semuse-1": ["Signalling with Semaphore(0): the runner can't go until the baton (release()) arrives.", "Semaphore(0) එකෙන් signal කිරීම: baton එක (release()) එනකම් runner ට යන්න බෑ."],
+  "semuse-1": ["Signalling with Semaphore(0): the waiting runner calls acquire(), the runner with the baton (the permit) calls release().", "Semaphore(0) එකෙන් signal කිරීම: බලන් ඉන්න runner acquire() call කරනවා, baton එක (permit එක) ගෙනෙන runner release() call කරනවා."],
   "b-exceptions-4": ["ExecutionException is only a wrapper; getCause() lifts out the real error.", "ExecutionException කියන්නේ wrapper එකක් විතරයි; getCause() එකෙන් ඇත්ත error එක එළියට ගන්නවා."],
   "b-lambdas-1": ["A lambda: () are the parameters, -> means \"does\", the right side is the body.", "Lambda එකක්: () කියන්නේ parameters, -> කියන්නේ \"කරනවා\", දකුණු පැත්ත body එක."],
   "b-lambdas-4": ["A lambda can't use the changing loop i; copy it into a final n first.", "වෙනස් වෙන loop i එක lambda එකට ගන්න බෑ; මුලින්ම ඒක final n එකකට copy කරන්න."],
