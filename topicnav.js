@@ -80,6 +80,8 @@ body.hdr-off .tn-bub, body.focus-on:not(.focus-bar) .tn-bub { bottom: auto; top:
 .tn-st .k { flex: 0 0 auto; font: 11px var(--f-mono, monospace); color: var(--muted); min-width: 18px }
 .tn-st .here { margin-left: auto; flex: 0 0 auto; font: 600 10.5px var(--f-mono, monospace); color: var(--accent); text-transform: uppercase; letter-spacing: .05em }
 @keyframes tn-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 55%, transparent) } 100% { box-shadow: 0 0 0 10px transparent } }
+.tn-bm { flex: 0 0 auto; display: inline-grid; color: var(--accent) }   /* topic has bookmarked points (CP's #strip .seg.bm) */
+.tn-bm svg { width: 13px; height: 13px; fill: currentColor; stroke: none }
 @media (prefers-reduced-motion: reduce) { .tn-st.cur::before { animation: none } .tn-sheet, .tn-back { transition: none } }
 `;
 document.head.appendChild(st);
@@ -93,7 +95,7 @@ function read() {
     if (i === 0 || b.classList.contains("lecstart")) g++;
     const group = cut > 0 ? full.slice(0, cut) : "";
     return { el: b, g, group: /^L\d+$/.test(group) ? "Lecture " + group.slice(1) : group, title: cut > 0 ? full.slice(cut + 3) : full,
-      cur: b.classList.contains("cur"), done: b.classList.contains("done") };
+      cur: b.classList.contains("cur"), done: b.classList.contains("done"), bm: b.classList.contains("bm") };
   });
 }
 const curIndex = () => Math.max(0, topics.findIndex((t) => t.cur));
@@ -171,7 +173,7 @@ function paintMap() {
   map.innerHTML = groups.map((ix, g) => `<section class="tn-ln" style="--c:${LINES[g % LINES.length]}"><h3>${esc(topics[ix[0]].group || "Topics")}</h3>${ix.map((i) => {
     const t = topics[i];
     const un = t.done && api ? `<button type="button" class="tn-un" data-un="${i}" title="Unmark as visited" aria-label="Unmark ${esc(t.title)} as visited"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : "";
-    return `<div class="tn-st${t.cur ? " cur" : t.done ? " done" : ""}"><button type="button" class="tn-go" data-i="${i}"${t.cur ? ' aria-current="true"' : ""}><span class="k">${i + 1}</span><span>${esc(t.title)}</span>${t.cur ? '<span class="here">You are here</span>' : ""}</button>${un}</div>`;
+    return `<div class="tn-st${t.cur ? " cur" : t.done ? " done" : ""}"><button type="button" class="tn-go" data-i="${i}"${t.cur ? ' aria-current="true"' : ""}><span class="k">${i + 1}</span><span>${esc(t.title)}</span>${t.bm ? '<span class="tn-bm" title="Has bookmarked points" aria-label="Has bookmarked points"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg></span>' : ""}${t.cur ? '<span class="here">You are here</span>' : ""}</button>${un}</div>`;
   }).join("")}</section>`).join("");
   const rs = sheet.querySelector(".tn-reset");
   rs.hidden = !api || !topics.some((t) => t.done);

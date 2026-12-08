@@ -459,7 +459,8 @@ function buildStrip() {
   $("strip").querySelectorAll(".seg").forEach((b) => b.onclick = () => go(+b.dataset.i));
 }
 function paintStrip() {
-  $("strip").querySelectorAll(".seg").forEach((b, i) => { b.classList.toggle("cur", i === ti); b.classList.toggle("done", visited.has(TL[i].id) && i !== ti); });
+  const bm = new Set(Object.entries(marks).filter(([, m]) => m && !m.x).map(([k]) => k.split("|")[0]));
+  $("strip").querySelectorAll(".seg").forEach((b, i) => { b.classList.toggle("cur", i === ti); b.classList.toggle("done", visited.has(TL[i].id) && i !== ti); b.classList.toggle("bm", bm.has(TL[i].id)); });
   const cur = $("strip").querySelector(".seg.cur"); if (cur) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 function renderTopic() {
@@ -493,7 +494,7 @@ function renderSteps() {
     const setup = p.setup ? `<div class="setup"><b>${tr("The situation")}</b>${mdl(p.setup)}</div>` : "";
     const why = p.why ? `<div class="why"><b>${tr("Why it matters")}</b>${md(autolink(p.why))}</div>` : "";
     const body = setup + (p.k === "chk" ? `<div>${mdl(p.q)}</div><div class="ans" hidden>${mdl(p.a)}</div><button class="btn sm reveal" style="margin-top:8px">${tr("Show answer")}</button>` : mdl(p.t)) + why;
-    return `<article class="${cls}" data-i="${i}" data-say><div class="sh"><span class="chip layer">${tr(LAYER[p.k])}</span>${p.extra ? `<span class="extra" title="${tr("My own explanation or trick. Not printed on the slide, but the linked page backs the idea.")}">${tr("extra")}</span>` : ""}<span class="srcwrap">${srcBtns(p.src)}</span>${ttsBtn()}</div><div class="body">${body}${ptFigure(p.fig, L.title)}</div></article>`;
+    return `<article class="${cls}" data-i="${i}" data-say><div class="sh"><span class="chip layer">${tr(LAYER[p.k])}</span>${p.extra ? `<span class="extra" title="${tr("My own explanation or trick. Not printed on the slide, but the linked page backs the idea.")}">${tr("extra")}</span>` : ""}<span class="srcwrap">${srcBtns(p.src)}</span>${ttsBtn()}${bmBtn(L, i)}</div><div class="body">${body}${ptFigure(p.fig, L.title)}</div></article>`;
   }).join("");
   $("s-steps").querySelectorAll(".step").forEach((el) => el.addEventListener("click", (e) => {
     if (e.target.closest(".reveal")) { const a = el.querySelector(".ans"); a.hidden = !a.hidden; e.target.textContent = tr(a.hidden ? "Show answer" : "Hide answer"); return; }
@@ -568,7 +569,7 @@ $("go").onclick = toggleTimer;
 $("reset").onclick = () => { running = false; clearInterval(tick); elapsed = 0; store.set("elapsed", 0); paintGo(); paintClock(); };
 
 /* ── Modes ── */
-const VIEWS = ["learn", "cheat", "drill", "code", "play", "exam", "words"];
+const VIEWS = ["learn", "cheat", "drill", "code", "play", "exam", "words", "marks"];
 function setMode(m) {
   if (!["learn", "recall", "basics", "ict", ...VIEWS].includes(m)) m = "learn";
   const before = track;
@@ -587,6 +588,7 @@ function setMode(m) {
   if (m === "play") renderPlay();
   if (m === "exam") renderExam();
   if (m === "words") renderWords();
+  if (m === "marks") renderMarks();
 }
 document.querySelectorAll(".modes button").forEach((b) => b.onclick = () => setMode(b.dataset.mode));
 
@@ -687,6 +689,95 @@ function optOrder(q) {
 let mcqState = store.get("mcq", {});
 if (!mcqState || typeof mcqState !== "object") mcqState = {};
 const saveMcq = (replace) => { store.set("mcq", mcqState); syncMcq(replace); };
+
+/* ── Bookmarks: lesson points saved for later (Bookmarks tab) ──
+   marks["<lesson id>|<point index>"] = { at, s: start of the point's text, k: kind } or { at, x: 1 } once removed.
+   A removal is kept with its time so synced devices agree (newest change wins, see api/sync.js).
+   s finds the point again if a later edit moves it to another index. */
+let marks = store.get("marks", {});
+if (!marks || typeof marks !== "object") marks = {};
+const plain = (t) => String(t || "").replace(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, "$1").replace(/[«»]/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*_#>]|<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+const ptText = (p) => plain(p.k === "chk" ? p.q : p.t);
+const markKey = (L, i) => L.id + "|" + i;
+const isMarked = (L, i) => { const m = marks[markKey(L, i)]; return !!(m && !m.x); };
+const bmSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg>';
+const bmBtn = (L, i) => { const on = isMarked(L, i), l = tr(on ? "Remove bookmark (B)" : "Bookmark this point (B)");
+  return `<button class="tts bm-btn" type="button" data-bm="${esc(markKey(L, i))}" aria-pressed="${on}" aria-label="${l}" title="${l}">${bmSvg}</button>`; };
+function toggleMark(key) {
+  const [id, n] = key.split("|"), L = LESSONS.find((x) => x.id === id), p = L && L.pts[+n]; if (!p) return;
+  const on = !isMarked(L, +n);
+  marks[key] = on ? { at: Date.now(), s: ptText(p).slice(0, 140), k: p.k } : { at: Date.now(), x: 1 };
+  store.set("marks", marks); syncMcq();
+  if (navigator.vibrate) try { navigator.vibrate(on ? 12 : 6); } catch (e) {}
+  paintMarks();
+}
+/* Every live bookmark, with the point it points at now (j = -1 when it can no longer be found). */
+function markList() {
+  return Object.entries(marks).filter(([, m]) => m && !m.x).map(([key, m]) => {
+    const [id, n] = key.split("|"), L = LESSONS.find((x) => x.id === id);
+    let j = -1;
+    if (L) {
+      const head = plain(m.s).slice(0, 40), at = L.pts[+n];
+      if (at && (!head || ptText(at).startsWith(head))) j = +n;
+      else { j = head ? L.pts.findIndex((p) => ptText(p).startsWith(head)) : -1; if (j < 0 && at) j = +n; }   /* other language: trust the index */
+    }
+    return { key, m, L, j };
+  });
+}
+/* Repaint everything that shows bookmarks: the buttons (also the copy in the point pop-up), the tab count, the topic strip and the tab itself. */
+function paintMarks() {
+  document.querySelectorAll("[data-bm]").forEach((b) => {
+    const [id, n] = b.dataset.bm.split("|"), L = LESSONS.find((x) => x.id === id); if (!L) return;
+    const on = isMarked(L, +n), l = tr(on ? "Remove bookmark (B)" : "Bookmark this point (B)");
+    b.setAttribute("aria-pressed", String(on)); b.title = l; b.setAttribute("aria-label", l);
+  });
+  const n = markList().length, c = $("m-marks") && $("m-marks").querySelector(".bm-n");
+  if (c) { c.textContent = n ? String(n) : ""; c.hidden = !n; }
+  if (TL.length) paintStrip();
+  if (mode === "marks") renderMarks();
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-bm]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation(); toggleMark(b.dataset.bm);
+}, true);
+let marksSort = store.get("marksSort", "topic"), marksFull = false;
+function renderMarks() {
+  const list = markList(), box = $("bm-list");
+  $("bm-count").textContent = list.length === 1 ? tr("1 point") : tr("{0} points", list.length);
+  document.querySelectorAll("#bm-sort button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === marksSort)));
+  $("bm-full").textContent = tr(marksFull ? "Show short" : "Read all in full");
+  $("bm-full").hidden = !list.length;
+  if (!list.length) { box.innerHTML = `<div class="bm-empty">${bmSvg}<b>${tr("Save points to come back to")}</b><p>${tr("Tap the bookmark button on any lesson point, or press B on the point you are on. Saved points show up here.")}</p></div>`; return; }
+  const card = ({ key, m, L, j }) => {
+    const p = L && j >= 0 ? L.pts[j] : null, lessonNo = L ? LESSONS.filter((x) => trackOf(x) === trackOf(L)).indexOf(L) + 1 : "";
+    const head = L ? `${lessonNo} ${esc(SHORT[L.id] || L.title)} · ${tr(LAYER[p ? p.k : m.k] || "")}` : tr("Lesson removed");
+    const body = p ? (p.k === "chk" ? mdl(p.q) : mdl(p.t)) : `<p>${esc(m.s)}</p><p class="bm-gone">${tr("This point was moved or removed.")}</p>`;
+    const fig = p && p.fig ? `<img class="bm-th" src="${esc(p.fig.img)}" alt="" loading="lazy">` : "";
+    return `<div class="bm-card${p ? "" : " gone"}" ${p ? `data-open="${esc(L.id)}|${j}" role="button" tabindex="0"` : ""}>${fig}<div class="bm-main"><div class="bm-h">${head}</div><div class="bm-t">${body}</div></div><button type="button" class="bm-x" data-unmark="${esc(key)}" aria-label="${tr("Remove bookmark")}" title="${tr("Remove bookmark")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+  };
+  box.classList.toggle("full", marksFull);
+  if (marksSort === "new") { box.innerHTML = list.sort((a, b) => b.m.at - a.m.at).map(card).join(""); return; }
+  const order = (x) => (x.L ? LESSONS.indexOf(x.L) * 1000 + Math.max(0, x.j) : 1e9);
+  list.sort((a, b) => order(a) - order(b));
+  const wks = [...new Set(LESSONS.map((L) => L.wk))];
+  let html = "", wk = null;
+  list.forEach((x) => {
+    const w = x.L ? x.L.wk : "?";
+    if (w !== wk) { wk = w; const c = ["#3B82F6", "#14B8A6", "#F59E0B", "#A855F7", "#F97316", "#22C55E", "#EC4899", "#06B6D4"][Math.max(0, wks.indexOf(w)) % 8]; html += `<h3 class="bm-wk" style="--c:${c}">${esc(x.L ? WEEKS[w] : tr("Other"))}</h3>`; }
+    html += card(x);
+  });
+  box.innerHTML = html;
+}
+$("bm-list").addEventListener("click", (e) => {
+  const x = e.target.closest("[data-unmark]");
+  if (x) { marks[x.dataset.unmark] = { at: Date.now(), x: 1 }; store.set("marks", marks); syncMcq(); paintMarks(); return; }
+  if (e.target.closest("a, button, .term, [data-img]")) return;
+  const c = e.target.closest("[data-open]"); if (!c) return;
+  const [id, j] = c.dataset.open.split("|"); REHEARSAL_SEARCH.open(id, +j);
+});
+$("bm-list").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-open]")) { e.preventDefault(); e.target.click(); } });
+document.querySelectorAll("#bm-sort button").forEach((b) => b.onclick = () => { marksSort = b.dataset.s; store.set("marksSort", marksSort); renderMarks(); });
+$("bm-full").onclick = () => { marksFull = !marksFull; renderMarks(); };
 /* Owner devices joined with ?akid=owner-… (ask.js) share drill progress through /api/sync: answers made on any of
    them show on all. Everyone else keeps progress on this device only, as before. */
 const syncId = () => { try { const u = localStorage.getItem("ak:uid") || ""; return /^owner-[a-z0-9-]{4,34}$/.test(u) ? u : ""; } catch (e) { return ""; } };
@@ -702,9 +793,10 @@ async function syncNow() {
   const replace = syncReplace; syncReplace = false;
   try {
     const r = await fetch("/api/sync", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
-      body: JSON.stringify({ uid: syncId(), app: "cp", mcq: mcqState, epoch: store.get("mcqEpoch", 0), replace }) });
+      body: JSON.stringify({ uid: syncId(), app: "cp", mcq: mcqState, marks, epoch: store.get("mcqEpoch", 0), replace }) });
     if (!r.ok) return;
     const j = await r.json(), got = j.mcq || {}; store.set("mcqEpoch", +j.epoch || 0);
+    if (j.marks && JSON.stringify(j.marks) !== JSON.stringify(marks)) { marks = j.marks; store.set("marks", marks); paintMarks(); }
     if (JSON.stringify(got) !== JSON.stringify(mcqState)) {
       mcqState = got; store.set("mcq", mcqState);
       if ((mode === "drill" || mode === "ict") && !document.querySelector("#qa-opts .opt.ok, #qa-opts .opt:focus")) renderDrill();
@@ -908,6 +1000,7 @@ document.addEventListener("keydown", (e) => {
   if (mode === "learn" || mode === "recall" || mode === "basics") {
     if (e.key === " " || e.key === "PageDown") { if (e.target.closest("button") && e.key === " ") return; nextPoint(); e.preventDefault(); }
     else if (e.key === "PageUp") { prevPoint(); e.preventDefault(); }
+    else if ((e.key === "b" || e.key === "B") && !e.ctrlKey && !e.metaKey && !e.altKey) { toggleMark(markKey(TL[ti], pi)); e.preventDefault(); }
     else if (e.key === "ArrowRight") { go(ti + 1); e.preventDefault(); }
     else if (e.key === "ArrowLeft") { go(ti - 1); e.preventDefault(); }
   } else if (mode === "drill" || mode === "ict") {
@@ -949,5 +1042,5 @@ document.querySelectorAll("#lang button").forEach((b) => b.onclick = () => {
   scrollTo({ top: y });
 });
 
-setTrack(mode === "basics" ? "basics" : mode === "learn" ? "core" : track); paintLevel(); paintDock(); paintGo(); paintClock(); paintLang(); renderTopic(); setMode(mode);
+setTrack(mode === "basics" ? "basics" : mode === "learn" ? "core" : track); paintLevel(); paintDock(); paintGo(); paintClock(); paintLang(); renderTopic(); setMode(mode); paintMarks();
 })();
