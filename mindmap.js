@@ -216,7 +216,17 @@
     }
     hover(root, null, null); tip.classList.remove("on");
   }
+  /* Touch has no hover: the first tap on a lesson lights up its connections (with a "tap again" hint), a second tap on
+     the same lesson opens its panel. Tapping a line shows why it connects; tapping empty space clears it. */
+  let touchTap = false, tapId = "";
+  function touchHint(root, n) {
+    const tip = root.querySelector(".mm-tip"), r = root.querySelector(".mm-wrap").getBoundingClientRect(), b = n.querySelector(".mm-pill").getBoundingClientRect();
+    tip.innerHTML = `<b>${esc(tr(NAME[n.dataset.id]))}</b>${tr("Tap again for details")}`;
+    tip.style.left = Math.min(r.width - 300, Math.max(8, b.left - r.left)) + "px"; tip.style.top = (b.bottom - r.top + 8) + "px";
+    tip.classList.add("on");
+  }
   function wire(root) {
+    root.addEventListener("pointerdown", (e) => { touchTap = e.pointerType === "touch"; }, true);
     root.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch" && e.target.closest(".mm-svg")) hoverAt(root, e); });
     root.addEventListener("pointerleave", () => { hover(root, null, null); const t = root.querySelector(".mm-tip"); if (t) t.classList.remove("on"); });
     root.addEventListener("pointerout", (e) => { if (e.target.closest && e.target.closest(".mm-svg") && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".mm-svg"))) { hover(root, null, null); root.querySelector(".mm-tip").classList.remove("on"); } });
@@ -226,6 +236,12 @@
       const q = t.closest("[data-ict]"); if (q) { window.REHEARSAL_MAPCTX && REHEARSAL_MAPCTX.openIct(q.dataset.ict); return; }
       if (t.closest(".mm-close")) { sel = ""; paint(); return; }
       if (t.closest(".mm-focus")) { focus = !focus; paint(); return; }
+      if (touchTap && t.closest(".mm-svg")) {
+        const g = t.closest(".mm-n");
+        if (!g) { tapId = ""; if (t.closest(".mm-eh")) hoverAt(root, e); else { hover(root, null, null); root.querySelector(".mm-tip").classList.remove("on"); } return; }
+        if (tapId !== g.dataset.id) { tapId = g.dataset.id; hoverAt(root, { target: g }); touchHint(root, g); return; }
+        tapId = ""; hover(root, null, null); root.querySelector(".mm-tip").classList.remove("on");
+      }
       const n = t.closest("[data-id]"); if (!n) return;
       const fromList = !n.closest(".mm-svg") && !n.closest(".mm-panel");
       if (n.closest(".mm-panel")) { sel = n.dataset.id; paint(); }
