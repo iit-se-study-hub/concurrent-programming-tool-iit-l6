@@ -694,8 +694,11 @@ const saveMcq = (replace) => { store.set("mcq", mcqState); syncMcq(replace); };
    marks["<lesson id>|<point index>"] = { at, s: start of the point's text, k: kind } or { at, x: 1 } once removed.
    A removal is kept with its time so synced devices agree (newest change wins, see api/sync.js).
    s finds the point again if a later edit moves it to another index. */
-let marks = store.get("marks", {});
-if (!marks || typeof marks !== "object") marks = {};
+/* Stored as "bookmarks": the name "marks" was already taken by the drill's own marks (cleared by "Reset all"). */
+const okMark = (k, m) => /^[A-Za-z0-9_-]{1,40}\|\d{1,3}$/.test(k) && m && typeof m === "object" && +m.at > 0;
+let marks = store.get("bookmarks", {});
+if (!marks || typeof marks !== "object" || Array.isArray(marks)) marks = {};
+for (const k of Object.keys(marks)) if (!okMark(k, marks[k])) delete marks[k];
 const plain = (t) => String(t || "").replace(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, "$1").replace(/[«»]/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*_#>]|<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 const ptText = (p) => plain(p.k === "chk" ? p.q : p.t);
 const markKey = (L, i) => L.id + "|" + i;
@@ -707,13 +710,13 @@ function toggleMark(key) {
   const [id, n] = key.split("|"), L = LESSONS.find((x) => x.id === id), p = L && L.pts[+n]; if (!p) return;
   const on = !isMarked(L, +n);
   marks[key] = on ? { at: Date.now(), s: ptText(p).slice(0, 140), k: p.k } : { at: Date.now(), x: 1 };
-  store.set("marks", marks); syncMcq();
+  store.set("bookmarks", marks); syncMcq();
   if (navigator.vibrate) try { navigator.vibrate(on ? 12 : 6); } catch (e) {}
   paintMarks();
 }
 /* Every live bookmark, with the point it points at now (j = -1 when it can no longer be found). */
 function markList() {
-  return Object.entries(marks).filter(([, m]) => m && !m.x).map(([key, m]) => {
+  return Object.entries(marks).filter(([k, m]) => okMark(k, m) && !m.x).map(([key, m]) => {
     const [id, n] = key.split("|"), L = LESSONS.find((x) => x.id === id);
     let j = -1;
     if (L) {
@@ -751,7 +754,7 @@ function renderMarks() {
   const card = ({ key, m, L, j }) => {
     const p = L && j >= 0 ? L.pts[j] : null, lessonNo = L ? LESSONS.filter((x) => trackOf(x) === trackOf(L)).indexOf(L) + 1 : "";
     const head = L ? `${lessonNo} ${esc(SHORT[L.id] || L.title)} · ${tr(LAYER[p ? p.k : m.k] || "")}` : tr("Lesson removed");
-    const body = p ? (p.k === "chk" ? mdl(p.q) : mdl(p.t)) : `<p>${esc(m.s)}</p><p class="bm-gone">${tr("This point was moved or removed.")}</p>`;
+    const body = p ? (p.k === "chk" ? mdl(p.q) : mdl(p.t)) : `<p>${esc(m.s || "")}</p><p class="bm-gone">${tr("This point was moved or removed.")}</p>`;
     const fig = p && p.fig ? `<img class="bm-th" src="${esc(p.fig.img)}" alt="" loading="lazy">` : "";
     return `<div class="bm-card${p ? "" : " gone"}" ${p ? `data-open="${esc(L.id)}|${j}" role="button" tabindex="0"` : ""}>${fig}<div class="bm-main"><div class="bm-h">${head}</div><div class="bm-t">${body}</div></div><button type="button" class="bm-x" data-unmark="${esc(key)}" aria-label="${tr("Remove bookmark")}" title="${tr("Remove bookmark")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
   };
@@ -770,7 +773,7 @@ function renderMarks() {
 }
 $("bm-list").addEventListener("click", (e) => {
   const x = e.target.closest("[data-unmark]");
-  if (x) { marks[x.dataset.unmark] = { at: Date.now(), x: 1 }; store.set("marks", marks); syncMcq(); paintMarks(); return; }
+  if (x) { marks[x.dataset.unmark] = { at: Date.now(), x: 1 }; store.set("bookmarks", marks); syncMcq(); paintMarks(); return; }
   if (e.target.closest("a, button, .term, [data-img]")) return;
   const c = e.target.closest("[data-open]"); if (!c) return;
   const [id, j] = c.dataset.open.split("|"); REHEARSAL_SEARCH.open(id, +j);
@@ -796,7 +799,7 @@ async function syncNow() {
       body: JSON.stringify({ uid: syncId(), app: "cp", mcq: mcqState, marks, epoch: store.get("mcqEpoch", 0), replace }) });
     if (!r.ok) return;
     const j = await r.json(), got = j.mcq || {}; store.set("mcqEpoch", +j.epoch || 0);
-    if (j.marks && JSON.stringify(j.marks) !== JSON.stringify(marks)) { marks = j.marks; store.set("marks", marks); paintMarks(); }
+    if (j.marks && typeof j.marks === "object" && JSON.stringify(j.marks) !== JSON.stringify(marks)) { marks = j.marks; store.set("bookmarks", marks); paintMarks(); }
     if (JSON.stringify(got) !== JSON.stringify(mcqState)) {
       mcqState = got; store.set("mcq", mcqState);
       if ((mode === "drill" || mode === "ict") && !document.querySelector("#qa-opts .opt.ok, #qa-opts .opt:focus")) renderDrill();
