@@ -422,11 +422,12 @@ select { font: inherit; font-size: 13.5px; border: 1px solid var(--line); backgr
 .words .ws { grid-row: 1 / span 2; grid-column: 2; align-self: start }
 
 /* Blocks split into short lines; a new sentence gets a little extra space */
-.ln { display: block }
+.ln { display: block; text-wrap: balance }
 .ln.sb { margin-top: .45em }
 /* Items of a " · " list: one per line with a bullet; a wrapped item's next line lines up under its text */
 .ln.li, .ln.lic { padding-left: 1.1em; position: relative }
 .ln.li::before { content: "•"; position: absolute; left: .25em; color: var(--muted) }
+.ln.li.nb::before { content: none }
 
 /* Read aloud */
 .tts { flex: 0 0 auto; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); vertical-align: middle; margin-left: 4px; text-transform: none; letter-spacing: 0 }

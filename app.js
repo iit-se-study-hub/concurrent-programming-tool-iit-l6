@@ -60,6 +60,8 @@ const unesc = (s) => s.replace(/&quot;/g, "\"").replace(/&lt;/g, "<").replace(/&
 function md(s) {
   let h = esc(s);
   h = h.replace(/«([^»]*)»/g, (m, c) => { const b = fmtCode(unesc(c)); return b ? "<code class=\"cblk\">" + esc(b).replace(/\n/g, "<br>") + "</code>" : "<code>" + c + "</code>"; });
+  /* a code block is its own full-width box: brackets or a "." around it would be left alone on a line */
+  h = h.replace(/\((<code class="cblk">[\s\S]*?<\/code>)\)/g, "$1").replace(/(<code class="cblk">[\s\S]*?<\/code>)\s*[.,;]/g, "$1");
   h = h.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, label, key) => {
     const k = (key || label).toLowerCase();
     return WORDS[k] ? `<span class="term" tabindex="0" data-k="${esc(k)}">${label}</span>` : label;
@@ -87,11 +89,12 @@ function cuts(s, test) {
   return out.filter(Boolean);
 }
 const ABBR = /(e\.g|i\.e|etc|vs|approx)$/i;
-const JOIN = / (and|or|but|so|which|because|then|while|unless|until|gives|keeps|means) /y;
+const JOIN = / (and|or|but|so|which|because|then|while|unless|until|gives|keeps|means|that|when|if|instead|even|before|after|whose|where|than|since|without) /y;
 function breakAt(t, i) {
+  if (t[i] === "," && /\d/.test(t[i - 1]) && /\d/.test(t[i + 2] || "")) return 0;
   if ((t[i] === "," || t[i] === ":") && t[i + 1] === " ") return 2;
   if (t[i] === "»" && t[i + 1] === " ") return 2;
-  if (t[i] === " " && t[i + 1] === "(") return 1;
+  if (t[i] === " " && (t[i + 1] === "(" || t[i + 1] === "→")) return 1;
   if (t[i] === " " && t[i + 1] === "«") { const e = t.indexOf("»", i); if (e - i > 24) return 1; }
   JOIN.lastIndex = i; if (JOIN.test(t)) return 1;
   return 0;
@@ -105,28 +108,34 @@ function splitLines(s, tight) {
       lines._next = false; splitLines(para.trim()).forEach((l, k) => lines.push({ t: l.t, s: k ? l.s : gap, li: ind ? "lic" : l.li }));
       lines._next = false; return;
     }
-    const sentences = cuts(para, (t, i) => (".?!".includes(t[i]) && t[i + 1] === " " && /[A-Z«*"(0-9඀-෿\[]/.test(t[i + 2] || "") && !ABBR.test(t.slice(Math.max(0, i - 5), i))) ? 2 : 0);
+    const sentences = cuts(para, (t, i) => (".?!".includes(t[i]) && t[i + 1] === " " && /[A-Z«*"(0-9඀-෿\[]/.test(t[i + 2] || "") && !ABBR.test(t.slice(Math.max(0, i - 5), i)) && !/(^|[.?!:·]\s+)\d{1,2}$/.test(t.slice(0, i))) ? 2 : 0);
     sentences.forEach((sen) => {
       let items = cuts(sen, (t, i) => t.startsWith(" · ", i) ? 3 : 0).map((x) => x.replace(/\s*·$/, ""));
       const list = items.length > 1;
       let intro = null;
       if (list && /:$/.test(items[0])) intro = items.shift();
-      else if (list) { const head = cuts(items[0], (t, i) => (t[i] === ":" && t[i + 1] === " ") ? 2 : 0); if (head.length > 1) { intro = head[0]; items[0] = head.slice(1).join(" "); } }
+      /* "Phase 0: 3 · Phase 1: 3" is a list of label: value items, not a heading */
+      else if (list && items.slice(1).filter((it) => /^[^:«]{1,25}: /.test(it)).length * 2 < items.length - 1) { const head = cuts(items[0], (t, i) => (t[i] === ":" && t[i + 1] === " ") ? 2 : 0); if (head.length > 1) { intro = head[0]; items[0] = head.slice(1).join(" "); } }
       const push = (t, li) => { lines.push({ t, s: lines._next, li }); lines._next = false; };
       const fill = (text, li) => {
         let first = true;
         const max = li ? LINE_MAX + 10 : LINE_MAX;
+        /* "1. …" items need no bullet: the number is the marker */
+        const cls = () => li && (first ? (/^\d{1,2}\. /.test(text) ? "li nb" : "li") : "lic");
         cuts(text, (t, i) => (t[i] === ";" && t[i + 1] === " ") ? 2 : 0).forEach((cl) => {
-          let cur = "";
+          let cur = "", from = lines.length;
           cuts(cl, breakAt).forEach((part) => {
             /* A long «name»: heading would fill the line and leave its ":" alone on the next one: show the
                name by itself and its description on the lines below */
             const lead = !cur && /^«[^»]*»:$/.test(part) && visLen(part) > 26;
-            if (lead) { push(part.slice(0, -1), li && (first ? "li" : "lic")); first = false; return; }
-            if (cur && !/^«[^»]*»$/.test(cur) && visLen(cur + " " + part) > max) { push(cur, li && (first ? "li" : "lic")); first = false; cur = part; }
+            if (lead) { push(part.slice(0, -1), cls()); first = false; from = lines.length; return; }
+            /* a word or two ("flag", "and") never sits on a line by itself */
+            if (cur && !/^«[^»]*»$/.test(cur) && visLen(cur) >= 10 && visLen(cur + " " + part) > max) { push(cur, cls()); first = false; cur = part; }
             else cur = cur ? cur + " " + part : part;
           });
-          if (cur) { push(cur, li && (first ? "li" : "lic")); first = false; }
+          const last = lines[lines.length - 1];
+          if (cur && lines.length > from && visLen(cur) < 10 && visLen(last.t + " " + cur) <= max + 12) last.t += " " + cur;
+          else if (cur) { push(cur, cls()); first = false; }
         });
       };
       if (intro) fill(intro, false);
