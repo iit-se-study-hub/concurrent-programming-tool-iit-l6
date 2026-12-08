@@ -54,7 +54,7 @@ if (typeof SI_UI !== "undefined") Object.assign(SI_UI, {
 const SKIP = new Set(["mcqEpoch", "marks", "focus"]);               /* sync epoch, legacy, a live focus session */
 const PLACE = /^(track|topic|topic-.*|mode|code|exam|pgTab|cheatAt)$/; /* where you are: the sender's wins */
 const DRAW = /^(pad:|ink:)/;
-const OTHER = ["zcScale", "zcPill", "zcLayout", "zcGlass", "rehearsal:nav-off"];   /* shared prefs outside cpr: */
+const OTHER = ["zcScale", "zcPill", "zcLayout", "zcGlass", "rehearsal:nav-off", "rehearsal:one-pane"];   /* shared prefs outside cpr: */
 const J = (s, def) => { try { return s == null ? def : JSON.parse(s); } catch (e) { return def; } };
 
 function collect(draw) {

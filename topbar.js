@@ -161,7 +161,14 @@ navRow.innerHTML = "<span>" + T("Lesson buttons") + '</span><button type="button
 const sw = navRow.querySelector(".tb-sw");
 const paintSw = () => { const N = window.REHEARSAL_NAV; navRow.hidden = !N; if (N) sw.setAttribute("aria-checked", String(!N.off)); };
 sw.addEventListener("click", () => { const N = window.REHEARSAL_NAV; if (N) { N.set(!N.off); paintSw(); } });
-spop.append(...rows, navRow, acts, prefs); fill(); paintSw(); set.append(sbtn, spop);
+/* Lesson layout: Split = the topic beside its points (default); Full = one wide column, each picture beside its text. */
+const paneRow = d.createElement("div"); paneRow.className = "tb-row tb-panerow";
+paneRow.innerHTML = "<span>" + T("Layout") + '</span><div class="lang" role="group" aria-label="' + T("Lesson layout") + '"><button type="button" data-pane="0" title="' + T("Topic beside its points") + '">' + T("Split") + '</button><i aria-hidden="true"></i><button type="button" data-pane="1" title="' + T("One wide column, pictures beside the text") + '">' + T("Full") + "</button></div>";
+const html = d.documentElement;
+const paintPane = () => { const on = html.classList.contains("one-pane"); paneRow.querySelectorAll("[data-pane]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.pane === "1") === on))); };
+paneRow.addEventListener("click", (e) => { const b = e.target.closest("[data-pane]"); if (!b) return; const on = b.dataset.pane === "1"; html.classList.toggle("one-pane", on); try { localStorage.setItem("rehearsal:one-pane", on ? "1" : "0"); } catch (x) {} paintPane(); });
+paneRow.hidden = !d.querySelector(".stage");
+spop.append(...rows, navRow, paneRow, acts, prefs); fill(); paintSw(); paintPane(); set.append(sbtn, spop);
 
 /* ── Timer chip: time + round play/pause ── */
 const go = d.getElementById("go"), total = d.getElementById("total");

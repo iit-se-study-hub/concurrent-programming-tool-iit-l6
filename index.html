@@ -14,6 +14,7 @@
 /* Set the saved theme before anything paints, so there is no flash of the wrong colours. White is the default. */
 (function () { var t = "light"; try { var v = JSON.parse(localStorage.getItem("cpr:theme")); if (v === "blue" || v === "oled" || v === "light") t = v; } catch (e) {} document.documentElement.setAttribute("data-theme", t); })();
 /* after "Continue on another device" merged and reloaded: keep the page hidden until handoff.js plays the wave in (3 s safety net) */
+(function () { try { if (localStorage.getItem("rehearsal:one-pane") === "1") document.documentElement.classList.add("one-pane"); } catch (e) {} })();
 (function () { try { if (sessionStorage.getItem("cpr:ho-land")) { var h = document.documentElement; h.classList.add("ho-land"); setTimeout(function () { h.classList.remove("ho-land"); }, 3000); } } catch (e) {} })();
 /* Vercel Web Analytics (the plain-HTML form of @vercel/analytics). Only the Vercel site serves /_vercel/insights,
    so it is skipped on the claude.ai Artifact and the local preview. Cookieless page-view counts. */
@@ -102,6 +103,14 @@ main { padding-block: 20px 48px }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 24px; align-items: start }
 .stage > * { min-width: 0 }
 @media (max-width: 860px) { .stage { grid-template-columns: minmax(0, 1fr) } }
+/* One-pane lessons (Settings): the topic and its points in one centred column, as on phones */
+html.one-pane .stage { grid-template-columns: minmax(0, 1fr); max-width: 1180px; margin: 0 auto }
+/* ...and a point with a picture puts the picture on the left and its text on the right, using the full width */
+@media (min-width: 761px) {
+  html.one-pane #s-steps .step .body:has(> figure.ptimg) { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 26px; align-items: start }
+  html.one-pane #s-steps .step .body:has(> figure.ptimg) > * { grid-column: 2 }
+  html.one-pane #s-steps .step .body:has(> figure.ptimg) > figure.ptimg { grid-column: 1; grid-row: 1 / span 40; margin: 0 }
+}
 
 .eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
 h1 { font-size: clamp(22px, 3vw, 30px); line-height: 1.15; margin: 4px 0 12px; text-wrap: balance; font-weight: 700 }
