@@ -250,8 +250,9 @@
   .mm-mk { width: 10px; height: 10px; border-radius: 50%; background: #7C3AED; box-shadow: 0 0 0 2px var(--surface) }
   .mm-top { flex-wrap: wrap } .mm-top button { border: 0; background: var(--sunk); color: var(--fg); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 13px; cursor: pointer }
   .mm-wrap { position: relative; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); overflow: hidden }
-  .mm-scroll { overflow: auto; -webkit-overflow-scrolling: touch; max-height: calc(100vh - 150px) }
-  .mm-svg { display: block; width: 100%; min-width: 1000px; height: auto; font-family: var(--f-sans, system-ui, sans-serif) }
+  /* the whole map at full height (the page scrolls, not a box inside it); only phones scroll it sideways */
+  .mm-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch }
+  .mm-svg { display: block; width: 100%; min-width: 760px; height: auto; font-family: var(--f-sans, system-ui, sans-serif) }
   .mm-g rect { fill: color-mix(in srgb, var(--gc) 7%, var(--surface)); stroke: color-mix(in srgb, var(--gc) 30%, var(--line)); stroke-width: 1.2 }
   .mm-gt { fill: color-mix(in srgb, var(--gc) 75%, var(--fg)); font-size: 15px; font-weight: 700 }
   .mm-gt tspan { fill: var(--muted); font-weight: 500; font-size: 12.5px }
@@ -274,7 +275,7 @@
   .mm-s { font-size: 13px; font-weight: 700; letter-spacing: -1px }
   .mm-n.t3 .mm-bar, .mm-n.t3 .mm-s { fill: #DC2626 } .mm-n.t2 .mm-bar, .mm-n.t2 .mm-s { fill: #EA580C } .mm-n.t1 .mm-bar, .mm-n.t1 .mm-s { fill: #CA8A04 }
   .mm-mock { fill: #7C3AED; stroke: var(--surface); stroke-width: 2 }
-  .mm-panel { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(380px, calc(100% - 24px)); overflow: auto; padding: 18px 18px 20px; border-radius: 18px;
+  .mm-panel { position: fixed; z-index: 20; top: 76px; right: 16px; max-height: calc(100vh - 92px); width: min(380px, calc(100vw - 32px)); overflow: auto; padding: 18px 18px 20px; border-radius: 18px;
     background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.2);
     -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
     transform: translateX(calc(100% + 24px)); opacity: 0; transition: transform .45s cubic-bezier(.32,.72,0,1), opacity .25s; pointer-events: none }
