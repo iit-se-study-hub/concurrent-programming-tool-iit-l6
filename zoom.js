@@ -288,7 +288,8 @@
     const BW = Math.min(VW >= 1100 ? 980 : 920, VW - 24);
     const b = open.bar; b.style.left = (VW - BW) / 2 + "px"; b.style.width = BW + "px";
     glass(b);
-    const top0 = 24, bot0 = b.getBoundingClientRect().top - 12;
+    /* A lesson point leaves room at the top for the topic progress pill (topicnav.js). */
+    const top0 = pillRoom() ? 64 : 24, bot0 = b.getBoundingClientRect().top - 12;
     const H = Math.min(p.offsetHeight, bot0 - top0);
     return { left: (VW - W) / 2, top: top0 + Math.max(0, (bot0 - top0 - H) / 2), width: W, height: H };
   }
@@ -339,6 +340,9 @@
   }
   const glass = (bar) => lens(bar, "zc-lg", bar.offsetWidth, bar.offsetHeight, bar.offsetHeight / 2, 2.5);
   const px = (r, rad) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: rad });
+  const pillRoom = () => { const n = document.getElementById("tnav"); return !!(open && open.card && open.card.matches("#s-steps .step[data-i]") && n && !n.hidden); };
+  /* Tell the page which block is open (null = closed), so topicnav.js can show its progress pill. */
+  const tell = () => document.dispatchEvent(new CustomEvent("zc:change", { detail: open ? open.card : null }));
   function place(r) { Object.assign(open.pop.style, px(r, "22px")); }
   /* Content changed height (answer shown or hidden): grow or shrink the card to fit, like the text-size buttons do. */
   function refit() {
@@ -389,7 +393,7 @@
     fill(el);
     pop.style.left = "-9999px"; pop.style.top = "0";
     const to = size(); place(to);
-    el.classList.add("zc-ghost");
+    el.classList.add("zc-ghost"); tell();
     requestAnimationFrame(() => { scrim.classList.add("on"); bar.classList.add("in"); pop.querySelector(".zc-fade").classList.add("in"); barMorph(bar, true); });
     if (!reduce()) pop.animate([px(r, getComputedStyle(el).borderRadius), px(to, "22px")], { duration: 620, easing: SPRING });
     pop.querySelector(".zc-x").focus({ preventScroll: true });
@@ -419,7 +423,7 @@
 
   function hide() {
     if (!open) return;
-    const { pop, scrim, bar, key, back } = open; open = null;
+    const { pop, scrim, bar, key, back } = open; open = null; tell();
     const el = live(key);
     scrim.classList.remove("on"); barMorph(bar, false); bar.classList.remove("in"); setTimeout(() => bar.remove(), 450);
     pop.querySelector(".zc-fade").classList.remove("in");
@@ -457,7 +461,7 @@
       if (key.i != null) { quiet = true; target.click(); quiet = false; } // lesson: make it the current point (and reveal it in Recall)
       const now = live(key); if (!now) return hide();
       now.classList.add("zc-ghost");
-      open.key = key; open.card = now;
+      open.key = key; open.card = now; tell();
       const p = open.pop, h0 = p.offsetHeight, t0 = p.offsetTop, w0 = p.offsetWidth, l0 = p.offsetLeft;
       fill(now);
       const to = size(); place(to);

@@ -39,7 +39,23 @@ body.hdr-off .tn-bub, body.focus-on:not(.focus-bar) .tn-bub { bottom: auto; top:
 .tn-grp { display: flex; gap: 2px; min-width: 0 }
 .tn-seg { flex: 1 1 0; height: 6px; border-radius: 3px; background: var(--line); transition: transform .12s }
 .tn-seg.done { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent) }
-.tn-seg.cur { background: var(--accent) }
+.tn-seg.cur { position: relative; overflow: hidden; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent) }
+/* The current topic fills block by block: up to and including the current point of the lesson. */
+.tn-seg > b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--accent); transition: width .35s cubic-bezier(.2,.8,.2,1) }
+/* While a lesson point is open in the card view (zoom.js) the same bar floats above it as a long pill. */
+#tn-pill { position: fixed; z-index: 16; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; width: min(920px, calc(100vw - 24px)); transform: translate(-50%, -8px); opacity: 0;
+  display: flex; align-items: center; gap: 12px; box-sizing: border-box; padding: 5px 6px 5px 18px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
+  box-shadow: 0 6px 22px rgba(0,0,0,.18); transition: opacity .25s, transform .35s cubic-bezier(.2,.8,.2,1); pointer-events: none }
+#tn-pill.in { opacity: 1; transform: translate(-50%, 0); pointer-events: auto }
+#tn-pill[hidden] { display: none }
+#tn-pill .tn-scrub { flex: 1 1 0; min-width: 0; padding: 8px 0; cursor: default; pointer-events: none }
+#tn-pill .tn-seg { height: 8px; border-radius: 4px }
+#tn-pill .tn-pl { flex: 0 1 auto; max-width: 38%; font: 600 12px var(--f-mono, monospace); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#tn-pill .tn-pn { flex: 0 0 auto; margin-left: -6px; font: 700 12px var(--f-mono, monospace); color: var(--accent) }
+#tn-pill .tn-mapbtn { display: grid }
+@media (min-width: 1100px) { #tn-pill { width: min(980px, calc(100vw - 24px)) } }
+@media (max-width: 560px) { #tn-pill .tn-pl { display: none } }
+@media (prefers-reduced-motion: reduce) { #tn-pill, .tn-seg > b { transition: none } }
 .tn-seg.hot { background: var(--accent); transform: scaleY(2.4) }
 .tn-bub { position: absolute; bottom: 100%; left: 0; z-index: 8; max-width: 100%; padding: 6px 10px; border-radius: 10px; background: var(--fg); color: var(--bg);
   font: 600 13px/1.3 var(--f-display, system-ui, sans-serif); box-shadow: 0 6px 20px rgba(0,0,0,.28); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
@@ -118,14 +134,51 @@ function paint() {
   if (nav.hidden) return;
   const groups = [];
   topics.forEach((t, i) => (groups[t.g] = groups[t.g] || []).push(i));
-  scrub.innerHTML = groups.map((ix) => `<div class="tn-grp" style="flex:${ix.length} 1 0">${ix.map((i) => `<i class="tn-seg${topics[i].cur ? " cur" : topics[i].done ? " done" : ""}" data-i="${i}"></i>`).join("")}</div>`).join("");
+  const bk = blocks(), fill = bk ? Math.round(bk.i / bk.n * 1000) / 10 : 100;
+  const segs = groups.map((ix) => `<div class="tn-grp" style="flex:${ix.length} 1 0">${ix.map((i) => `<i class="tn-seg${topics[i].cur ? " cur" : topics[i].done ? " done" : ""}" data-i="${i}">${topics[i].cur ? `<b style="width:${fill}%"></b>` : ""}</i>`).join("")}</div>`).join("");
+  /* Rebuilding would restart the fill animation, so only the width changes when just the block moved. */
+  if (scrub.dataset.k === segsKey(groups)) { const b = scrub.querySelector(".tn-seg.cur > b"); if (b) b.style.width = fill + "%"; }
+  else { scrub.innerHTML = segs; scrub.dataset.k = segsKey(groups); }
   const c = curIndex(), t = topics[c];
+  paintPill(c, t, bk, fill);
   line.querySelector(".g").textContent = t.group; line.querySelector(".g").hidden = !t.group;
   line.querySelector(".t").textContent = t.title;
   line.querySelector(".n").textContent = (c + 1) + "/" + topics.length;
   scrub.setAttribute("aria-valuemin", 1); scrub.setAttribute("aria-valuemax", topics.length); scrub.setAttribute("aria-valuenow", c + 1); scrub.setAttribute("aria-valuetext", t.title);
   if (sheet) paintMap();
 }
+function segsKey() { return topics.map((t) => (t.cur ? "c" : t.done ? "d" : "-") + t.g).join(""); }
+/* Which block of the open lesson is current: { i: 1-based, n: blocks }. null when no lesson list is on screen. */
+function blocks() {
+  const box = document.getElementById("s-steps"); if (!box || !box.offsetParent) return null;
+  const all = [...box.querySelectorAll(".step[data-i]")]; if (!all.length) return null;
+  return { i: Math.max(0, all.findIndex((s) => s.classList.contains("cur"))) + 1, n: all.length };
+}
+
+/* ── The floating pill shown above an open lesson point ── */
+const pill = document.createElement("div"); pill.id = "tn-pill"; pill.hidden = true; pill.setAttribute("aria-hidden", "true");
+pill.innerHTML = '<div class="tn-scrub"></div><span class="tn-pl"></span><b class="tn-pn"></b>';
+const pillMap = mapBtn.cloneNode(true); pillMap.removeAttribute("aria-hidden"); pill.appendChild(pillMap);
+document.body.appendChild(pill);
+let pillOn = false, pillT = 0;
+function paintPill(c, t, bk, fill) {
+  if (!pillOn) return;
+  const sc = pill.querySelector(".tn-scrub"), k = segsKey();
+  if (sc.dataset.k === k) { const b = sc.querySelector(".tn-seg.cur > b"); if (b) b.style.width = fill + "%"; }
+  else { sc.innerHTML = scrub.innerHTML; sc.dataset.k = k; }
+  pill.querySelector(".tn-pl").textContent = t.title;
+  pill.querySelector(".tn-pn").textContent = bk ? bk.i + "/" + bk.n : "";
+}
+document.addEventListener("zc:change", (e) => {
+  const on = !!(e.detail && e.detail.matches && e.detail.matches("#s-steps .step[data-i]")) && !nav.hidden;
+  if (on === pillOn) { if (on) paint(); return; }
+  pillOn = on; clearTimeout(pillT);
+  if (on) { pill.hidden = false; pill.querySelector(".tn-scrub").dataset.k = ""; paint(); requestAnimationFrame(() => requestAnimationFrame(() => pill.classList.add("in"))); }
+  else { pill.classList.remove("in"); pillT = setTimeout(() => { if (!pillOn) pill.hidden = true; }, 360); }
+});
+/* The map button in the pill closes the card first, so picking a topic doesn't change the lesson under it. */
+pillMap.addEventListener("click", () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); setTimeout(openMap, 0); });
+
 function indexAt(x) {
   const segs = [...scrub.querySelectorAll(".tn-seg")];
   let best = 0, d = Infinity;
@@ -233,5 +286,8 @@ window.addEventListener("keydown", (e) => {
 let due = 0;
 new MutationObserver(() => { if (!due && !dragging) due = setTimeout(() => { due = 0; paint(); }, 30); })
   .observe(strip, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden", "title"] });
+/* The current block changes whenever the lesson list is redrawn. */
+const steps = document.getElementById("s-steps");
+if (steps) new MutationObserver(() => { if (!due && !dragging) due = setTimeout(() => { due = 0; paint(); }, 30); }).observe(steps, { childList: true });
 paint();
 })();
