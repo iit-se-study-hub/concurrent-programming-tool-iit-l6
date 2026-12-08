@@ -80,14 +80,41 @@
       }
     } catch (e) {}
   }
+  /* Remember full screen. Phones drop it whenever you switch apps, and a page may only go full screen
+     again on a tap, so it comes back on your first tap after you return, unless you turned it off yourself. */
+  var FSKEY = "rehearsal:fs";
+  var wantFull = false;
+  try { wantFull = localStorage.getItem(FSKEY) === "1"; } catch (e) {}
+  function setWant(on) { wantFull = on; try { localStorage.setItem(FSKEY, on ? "1" : "0"); } catch (e) {} }
+  /* The installed app already opens full screen (manifest display: fullscreen): the button has nothing to do there. */
+  var appFull = window.matchMedia && matchMedia("(display-mode: fullscreen)").matches;
+  if (appFull) canFull = false;
+  function refull() {
+    if (!wantFull || isFull() || d.hidden) return;
+    try { var go = root.requestFullscreen || root.webkitRequestFullscreen, p = go.call(root); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  }
+  function onFsChange() {
+    paint();
+    if (isFull()) { setWant(true); return; }
+    /* Left full screen while still on the page (Esc, back gesture): the reader chose that. Left because the app went to the background: keep the wish. */
+    setTimeout(function () { if (!d.hidden && !isFull() && !awayAt) setWant(false); }, 400);
+  }
+  var awayAt = 0;
+  d.addEventListener("visibilitychange", function () {
+    if (d.hidden) awayAt = Date.now();
+    else setTimeout(function () { if (!d.hidden) awayAt = 0; }, 1500);   /* some phones drop full screen just after coming back */
+  });
+
   if (canFull) {
     fsBtn = d.createElement("button");
     fsBtn.type = "button";
     fsBtn.id = "fs-btn";
     wrap.appendChild(fsBtn);
-    fsBtn.addEventListener("click", toggleFull);
-    d.addEventListener("fullscreenchange", paint);
-    d.addEventListener("webkitfullscreenchange", paint);
+    fsBtn.addEventListener("click", function () { var on = isFull(); toggleFull(); if (on) setWant(false); });
+    d.addEventListener("fullscreenchange", onFsChange);
+    d.addEventListener("webkitfullscreenchange", onFsChange);
+    /* pointerup / click / keydown all count as the reader's own action, so the browser allows full screen there. */
+    ["pointerup", "click", "keydown"].forEach(function (ev) { d.addEventListener(ev, refull, true); });
   }
 
   function paint() {
@@ -112,7 +139,7 @@
     if (lb && !lb.hidden) return;
     var k = e.key;
     if (k === "h" || k === "H") { setHidden(!d.body.classList.contains("hdr-off"), true); e.preventDefault(); }
-    else if (fsBtn && (k === "f" || k === "F")) { toggleFull(); e.preventDefault(); }
+    else if (fsBtn && (k === "f" || k === "F")) { var on = isFull(); toggleFull(); if (on) setWant(false); e.preventDefault(); }
   });
   paint();
 })();
