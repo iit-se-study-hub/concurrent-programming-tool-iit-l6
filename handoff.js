@@ -1,6 +1,6 @@
 /* Continue on another device. Settings → "Continue on another device".
    Send: packs this device's progress (lesson place, drill answers, bookmarks, visited topics, exam work, settings,
-   and pen drawings if ticked), gzips it and stores it on the server for 10 minutes under an 8-character code
+   and pen drawings if ticked), gzips it and stores it on the server for 10 minutes under a 3-character code
    (api/handoff.js). Shows the code, a QR code of the link and the link itself.
    Receive: type the code, scan the QR with the camera (inside the installed app too), or open the link (?go=CODE).
    A summary shows first; "Merge" then adds the progress to this device. Nothing here is ever removed:
@@ -24,6 +24,7 @@ if (typeof SI_UI !== "undefined") Object.assign(SI_UI, {
   "Expires in": "කල් ඉකුත් වෙන්නේ",
   "Expired. Make a new code.": "කල් ඉකුත් වුණා. අලුත් code එකක් හදන්න.",
   "Code": "Code",
+  "Type the 3-character code": "අකුරු 3 code එක type කරන්න",
   "Get": "ගන්න",
   "Scan QR": "QR scan කරන්න",
   "Stop camera": "Camera නවත්වන්න",
@@ -243,11 +244,11 @@ css.textContent = `
 .ho-chk { display: flex; gap: 8px; align-items: center; color: var(--muted); font-weight: 600; font-size: 13px }
 .ho-qr { display: grid; place-items: center }
 .ho-qr svg { width: min(240px, 70vw); height: auto; border-radius: 10px }
-.ho-code { text-align: center; font: 700 30px/1.2 var(--f-mono, monospace); letter-spacing: .08em }
+.ho-code { text-align: center; font: 700 44px/1.2 var(--f-mono, monospace); letter-spacing: .08em }
 .ho-link { display: flex; gap: 6px }
 .ho-link input, .ho-in input { flex: 1; min-width: 0; box-sizing: border-box; border: 1px solid var(--line); background: var(--sunk); color: var(--fg); border-radius: 10px; padding: 8px 10px; font: 500 13px var(--f-mono, monospace) }
 .ho-in { display: flex; gap: 6px; flex-wrap: wrap }
-.ho-in input { font-size: 20px; letter-spacing: .08em; text-transform: uppercase; flex-basis: 180px }
+.ho-in input { font-size: 24px; letter-spacing: .2em; text-transform: uppercase; flex: 0 1 120px; text-align: center }
 .ho-mut { color: var(--muted); font-size: 12.5px }
 .ho-msg { min-height: 1em; font-size: 13px; color: var(--muted) }
 .ho-msg.bad { color: #DC2626 }
@@ -277,7 +278,7 @@ function build() {
       <div class="ho-msg" id="ho-smsg" role="status"></div>
     </div>
     <div class="ho-sec" data-s="get" hidden>
-      <div class="ho-in"><input id="ho-in" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2-QX4P" aria-label="${tr("Code")}">
+      <div class="ho-in"><input id="ho-in" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M" aria-label="${tr("Code")}">
         <button type="button" class="btn primary" id="ho-get">${tr("Get")}</button><button type="button" class="btn" id="ho-scan" hidden>${tr("Scan QR")}</button></div>
       <video class="ho-cam" id="ho-cam" playsinline muted hidden></video>
       <div class="ho-sum" id="ho-sum" hidden></div>
@@ -293,7 +294,7 @@ function build() {
   $("#ho-make").onclick = make;
   $("#ho-copy").onclick = async () => { const u = $("#ho-url"); try { await navigator.clipboard.writeText(u.value); } catch (e) { u.select(); d.execCommand("copy"); } $("#ho-copy").textContent = tr("Copied"); setTimeout(() => $("#ho-copy").textContent = tr("Copy link"), 1500); };
   const inp = $("#ho-in");
-  inp.addEventListener("input", () => { const c = clean(inp.value); inp.value = c.length > 4 ? c.slice(0, 4) + "-" + c.slice(4) : c; });
+  inp.addEventListener("input", () => { inp.value = clean(inp.value); if (inp.value.length === LEN) fetchCode(inp.value); });
   inp.addEventListener("keydown", (e) => { if (e.key === "Enter") fetchCode(clean(inp.value)); });
   $("#ho-get").onclick = () => fetchCode(clean(inp.value));
   $("#ho-cancel").onclick = () => { got = null; $("#ho-sum").hidden = $("#ho-acts").hidden = true; msg("get", ""); };
@@ -303,7 +304,8 @@ function build() {
     $("#ho-scan").onclick = () => (stream ? stopCam() : scan());
   }
 }
-const clean = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+const LEN = 3;
+const clean = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, LEN);
 const msg = (which, t, bad) => { const m = $(which === "send" ? "#ho-smsg" : "#ho-gmsg"); m.textContent = t; m.classList.toggle("bad", !!bad); };
 function tab(t) {
   scrim.querySelectorAll(".ho-tabs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
@@ -317,7 +319,7 @@ function open(t, code) {
   $("#ho-dn").textContent = n ? "(" + n + ")" : "";
   $("#ho-draw").disabled = !n;
   tab(t || "send");
-  if (code) { $("#ho-in").value = code.slice(0, 4) + "-" + code.slice(4); fetchCode(code); }
+  if (code) { $("#ho-in").value = code; fetchCode(code); }
   else setTimeout(() => (t === "get" ? $("#ho-in") : $("#ho-make")).focus(), 30);
 }
 function close() { if (!scrim) return; scrim.hidden = true; stopCam(); clearInterval(timer); }
@@ -331,7 +333,7 @@ async function make() {
     if (!r.ok || !j.code) throw new Error(j.error || "HTTP " + r.status);
     const url = location.origin + "/?go=" + j.code;
     $("#ho-qr").innerHTML = qrSVG(url);
-    $("#ho-code").textContent = j.code.slice(0, 4) + "-" + j.code.slice(4);
+    $("#ho-code").textContent = j.code;
     $("#ho-url").value = url;
     $("#ho-out").hidden = false;
     const end = Date.now() + (j.ttl || 600) * 1000;
@@ -346,10 +348,11 @@ async function make() {
   finally { b.disabled = false; }
 }
 
-let got = null;
+let got = null, busy = "";
 async function fetchCode(code) {
-  if (code.length !== 8) { msg("get", tr("Code") + ": 8", true); return; }
-  stopCam(); msg("get", "…"); got = null;
+  if (busy === code || (got && $("#ho-in").value === code && !$("#ho-sum").hidden)) return;   /* typed + Enter: one lookup only */
+  if (code.length !== LEN) { msg("get", tr("Type the 3-character code"), true); return; }
+  stopCam(); msg("get", "…"); got = null; busy = code;
   try {
     const r = await fetch("/api/handoff?code=" + code, { cache: "no-store" });
     const j = await r.json().catch(() => ({}));
@@ -360,6 +363,7 @@ async function fetchCode(code) {
     $("#ho-sum").innerHTML = summary(p); $("#ho-sum").hidden = $("#ho-acts").hidden = false; msg("get", "");
     $("#ho-merge").focus();
   } catch (e) { msg("get", navigator.onLine ? String(e.message || e) : tr("No connection. Try again when online."), true); }
+  finally { busy = ""; }
 }
 function doMerge() {
   if (!got) return;
@@ -384,7 +388,7 @@ async function scan() {
           let code = "";
           try { code = new URL(raw).searchParams.get("go") || ""; } catch (e) { code = raw; }
           code = clean(code);
-          if (code.length === 8) { $("#ho-in").value = code.slice(0, 4) + "-" + code.slice(4); return fetchCode(code); }
+          if (code.length === LEN) { $("#ho-in").value = code; return fetchCode(code); }
         }
       } catch (e) {}
       scanT = setTimeout(loop, 250);
@@ -412,7 +416,7 @@ window.REHEARSAL_HANDOFF = { open };
 /* ?go=CODE: opened from the link or a QR scanned with the phone camera. */
 const u = new URL(location.href), go = clean(u.searchParams.get("go"));
 if (u.searchParams.has("go")) { u.searchParams.delete("go"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
-if (go.length === 8) setTimeout(() => open("get", go), 300);
+if (go.length === LEN) setTimeout(() => open("get", go), 300);
 
 /* After a merge: back to the sender's lesson point. */
 let back = null;
