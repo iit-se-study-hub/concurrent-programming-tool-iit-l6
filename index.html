@@ -724,6 +724,7 @@ svg .fork.held line { stroke: var(--accent) }
     <nav class="modes" aria-label="Mode" data-dyn>
       <button id="m-basics" data-mode="basics" aria-pressed="false">Java basics</button>
       <button id="m-learn" data-mode="learn" aria-pressed="true">Lessons</button>
+      <button id="m-map" data-mode="map" aria-pressed="false">Mind map</button>
       <button id="m-cheat" data-mode="cheat" aria-pressed="false">Cheat sheets</button>
       <button id="m-recall" data-mode="recall" aria-pressed="false">Recall</button>
       <button id="m-drill" data-mode="drill" aria-pressed="false">Practice drill</button>
@@ -861,6 +862,7 @@ svg .fork.held line { stroke: var(--accent) }
     </div>
   </section>
 
+  <section class="view" id="v-map" hidden><div id="mm" data-dyn></div></section>
   <section class="view" id="v-cheat" hidden>
     <div class="cheats">
       <div class="ch-top">
@@ -920,6 +922,7 @@ svg .fork.held line { stroke: var(--accent) }
 <script src="i18n.js"></script>
 <script src="play.js"></script>
 <script src="app.js"></script>
+<script src="mindmap.js"></script>
 <script src="search.js"></script>
 <script src="topicnav.js"></script>
 <script src="navtoggle.js"></script>

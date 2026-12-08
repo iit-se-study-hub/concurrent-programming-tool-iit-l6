@@ -549,6 +549,11 @@ window.REHEARSAL_SEARCH = {
     return pi;
   }
 };
+/* What the mind map (mindmap.js) needs from in here: lesson text formatting, and opening the ICT Prep questions of one group */
+window.REHEARSAL_MAPCTX = {
+  mdl: (s) => mdl(s),
+  openIct(g) { setMode("ict"); dTopic = g; dBadge = ""; dFilter = "all"; dIdx = 0; paintTopicFilter(); renderDrill(); scrollTo({ top: 0 }); }
+};
 function nextPoint() {
   const P = points(TL[ti]);
   if (mode === "recall") { const hidden = $("s-steps").querySelector(".step.cur.hidden"); if (hidden) { hidden.classList.remove("hidden"); return; } }
@@ -585,7 +590,7 @@ $("go").onclick = toggleTimer;
 $("reset").onclick = () => { running = false; clearInterval(tick); elapsed = 0; store.set("elapsed", 0); paintGo(); paintClock(); };
 
 /* ── Modes ── */
-const VIEWS = ["learn", "cheat", "drill", "code", "play", "exam", "words", "marks"];
+const VIEWS = ["learn", "map", "cheat", "drill", "code", "play", "exam", "words", "marks"];
 function setMode(m) {
   if (!["learn", "recall", "basics", "ict", ...VIEWS].includes(m)) m = "learn";
   const before = track;
@@ -605,6 +610,7 @@ function setMode(m) {
   if (m === "exam") renderExam();
   if (m === "words") renderWords();
   if (m === "marks") renderMarks();
+  if (m === "map" && window.REHEARSAL_MAP) REHEARSAL_MAP.render();
 }
 document.querySelectorAll(".modes button").forEach((b) => b.onclick = () => setMode(b.dataset.mode));
 
