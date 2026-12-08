@@ -34,6 +34,8 @@ if (typeof SI_UI !== "undefined") Object.assign(SI_UI, {
   "Nothing on this device is removed. Each code works once.": "මෙම device එකේ කිසිම දෙයක් මැකෙන්නේ නෑ. එක code එකක් එක පාරයි වැඩ.",
   "Code not found or expired": "Code එක හම්බුණේ නෑ, නැත්නම් කල් ඉකුත් වෙලා",
   "No connection. Try again when online.": "Connection එකක් නෑ. Online වුණාම ආයෙ try කරන්න.",
+  "That code didn't work. Make a new code on the other device.": "ඒ code එක වැඩ කළේ නෑ. අනිත් device එකේ අලුත් code එකක් හදන්න.",
+  "That code is for another site.": "ඒ code එක වෙන site එකකට.",
   "Send": "යවන්න",
   "Receive": "ගන්න",
   "New code": "අලුත් code එකක්",
@@ -540,8 +542,10 @@ async function fetchCode(code) {
     const r = await fetch("/api/handoff?code=" + code, { cache: "no-store" });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(r.status === 404 ? tr("Code not found or expired") : j.error || "HTTP " + r.status);
-    const p = await unpack(j.data);
-    if (!p || p.app !== APP) throw new Error("This code is for another site");
+    let p = null;
+    try { p = typeof j.data === "string" && j.data ? await unpack(j.data) : null; } catch (e) {}
+    if (!p) throw new Error(tr("That code didn't work. Make a new code on the other device."));
+    if (p.app !== APP) throw new Error(tr("That code is for another site."));
     got = p; msg("");
     $("#ho-in").blur(); paintEntry();
     reveal(() => { $("#ho-sum").innerHTML = summary(p); $("#ho-sum").hidden = $("#ho-acts").hidden = false; });
