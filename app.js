@@ -525,6 +525,8 @@ window.REHEARSAL_ASK = {
 window.REHEARSAL_SEARCH = {
   short: SHORT, hint: "deadlock, invokeAny, phaser",
   label: (L) => WEEKS[L.wk],
+  /* where the lessons are now, for "Continue on another device" (handoff.js): lesson id, point index in L.pts, page */
+  here() { const L = TL[ti]; if (!L) return null; const p = points(L)[pi]; return { id: L.id, pt: p ? L.pts.indexOf(p) : -1, mode, title: L.title || "" }; },
   open(id, j) {
     openLesson(id);
     const L = TL[ti], p = L && j >= 0 ? L.pts[j] : null;
