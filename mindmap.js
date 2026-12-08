@@ -114,7 +114,8 @@
   function svg() {
     const groups = GROUPS.map((g) => `<g class="mm-g"><rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="20" style="--gc:${g.c}"/>
       <text class="mm-gt" x="${g.x + 18}" y="${g.y + 28}" style="--gc:${g.c}">${esc(tr(g.name))}<tspan dx="10">${esc(tr(g.wk))}</tspan></text></g>`).join("");
-    const edges = LINKS.map(([a, b]) => `<path class="mm-e" data-a="${a}" data-b="${b}" d="${edgePath(a, b)}"/>`).join("");
+    const edges = LINKS.map(([a, b]) => `<path class="mm-e" data-a="${a}" data-b="${b}" d="${edgePath(a, b)}"/>`).join("")
+      + LINKS.map(([a, b], i) => `<path class="mm-eh" data-l="${i}" d="${edgePath(a, b)}"/>`).join("");
     const nodes = Object.keys(pos).map((id) => {
       const p = pos[id], t = tier(id), mock = ict[id] && ict[id].src.mock26;
       const label = (p.g.row ? 15 : 14.5);
@@ -183,7 +184,7 @@
     root.innerHTML = `<div class="mm-head"><div><h2>${tr("Mind map")}</h2><p class="note">${tr("How the lessons connect, and where the ICT marks are. Tap a lesson to see what it links to and why.")}</p></div>
         <span class="mm-sp"></span><button type="button" class="mm-focus" aria-pressed="false">${tr("ICT lessons only")}</button></div>
       <div class="mm-legend"><span><b class="mm-k t3">★★★</b>${tr("40+ ICT marks")}</span><span><b class="mm-k t2">★★</b>${tr("15–39")}</span><span><b class="mm-k t1">★</b>${tr("under 15")}</span><span><i class="mm-mk"></i>${tr("in the 2026 mock")}</span><span class="mm-top">${tr("Most marks:")} ${top.map((id) => `<button type="button" data-id="${id}">${esc(tr(NAME[id]))}</button>`).join("")}</span></div>
-      <div class="mm-wrap"><div class="mm-scroll">${svg()}</div><aside class="mm-panel" aria-hidden="true"></aside></div>
+      <div class="mm-wrap"><div class="mm-scroll">${svg()}</div><div class="mm-tip" aria-hidden="true"></div><aside class="mm-panel" aria-hidden="true"></aside></div>
       <h3 class="mm-h3">${tr("Where the ICT marks are")}</h3>
       <p class="note">${tr("Every question in ICT Prep, counted by lesson: the 2025 paper, new questions in the 2025 style, and the 2026 mock. Tap a row to find it on the map.")}</p>
       <div class="mm-rank">${ranking()}</div>`;
@@ -191,7 +192,34 @@
     if (!built) wire(root);
     built = true; paint();
   }
+  /* Hover (mouse or pen): a lesson lights up its lines and the lessons at their other ends; a line lights up with its
+     two lessons and shows why they connect. Separate from the tapped selection, which stays as it is. */
+  function hover(root, ids, links) {
+    root.classList.toggle("mm-hov", !!ids);
+    root.querySelectorAll(".mm-n").forEach((n) => n.classList.toggle("hv", !!ids && ids.has(n.dataset.id)));
+    root.querySelectorAll(".mm-e").forEach((e, i) => e.classList.toggle("hv", !!links && links.has(i)));
+  }
+  function hoverAt(root, e) {
+    const tip = root.querySelector(".mm-tip");
+    const n = e.target.closest && e.target.closest(".mm-n"), h = e.target.closest && e.target.closest(".mm-eh");
+    if (n) {
+      const id = n.dataset.id, links = new Set(), ids = new Set([id]);
+      LINKS.forEach((l, i) => { if (l[0] === id || l[1] === id) { links.add(i); ids.add(l[0]); ids.add(l[1]); } });
+      hover(root, ids, links); tip.classList.remove("on"); return;
+    }
+    if (h) {
+      const l = LINKS[+h.dataset.l]; hover(root, new Set([l[0], l[1]]), new Set([+h.dataset.l]));
+      const r = root.querySelector(".mm-wrap").getBoundingClientRect();
+      tip.innerHTML = `<b>${esc(tr(NAME[l[0]]))} ↔ ${esc(tr(NAME[l[1]]))}</b>${esc(tr(l[2]))}`;
+      tip.style.left = Math.min(r.width - 300, Math.max(8, e.clientX - r.left + 14)) + "px"; tip.style.top = (e.clientY - r.top + 16) + "px";
+      tip.classList.add("on"); return;
+    }
+    hover(root, null, null); tip.classList.remove("on");
+  }
   function wire(root) {
+    root.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch" && e.target.closest(".mm-svg")) hoverAt(root, e); });
+    root.addEventListener("pointerleave", () => { hover(root, null, null); const t = root.querySelector(".mm-tip"); if (t) t.classList.remove("on"); });
+    root.addEventListener("pointerout", (e) => { if (e.target.closest && e.target.closest(".mm-svg") && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".mm-svg"))) { hover(root, null, null); root.querySelector(".mm-tip").classList.remove("on"); } });
     root.addEventListener("click", (e) => {
       const t = e.target;
       const o = t.closest("[data-open]"); if (o) { REHEARSAL_SEARCH.open(o.dataset.open, -1); scrollTo({ top: 0 }); return; }
@@ -227,9 +255,16 @@
   .mm-g rect { fill: color-mix(in srgb, var(--gc) 7%, var(--surface)); stroke: color-mix(in srgb, var(--gc) 30%, var(--line)); stroke-width: 1.2 }
   .mm-gt { fill: color-mix(in srgb, var(--gc) 75%, var(--fg)); font-size: 15px; font-weight: 700 }
   .mm-gt tspan { fill: var(--muted); font-weight: 500; font-size: 12.5px }
-  .mm-e { fill: none; stroke: var(--muted); stroke-width: 1.4; opacity: .32; transition: opacity .25s, stroke .25s, stroke-width .25s }
+  .mm-e { fill: none; stroke: var(--muted); stroke-width: 1.4; opacity: .32; transition: opacity .2s, stroke .2s, stroke-width .2s; pointer-events: none }
   .mm-e.on { stroke: var(--accent); stroke-width: 2.6; opacity: 1 }
   .mm-e.dim { opacity: .07 }
+  .mm-eh { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: help }
+  #mm.mm-hov .mm-e { opacity: .1 } #mm.mm-hov .mm-n { opacity: .4 }
+  #mm .mm-e.hv { stroke: var(--accent); stroke-width: 3; opacity: 1 }
+  #mm .mm-n.hv { opacity: 1 } #mm .mm-n.hv .mm-pill { stroke: var(--gc); stroke-width: 2.4 }
+  .mm-tip { position: absolute; z-index: 3; max-width: 290px; padding: 8px 11px; border-radius: 12px; background: var(--fg); color: var(--surface); font-size: 13px; line-height: 1.35;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .2s }
+  .mm-tip.on { opacity: 1; transform: none } .mm-tip b { display: block; font-size: 12px; opacity: .75; margin-bottom: 2px }
   .mm-n { cursor: pointer; transition: opacity .25s; outline: none }
   .mm-pill { fill: var(--surface); stroke: color-mix(in srgb, var(--gc) 45%, var(--line)); stroke-width: 1.3; transition: stroke-width .2s, fill .2s }
   .mm-n:hover .mm-pill, .mm-n:focus-visible .mm-pill { stroke: var(--gc); stroke-width: 2.2 }
