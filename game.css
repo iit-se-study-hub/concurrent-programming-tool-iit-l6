@@ -334,3 +334,46 @@
   .g-ic { width: 34px; height: 34px }
 }
 @media (prefers-reduced-motion: reduce) { .gm-mascot { animation: none } .gm-ic { transition: none } }
+
+/* ── Walk it in 3D (game3d.js) ── */
+.gm-walk .gm-n { font: 700 10.5px var(--f-mono) }
+.gm-walk.open .gm-n { background: var(--accent); color: var(--surface) }
+.gw-host { position: relative }
+.gw-load { display: grid; place-items: center; height: clamp(380px, 68vh, 640px); margin: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--sunk) }
+.gw { position: relative; height: clamp(380px, 68vh, 640px); border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #cfe6f5; outline: none; color: #1d2433; -webkit-user-select: none; user-select: none }
+.gw:focus-visible { box-shadow: 0 0 0 3px var(--accent) }
+.gw:fullscreen { height: 100%; border-radius: 0; border: 0 }
+.gw canvas { display: block; touch-action: none }
+.gw-pill { background: rgba(255, 255, 255, .92); border: 1px solid rgba(0, 0, 0, .08); border-radius: 14px; padding: 7px 11px; box-shadow: 0 6px 18px rgba(0, 0, 0, .12); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px) }
+.gw-top { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; pointer-events: none }
+.gw-top > * { pointer-events: auto }
+.gw-steps { display: flex; gap: 6px; align-items: center; font-size: 13px; color: #5b6478 }
+.gw-steps i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; border: 2px solid #cbd2e0; font: 700 12px var(--f-mono) }
+.gw-steps i.on { background: #4f46e5; border-color: #4f46e5; color: #fff }
+.gw-steps i.ok { background: #0f9d6b; border-color: #0f9d6b; color: #fff }
+.gw-stat { display: flex; gap: 14px; font: 600 14px var(--f-mono) }
+.gw-btns { display: flex; gap: 6px }
+.gw-btns .btn { background: rgba(255, 255, 255, .92); color: #1d2433; border-color: rgba(0, 0, 0, .12) }
+.gw-msg { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(620px, calc(100% - 24px)); text-align: center; font-size: 15px; line-height: 1.45 }
+.gw-msg small { display: block; color: #5b6478; font-size: 12.5px; margin-top: 2px }
+.gw-msg small .btn { margin: 6px 0 0 6px; vertical-align: middle }
+.gw-msg.good { background: #e3f7ee; border-color: #0f9d6b }
+.gw-msg.bad { background: #fdeaea; border-color: #e0464e }
+.gw-tag { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); pointer-events: none; font: 700 12.5px var(--f-mono); padding: 4px 9px; border-radius: 10px; background: #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, .15); white-space: nowrap; transition: opacity .2s }
+.gw-tag::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: #fff }
+.gw-tag.a { color: #4f46e5 } .gw-tag.b { color: #b45309 } .gw-tag.hide { opacity: 0 }
+.gw-bar { position: absolute; transform: translateX(-50%); width: 70px; height: 7px; border-radius: 9px; background: rgba(0, 0, 0, .15); overflow: hidden; pointer-events: none }
+.gw-bar i { display: block; height: 100%; width: 0; background: #4f46e5 }
+.gw-bar.b i { background: #f59e0b }
+.gw-joy { position: absolute; left: 16px; bottom: 96px; width: 116px; height: 116px; border-radius: 50%; background: rgba(255, 255, 255, .35); border: 2px solid rgba(255, 255, 255, .85); display: none; touch-action: none }
+.gw-joy i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(79, 70, 229, .85); box-shadow: 0 4px 12px rgba(0, 0, 0, .25) }
+@media (pointer: coarse) { .gw-joy { display: block } }
+.gw-help { margin: 0; font-size: 13.5px }
+.gw-donebar { padding: 10px; border: 1px solid var(--good); border-radius: 14px; background: var(--good-soft) }
+.gw-donebar .ok { color: var(--good); font-weight: 700 }
+@media (max-width: 520px) {
+  .gw, .gw-load { height: clamp(420px, 72vh, 640px) }
+  .gw-steps span { display: none }
+  .gw-msg { font-size: 13.5px }
+}
+@media (prefers-reduced-motion: reduce) { .gw-tag { transition: none } }

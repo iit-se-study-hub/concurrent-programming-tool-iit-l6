@@ -558,9 +558,41 @@ function mountItem(el, it, mode, onDone, onBad) {
   rr();
 }
 /* re-render the current screen (language switch, returning to the tab) */
-function render(el) { if (el) rootEl = el; if (!rootEl) return; ({ map: renderMap, level: renderLevel, run: renderRun })[view.s](); }
-function stop() { stopTimer(); }
-function go(v) { stopTimer(); if (view.s !== "map" && v.s === "map") lastLv = view.s === "run" ? (view.kind === "boss" ? view.wk : null) : view.id; view = v; scrollTo({ top: 0 }); render(); }
+function render(el) { if (el) rootEl = el; if (!rootEl) return; ({ map: renderMap, level: renderLevel, run: renderRun, walk: renderWalk })[view.s](); }
+function stop() { stopTimer(); stopWalk(); }
+function go(v) { stopTimer(); stopWalk(); if (view.s !== "map" && v.s === "map") lastLv = view.s === "run" ? (view.kind === "boss" ? view.wk : null) : view.id; view = v; scrollTo({ top: 0 }); render(); }
+
+/* ── Walk it in 3D (game3d.js + vendor/three, loaded only when opened) ── */
+const WALKS = { W2: { title: "The lost update, on foot" } };
+const walkId = (wk) => "walk-" + wk;
+function walkNode(wk, open) {
+  const st = starsOf(walkId(wk)), can = open || st > 0, cls = st ? "done" : can ? "open" : "locked";
+  return `<li><button type="button" class="gm-node gm-walk ${cls}" data-walk="${wk}"${can ? "" : " disabled"} title="${esc(tr("Walk a 3D street and do count++ yourself"))}">${gic("mascot", "gm-ic")}<span class="gm-n" aria-hidden="true">${cls === "locked" ? "🔒" : cls === "done" ? "✓" : "3D"}</span><span class="gm-nt">${tr("Walk it in 3D")}</span>${`<span class="gm-stars" aria-label="${esc(tr("{0} of 3 stars", st))}">${[1, 2, 3].map((i) => `<i class="${i <= st ? "on" : ""}">★</i>`).join("")}</span>`}</button></li>`;
+}
+let walk3d = null, walkTok = 0, g3dP = null;
+function stopWalk() { walkTok++; if (walk3d) { walk3d.stop(); walk3d = null; } }
+const loadG3d = () => g3dP || (g3dP = new Promise((ok, no) => {
+  const s = document.createElement("script"); s.src = "game3d.js"; s.onload = ok; s.onerror = () => { s.remove(); g3dP = null; no(new Error("game3d.js")); }; document.head.appendChild(s);
+}));
+function renderWalk() {
+  stopWalk();
+  const v = view, tok = walkTok, X = WALKS[v.wk];
+  W().innerHTML = `<div class="gm gl gwk g-enter"><div class="gl-head"><button type="button" class="btn gl-x" id="gl-back" aria-label="${esc(tr("Back to the map"))}" title="${esc(tr("Back to the map"))}">←</button><div class="gl-t"><span class="eyebrow">${esc(WEEKS[v.wk])} · ${tr("Walk it in 3D")}</span><b>${esc(tr(X.title))}</b></div></div>
+    <div class="gw-host" id="gw-host"><p class="note gw-load" role="status">${tr("Loading the 3D street…")}</p></div>
+    <p class="note gw-help">${tr("Move with WASD or the arrow keys (click the street first), or the joystick on a phone. You act by walking into places: there are no menus.")}</p>
+    <div id="gw-done"></div></div>`;
+  W().querySelector("#gl-back").onclick = () => go({ s: "map" });
+  const host = W().querySelector("#gw-host");
+  const fail = () => { if (tok !== walkTok) return; host.innerHTML = `<div class="card gw-fail" role="alert"><p>${tr("The 3D street couldn't start here. It needs WebGL and a connection the first time.")}</p><button type="button" class="btn primary" id="gw-retry">${tr("Retry")}</button></div>`; W().querySelector("#gw-retry").onclick = () => renderWalk(); };
+  loadG3d().then(() => window.CP_GAME3D.mount(host, {
+    tr, rm: RM(),
+    onDone: () => {
+      const gain = award(walkId(v.wk), 3, 10), d = W().querySelector("#gw-done"); if (!d) return;
+      d.innerHTML = `<div class="g-row g-center gw-donebar"><span class="ok">✓ ${tr("Done")} · +${gain} XP</span><button type="button" class="btn primary" id="gw-map">${tr("Back to the map")}</button></div>`;
+      d.querySelector("#gw-map").onclick = () => go({ s: "map" });
+    }
+  })).then((api) => { if (tok !== walkTok || view !== v) api.stop(); else walk3d = api; }, fail);
+}
 
 /* ── Week map ── */
 function renderMap() {
@@ -577,7 +609,7 @@ function renderMap() {
     const bst = starsOf(bossId(w.wk)), bcan = bossOpen || bst > 0, bcls = bst ? "done" : nx && nx.boss === w.wk ? "next" : bcan ? "open" : "locked";
     return `<li class="gm-wk${open ? "" : " locked"}${wst === wall ? " full" : ""}" style="--d:${wi * 45}ms"><header class="gm-wkh"><span class="gm-wkb" aria-hidden="true">${esc(w.wk.replace("W", ""))}</span><div class="gm-wkt"><small>${esc(nm.n)}</small><b>${esc(nm.t || nm.n)}</b></div>
         <span class="gm-wks" title="${esc(tr("Week mastery"))}"><span class="gm-mast"><i style="width:${Math.round(m * 100)}%"></i></span><span class="budget">★ ${wst}/${wall}</span></span></header>
-      <ol class="gm-nodes">${lvls.map(node).join("")}<li><button type="button" class="gm-node gm-boss ${bcls}" data-boss="${w.wk}"${bcan ? "" : " disabled"} title="${esc(tr("Boss round: quick questions from this week's games"))}">${gic("boss", "gm-ic")}<span class="gm-n" aria-hidden="true">${bcls === "locked" ? "🔒" : "★"}</span><span class="gm-nt">${tr("Boss round")}</span>${stars(bst)}</button></li></ol></li>`;
+      <ol class="gm-nodes">${lvls.map(node).join("")}${WALKS[w.wk] ? walkNode(w.wk, open) : ""}<li><button type="button" class="gm-node gm-boss ${bcls}" data-boss="${w.wk}"${bcan ? "" : " disabled"} title="${esc(tr("Boss round: quick questions from this week's games"))}">${gic("boss", "gm-ic")}<span class="gm-n" aria-hidden="true">${bcls === "locked" ? "🔒" : "★"}</span><span class="gm-nt">${tr("Boss round")}</span>${stars(bst)}</button></li></ol></li>`;
   }).join("");
   const nxTitle = nx ? (nx.boss ? `${tr("Boss round")} · ${esc(wkName(nx.boss).n)}` : esc(tr(LV[nx.id].title))) : "";
   W().innerHTML = `<div class="gm gm-map g-enter">
@@ -604,6 +636,7 @@ function renderMap() {
   const R = W();
   R.querySelectorAll("[data-lv]").forEach((b) => b.onclick = () => startLevel(b.dataset.lv));
   R.querySelectorAll("[data-boss]").forEach((b) => b.onclick = () => startRun("boss", b.dataset.boss));
+  R.querySelectorAll("[data-walk]").forEach((b) => b.onclick = () => go({ s: "walk", wk: b.dataset.walk }));
   if (nx) R.querySelector("#gm-go").onclick = () => (nx.boss ? startRun("boss", nx.boss) : startLevel(nx.id));
   R.querySelector("#gm-wrong").onclick = () => startRun("wrong");
   R.querySelector("#gm-skip").onchange = (e) => { prefs.skip = e.target.checked; savePrefs(); renderMap(); const o = W().querySelector(".gm-opts"); if (o) o.open = true; };

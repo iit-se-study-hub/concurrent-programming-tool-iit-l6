@@ -28,7 +28,7 @@ const ui = new Set();
 const BS = String.fromCharCode(92);
 const lit = new RegExp("\\b(?:tr|lead)\\(\\s*\"((?:[^\"" + BS + BS + "]|" + BS + BS + ".)*)\"", "g");
 const lit1 = new RegExp("\\b(?:tr|lead)\\(\\s*'((?:[^'" + BS + BS + "]|" + BS + BS + ".)*)'", "g");
-for (const f of ["app.js", "play.js", "game.js"]) {
+for (const f of ["app.js", "play.js", "game.js", "game3d.js"]) {
   const s = fs.readFileSync(path.join(dir, f), "utf8");
   for (const m of s.matchAll(lit)) ui.add(m[1].split(BS + '"').join('"'));
   for (const m of s.matchAll(lit1)) ui.add(m[1]);
