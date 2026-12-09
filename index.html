@@ -727,6 +727,7 @@ svg .fork.held line { stroke: var(--accent) }
 @media (max-width: 640px) { .bm-th { width: 64px; height: 40px } .bm-card { padding: 12px; gap: 10px; flex-wrap: wrap } .bm-main { flex-basis: calc(100% - 80px) } #bm-list .bm-acts { margin-left: auto } }
 </style>
 <link rel="stylesheet" href="mobile.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <style>html.ho-land body { opacity: 0 }</style>
 </head>
 <body>
@@ -752,6 +753,7 @@ svg .fork.held line { stroke: var(--accent) }
       <button id="m-ict" data-mode="ict" aria-pressed="false">ICT Prep</button>
       <button id="m-code" data-mode="code" aria-pressed="false">Code walkthroughs</button>
       <button id="m-play" data-mode="play" aria-pressed="false">Playground</button>
+      <button id="m-game" data-mode="game" aria-pressed="false">Game</button>
       <button id="m-exam" data-mode="exam" aria-pressed="false">Long questions</button>
       <button id="m-marks" data-mode="marks" aria-pressed="false">Bookmarks <span class="bm-n" data-dyn hidden></span></button>
       <button id="m-words" data-mode="words" aria-pressed="false">Words</button>
@@ -874,6 +876,8 @@ svg .fork.held line { stroke: var(--accent) }
     <div class="ptabs" id="p-tabs"></div>
     <div id="p-body"></div>
   </section>
+
+  <section class="view" id="v-game" hidden data-dyn></section>
 
   <section class="view" id="v-exam" hidden>
     <div class="exam-wrap">

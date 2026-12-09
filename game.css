@@ -1,0 +1,209 @@
+/* CP Rehearsal Game tab (game.js). Uses the site's theme variables, so light, blue and OLED all work. */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+.gm { display: flex; flex-direction: column; gap: 16px; max-width: 980px; margin: 0 auto }
+
+/* ── Map ── */
+.gm-top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between }
+.gm-stats { display: flex; flex-wrap: wrap; gap: 8px }
+.gm-stat { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 14px; font: 13.5px var(--f-mono); color: var(--fg) }
+.gm-stat b { color: var(--accent) }
+.gm-acts { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center }
+.gm-confirm { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13.5px; color: var(--over) }
+.gm-path { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px }
+.gm-wk { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 14px 16px; display: flex; flex-direction: column; gap: 12px }
+.gm-wk.locked { opacity: .6 }
+.gm-wkh { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+.gm-mast { flex: 1 1 120px; max-width: 260px; height: 8px; border-radius: 99px; background: var(--sunk); overflow: hidden }
+.gm-mast i { display: block; height: 100%; background: var(--good); border-radius: inherit; transition: width .4s }
+.gm-nodes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; position: relative }
+.gm-node { width: 112px; min-height: 104px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 8px; border-radius: 14px;
+  border: 2px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; font: inherit; text-align: center }
+.gm-node:hover:not(:disabled) { border-color: var(--accent) }
+.gm-node:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+.gm-node:disabled { cursor: not-allowed }
+.gm-node.done { border-color: var(--good); background: var(--good-soft) }
+.gm-node small { font-size: 12px; line-height: 1.25; color: var(--muted) }
+.gm-n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--surface); font: 700 15px var(--f-mono) }
+.gm-node:disabled .gm-n { background: var(--sunk); color: var(--muted) }
+.gm-boss .gm-n { background: var(--warn); }
+.gm-stars { display: inline-flex; gap: 1px; font-size: 14px; line-height: 1 }
+.gm-stars i, .gr-stars i { font-style: normal; color: var(--line) }
+.gm-stars i.on { color: var(--warn) }
+
+/* ── Level frame ── */
+.gl-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center }
+.gl-t { display: flex; flex-direction: column; flex: 1 1 200px; min-width: 0 }
+.gl-t b { font-size: 19px }
+.gl-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px }
+.gl-steps li { padding: 4px 10px; border-radius: 999px; font: 12.5px var(--f-mono); border: 1px solid var(--line); color: var(--muted) }
+.gl-steps li.cur { background: var(--accent); border-color: var(--accent); color: var(--surface) }
+.gl-steps li.done { background: var(--good-soft); border-color: var(--good); color: var(--fg) }
+.gl-learn { display: flex; flex-direction: column; gap: 14px }
+.gl-deck { outline: none; touch-action: pan-y; border-radius: 16px }
+.gl-deck:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+.gl-card { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 16px 18px; min-height: 220px; display: flex; flex-direction: column; gap: 10px }
+.gl-card .sh { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.gl-card .sh .srcwrap { margin-left: auto; display: inline-flex; gap: 4px }
+.gl-card .body { font-size: 16.5px; line-height: 1.65 }
+.gl-en { border-top: 1px dashed var(--line); padding-top: 8px; color: var(--muted); font-size: 14.5px }
+.g-ans2 { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--good-soft) }
+.gl-nav { display: flex; align-items: center; justify-content: center; gap: 14px }
+.gl-nav .btn { min-width: 48px; font-size: 20px }
+.gl-dots { display: inline-flex; gap: 6px }
+.gl-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line) }
+.gl-dots i.on { background: var(--accent); width: 20px; border-radius: 99px }
+.g-fig { margin: 0; display: flex; flex-direction: column; gap: 6px }
+.g-fig button { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; overflow: hidden }
+.g-fig img { display: block; width: 100%; max-height: 360px; object-fit: contain; background: var(--bg) }
+.g-fig figcaption { font-size: 13.5px; color: var(--muted) }
+.gl-gamebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between }
+
+/* ── Shared game parts ── */
+.g-game { display: flex; flex-direction: column; gap: 12px }
+.g-wire { display: flex; flex-direction: column; gap: 12px }
+.g-prompt { margin: 0; font-size: 16px; line-height: 1.55 }
+.g-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.g-msg { min-height: 1.5em; font-size: 15px; line-height: 1.55 }
+.g-msg:empty { display: none }
+.g-msg.ok, .g-msg.bad { border-radius: 10px; padding: 10px 12px; border: 1px solid }
+.g-msg.ok { border-color: var(--good); background: var(--good-soft) }
+.g-msg.bad { border-color: var(--over); background: color-mix(in srgb, var(--over) 10%, var(--surface)) }
+.g-ref { margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; font-size: 14.5px }
+.g-ref.g-flag { border-left-color: var(--warn); background: var(--warn-soft) }
+.g-refrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px }
+.g-code { margin: 0; font: 13.5px/1.65 var(--f-mono); background: var(--sunk); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; white-space: pre }
+.g-ans { color: var(--good); background: var(--good-soft); border-radius: 4px; padding: 0 3px }
+.g-dis { font-size: 14px; color: var(--muted); margin-top: 4px }
+.g-col { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.g-tray { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; min-height: 52px; padding: 10px; border: 2px dashed var(--line); border-radius: 12px; background: var(--bg) }
+.g-chip { font: inherit; color: var(--fg); background: var(--surface); border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; text-align: left; max-width: 100% }
+.g-chip:hover:not(:disabled) { border-color: var(--accent) }
+.g-chip:focus-visible, .g-slot:focus-visible, .g-blank:focus-visible, .g-zone:focus-visible, .g-exc:focus-visible, .g-bin:focus-visible, .g-tl:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+.g-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent) }
+.g-chip:disabled { opacity: .45; cursor: not-allowed }
+.g-chip code { font: 13.5px var(--f-mono); white-space: pre-wrap; word-break: break-word; background: none; padding: 0 }
+.g-lifted { opacity: .35 }
+.g-ghost { position: fixed; z-index: 9999; pointer-events: none; margin: 0; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); transform: rotate(-1.5deg); opacity: .95 }
+.g-armed [data-drop]:not(.g-chip), .g-dragging [data-drop]:not(.g-chip) { outline: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px }
+[data-drop].g-over { background: var(--accent-soft) !important; outline: 2px solid var(--accent) !important }
+.g-shake { animation: opt-shake .45s ease-in-out }
+.g-pop { animation: opt-pop .5s ease-out }
+
+/* Parsons */
+.g-pz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 14px; align-items: start }
+.g-pz .g-tray { flex-direction: column; align-items: stretch }
+.g-sol { display: flex; flex-direction: column; gap: 0; min-height: 120px; padding: 8px; border: 2px solid var(--line); border-radius: 12px; background: var(--sunk) }
+.g-pl { display: flex; gap: 6px; align-items: center; margin-left: calc(var(--ind) * 22px); transition: margin-left .15s }
+.g-pl .g-chip { flex: 1; min-width: 0 }
+.g-slot { display: block; width: 100%; height: 10px; border: 0; padding: 0; background: transparent; border-radius: 6px; cursor: pointer }
+.g-armed .g-slot, .g-dragging .g-slot { height: 22px }
+.g-indb { display: inline-flex; gap: 2px }
+.g-indb button { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); cursor: pointer; font-size: 15px }
+.g-line.ok { border-color: var(--good) }
+.g-line.no { border-color: var(--over); background: color-mix(in srgb, var(--over) 10%, var(--surface)) }
+.g-line.ind { border-color: var(--warn); background: var(--warn-soft) }
+.g-pz.plain .g-pl { margin-left: 0 }
+
+/* Fill the gaps */
+.g-fillcode { white-space: pre-wrap; line-height: 2.1 }
+.g-blank { display: inline-block; min-width: 5ch; height: 1.7em; vertical-align: middle; border: 2px dashed var(--accent); border-radius: 6px; background: var(--surface); cursor: pointer; font: inherit; padding: 0 4px }
+.g-blank.full { border-style: solid; border-color: var(--good); background: var(--good-soft); color: var(--fg); font-weight: 700; cursor: default; line-height: 1.5 }
+.g-tokens { flex-direction: row }
+.g-sim { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 10px }
+.tc-in { border-color: var(--good) } .tc-wait { border-color: var(--accent) } .tc-out { opacity: .6 }
+
+/* Interleaving */
+.g-ilv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start }
+.g-thr { font: 14px var(--f-mono) }
+.g-thrA { border-left: 6px solid var(--accent) } .g-thrB { border-left: 6px solid var(--warn) }
+.g-tl { list-style: decimal; margin: 0; padding: 10px 10px 10px 36px; min-height: 120px; border: 2px dashed var(--line); border-radius: 12px; background: var(--bg); display: flex; flex-direction: column; gap: 4px; font: 13.5px var(--f-mono) }
+.g-step { padding: 4px 8px; border-radius: 6px; background: var(--surface) }
+.g-step.blk { color: var(--over) }
+
+/* State router */
+.g-ev p { margin: 4px 0 0; font-size: 16px }
+.g-states { position: relative; max-width: 720px }
+.g-states svg { display: block; width: 100%; height: auto }
+.g-zones { position: absolute; inset: 0 }
+.g-zone { position: absolute; border: 2px solid transparent; border-radius: 10px; background: transparent; cursor: pointer; padding: 0 }
+.g-zone.no { border-color: var(--over); background: color-mix(in srgb, var(--over) 18%, transparent) }
+.g-zone.ok { border-color: var(--good); background: color-mix(in srgb, var(--good) 22%, transparent) }
+.g-exc { align-self: flex-start; font: inherit; padding: 10px 14px; border: 2px dashed var(--over); border-radius: 10px; background: var(--surface); color: var(--fg); cursor: pointer }
+.g-exc.no { background: color-mix(in srgb, var(--over) 14%, var(--surface)) }
+.g-exc.ok { border-style: solid; border-color: var(--good); background: var(--good-soft) }
+.g-thread { font-size: 16px; font-weight: 700 }
+
+/* Bins (pool predictor, pick the tool) */
+.g-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px }
+.g-bin { min-height: 86px; border: 2px dashed var(--line); border-radius: 12px; padding: 10px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; cursor: pointer; position: relative }
+.g-bin b { font-size: 14.5px; line-height: 1.35; font-weight: 600 }
+.g-bin.no { border-color: var(--over); background: color-mix(in srgb, var(--over) 10%, var(--bg)) }
+.g-bin .slots { display: flex; flex-wrap: wrap; gap: 4px }
+.g-bin .slot { width: 32px; height: 32px }
+.g-binn { position: absolute; top: 6px; right: 8px; font: 700 13px var(--f-mono); color: var(--good) }
+.g-cardtray { justify-content: center }
+.g-card { display: flex; flex-direction: column; gap: 4px; max-width: 520px; font-size: 16px; line-height: 1.45; padding: 12px 16px }
+
+/* Bug hunt */
+.g-listing { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); padding: 6px; overflow-x: auto }
+.g-cl { display: flex; gap: 10px; align-items: baseline; text-align: left; font: 13.5px/1.6 var(--f-mono); color: var(--fg); background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 2px 8px; cursor: pointer; white-space: pre }
+.g-cl:hover:not(:disabled) { background: var(--accent-soft) }
+.g-cl:disabled { cursor: default }
+.g-cl code { font: inherit; background: none; padding: 0 }
+.g-ln { color: var(--muted); min-width: 2ch; text-align: right; user-select: none }
+.g-cl.no { border-color: var(--over); background: color-mix(in srgb, var(--over) 12%, transparent) }
+.g-cl.ok { border-color: var(--good); background: var(--good-soft) }
+.opt.dim { opacity: .5 }
+.g-alist { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px }
+.g-src { display: inline-flex; vertical-align: middle }
+
+/* ── Review ── */
+.gr { display: flex; flex-direction: column; gap: 14px }
+.gr-top { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface) }
+.gr-top p { margin: 0 }
+.gr-stars { display: flex; gap: 6px; font-size: 42px; line-height: 1 }
+.gr-stars i.on { color: var(--warn); animation: g-star .45s cubic-bezier(.2, .9, .3, 1.4) both; animation-delay: calc(var(--i) * 140ms) }
+@keyframes g-star { from { transform: scale(0) rotate(-40deg); opacity: 0 } to { transform: none; opacity: 1 } }
+.gr-game { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px }
+.gr-game h3 { margin: 0; font-size: 17px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline }
+.budget.ok { color: var(--good) }
+.gr-ans { display: flex; flex-direction: column; gap: 6px }
+.gr-pt { border-left: 3px solid var(--accent); padding: 6px 0 6px 12px; display: flex; flex-direction: column; gap: 6px }
+.gr-pt .sh { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+
+/* Confetti: CSS only, off with reduced motion (game.js leaves it out then, and this hides it anyway). */
+.g-confetti { position: absolute; left: 50%; top: 40%; width: 0; height: 0; pointer-events: none }
+.g-confetti i { position: absolute; width: 8px; height: 12px; border-radius: 2px; background: var(--c); opacity: 0; animation: g-conf 1.1s ease-out var(--d) forwards }
+@keyframes g-conf { 0% { transform: translate(0, 0) rotate(0); opacity: 1 } 100% { transform: translate(var(--x), calc(var(--y) + 160px)) rotate(var(--r)); opacity: 0 } }
+
+/* ── Boss ── */
+.gb-hud { display: flex; gap: 12px; align-items: center }
+.gb-hearts { display: inline-flex; gap: 2px; font-size: 20px }
+.gb-hearts i { font-style: normal; color: var(--line) }
+.gb-hearts i.on { color: var(--over) }
+.gb-time { font: 700 16px var(--f-mono); padding: 4px 10px; border-radius: 8px; background: var(--sunk); min-width: 4ch; text-align: center }
+.gb-time.low { background: var(--over); color: var(--surface) }
+
+@media (max-width: 720px) {
+  .g-pz, .g-ilv { grid-template-columns: 1fr }
+}
+@media (prefers-reduced-motion: reduce) {
+  .g-shake, .g-pop, .gr-stars i.on { animation: none }
+  .g-confetti { display: none }
+  .g-pl, .gm-mast i { transition: none }
+}
+
+/* Game tab on phones */
+@media (max-width: 480px) {
+  .gm-node { width: calc(33.3% - 7px); min-height: 96px; padding: 8px 4px }
+  .gm-acts { flex-direction: column; align-items: flex-start }
+  .gl-card { padding: 14px; min-height: 0 }
+  .gl-card .body { font-size: 15.5px }
+  .g-chip { padding: 8px 10px }
+  .g-chip code, .g-code, .g-cl { font-size: 12.5px }
+  .g-pl { margin-left: calc(var(--ind) * 14px) }
+  .g-indb button { width: 34px; height: 34px }
+  .g-bins { grid-template-columns: 1fr 1fr }
+  .g-bin { min-height: 72px }
+  .gl-steps li { padding: 3px 7px }
+}

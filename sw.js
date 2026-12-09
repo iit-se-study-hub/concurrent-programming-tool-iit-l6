@@ -1,7 +1,7 @@
 /* Offline copy of the site. Bump VERSION on every deploy: that is what makes the "new version available" banner appear. */
-const VERSION = "cp-v125";
+const VERSION = "cp-v126";
 const SHELL = ["/index.html", "/app.js", "/search.js", "/report.js", "/zoom.js", "/imgview.js", "/mobile.css", "/topicnav.js", "/navtoggle.js", "/handoff.js", "/mindmap.js","/play.js", "/data-basics.js", "/data-code.js", "/data-drill.js", "/data-ict.js", "/data-mcq.js", "/data-exam.js", "/data-lessons-2.js", "/data-lessons.js", "/data-si.js", "/data-si-mcq.js", "/data-figs.js", "/data-explain.js", "/data-words.js", "/data-w9-10.js", "/img/cheat/map.webp", "/img/cheat/threads.webp", "/img/cheat/sync.webp", "/img/cheat/states.webp", "/img/cheat/locks.webp", "/img/cheat/sem.webp", "/img/cheat/liveness.webp", "/img/cheat/exec.webp", "/img/cheat/virtual.webp", "/img/cheat/synchronizers.webp", "/img/cheat/coll.webp", "/img/b1-blueprint.webp", "/img/b2-contract.webp", "/img/b3-sticky-note.webp", "/img/b4-safety-net.webp", "/img/b5-labelled-boxes.webp", "/img/b6-desks-cabinet.webp", "/img/slide-lifecycle.webp", "/img/w1-daemon.webp", "/img/w1-kitchen.webp", "/img/w1-priority.webp", "/img/w1-start-run.webp", "/img/w2-bathroom-key.webp", "/img/w2-tollbooth.webp", "/img/w2-whiteboard.webp", "/img/w3-coffee-shop.webp", "/img/w3-mailbox.webp", "/img/w3-two-queues.webp", "/img/w4-gatekeeper.webp", "/img/w4-library.webp", "/img/w4-philosophers.webp", "/img/w4-signal.webp", "/img/w4-three-sems.webp", "/img/w6-kitchen.webp", "/img/w6-rush-hour.webp", "/img/w7-ticket.webp", "/img/w8-baristas.webp", "/img/w9-waiter.webp", "/img/w9-school-bus.webp", "/img/w9-tour-group.webp", "/img/w9-checkpoints.webp", "/img/w9-van-swap.webp", "/img/w9-toolbox.webp", "/img/w10-sorting-office.webp", "/img/w10-rail-belt.webp", "/img/w10-menu-board.webp", "/i18n.js", "/fullscreen.js", "/focus.js", "/topbar.js", "/ask.js", "/ink.js", "/pwa.js", "/manifest.webmanifest", "/icon-192.png", "/apple-touch-icon.png"];
-const RUNTIME = VERSION + "-runtime";   /* slides and pictures, cached the first time each is opened */
+const RUNTIME = VERSION + "-runtime";   /* slides, pictures and the Game files (loaded only when Game opens), cached the first time each is opened */
 const FONTS = "cp-fonts";       /* Google Fonts, kept across versions */
 
 self.addEventListener("install", (e) => {
@@ -29,7 +29,7 @@ self.addEventListener("fetch", (e) => {
       return;
     }
     e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok && /^\/(slides|img)\//.test(url.pathname)) {
+      if (res.ok && (/^\/(slides|img|vendor)\//.test(url.pathname) || /^\/(game|game3d|game3d-rooms|data-game)\.(js|css)$/.test(url.pathname))) {
         const copy = res.clone();
         caches.open(RUNTIME).then((c) => c.put(req, copy));
       }

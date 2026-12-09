@@ -619,7 +619,7 @@ $("go").onclick = toggleTimer;
 $("reset").onclick = () => { running = false; clearInterval(tick); elapsed = 0; store.set("elapsed", 0); paintGo(); paintClock(); };
 
 /* ── Modes ── */
-const VIEWS = ["learn", "map", "cheat", "drill", "code", "play", "exam", "words", "marks"];
+const VIEWS = ["learn", "map", "cheat", "drill", "code", "play", "game", "exam", "words", "marks"];
 function setMode(m) {
   if (!["learn", "recall", "basics", "ict", ...VIEWS].includes(m)) m = "learn";
   const before = track;
@@ -631,11 +631,13 @@ function setMode(m) {
   VIEWS.forEach((x) => { $("v-" + x).hidden = x !== v; });
   $("strip").hidden = v !== "learn";
   if (m !== "play") stopPlay();
+  if (m !== "game" && GAMEUI) GAMEUI.stop();
   if (v === "learn") { pi = 0; renderSteps(); }
   if (m === "drill" || m === "ict") { useSet(m === "ict"); document.body.classList.toggle("ict-on", m === "ict"); renderDrill(); }
   if (m === "cheat") renderCheats();
   if (m === "code") renderCode();
   if (m === "play") renderPlay();
+  if (m === "game") openGame();
   if (m === "exam") renderExam();
   if (m === "words") renderWords();
   if (m === "marks") renderMarks();
@@ -1094,6 +1096,29 @@ function renderPlay() {
   $("p-tabs").innerHTML = PLAY.map((p, i) => `<button class="btn" aria-pressed="${i === pgTab}" data-i="${i}">${tr(p.name)}</button>`).join("");
   $("p-tabs").querySelectorAll("button").forEach((b) => b.onclick = () => { pgTab = +b.dataset.i; store.set("pgTab", pgTab); renderPlay(); });
   $("p-body").innerHTML = ""; pgStop = PLAY[pgTab].fn($("p-body")) || null;
+}
+
+/* ── Game ── game.css, data-game.js and game.js load only the first time Game opens, so the other modes download
+   nothing extra. game.js builds the levels; the race, life-cycle, semaphore and pool rules come from play.js's CP_MODELS. */
+let GAMEUI = null;
+const gameOnce = {};
+const loadOnce = (url, make) => gameOnce[url] || (gameOnce[url] = new Promise((ok, no) => {
+  const el = make(); el.onload = ok; el.onerror = () => { el.remove(); delete gameOnce[url]; no(new Error(url)); };
+}));
+const loadJs = (src) => loadOnce(src, () => { const s = document.createElement("script"); s.src = src; document.head.appendChild(s); return s; });
+const loadCss = (href) => loadOnce(href, () => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.insertBefore(l, document.querySelector('link[href="mobile.css"]')); return l; });
+function openGame() {
+  const el = $("v-game");
+  if (GAMEUI) { GAMEUI.render(el); return; }
+  el.innerHTML = `<p class="note" role="status">${tr("Loading the game…")}</p>`;
+  Promise.all([loadCss("game.css"), loadJs("data-game.js"), loadJs("game.js")]).then(() => {
+    if (!GAMEUI) GAMEUI = window.CP_GAME({ esc, md, mdl, tr, srcBtn, ttsBtn, bmBtn, statesSvg, STATE_POS, explainHtml, store, autolink, openPoint: (id, j) => window.REHEARSAL_SEARCH.open(id, j) });
+    if (mode === "game") GAMEUI.render(el);
+  }, () => {
+    if (mode !== "game") return;
+    el.innerHTML = `<div class="card" role="alert"><p>${tr("Couldn't load the game. Check your connection and try again.")}</p><button type="button" class="btn primary" id="g-retry">${tr("Retry")}</button></div>`;
+    $("g-retry").onclick = openGame;
+  });
 }
 
 /* ── Words ── */
