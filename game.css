@@ -207,3 +207,50 @@
   .g-bin { min-height: 72px }
   .gl-steps li { padding: 3px 7px }
 }
+
+/* ── 3D Thread Town (game3d.js). Everything readable is HTML over the canvas. ── */
+.g3-switch { display: inline-flex; gap: 0 }
+.g3-switch .btn { border-radius: 0 } .g3-switch .btn:first-child { border-radius: 8px 0 0 8px } .g3-switch .btn:last-child { border-radius: 0 8px 8px 0 }
+.g3-switch .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface) }
+.g3-shell { display: flex; flex-direction: column; gap: 10px; max-width: 1200px; margin: 0 auto }
+.g3-top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between }
+.g3-rooms { display: inline-flex; flex-wrap: wrap; gap: 4px }
+.g3-rooms .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent) }
+.g3 { position: relative; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--bg) }
+.g3-stage { position: relative; height: min(72vh, 720px); min-height: 420px; touch-action: none }
+.g3-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab }
+.g3-canvas:active { cursor: grabbing }
+.g3-labels, .g3-tags { position: absolute; inset: 0; pointer-events: none }
+.g3-st { position: absolute; left: 0; top: 0; pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 10px; border-radius: 10px;
+  border: 2px solid var(--accent); background: var(--surface); color: var(--fg); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .18) }
+.g3-st b { font-size: 13px } .g3-st span { color: var(--warn); font-size: 12px; letter-spacing: 1px }
+.g3-st.done { border-color: var(--good) }
+.g3-st:disabled { opacity: .55; cursor: not-allowed; border-color: var(--line) }
+.g3-st:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+.g3-tag { position: absolute; left: 0; top: 0; padding: 3px 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); color: var(--fg); font: 600 12.5px var(--f-mono); white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, .15) }
+.g3-count { font-size: 15px; border: 2px solid var(--accent) }
+.g3-count.lost { border-color: var(--over); background: color-mix(in srgb, var(--over) 14%, var(--surface)); animation: opt-shake .45s }
+.g3-count small { color: var(--over); font-weight: 600 }
+.g3-hud { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none }
+.g3-hud > * { pointer-events: auto; display: flex; gap: 6px; align-items: center }
+.g3-hudl { padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--surface) 88%, transparent); font-size: 14px }
+.g3-say { position: absolute; left: 10px; bottom: 56px; max-width: min(560px, calc(100% - 20px)); padding: 8px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 14.5px; line-height: 1.5 }
+.g3-say:empty { display: none }
+.g3-bubble { position: absolute; left: clamp(10px, calc(var(--bx, 50%) - 230px), calc(100% - 470px)); top: 12px; width: min(460px, calc(100% - 20px)); max-height: calc(100% - 24px); overflow: auto;
+  background: var(--surface); border: 2px solid var(--accent); border-radius: 16px; padding: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .22) }
+.g3-bubble .gm { gap: 10px } .g3-bubble .gl-card { min-height: 0; border: 0; padding: 4px } .g3-bubble .gl-t b { font-size: 16px }
+.g3-panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 78%; display: flex; flex-direction: column; background: var(--surface); border-top: 2px solid var(--accent);
+  border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .2); transition: transform .35s cubic-bezier(.2, .8, .2, 1); animation: g3-up .35s cubic-bezier(.2, .8, .2, 1) }
+@keyframes g3-up { from { transform: translateY(100%) } }
+.g3-panel.peek { transform: translateY(calc(100% - 46px)) }
+.g3-panelbar { display: flex; justify-content: center; padding: 6px }
+.g3-panelin { overflow: auto; padding: 4px 14px 14px }
+.g3-note1 { color: var(--warn) }
+@media (max-width: 720px) {
+  .g3-stage { height: 62vh; min-height: 380px }
+  .g3-bubble { left: 6px; right: 6px; width: auto; top: auto; bottom: 6px; max-height: 70% }
+  .g3-panel { max-height: 86% }
+  .g3-st { padding: 4px 7px } .g3-st b { font-size: 12px }
+  .g3-hudl { display: none } .g3-hud { justify-content: flex-end }
+}
+@media (prefers-reduced-motion: reduce) { .g3-panel { transition: none; animation: none } .g3-count.lost { animation: none } }

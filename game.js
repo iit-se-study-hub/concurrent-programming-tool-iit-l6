@@ -211,10 +211,10 @@ TYPES.parsons = {
     root.querySelector('[data-act="check"]').onclick = () => {
       if (st.tray.some((id) => id[0] === "l")) { api.msg(tr("Place every line first. Leave out the lines that don't belong.")); return; }
       const dis = st.sol.find((x) => x.id[0] === "d");
-      if (dis) { api.bad(); const w = g.dis[+dis.id.slice(1)]; st.marks = st.sol.map((x) => (x.id[0] === "d" ? "no" : "")); api.msg(`${tr("One line doesn't belong:")} ${code(w.c)}<br>${whyHtml(w)}`, "bad"); rr(); bounce(root.querySelector(".g-line.no")); return; }
+      if (dis) { api.bad(); api.act(actScript(g.act && g.act.dis && g.act.dis[+dis.id.slice(1)])); const w = g.dis[+dis.id.slice(1)]; st.marks = st.sol.map((x) => (x.id[0] === "d" ? "no" : "")); api.msg(`${tr("One line doesn't belong:")} ${code(w.c)}<br>${whyHtml(w)}`, "bad"); rr(); bounce(root.querySelector(".g-line.no")); return; }
       const k = self.group(g);
       st.marks = st.sol.map((x, i) => { const j = +x.id.slice(1); return k[j] !== k[i] ? "no" : !g.plain && x.ind !== g.lines[i][1] ? "ind" : "ok"; });
-      if (self.ok(g, st.sol)) { rr(); api.msg(tr("Correct! That is the program."), "ok"); api.done(); return; }
+      if (self.ok(g, st.sol)) { rr(); api.act(actScript(g.act && g.act.ok)); api.msg(tr("Correct! That is the program."), "ok"); api.done(); return; }
       api.bad(); const n = st.marks.filter((m) => m !== "ok").length;
       api.msg(st.marks.includes("no") ? tr("{0} lines are in the wrong place (red). Amber = right place, wrong indent.", n) : tr("The order is right. Fix the indentation of the amber lines.", n), "bad"); rr();
     };
@@ -244,13 +244,13 @@ TYPES.fill = {
   },
   wire(root, g, st, api, rr) {
     const self = this, n = g.ans.length;
-    const finish = () => { if (Object.keys(st.put).length < n) return; if (g.sim && api.mode === "level") { st.sim = SIMS[g.sim.kind].init(g, st); rr(); api.msg(tr("All gaps right. Now run it."), "ok"); } else { api.msg(tr("All gaps right."), "ok"); api.done(); } };
+    const finish = () => { if (Object.keys(st.put).length < n) return; api.act(actScript(g.act && g.act.ok)); if (g.sim && api.mode === "level") { st.sim = SIMS[g.sim.kind].init(g, st); rr(); api.msg(tr("All gaps right. Now run it."), "ok"); } else { api.msg(tr("All gaps right."), "ok"); api.done(); } };
     dnd(root, {
       drop(id, place) {
         const k = place.dataset.drop; if (!k.startsWith("b:")) return true;
         const b = +k.slice(2), c = st.chips.find((x) => x.id === id);
         if (self.acc(g, b).includes(c.t)) { st.put[b] = id; api.msg(""); rr(); beep(true); pop(root.querySelector(`[data-chip-was="${id}"]`)); finish(); return true; }
-        api.bad(); beep(false);
+        api.bad(); beep(false); api.act(actScript(g.act && g.act.wrong && g.act.wrong[c.t]));
         const w = g.wrong && g.wrong[c.t];
         const other = g.ans.some((_, j) => j !== b && st.put[j] == null && self.acc(g, j).includes(c.t));
         api.msg(w ? `${code(c.t)}: ${whyHtml(w)}` : other ? tr("Right chip, wrong gap.") : `${code(c.t)} ${tr("doesn't fit here.")}`, "bad");
@@ -377,14 +377,15 @@ TYPES.interleave = {
       if (st.phase === 1) {
         if (S.count === g.goal) {
           api.msg(tr("Goal reached: count = {0}. An update was lost because both threads read before either wrote.", S.count), "ok"); beep(true);
-          if (api.mode === "level") setTimeout(() => { st.phase = 2; st.seq = []; rr(); api.msg(tr("Now «synchronized» is ticked. Try to reach count = {0} again.", g.goal)); }, 1400); else api.done();
+          if (api.mode === "level") setTimeout(() => { st.phase = 2; st.seq = []; rr(); act(); api.msg(tr("Now «synchronized» is ticked. Try to reach count = {0} again.", g.goal)); }, 1400); else api.done();
         } else { api.bad(); beep(false); api.msg(tr("count ended at {0}, not {1}. Undo or start again and try another order.", S.count, g.goal), "bad"); }
       } else { api.msg(tr("count = {0} whatever the order: with synchronized the read, add and write run as one unit, so the lost update is impossible.", S.count), "ok"); }
     };
-    const add = (k) => { const { S } = self.sim(g, st.seq, st.phase === 2); if (S.T[k].n >= g.n) return false; st.seq.push(k); rr(); check(); return true; };
+    const act = () => { const { rows } = self.sim(g, st.seq, st.phase === 2); api.act({ kind: "race", sync: st.phase === 2, n: g.n, steps: rows.map((r) => ({ t: r.k, ev: r.ev })) }); };
+    const add = (k) => { const { S } = self.sim(g, st.seq, st.phase === 2); if (S.T[k].n >= g.n) return false; st.seq.push(k); rr(); act(); check(); return true; };
     dnd(root, { drop(id, place) { if (place.dataset.drop !== "tl") return true; return add(id); } });
-    root.querySelector('[data-act="undo"]').onclick = () => { st.seq.pop(); api.msg(""); rr(); };
-    root.querySelector('[data-act="clear"]').onclick = () => { st.seq = []; api.msg(""); rr(); };
+    root.querySelector('[data-act="undo"]').onclick = () => { st.seq.pop(); api.msg(""); rr(); act(); };
+    root.querySelector('[data-act="clear"]').onclick = () => { st.seq = []; api.msg(""); rr(); act(); };
     root.querySelector('[data-act="hint"]').onclick = () => { api.hint(); api.msg(st.phase === 1 ? tr("Let both threads read before either of them writes.") : tr("Try any order: a BLOCKED step does nothing until the lock is free.")); };
     const go = root.querySelector('[data-act="go"]'); if (go) go.onclick = () => api.done();
   },
@@ -476,8 +477,8 @@ TYPES.pick = {
     dnd(root, {
       drop(id, place) {
         const ci = st.order[st.k], c = g.cards[ci], b = +place.dataset.drop;
-        if (b === c.a) { st.done.push(ci); st.k++; st.tried = []; rr(); beep(true); pop(root.querySelector(`[data-drop="${b}"]`)); api.msg(`${T(c.t)} → ${g.code ? code(g.bins[b]) : `<b>${T(g.bins[b])}</b>`}${c.why ? ". " + T(c.why) : ""} ${c.src ? srcBtn(c.src) : ""}`, "ok"); if (api.mode !== "level" && st.k >= st.order.length) api.done(); return true; }
-        if (!st.tried.includes(b)) st.tried.push(b); api.bad(ci); beep(false); rr();
+        if (b === c.a) { st.done.push(ci); st.k++; st.tried = []; rr(); beep(true); api.act({ kind: "nod", st: api.lv }); pop(root.querySelector(`[data-drop="${b}"]`)); api.msg(`${T(c.t)} → ${g.code ? code(g.bins[b]) : `<b>${T(g.bins[b])}</b>`}${c.why ? ". " + T(c.why) : ""} ${c.src ? srcBtn(c.src) : ""}`, "ok"); if (api.mode !== "level" && st.k >= st.order.length) api.done(); return true; }
+        if (!st.tried.includes(b)) st.tried.push(b); api.bad(ci); beep(false); rr(); api.act({ kind: "shake", st: api.lv });
         api.msg(st.tried.length > 1 && c.ref ? tr("Not that one. A clue from the lesson:") + refNote(c.ref, c.src) : tr("Not that one."), "bad"); return false;
       }
     });
@@ -521,7 +522,8 @@ const srcBtns = (s) => String(s || "").split(/\s+/).filter(Boolean).map((r) => s
 
 /* ═════════ Running a game inside a level, a boss round or the Got wrong replay ═════════ */
 let view = { s: "map" }, rootEl = null, timer = null;
-const W = () => rootEl;
+/* Where screens are drawn: #v-game in 2D. In 3D, the speech bubble over the station (learn) or the slide-up panel (play, review, boss). */
+const W = () => { if (!is3d()) return rootEl; return view.s === "level" && view.phase === "learn" ? world.slot("bubble", view.id) : world.slot("panel"); };
 function stopTimer() { clearInterval(timer); timer = null; }
 
 /* One playable item: the game spec, its state, and its mistakes. A boss or replay item may be one round of a game. */
@@ -535,7 +537,8 @@ function mountItem(el, it, mode, onDone, onBad) {
   const type = TYPES[it.g.type];
   const box = document.createElement("div"); box.className = "g-game g-" + it.g.type; el.replaceChildren(box);
   const api = {
-    mode,
+    mode, lv: it.lv,
+    act(sc) { if (sc && is3d()) world.play(sc); },   /* hand a script to the 3D room (does nothing in 2D) */
     bad(r) { it.bad++; addWrong({ lv: it.lv, gi: it.gi, r: it.r >= 0 ? it.r : r != null && (it.g.rounds || it.g.cards) ? r : -1 }); if (onBad) onBad(); },
     hint() { it.hints++; },
     done() { if (it.over) return; it.over = true; onDone(); },
@@ -552,8 +555,13 @@ function mountItem(el, it, mode, onDone, onBad) {
   rr();
 }
 /* re-render the current screen (language switch, returning to the tab) */
-function render(el) { if (el) rootEl = el; if (!rootEl) return; ({ map: renderMap, level: renderLevel, run: renderRun })[view.s](); }
-function stop() { stopTimer(); }
+function render(el) {
+  if (el) rootEl = el; if (!rootEl) return;
+  if (prefs.view3d && WEBGL) { render3d(); return; }
+  if (world) { world.dispose(); world = null; }
+  ({ map: renderMap, level: renderLevel, run: renderRun })[view.s]();
+}
+function stop() { stopTimer(); if (world) world.hide(); }
 function go(v) { stopTimer(); view = v; render(); scrollTo({ top: 0 }); }
 
 /* ── Week map ── */
@@ -570,6 +578,7 @@ function renderMap() {
     <div class="gm-top">
       <div class="gm-stats"><span class="gm-stat" title="${esc(tr("Experience points"))}"><b>${prog.xp}</b> XP</span><span class="gm-stat" title="${esc(tr("Days in a row with a finished level"))}">🔥 <b>${streakNow()}</b> ${tr("day streak")}</span><span class="gm-stat">${tr("{0} of {1} done", done, total)}</span></div>
       <div class="gm-acts">
+        ${viewToggle()}
         <button type="button" class="btn" id="gm-wrong"${wrong.length ? "" : " disabled"}>${tr("Got wrong")} (${wrong.length})</button>
         <label class="tick"><input type="checkbox" id="gm-skip"${prefs.skip ? " checked" : ""}> ${tr("Skip ahead (open every week)")}</label>
         <label class="tick"><input type="checkbox" id="gm-prac"${prefs.practice ? " checked" : ""}> ${tr("Practice: no timer in boss rounds")}</label>
@@ -577,12 +586,14 @@ function renderMap() {
         <span class="gm-reset" id="gm-reset-box"><button type="button" class="btn sm" id="gm-reset">${tr("Reset game progress")}</button></span>
       </div>
     </div>
+    ${note3d ? `<p class="note g3-note1" role="status">${note3d}</p>` : ""}
     <p class="note">${tr("Each level: learn the idea on a few cards, play a mini-game built from the lesson, then see the answer with its slide. Finish a week's levels to open its boss round, and the boss round to open the next week.")}</p>
     <ol class="gm-path">${weeks}</ol></div>`;
   const R = W();
   R.querySelectorAll("[data-lv]").forEach((b) => b.onclick = () => startLevel(b.dataset.lv));
   R.querySelectorAll("[data-boss]").forEach((b) => b.onclick = () => startRun("boss", b.dataset.boss));
   R.querySelector("#gm-wrong").onclick = () => startRun("wrong");
+  wireToggle(R);
   R.querySelector("#gm-skip").onchange = (e) => { prefs.skip = e.target.checked; savePrefs(); renderMap(); };
   R.querySelector("#gm-prac").onchange = (e) => { prefs.practice = e.target.checked; savePrefs(); };
   R.querySelector("#gm-snd").onchange = (e) => { prefs.sound = e.target.checked; savePrefs(); beep(true); };
@@ -758,5 +769,75 @@ function endRun(v) {
   renderRun();
 }
 
-return { render, stop };
+/* ═════════ 3D "Thread Town" (game3d.js, loaded with import() only when someone switches to 3D) ═════════
+   The levels, puzzles, scoring and saves are the same as 2D; 3D only stages them. A level's puzzle hands the room a
+   script (api.act) worked out on CP_MODELS from what was placed, and the room acts it out. */
+const WEBGL = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
+let world = null, worldMod = null, worldLoad = null, note3d = "";
+const is3d = () => !!(prefs.view3d && WEBGL && world);
+function viewToggle() {
+  if (!WEBGL) return `<span class="note">${tr("3D needs WebGL, which this browser doesn't offer.")}</span>`;
+  return `<span class="g3-switch" role="group" aria-label="${esc(tr("View"))}"><button type="button" class="btn sm" data-view="2d" aria-pressed="${!prefs.view3d}">2D</button><button type="button" class="btn sm" data-view="3d" aria-pressed="${!!prefs.view3d}">3D · ${tr("Thread Town")}</button></span>`;
+}
+function wireToggle(R) { R.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => { const on = b.dataset.view === "3d"; if (on === !!prefs.view3d) return; prefs.view3d = on; savePrefs(); note3d = ""; stopTimer(); view = { s: "map" }; render(); }); }
+/* Scripts for the rooms, built on CP_MODELS (the Playground's rules), never on rules written here. */
+function raceRun(order, sync, n) {
+  const S = M.raceNew(n, sync), steps = []; let i = 0;
+  while ((S.T.A.n < n || S.T.B.n < n) && steps.length < 80) { let k = order[i++ % order.length]; if (S.T[k].n >= n) k = k === "A" ? "B" : "A"; steps.push({ t: k, ev: M.raceStep(S, k) }); }
+  return { kind: "race", sync, n, steps, fresh: true };
+}
+function actScript(name) {
+  if (!name) return null;
+  if (name === "sync") return raceRun(["A", "B"], true, 1);
+  if (name === "lost") return raceRun(["A", "B", "A", "A", "B", "B"], false, 1);
+  if (name === "atomic") return { kind: "atomic", steps: [{ t: "A", v: 1 }, { t: "B", v: 2 }] };
+  if (name === "stranger") return { kind: "stranger" };
+  return null;
+}
+const roomOf = (wk) => wk;   /* one room per week group; W4 covers Weeks 4–5, W6 Weeks 6–7 */
+function render3d() {
+  if (!rootEl.querySelector(":scope > .g3-shell")) rootEl.innerHTML = `<div class="g3-shell"><div class="g3-top"></div><div class="g3-host"></div></div>`;
+  const top = rootEl.querySelector(".g3-top"), host = rootEl.querySelector(".g3-host");
+  const roomKey = prefs.room && GAME.weeks.some((w) => w.wk === prefs.room) ? prefs.room : "W2";
+  top.innerHTML = `<div class="gm-stats"><span class="gm-stat"><b>${prog.xp}</b> XP</span><span class="gm-stat">🔥 <b>${streakNow()}</b></span></div>
+    <span class="g3-rooms" role="group" aria-label="${esc(tr("Rooms"))}">${GAME.weeks.map((w) => { const has = worldMod ? worldMod.ROOMS[roomOf(w.wk)] : w.wk === "W2"; return `<button type="button" class="btn sm" data-room="${w.wk}" aria-pressed="${w.wk === roomKey}"${has ? "" : ` disabled title="${esc(tr("This room comes in the next phase. Use 2D for now."))}"`}>${esc(WEEKS[w.wk].split("·")[0].trim())}</button>`; }).join("")}</span>
+    <span class="gm-acts">${viewToggle()}<button type="button" class="btn sm" id="gm-wrong"${wrong.length ? "" : " disabled"}>${tr("Got wrong")} (${wrong.length})</button></span>`;
+  wireToggle(top);
+  top.querySelector("#gm-wrong").onclick = () => startRun("wrong");
+  top.querySelectorAll("[data-room]").forEach((b) => b.onclick = () => { prefs.room = b.dataset.room; savePrefs(); view = { s: "map" }; render(); });
+  if (!world) {
+    host.innerHTML = `<p class="note" role="status">${tr("Loading 3D…")}</p>`;
+    worldLoad = worldLoad || import("./game3d.js");
+    worldLoad.then((mod) => {
+      worldMod = mod;
+      if (!prefs.view3d || !rootEl.isConnected || world) return;
+      world = mod.createWorld(host, { tr, onStation });
+      if (!world) { prefs.view3d = false; savePrefs(); note3d = tr("3D couldn't start on this device, so the game is shown in 2D."); render(); return; }
+      render3d();
+    }, () => {
+      worldLoad = null;
+      host.innerHTML = `<div class="card" role="alert"><p>${tr("Couldn't load the 3D view. Check your connection and try again.")}</p><div class="g-row"><button type="button" class="btn primary" id="g3-retry">${tr("Retry")}</button><button type="button" class="btn" id="g3-2d">${tr("Use 2D")}</button></div></div>`;
+      host.querySelector("#g3-retry").onclick = render3d;
+      host.querySelector("#g3-2d").onclick = () => { prefs.view3d = false; savePrefs(); render(); };
+    });
+    return;
+  }
+  const wi = GAME.weeks.findIndex((w) => w.wk === roomKey), open = weekOpen(wi), bossOpen = open && (prefs.skip || weekDone(roomKey));
+  const info = weekLevels(roomKey).map((l) => ({ id: l.id, title: esc(tr(l.title)), stars: starsOf(l.id), open }))
+    .concat({ id: bossId(roomKey), title: tr("Boss round"), stars: starsOf(bossId(roomKey)), open: bossOpen });
+  if (!world.show(roomOf(roomKey), info, `<b>${esc(WEEKS[roomKey])}</b>`)) { world.slot("none"); return; }
+  if (view.s === "map") {
+    world.slot("none"); world.reset(); world.resetView();
+    if (lastStation) { const b = host.querySelector(`[data-st="${lastStation}"]`); lastStation = null; if (b) b.focus({ preventScroll: true }); }
+    return;
+  }
+  if (view.s === "level" && view.phase === "learn") world.focusStation(view.id);
+  ({ level: renderLevel, run: renderRun })[view.s]();
+  /* keyboard users land inside what just opened, not on the page body */
+  const box = W(); if (box && !box.contains(document.activeElement)) { box.tabIndex = -1; box.focus({ preventScroll: true }); }
+}
+let lastStation = null;
+function onStation(id) { lastStation = id; if (id.startsWith("boss-")) startRun("boss", id.slice(5)); else startLevel(id); }
+
+return { render, stop, get world() { return world; } };
 };

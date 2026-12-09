@@ -4,7 +4,9 @@
    java: a compile wrapper for tools/check-game-java.js. "@@" is replaced by the solved code. A distractor (dis) names
    the solution line it stands in for (for); one that still compiles says compiles: true, and its why says what goes wrong.
    Fill-the-gaps: wrong[token].gap = the gap that token is tested in; compiles: true means it compiles but is wrong.
-   Types: parsons, order, fill (sim: sem | signal | dead), interleave, state, pool, pick, bug. */
+   Types: parsons, order, fill (sim: sem | signal | dead), interleave, state, pool, pick, bug.
+   act (3D view only): which script the room acts out. ok = the right answer; wrong[token] / dis[i] = that mistake.
+   Names: sync, lost, atomic, stranger (game.js turns them into steps on CP_MODELS). */
 const GAME = {
 weeks: [{ wk: "W1" }, { wk: "W2" }, { wk: "W3" }, { wk: "W4" }, { wk: "W6" }, { wk: "W8" }, { wk: "W9" }, { wk: "W10" }],
 levels: [
@@ -81,6 +83,7 @@ levels: [
     { type: "fill", prompt: "Make the update one indivisible step.", ref: { lesson: "race", pt: 6 }, src: "P2-15",
       code: "private final Object lock = new Object();\nprivate int count = 0;\n\npublic void add(int value) {\n    ⟦0⟧ (⟦1⟧) {\n        count += value;\n    }\n}",
       ans: ["synchronized", "lock"], extra: ["volatile", "\"lock\""],
+      act: { ok: "sync", wrong: { volatile: "lost", "\"lock\"": "stranger" } },
       wrong: {
         volatile: { gap: 0, why: "«volatile» only makes reads and writes visible; it doesn't lock anything.", ref: { lesson: "visibility", pt: 4 }, src: "P2-19" },
         "\"lock\"": { gap: 1, compiles: true, why: "Don't lock on a String literal: every «\"lock\"» in the program is the same shared object.", ref: { lesson: "lockchoice", pt: 0 }, src: "P2-20" }
@@ -98,6 +101,7 @@ levels: [
 { id: "w2-visibility", wk: "W2", lesson: "visibility", title: "Visible is not atomic", learn: [2, 4, 8],
   games: [
     { type: "parsons", prompt: "A counter many threads can increment safely, with no lock. Two lines don't belong.", ref: { lesson: "visibility", pt: 5 }, src: "P2-41",
+      act: { ok: "atomic", dis: ["lost", "lost"] },
       lines: [["private final AtomicInteger count = new AtomicInteger();", 0], ["public void inc() {", 0], ["count.incrementAndGet();", 1], ["}", 0]],
       dis: [
         { c: "private volatile int count;", for: 0, why: "«volatile» makes each read and write visible, but «count++» is still read, add, write: updates can be lost.", ref: { lesson: "visibility", pt: 8 }, src: "P2-19" },
