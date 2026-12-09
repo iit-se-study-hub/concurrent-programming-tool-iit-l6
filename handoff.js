@@ -1,12 +1,13 @@
 /* Continue on another device. Settings → "Continue on another device".
    Send: packs this device's progress (lesson place, drill answers, bookmarks, visited topics, exam work, settings,
-   and pen drawings if ticked), gzips it and stores it on the server for 10 minutes under a 3-character code
+   game progress, and pen drawings if ticked), gzips it and stores it on the server for 10 minutes under a 3-character code
    (api/handoff.js). Shows the code, a QR code of the link and the link itself.
    Receive: type the code, scan the QR with the camera (inside the installed app too), or open the link (?go=CODE).
    A summary shows first; "Merge" then adds the progress to this device. Nothing here is ever removed:
      drill answers: tried / answered on either device stays so      bookmarks: newest change wins
      visited topics: both                                           exam answers: added where missing here
      time studied: the larger                                       where you are (topic, page): the sender's
+     game: best stars per level, the higher XP, the newer streak, Got wrong from both
      settings and drawings already on this device stay; missing ones are added.
    Then the page reloads at the sender's lesson point. The QR code is drawn here (no outside service). */
 (() => {
@@ -78,7 +79,8 @@ const ICO = {
   pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-  redo: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>'
+  redo: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'
 };
 const ico = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 function summary(p) {
@@ -91,6 +93,8 @@ function summary(p) {
   let h = "";
   if (L) h += `<div class="ho-row ho-here">${ico("book")}<span><b>${esc(lessonName(L))}</b>${p.here.pt >= 0 ? `<small>${tr("point")} ${p.here.pt + 1}</small>` : ""}</span></div>`;
   h += row("check", tr("Drill answers"), answered) + row("mark", tr("Bookmarks"), bm) + row("map", tr("Topics visited"), Array.isArray(vis) ? vis.length : 0);
+  const game = J(k["game:prog"], null), gdone = game && game.lv ? Object.values(game.lv).filter((x) => x && x.stars > 0).length : 0;
+  if (gdone || (game && game.xp)) h += row("star", tr("Game levels done"), gdone + (game.xp ? ` · ${game.xp} XP` : ""));
   if (draws) h += row("pen", tr("Drawings"), draws);
   return h + `<div class="ho-when">${tr("Sent")} ${new Date(p.at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>`;
 }
@@ -117,6 +121,17 @@ function mergeOne(k, inc, mine) {
   if (k === "visited") { const a = J(mine, []), b = J(inc, []); return JSON.stringify([...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])])]); }
   if (k === "examState") { const a = J(mine, {}), b = J(inc, {}); return JSON.stringify({ ...b, ...a }); }
   if (k === "elapsed") return JSON.stringify(Math.max(+J(mine, 0) || 0, +J(inc, 0) || 0));
+  if (k === "game:prog") {   /* Game: best stars per level, the higher XP, the newer streak */
+    const a = J(mine, {}), b = J(inc, {}), lv = { ...(a.lv || {}) };
+    for (const [id, v] of Object.entries(b.lv || {})) { const o = lv[id]; if (v && (!o || (+v.stars || 0) > (+o.stars || 0) || ((+v.stars || 0) === (+o.stars || 0) && +v.at > +o.at))) lv[id] = v; }
+    const sa = a.streak || {}, sb = b.streak || {}, streak = String(sb.last || "") > String(sa.last || "") ? sb : sa;
+    return JSON.stringify({ ...a, lv, xp: Math.max(+a.xp || 0, +b.xp || 0), streak });
+  }
+  if (k === "game:wrong") {   /* Got wrong: puzzles missed on either device */
+    const a = J(mine, []), b = J(inc, []), key = (w) => w && w.lv + "|" + w.gi + "|" + w.r, out = Array.isArray(a) ? a.slice() : [];
+    (Array.isArray(b) ? b : []).forEach((w) => { if (w && !out.some((x) => key(x) === key(w))) out.push(w); });
+    return JSON.stringify(out);
+  }
   return mine;   /* settings and drawings already here stay */
 }
 function merge(p) {
