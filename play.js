@@ -1,6 +1,77 @@
 /* CP Rehearsal playground: six small simulators. Each fn(el) draws into el and returns a stop() for its timers.
    Nothing here runs real threads: the simulators step a model of the threads so you can watch every move. */
+/* The simulators' rules as plain functions with no DOM, shared by the Playground below and the Game tab (game.js),
+   so both always follow the same model. */
+window.CP_MODELS = (() => {
+  const rnd = (n) => Math.floor(Math.random() * n);
+  /* Race: each thread does n increments as read / add / write. With sync, a thread must hold the lock to start. */
+  const raceNew = (n, sync) => ({ N: n, count: 0, sync: !!sync, owner: null, done: 0, T: { A: { pc: 0, tmp: null, n: 0, st: "RUNNABLE" }, B: { pc: 0, tmp: null, n: 0, st: "RUNNABLE" } } });
+  /* One step of thread k. Returns what happened, in order: blocked | acquire | read | add | write | release. */
+  function raceStep(S, k) {
+    const t = S.T[k], o = k === "A" ? "B" : "A", ev = []; if (t.n >= S.N) return ev;
+    if (S.sync && t.pc === 0 && S.owner !== k) {
+      if (S.owner) { t.st = "BLOCKED"; ev.push({ e: "blocked", o }); return ev; }
+      S.owner = k; t.st = "RUNNABLE"; ev.push({ e: "acquire" });
+    }
+    if (t.pc === 0) { t.tmp = S.count; ev.push({ e: "read", v: S.count }); }
+    else if (t.pc === 1) { t.tmp++; ev.push({ e: "add", v: t.tmp }); }
+    else { S.count = t.tmp; ev.push({ e: "write", v: t.tmp }); t.n++; t.tmp = null;
+      if (S.sync) { S.owner = null; ev.push({ e: "release" }); if (S.T[o].st === "BLOCKED") S.T[o].st = "RUNNABLE"; } }
+    t.pc = (t.pc + 1) % 3;
+    return ev;
+  }
+  /* Life cycle: from each state, the events that can happen: [event, next state, why, tag]. tag "bad" = an exception, the state doesn't change. */
+  const LIFE = {
+    NEW: [["start()", "RUNNABLE", "start() asks the JVM for a new thread."], ["run()", "NEW", "run() is just a method call on main: this thread object stays NEW."]],
+    RUNNABLE: [["Thread.sleep(1000)", "TIMED_WAITING", "Sleeping keeps any lock it holds.", "sleep"], ["lock.wait()", "WAITING", "wait() releases the lock and waits for notify.", "wait"], ["lock.wait(500)", "TIMED_WAITING", "Timed wait: back after 500 ms or a notify.", "waitT"],
+      ["other.join()", "WAITING", "Waits until the other thread ends.", "join"], ["synchronized (lock) – another thread holds it", "BLOCKED", "Wants the monitor lock; must wait for it."], ["run() returns", "TERMINATED", "The thread is finished for good."], ["start() again", "RUNNABLE", "IllegalThreadStateException: a thread can be started only once.", "bad"]],
+    BLOCKED: [["owner leaves synchronized", "RUNNABLE", "Got the lock, carries on."]],
+    WAITING: [["lock.notify()", "BLOCKED", "Woken, but must win the lock back first (the notifier still holds it).", "w"], ["notifier leaves synchronized", "RUNNABLE", "Re-acquired the lock, returns from wait().", "w2"], ["other thread ends", "RUNNABLE", "join() returns.", "j"], ["interrupt()", "RUNNABLE", "Wakes with InterruptedException."]],
+    TIMED_WAITING: [["time runs out", "RUNNABLE", "Back to work.", "t"], ["interrupt()", "RUNNABLE", "Wakes early with InterruptedException."]],
+    TERMINATED: [["start()", "TERMINATED", "IllegalThreadStateException: a terminated thread can't be restarted.", "bad"]]
+  };
+  const lifeNext = (from, ev) => { const a = (LIFE[from] || []).find((x) => x[0] === ev); return a ? { to: a[1], why: a[2], bad: a[3] === "bad" } : null; };
+  /* Semaphore: S = { n, permits, fair, q: [ids] }, threads are { id, st: out | wait | in }. */
+  const semNew = (n, fair) => ({ n, permits: n, fair: !!fair, q: [] });
+  /* acquire() (or tryAcquire() when tryOnly): "in" = got a permit, "false" = tryAcquire gave up, "wait" = joined the queue */
+  function semAcquire(S, t, tryOnly) {
+    if (S.permits > 0 && (!S.fair || !S.q.length)) { S.permits--; t.st = "in"; return "in"; }
+    if (tryOnly) return "false";
+    t.st = "wait"; S.q.push(t.id); return "wait";
+  }
+  /* release(): one permit back (even with no acquire() first), then wake waiters. Returns the woken [{ id, i }], i = place in the queue. */
+  function semRelease(S, T) { S.permits++; return semWake(S, T); }
+  function semWake(S, T) {
+    const out = [];
+    while (S.permits > 0 && S.q.length) {
+      const i = S.fair ? 0 : rnd(S.q.length), id = S.q.splice(i, 1)[0], t = T.find((x) => x.id === id);
+      S.permits--; t.st = "in"; out.push({ id, i });
+    }
+    return out;
+  }
+  /* Dining philosophers: which fork philosopher i reaches for first and second. rule: naive | order | try */
+  const forkPair = (i, N, rule) => { const l = i, r = (i + 1) % N; return rule === "order" ? [Math.min(l, r), Math.max(l, r)] : [l, r]; };
+  /* ThreadPoolExecutor: c = { core, max, q, dur, pol }. S = { c, W: [workers], Q: [task ids], lost, rej, caller, wn }. */
+  const poolNew = (c) => ({ c, W: [], Q: [], n: 0, done: 0, rej: 0, lost: [], caller: null, wn: 0 });
+  const poolWorker = (S, task) => { S.wn++; const w = { name: "pool-1-thread-" + S.wn, task, left: S.c.dur, idle: 0 }; S.W.push(w); return w; };
+  /* Where a newly submitted task goes: core (new core thread), idle (a free thread takes it), queue, extra (new thread above core),
+     or reject (then pol says what the policy did: Abort / Discard / DiscardOldest (old = the dropped task, or none) / CallerRuns). */
+  function poolSubmit(S, id) {
+    const c = S.c;
+    if (S.W.length < c.core) return { kind: "core", w: poolWorker(S, id) };
+    if (S.W.some((w) => !w.task) && (c.q === 0 || !S.Q.length)) { const w = S.W.find((x) => !x.task); w.task = id; w.left = c.dur; w.idle = 0; return { kind: "idle", w }; }
+    if (S.Q.length < c.q) { S.Q.push(id); return { kind: "queue" }; }
+    if (S.W.length < c.max) return { kind: "extra", w: poolWorker(S, id) };
+    S.rej++;
+    if (c.pol === "CallerRuns") { S.caller = { task: id, left: c.dur }; return { kind: "reject", pol: "CallerRuns" }; }
+    if (c.pol === "DiscardOldest" && S.Q.length) { const old = S.Q.shift(); S.lost.push(old); S.Q.push(id); return { kind: "reject", pol: "DiscardOldest", old }; }
+    S.lost.push(id); return { kind: "reject", pol: c.pol };
+  }
+  return { raceNew, raceStep, LIFE, lifeNext, semNew, semAcquire, semRelease, semWake, forkPair, poolNew, poolSubmit };
+})();
+
 window.CP_PLAY = ({ $, esc, md, tr, srcBtn, statesSvg }) => {
+const M = window.CP_MODELS;
 const chip = (st) => `<span class="st st-${st}">${st}</span>`;
 const logBox = (id) => `<div class="log" id="${id}" aria-live="polite"></div>`;
 const logger = (id, max = 14) => { const lines = []; return (html) => { lines.unshift(html); if (lines.length > max) lines.pop(); const el = $(id); if (el) el.innerHTML = lines.map((l) => `<div>${l}</div>`).join(""); }; };
@@ -11,7 +82,7 @@ const lead = (t) => tr(t).replace(/«([^»]*)»/g, "<code>$1</code>");
 function pgRace(el) {
   const N = 2, LINES = ["int tmp = count;   // read", "tmp = tmp + 1;     // add", "count = tmp;       // write"];
   let S;
-  const reset = () => { S = { count: 0, sync: $("r-sync") ? $("r-sync").checked : false, owner: null, done: 0, T: { A: { pc: 0, tmp: null, n: 0, st: "RUNNABLE" }, B: { pc: 0, tmp: null, n: 0, st: "RUNNABLE" } } }; };
+  const reset = () => { S = M.raceNew(N, $("r-sync") ? $("r-sync").checked : false); };
   el.innerHTML = `<div class="pg"><h2>${tr("Race condition: count++ is three steps")}</h2>
   <p class="lead">${lead("Two threads each add 1 to «count» twice, so the answer should be 4. Step the threads yourself and try to lose an update. Then tick <b>synchronized</b> and try again.")}</p>
   <div class="presets"><span>${tr("Try:")}</span><button class="btn sm" id="r-lost">${tr("Show a lost update")}</button><button class="btn sm" id="r-auto">${tr("Random run")}</button><button class="btn sm" id="r-reset">${tr("Reset")}</button>
@@ -31,16 +102,9 @@ function pgRace(el) {
     el.querySelectorAll("[data-step]").forEach((b) => b.onclick = () => step(b.dataset.step));
   };
   const step = (k) => {
-    const t = S.T[k], o = k === "A" ? "B" : "A"; if (t.n >= N) return;
-    if (S.sync && t.pc === 0 && S.owner !== k) {
-      if (S.owner) { t.st = "BLOCKED"; log(`${k}: ${tr("wants the lock but {0} holds it → BLOCKED", o)}`); paint(); return; }
-      S.owner = k; t.st = "RUNNABLE"; log(`${k}: ${tr("acquires the lock")}`);
-    }
-    if (t.pc === 0) { t.tmp = S.count; log(`${k}: ${tr("reads count = {0}", S.count)}`); }
-    else if (t.pc === 1) { t.tmp++; log(`${k}: tmp = ${t.tmp}`); }
-    else { S.count = t.tmp; log(`${k}: ${tr("writes count = {0}", t.tmp)}`); t.n++; t.tmp = null;
-      if (S.sync) { S.owner = null; log(`${k}: ${tr("releases the lock")}`); if (S.T[o].st === "BLOCKED") S.T[o].st = "RUNNABLE"; } }
-    t.pc = (t.pc + 1) % 3; paint();
+    const ev = M.raceStep(S, k); if (!ev.length) return;
+    ev.forEach((x) => log(`${k}: ${x.e === "blocked" ? tr("wants the lock but {0} holds it → BLOCKED", x.o) : x.e === "acquire" ? tr("acquires the lock") : x.e === "read" ? tr("reads count = {0}", x.v) : x.e === "add" ? "tmp = " + x.v : x.e === "write" ? tr("writes count = {0}", x.v) : tr("releases the lock")}`));
+    paint();
   };
   let timer = null;
   const stop = () => { clearInterval(timer); timer = null; };
@@ -55,15 +119,7 @@ function pgRace(el) {
 /* ── 2. Thread life cycle: press the action, watch the state ── */
 function pgLife(el) {
   let st = "NEW", why = null, lockHeld = false;
-  const A = {
-    NEW: [["start()", "RUNNABLE", "start() asks the JVM for a new thread."], ["run()", "NEW", "run() is just a method call on main: this thread object stays NEW."]],
-    RUNNABLE: [["Thread.sleep(1000)", "TIMED_WAITING", "Sleeping keeps any lock it holds.", "sleep"], ["lock.wait()", "WAITING", "wait() releases the lock and waits for notify.", "wait"], ["lock.wait(500)", "TIMED_WAITING", "Timed wait: back after 500 ms or a notify.", "waitT"],
-      ["other.join()", "WAITING", "Waits until the other thread ends.", "join"], ["synchronized (lock) – another thread holds it", "BLOCKED", "Wants the monitor lock; must wait for it."], ["run() returns", "TERMINATED", "The thread is finished for good."], ["start() again", "RUNNABLE", "IllegalThreadStateException: a thread can be started only once.", "bad"]],
-    BLOCKED: [["owner leaves synchronized", "RUNNABLE", "Got the lock, carries on."]],
-    WAITING: [["lock.notify()", "BLOCKED", "Woken, but must win the lock back first (the notifier still holds it).", "w"], ["notifier leaves synchronized", "RUNNABLE", "Re-acquired the lock, returns from wait().", "w2"], ["other thread ends", "RUNNABLE", "join() returns.", "j"], ["interrupt()", "RUNNABLE", "Wakes with InterruptedException."]],
-    TIMED_WAITING: [["time runs out", "RUNNABLE", "Back to work.", "t"], ["interrupt()", "RUNNABLE", "Wakes early with InterruptedException."]],
-    TERMINATED: [["start()", "TERMINATED", "IllegalThreadStateException: a terminated thread can't be restarted.", "bad"]]
-  };
+  const A = M.LIFE;
   el.innerHTML = `<div class="pg"><h2>${tr("Thread life-cycle explorer")}</h2><p class="lead">${lead("Pick what happens to the thread and watch «getState()». Only the moves that are possible from the current state are offered.")}</p>
     <div class="presets">${srcBtn("L3-27")}${srcBtn("P2-07")}<button class="btn sm" id="l-reset">${tr("New thread")}</button></div>
     <div class="diagram" id="l-svg"></div><div class="lifeacts" id="l-acts"></div>${logBox("l-log")}</div>`;
@@ -90,7 +146,7 @@ function pgLife(el) {
 /* ── 3. Semaphore: permits, a queue, fair or unfair ── */
 function pgSem(el) {
   let S;
-  const reset = () => { const n = +$("s-n").value, f = $("s-fair").checked; S = { n, permits: n, fair: f, q: [], T: Array.from({ length: 6 }, (_, i) => ({ id: "T" + (i + 1), st: "out" })) }; $("s-log").innerHTML = ""; log(`<code>new Semaphore(${n}${f ? ", true" : ""})</code> → availablePermits = ${n}`); paint(); };
+  const reset = () => { const n = +$("s-n").value, f = $("s-fair").checked; S = Object.assign(M.semNew(n, f), { T: Array.from({ length: 6 }, (_, i) => ({ id: "T" + (i + 1), st: "out" })) }); $("s-log").innerHTML = ""; log(`<code>new Semaphore(${n}${f ? ", true" : ""})</code> → availablePermits = ${n}`); paint(); };
   el.innerHTML = `<div class="pg"><h2>${tr("Semaphore simulator")}</h2><p class="lead">${lead("Each thread card is a thread. Click one outside to call «acquire()», click one inside to call «release()». Watch the permits and the queue.")}</p>
     <div class="presets"><label>${tr("permits")} <input type="number" id="s-n" min="0" max="5" value="2" style="width:56px"></label><label class="tick"><input type="checkbox" id="s-fair" checked> ${tr("fair (FIFO)")}</label>
     <label class="tick"><input type="checkbox" id="s-try"> ${tr("use tryAcquire()")}</label><button class="btn sm" id="s-reset">${tr("Reset")}</button><button class="btn sm" id="s-leak">${tr("main calls release() without acquire()")}</button>${srcBtn("V4-02")}${srcBtn("V4-15")}</div>
@@ -108,20 +164,16 @@ function pgSem(el) {
   const act = (id) => {
     const t = S.T.find((x) => x.id === id);
     if (t.st === "out") {
-      if (S.permits > 0 && (!S.fair || !S.q.length)) { S.permits--; t.st = "in"; log(`${id}: ${$("s-try").checked ? "tryAcquire() → true" : "acquire()"} → ${tr("gets a permit")} (${S.permits} ${tr("left")})`); }
-      else if ($("s-try").checked) log(`${id}: tryAcquire() → <b>false</b>, ${tr("does something else (no waiting)")}`);
-      else { t.st = "wait"; S.q.push(id); log(`${id}: acquire() → ${tr("no permit, joins the queue")} (WAITING)`); }
+      const r = M.semAcquire(S, t, $("s-try").checked);
+      if (r === "in") log(`${id}: ${$("s-try").checked ? "tryAcquire() → true" : "acquire()"} → ${tr("gets a permit")} (${S.permits} ${tr("left")})`);
+      else if (r === "false") log(`${id}: tryAcquire() → <b>false</b>, ${tr("does something else (no waiting)")}`);
+      else log(`${id}: acquire() → ${tr("no permit, joins the queue")} (WAITING)`);
     } else if (t.st === "in") {
       t.st = "out"; S.permits++; log(`${id}: release() → permits = ${S.permits}`); wake();
     } else log(`${id}: ${tr("is blocked inside acquire() and can't do anything until it gets a permit")}`);
     paint();
   };
-  const wake = () => {
-    while (S.permits > 0 && S.q.length) {
-      const i = S.fair ? 0 : rnd(S.q.length), id = S.q.splice(i, 1)[0], t = S.T.find((x) => x.id === id);
-      S.permits--; t.st = "in"; log(`→ ${id} ${tr("wakes and takes the permit")}${S.fair ? ` (${tr("first in line")})` : i ? ` (${tr("unfair: not the first in line!")})` : ""}`);
-    }
-  };
+  const wake = () => M.semWake(S, S.T).forEach(({ id, i }) => log(`→ ${id} ${tr("wakes and takes the permit")}${S.fair ? ` (${tr("first in line")})` : i ? ` (${tr("unfair: not the first in line!")})` : ""}`));
   $("s-reset").onclick = reset; $("s-n").onchange = reset; $("s-fair").onchange = reset;
   $("s-leak").onclick = () => { S.permits++; log(`<span class="err">main: release() ${tr("without acquire() → permits = {0}", S.permits)}</span>`); wake(); paint(); };
   reset();
@@ -193,7 +245,7 @@ function pgDead(el) {
     <button class="btn primary" id="d-run">${tr("Run")}</button><button class="btn sm" id="d-grab">${tr("Everyone grabs left")}</button><button class="btn sm" id="d-reset">${tr("Reset")}</button>${srcBtn("I1-12")}${srcBtn("V4-30")}</div>
     <div class="dining"><div id="d-svg"></div><div><div class="kv" id="d-kv"></div><div id="d-verdict"></div>${logBox("d-log")}</div></div></div>`;
   const log = logger("d-log", 10);
-  const forksOf = (i) => { const l = i, r = (i + 1) % N; return $("d-rule").value === "order" ? [Math.min(l, r), Math.max(l, r)] : [l, r]; };
+  const forksOf = (i) => M.forkPair(i, N, $("d-rule").value);
   const reset = () => { stop(); S = { fork: Array(N).fill(-1), P: Array.from({ length: N }, () => ({ st: "think", t: rnd(15) + 3, wait: 0, meals: 0 })), dead: false }; $("d-log").innerHTML = ""; paint(); };
   const paint = () => {
     const cx = 160, cy = 150, R = 105;
@@ -255,23 +307,19 @@ function pgPool(el) {
     <div class="kv" id="t-kv"></div>${logBox("t-log")}</div>`;
   const log = logger("t-log", 12);
   const cfg = () => ({ core: +$("t-core").value, max: Math.max(+$("t-max").value, +$("t-core").value, 1), q: $("t-q").value.trim() === "" ? Infinity : Math.max(0, +$("t-q").value), dur: +$("t-dur").value * 10, ka: +$("t-ka").value * 10, pol: $("t-pol").value });
-  const reset = () => { S = { c: cfg(), W: [], Q: [], n: 0, done: 0, rej: 0, lost: [], caller: null, wn: 0 }; $("t-log").innerHTML = ""; log(`<code>new ThreadPoolExecutor(${S.c.core}, ${S.c.max}, …, ${S.c.q === Infinity ? "new LinkedBlockingQueue<>()" : S.c.q === 0 ? "new SynchronousQueue<>()" : `new ArrayBlockingQueue<>(${S.c.q})`}, ${S.c.pol}Policy)</code>`); paint(); };
-  const newWorker = (task) => { S.wn++; const w = { name: "pool-1-thread-" + S.wn, task, left: S.c.dur, idle: 0 }; S.W.push(w); return w; };
+  const reset = () => { S = M.poolNew(cfg()); $("t-log").innerHTML = ""; log(`<code>new ThreadPoolExecutor(${S.c.core}, ${S.c.max}, …, ${S.c.q === Infinity ? "new LinkedBlockingQueue<>()" : S.c.q === 0 ? "new SynchronousQueue<>()" : `new ArrayBlockingQueue<>(${S.c.q})`}, ${S.c.pol}Policy)</code>`); paint(); };
   const submit = () => {
     if (S.caller) { log(tr("main is busy running a task itself (CallerRuns), so it can't submit yet")); return; }
-    const id = ++S.n, c = S.c;
-    if (S.W.length < c.core) { const w = newWorker(id); log(`task ${id}: ${tr("fewer than core threads → new thread {0}", w.name)}`); }
-    else if (S.W.some((w) => !w.task) && (c.q === 0 || !S.Q.length)) { const w = S.W.find((x) => !x.task); w.task = id; w.left = c.dur; w.idle = 0; log(`task ${id}: ${tr("an idle thread takes it from the queue straight away ({0})", w.name)}`); }
-    else if (S.Q.length < c.q) { S.Q.push(id); log(`task ${id}: ${tr("core threads busy → waits in the queue")}`); }
-    else if (S.W.length < c.max) { const w = newWorker(id); log(`task ${id}: ${tr("queue full → extra thread {0} (up to max)", w.name)}`); }
-    else {
-      S.rej++;
-      if (c.pol === "Abort") { S.lost.push(id); log(`<span class="err">task ${id}: RejectedExecutionException (AbortPolicy)</span>`); }
-      else if (c.pol === "Discard") { S.lost.push(id); log(`<span class="err">task ${id}: ${tr("silently dropped (DiscardPolicy)")}</span>`); }
-      else if (c.pol === "DiscardOldest" && !S.Q.length) { S.lost.push(id); log(`<span class="err">task ${id}: ${tr("nothing queued to drop, so the new task is lost (DiscardOldestPolicy)")}</span>`); }
-      else if (c.pol === "DiscardOldest") { const old = S.Q.shift(); S.lost.push(old); S.Q.push(id); log(`<span class="err">task ${id}: ${tr("drops the oldest queued task {0} and takes its place (DiscardOldestPolicy)", old)}</span>`); }
-      else { S.caller = { task: id, left: c.dur }; log(`task ${id}: ${tr("main runs it itself (CallerRunsPolicy) and can't submit until it finishes")}`); }
-    }
+    const id = ++S.n, r = M.poolSubmit(S, id);
+    if (r.kind === "core") log(`task ${id}: ${tr("fewer than core threads → new thread {0}", r.w.name)}`);
+    else if (r.kind === "idle") log(`task ${id}: ${tr("an idle thread takes it from the queue straight away ({0})", r.w.name)}`);
+    else if (r.kind === "queue") log(`task ${id}: ${tr("core threads busy → waits in the queue")}`);
+    else if (r.kind === "extra") log(`task ${id}: ${tr("queue full → extra thread {0} (up to max)", r.w.name)}`);
+    else if (r.pol === "Abort") log(`<span class="err">task ${id}: RejectedExecutionException (AbortPolicy)</span>`);
+    else if (r.pol === "Discard") log(`<span class="err">task ${id}: ${tr("silently dropped (DiscardPolicy)")}</span>`);
+    else if (r.pol === "DiscardOldest" && r.old == null) log(`<span class="err">task ${id}: ${tr("nothing queued to drop, so the new task is lost (DiscardOldestPolicy)")}</span>`);
+    else if (r.pol === "DiscardOldest") log(`<span class="err">task ${id}: ${tr("drops the oldest queued task {0} and takes its place (DiscardOldestPolicy)", r.old)}</span>`);
+    else log(`task ${id}: ${tr("main runs it itself (CallerRunsPolicy) and can't submit until it finishes")}`);
     paint();
   };
   const tick = () => {
