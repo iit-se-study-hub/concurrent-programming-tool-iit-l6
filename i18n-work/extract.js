@@ -28,7 +28,7 @@ const ui = new Set();
 const BS = String.fromCharCode(92);
 const lit = new RegExp("\\b(?:tr|lead)\\(\\s*\"((?:[^\"" + BS + BS + "]|" + BS + BS + ".)*)\"", "g");
 const lit1 = new RegExp("\\b(?:tr|lead)\\(\\s*'((?:[^'" + BS + BS + "]|" + BS + BS + ".)*)'", "g");
-for (const f of ["app.js", "play.js"]) {
+for (const f of ["app.js", "play.js", "game.js"]) {
   const s = fs.readFileSync(path.join(dir, f), "utf8");
   for (const m of s.matchAll(lit)) ui.add(m[1].split(BS + '"').join('"'));
   for (const m of s.matchAll(lit1)) ui.add(m[1]);
@@ -43,6 +43,18 @@ const html = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/<sty
 const body = html.slice(html.indexOf("<body"));
 for (const m of body.matchAll(/>([^<>]+)</g)) { const t = m[1].replace(/\s+/g, " ").trim(); if (/[A-Za-z]{3}/.test(t) && !/^(Eng|Sin|CP Rehearsal)$/.test(t)) ui.add(t); }
 for (const m of body.matchAll(/(?:title|aria-label|placeholder)="([^"]+)"/g)) if (/[A-Za-z]{3}/.test(m[1])) ui.add(m[1]);
+// Game tab: game.js's lookup tables (game names, policy notes, card headings), and the English text of data-game.js.
+// Game text is shown through tr(), so it goes in with the interface strings, not as data paths.
+const game = fs.readFileSync(path.join(dir, "game.js"), "utf8");
+for (const re of [/const GNAME = \{[^}]+\}/, /const POL_SAY = \{[^}]+\}/, /\(\{ idea: "[^}]+\}\)/]) { const b = game.match(re); if (b) for (const m of b[0].matchAll(/: "([^"]+)"/g)) ui.add(m[1]); }
+const gctx = {}; vm.createContext(gctx);
+vm.runInContext(fs.readFileSync(path.join(dir, "data-game.js"), "utf8") + ";this.GAME = GAME;", gctx);
+const GTEXT = new Set(["title", "prompt", "t", "why", "fixes"]);
+(function gwalk(v, k, codeBins) {
+  if (typeof v === "string") { if (GTEXT.has(k) && /[A-Za-z]{2}/.test(v)) ui.add(v); return; }
+  if (Array.isArray(v)) { if (k === "bins" && !codeBins) v.forEach((x) => ui.add(x)); else v.forEach((x) => gwalk(x, k === "fixes" ? "fixes" : k, codeBins)); return; }
+  if (v && typeof v === "object") for (const kk of Object.keys(v)) gwalk(v[kk], kk, v.code === true);
+})(gctx.GAME, "", false);
 const uiArr = [...ui].filter((s) => /[A-Za-z]{2}/.test(s) && !/^[\w.]+\(\)$/.test(s));
 fs.writeFileSync(path.join(__dirname, "ui-en.json"), JSON.stringify(uiArr, null, 1));
 const n = Object.keys(out).length, chars = Object.values(out).join("").length;
