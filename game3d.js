@@ -409,7 +409,10 @@ SCENES.W4 = {
     const st = { board: c.board(-8, 4, -4, 3.8, 1.9), acq: c.zone(0, -.6, 1.1, 0x4f46e5),
       bays: [-3, 0, 3].map((x) => c.zone(x, -7.6, .9, 0x9aa3b5)), rel: c.zone(3.4, -4.3, .9, 0x0f9d6b), leak: c.zone(-3.4, -4.3, .9, 0xe0464e),
       cars: [c.thread(0x22c55e, -3, -7.6), c.thread(0xef6f6c, 0, -7.6), c.thread(0x14b8a6, 3, -7.6)], Wt: c.thread(0xec4899, 1.6, 1) };
-    st.arm = c.add(new THREE.BoxGeometry(2.4, .14, .14), c.mat(0xe0464e), 0, 1.05, -2.5);
+    // the barrier: a post at the left of the gap, and a striped arm hinged on it (it lifts from that end, like a real one)
+    c.box(.28, 1.3, .28, 0x3b3486, -1.3, .65, -2.5);
+    st.arm = new THREE.Group(); st.arm.position.set(-1.3, 1.1, -2.5); c.sc.add(st.arm);
+    for (let i = 0; i < 4; i++) { const seg = new THREE.Mesh(new THREE.BoxGeometry(.62, .14, .14), c.mat(i % 2 ? 0xffffff : 0xe0464e)); seg.position.x = .36 + i * .62; seg.castShadow = true; st.arm.add(seg); }
     c.label(tr("barrier: acquire()"), 0, 1.7, -2.2); st.lRel = c.label(tr("exit: release() in finally"), 3.4, 1.3, -4.3); st.lLeak = c.label(tr("exit: return early (no release)"), -3.4, 1.3, -4.3, "bad");
     return st;
   },
