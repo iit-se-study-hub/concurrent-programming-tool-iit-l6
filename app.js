@@ -1184,4 +1184,32 @@ document.querySelectorAll("#lang button").forEach((b) => b.onclick = () => {
 });
 
 setTrack(mode === "basics" ? "basics" : mode === "learn" ? "core" : track); paintLevel(); paintDock(); paintGo(); paintClock(); paintLang(); renderTopic(); setMode(mode); paintMarks();
+
+/* ── One-time popup: tells people about the Game tab. Shown once per browser, then never again (cpr:seen:game-intro).
+   Skipped for anyone already in Game mode or who has game progress. ── */
+(function gameIntro() {
+  if (store.get("seen:game-intro", false)) return;
+  if (mode === "game" || Object.keys(store.get("game:prog", {}) || {}).length || typeof HTMLDialogElement !== "function") { store.set("seen:game-intro", true); return; }
+  setTimeout(() => {
+    if (mode === "game" || document.querySelector("dialog[open]")) { store.set("seen:game-intro", true); return; }
+    store.set("seen:game-intro", true);   // counts as seen however it's closed
+    const dg = document.createElement("dialog"); dg.className = "gi"; dg.tabIndex = -1; dg.setAttribute("aria-labelledby", "gi-h");
+    const row = (ic, h, sub) => `<li><img src="img/game/${ic}.webp" alt="" width="44" height="44"><span><b>${h}</b>${sub}</span></li>`;
+    dg.innerHTML = `<button type="button" class="gi-x" aria-label="${tr("Close")}">×</button>
+      <div class="gi-hd"><img src="img/game/mascot.webp" alt="" width="96" height="96"><span class="gi-new">${tr("New")}</span></div>
+      <div class="gi-bd"><h2 id="gi-h">${tr("Meet the Game tab")}</h2>
+      <p>${tr("Every week's ideas as short games. A few minutes a day makes them stick.")}</p>
+      <ul>${row("parsons", tr("Quick games for every week"), tr("Put code in order, fill the gaps, spot the bug."))}
+        ${row("interleave", tr("Walk it in 3D"), tr("Act out each week's idea on foot, thread by thread."))}
+        ${row("boss", tr("Stars, XP and a boss level"), tr("Your progress is saved on this device."))}</ul>
+      <div class="gi-b"><button type="button" class="gi-go">${tr("Try the Game tab")} →</button><button type="button" class="gi-no">${tr("Maybe later")}</button></div></div>`;
+    document.body.appendChild(dg);
+    const close = () => { dg.close(); dg.remove(); };
+    dg.querySelector(".gi-go").onclick = () => { close(); setMode("game"); scrollTo({ top: 0 }); };
+    dg.querySelector(".gi-no").onclick = dg.querySelector(".gi-x").onclick = close;
+    dg.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
+    dg.addEventListener("click", (e) => { if (e.target === dg) close(); });
+    dg.showModal(); dg.focus();
+  }, 1500);
+})();
 })();
