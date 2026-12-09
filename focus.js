@@ -455,11 +455,13 @@
       "<div><b>" + mmss(S.focused) + "</b><span>" + t("of") + " " + Math.round(S.dur / 60) + " " + t("min") + "</span></div></div></div>" +
       '<p class="fc-msg">' + head + (p ? " " + Math.min(p.have, p.n) + "/" + p.n + " " + (S.goal.type === "drill" ? t("questions") : t("topics")) : "") + "</p>" +
       '<div class="fc-stats">' + stats.map(function (x, i) { return '<div class="fc-stat" style="animation-delay:' + (0.15 + i * 0.07) + 's"><b>' + x[0] + "</b><span>" + x[1] + "</span></div>"; }).join("") + "</div>" +
-      '<button class="fc-go" id="fc-brk">' + t("Take a 5-minute break") + '</button><button class="fc-go alt" id="fc-done">' + t("Done") + "</button>",
+      '<button class="fc-go" id="fc-again">' + t("Start again") + '</button><button class="fc-go alt" id="fc-brk">' + t("Take a 5-minute break") + '</button><button class="fc-go alt" id="fc-done">' + t("Done") + "</button>",
       function () { S = null; save(KEY, null); }
     );
     setTimeout(function () { var fg = s.el.querySelector(".fc-big .fg"); if (fg) fg.setAttribute("stroke-dashoffset", String(C * (1 - frac))); }, 250);
     s.el.querySelector("#fc-done").onclick = function () { s.close(); };
+    /* a new session with the same length and goal, straight from here */
+    s.el.querySelector("#fc-again").onclick = function () { var c = cfg || load(KEY + ":cfg", null); s.close(function () { S = null; save(KEY, null); if (c) start(c); else openSetup(); }); };
     s.el.querySelector("#fc-brk").onclick = function () {
       /* the break fills the screen: go full screen now, while the tap still counts as the user's own action */
       var r = d.documentElement, go = r.requestFullscreen || r.webkitRequestFullscreen, full = !!(d.fullscreenElement || d.webkitFullscreenElement);
