@@ -75,7 +75,11 @@ function engine(THREE, host, o) {
 
   /* HTML labels anchored to 3D points (crisp, translatable) */
   const labels = [];
-  const label = (text, x, y, z, cls = "") => { const el = document.createElement("div"); el.className = "gw-lbl " + cls; el.innerHTML = text; W.appendChild(el); const L = { el, p: V(x, z, y), show: true, set(t) { el.innerHTML = t; } }; labels.push(L); return L; };
+  const label = (text, x, y, z, cls = "", onTap) => {
+    const el = document.createElement("div"); el.className = "gw-lbl " + cls; el.innerHTML = text; W.appendChild(el);
+    if (onTap) { el.classList.add("tap"); el.setAttribute("role", "button"); el.tabIndex = -1; el.addEventListener("click", (e) => { e.stopPropagation(); onTap(); W.focus({ preventScroll: true }); }); }
+    const L = { el, p: V(x, z, y), show: true, set(t) { el.innerHTML = t; } }; labels.push(L); return L;
+  };
 
   /* rings on the ground that react when a thread walks in */
   const zones = [];
@@ -99,7 +103,8 @@ function engine(THREE, host, o) {
     const bar = document.createElement("div"); bar.className = "gw-bar"; bar.innerHTML = `<i style="background:${hex}"></i>`; bar.style.display = "none"; W.appendChild(bar);
     const T = { g, body, s, walk: 0, goal: null, job: null, tagEl: tag, barEl: bar, until: 0, keep: false, frozen: false, fallen: false,
       at(x2, z2) { g.position.set(x2, 0, z2); T.goal = null; },
-      tag(text, secs) { if (text == null) { T.keep = false; T.until = 0; return; } tag.innerHTML = text; T.keep = secs == null; T.until = S.t + (secs || 0); },
+      name: "",
+      tag(text, secs) { if (text == null) { T.keep = false; T.until = 0; return; } tag.innerHTML = (T.name ? `<small>${T.name}</small>` : "") + text; T.keep = secs == null; T.until = S.t + (secs || 0); },
       go(x2, z2, speed = 4, then) { T.goal = { to: V(x2, z2), speed, then }; },
       path(pts, speed = 4, then) { const [p, ...rest] = pts; if (!p) { if (then) then(); return; } T.go(p[0], p[1], speed, () => T.path(rest, speed, then)); },
       work(secs, lbl, then) { T.job = { T: secs, f: 0, label: lbl, then }; },
@@ -130,6 +135,8 @@ function engine(THREE, host, o) {
       if (o.onDone) o.onDone();
     }
   };
+  ctx.setStep = (n) => { S.step = n; setSteps(); };
+  ctx.walkTo = (x, z) => { if (A.frozen || A.job) return; A.go(x, z, 6); A.goal.tap = true; };
   ctx.bump = (msg, sub) => { if (S.t - S.blockedAt > 2.5) { S.blockedAt = S.t; say(msg, sub, "bad"); } };
 
   const st = SC.build(ctx);   // the scene's own objects and state
@@ -183,7 +190,8 @@ function engine(THREE, host, o) {
     const im = Math.hypot(ix, iz); if (im > 1) { ix /= im; iz /= im; }
     const pA = A.g.position;
     for (const T of threads) {
-      if (T.job) { T.job.f += dt / T.job.T; const f = Math.min(1, T.job.f); if (T.job.label) { T.tagEl.innerHTML = T.job.label(f); T.keep = true; } if (T.job.f >= 1) { const j = T.job; T.job = null; T.keep = false; T.until = S.t + 2.5; if (j.then) j.then(); } }
+      if (T.job) { T.job.f += dt / T.job.T; const f = Math.min(1, T.job.f); if (T.job.label) { T.tagEl.innerHTML = (T.name ? `<small>${T.name}</small>` : "") + T.job.label(f); T.keep = true; } if (T.job.f >= 1) { const j = T.job; T.job = null; T.keep = false; T.until = S.t + 2.5; if (j.then) j.then(); } }
+      if (T === A && A.goal && A.goal.tap && im > .05) A.goal = null;
       if (T.goal) stepGoal(T, dt);
       else if (T === A && !A.job && !A.frozen && im > .05) {
         const prev = pA.clone(); pA.x += ix * 5.2 * dt; pA.z += iz * 5.2 * dt; collide(pA);
@@ -195,12 +203,33 @@ function engine(THREE, host, o) {
     for (const Z of zones) if (Z.on) Z.ring.material.opacity = RM ? .8 : .55 + Math.sin(S.t * 4) * .25;
     camPos.lerp(v3.set(pA.x * .9, 9.5, pA.z + 10.5), Math.min(1, dt * 4)); camera.position.copy(camPos); camera.lookAt(pA.x * .9, .8, pA.z - 2);
     renderer.render(sc, camera);
+    /* tags and labels: work out where each goes, then keep them from covering each other. Boxes nearer the bottom of
+       the screen (nearer the camera) keep their place; one that would land on another moves up just above it. */
+    const boxes = [];
     for (const T of threads) {
       const vis = T.g.visible, [x, y, z] = scr(T.g.position, 2.35 * T.s);
-      T.tagEl.style.left = x + "px"; T.tagEl.style.top = y + "px"; T.tagEl.classList.toggle("hide", !vis || z > 1 || !(T.keep || T.until > S.t));
+      const active = T.keep || T.until > S.t;
+      if (!active && T.name && T.tagEl.dataset.idle !== T.name) { T.tagEl.innerHTML = `<small>${T.name}</small>`; T.tagEl.dataset.idle = T.name; }
+      else if (active) delete T.tagEl.dataset.idle;
+      const show = vis && z <= 1 && (active || !!T.name); T.tagEl.classList.toggle("hide", !show);
+      if (show) boxes.push({ el: T.tagEl, x, y }); else { T.tagEl.style.left = x + "px"; T.tagEl.style.top = y + "px"; }
       if (T.job && vis) { const [bx, by] = scr(T.g.position, -.1); T.barEl.style.display = ""; T.barEl.style.left = bx + "px"; T.barEl.style.top = by + "px"; T.barEl.firstChild.style.width = Math.min(100, T.job.f * 100) + "%"; } else T.barEl.style.display = "none";
     }
-    for (const L of labels) { const [x, y, z] = scr(L.p, L.p.y); L.el.style.left = x + "px"; L.el.style.top = y + "px"; L.el.classList.toggle("hide", !L.show || z > 1 || x < -40 || x > w + 40); }
+    for (const L of labels) {
+      const [x, y, z] = scr(L.p, L.p.y), show = L.show && z <= 1 && x > -40 && x < w + 40; L.el.classList.toggle("hide", !show);
+      if (show) boxes.push({ el: L.el, x, y }); else { L.el.style.left = x + "px"; L.el.style.top = y + "px"; }
+    }
+    for (const b of boxes) { b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; }
+    boxes.sort((a, b) => b.y - a.y);
+    const placed = [];
+    for (const b of boxes) {
+      for (let n = 0; n < 8; n++) {   // anchor is bottom-centre: the box spans x ± w/2, y - h … y
+        const hit = placed.find((p) => Math.abs(p.x - b.x) < (p.w + b.w) / 2 + 2 && b.y > p.y - p.h - 2 && b.y - b.h < p.y + 2);
+        if (!hit) break;
+        b.y = hit.y - hit.h - 3;
+      }
+      placed.push(b); b.el.style.left = b.x + "px"; b.el.style.top = b.y + "px";
+    }
     raf = requestAnimationFrame(frame);
   }
 
@@ -669,4 +698,312 @@ SCENES.W10 = {
     if (!st.aDone && !A.job && st.buckets[0].has(p)) A.work(1.6, (f) => `put(apple) → bucket 0 ${Math.round(f * 100)}%`, () => { st.aDone = true; A.tag("✓ apple", 2); this.check(c, st); });
   }
 };
+/* ════════════════════════════ Build it, then run it ════════════════════════════
+   One kit, several weeks (scene ids "W1b", "W2b", …). You carry code crates to the blue ring to add them as the next line
+   of the program on the board, take the last line back at the red ring, and walk onto Run to watch threads act out
+   exactly the code you built. A wrong order that still compiles is not just marked wrong: you watch its bug happen.
+   def: { head, crates: [[id, code]…] (listed scrambled), max, intro(tr) → [h, sub], stage(c) → actors,
+          stageReset(c, st), run(c, st, order, k) → Promise<{ ok, h, sub, err }> } */
+const escC = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const CRATE_AT = [[-6.3, 1], [6.3, 1], [-6.3, 3.6], [6.3, 3.6], [-6.3, 6.2], [6.3, 6.2]];   // south of the threads, so labels never collide
+const CRATE_COL = [0xf5b301, 0x14b8a6, 0xef6f6c, 0x6d5bd0, 0x22c55e, 0xec4899];
+const PAD = { add: [0, -6.6], back: [3.2, -6.6], run: [-3.2, -6.6] }, WATCH = [0, -.4];
+
+function buildKit(def) {
+  return {
+    steps: (tr) => [tr("Build the code"), tr("Run it")],
+    start: [0, 5],
+    build(c) {
+      const { THREE, tr } = c;
+      /* the code board: a canvas "editor" the program is drawn into */
+      const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 600;
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+      c.add(new THREE.PlaneGeometry(8.2, 4.8), new THREE.MeshBasicMaterial({ map: tx }), 0, 3, -10.2, false);
+      c.box(.25, 3, .25, 0x3b3486, -3.8, 1.5, -10.4); c.box(.25, 3, .25, 0x3b3486, 3.8, 1.5, -10.4); c.WALLS.push([0, -10.3, 4.5, .6]);
+      const st = { cv, tx, lines: [], carry: null, running: false, inPad: null, hl: {} };
+      /* the three rings in front of the board, each with a label you can tap to walk there */
+      st.pads = {
+        add: c.zone(PAD.add[0], PAD.add[1], 1.05, 0x4f46e5), back: c.zone(PAD.back[0], PAD.back[1], .9, 0xe0464e), run: c.zone(PAD.run[0], PAD.run[1], 1, 0x0f9d6b)
+      };
+      st.padL = {
+        add: c.label(tr("add as the next line"), PAD.add[0], 1.2, PAD.add[1], "", () => c.walkTo(...PAD.add)),
+        back: c.label(tr("take back the last line"), PAD.back[0], 1.2, PAD.back[1], "bad", () => c.walkTo(...PAD.back)),
+        run: c.label("▶ " + tr("Run"), PAD.run[0], 1.2, PAD.run[1], "go", () => c.walkTo(...PAD.run))
+      };
+      /* the crates: one per line of code, spread along both sides */
+      st.crates = def.crates.map(([id, code], i) => {
+        const [x, z] = CRATE_AT[i], col = CRATE_COL[i % CRATE_COL.length];
+        const m = c.box(.9, .9, .9, col, x, .45, z), L = c.label(escC(code), x, 1.35, z, "code crate", () => c.walkTo(x, z + .1));
+        L.el.style.borderColor = "#" + new THREE.Color(col).getHexString();
+        return { id, code, home: [x, z], m, L, placed: false };
+      });
+      st.code = Object.fromEntries(def.crates);
+      st.actors = def.stage(c);
+      return st;
+    },
+    draw(c, st) {   // the board: header comment, numbered lines, the next empty line, run highlights
+      const g = st.cv.getContext("2d"), W = 1024, H = 600, n = def.max, lh = Math.min(84, (H - 130) / n);
+      g.fillStyle = "#1d2433"; g.fillRect(0, 0, W, H); g.strokeStyle = "#6d5bd0"; g.lineWidth = 16; g.strokeRect(8, 8, W - 16, H - 16);
+      g.textBaseline = "middle"; g.font = "600 30px Consolas, monospace"; g.fillStyle = "#8b93a7"; g.fillText(def.head, 44, 62);
+      for (let i = 0; i < n; i++) {
+        const y = 118 + i * lh + lh / 2, id = st.lines[i], h = st.hl[i];
+        if (h) { g.fillStyle = h === "err" ? "rgba(224,70,78,.45)" : h === "ok" ? "rgba(15,157,107,.4)" : "rgba(255,210,122,.32)"; g.fillRect(24, y - lh / 2 + 4, W - 48, lh - 8); }
+        g.fillStyle = "#5c6478"; g.font = "600 30px Consolas, monospace"; g.fillText(String(i + 1), 44, y);
+        if (id) { g.fillStyle = "#fff"; g.font = `600 ${st.code[id].length > 30 ? 31 : 36}px Consolas, monospace`; g.fillText(st.code[id], 100, y); }
+        else if (i === st.lines.length && !st.running) { g.fillStyle = "#c7c2ff"; g.font = "italic 600 30px Consolas, monospace"; g.fillText("▍ " + c.tr("next line"), 100, y); }
+      }
+      st.tx.needsUpdate = true;
+    },
+    pads(c, st) {   // show only the rings that do something right now
+      const n = st.lines.length, live = !st.running;
+      const on = { add: live && !!st.carry && n < def.max, back: live && !st.carry && n > 0, run: live && !st.carry && n > 0 };
+      for (const k in on) { st.pads[k].show(on[k]); st.padL[k].show = on[k]; }
+    },
+    reset(c, st) {
+      const { tr, A } = c;
+      Object.assign(st, { lines: [], carry: null, running: false, inPad: null, hl: {} });
+      for (const k of st.crates) { k.placed = false; k.m.visible = true; k.L.show = true; k.m.position.set(k.home[0], .45, k.home[1]); k.L.p.set(k.home[0], 1.35, k.home[1]); }
+      A.tag(null); def.stageReset(c, st); this.pads(c, st); this.draw(c, st);
+      const [h, sub] = def.intro(tr);
+      c.say(h, sub);
+    },
+    update(c, st) {
+      const { tr, A } = c, p = A.g.position;
+      if (st.carry) { const k = st.carry; k.m.position.set(p.x, 2.55, p.z); k.L.p.set(p.x, 3.2, p.z); }
+      if (st.running || A.frozen) return;
+      /* pick up (or swap for) a crate you walk into */
+      for (const k of st.crates) {
+        if (k.placed || k === st.carry || Math.hypot(p.x - k.home[0], p.z - k.home[1]) > 1) continue;
+        if (st.carry) { const o = st.carry; o.m.position.set(o.home[0], .45, o.home[1]); o.L.p.set(o.home[0], 1.35, o.home[1]); }
+        st.carry = k; A.tag(null); this.pads(c, st);
+        c.say(tr("Carrying <code>{0}</code>", escC(k.code)), st.lines.length < def.max ? tr("Walk into the blue ring to add it as line {0}.", st.lines.length + 1) : tr("The program is full: take a line back first."));
+        break;
+      }
+      /* the rings fire when you step in */
+      const pad = Object.keys(st.pads).find((k) => st.pads[k].has(p)) || null;
+      if (pad === st.inPad) return;
+      st.inPad = pad;
+      if (pad === "add") {
+        const k = st.carry; st.carry = null; k.placed = true; k.m.visible = false; k.L.show = false; st.lines.push(k.id);
+        this.pads(c, st); this.draw(c, st);
+        c.say(tr("Line {0}: <code>{1}</code>", st.lines.length, escC(k.code)), st.lines.length < def.max ? tr("Add another line, or walk onto ▶ Run when the program is ready.") : tr("That's every line. Walk onto ▶ Run."));
+      } else if (pad === "back") {
+        const id = st.lines.pop(), k = st.crates.find((x) => x.id === id); k.placed = false; k.m.visible = true; k.L.show = true; st.carry = k;
+        this.pads(c, st); this.draw(c, st); c.say(tr("You took back <code>{0}</code>.", escC(k.code)), tr("Carry it to the blue ring again, or swap it for another crate."));
+      } else if (pad === "run") this.go(c, st);
+    },
+    go(c, st) {   // run the program: step back to watch, threads act out each line
+      const { tr, A } = c;
+      st.running = true; st.hl = {}; this.pads(c, st); this.draw(c, st); c.setStep(2); A.frozen = true; A.go(...WATCH, 6);
+      def.stageReset(c, st);
+      c.say(tr("Running your code…"), tr("The highlighted line is the one running now."));
+      const k = {
+        wait: (s) => new Promise((r) => c.after(s, r)),
+        work: (T, secs, lbl) => new Promise((r) => T.work(secs, typeof lbl === "function" ? lbl : () => lbl, r)),
+        hl: (i, kind = "run") => { st.hl[i] = kind; this.draw(c, st); },
+        unhl: (i) => { delete st.hl[i]; this.draw(c, st); }
+      };
+      const gen = c.S.gen;
+      def.run(c, st, st.lines.slice(), k).then((v) => {
+        if (gen !== c.S.gen) return;   // restarted meanwhile
+        if (v.err != null) k.hl(v.err, "err");
+        if (v.ok) { st.lines.forEach((_, i) => { st.hl[i] = "ok"; }); this.draw(c, st); c.stepDone("good", v.h, v.sub); return; }
+        c.say(v.h, (v.sub || "") + ` <button type="button" class="btn primary sm gw-fix">${tr("Change the code")}</button>`, "bad");
+        const fix = document.querySelector(".gw-fix");
+        if (fix) fix.onclick = () => {
+          st.running = false; st.hl = {}; A.frozen = false; A.goal = null; c.setStep(1); def.stageReset(c, st); this.pads(c, st); this.draw(c, st);
+          c.say(tr("Take lines back at the red ring, then build it again."), tr("Run it as often as you like."));
+          document.querySelector(".gw")?.focus({ preventScroll: true });
+        };
+      });
+    }
+  };
+}
+
+/* try { … } finally { … } helpers for the scenes that throw: where the try starts and where its finally is */
+const tryShape = (o, T, F) => {
+  const t = o.indexOf(T), f = o.indexOf(F);
+  if (t < 0 && f < 0) return { ok: true };
+  if (t < 0) return { err: f, why: "finally" };
+  if (f < 0) return { err: t, why: "try" };
+  if (f < t) return { err: f, why: "order" };
+  return { ok: true, t, f };
+};
+const tryMsg = (tr, why) => why === "finally" ? tr("Won't compile: <b>finally</b> with no <b>try</b> before it.") : why === "try" ? tr("Won't compile: a <b>try</b> needs a <b>finally</b> (or catch) after it.") : tr("Won't compile: <b>finally</b> must come after <b>try</b>.");
+
+/* ── Week 1 build: start(), main's own work, join() ── lesson "create" (start vs run) and "join". */
+SCENES.W1b = buildKit({
+  head: "// main runs:",
+  max: 5,
+  crates: [["M", "mainWork();"], ["J", "t.join();"], ["R", "t.run();"], ["N", "Thread t = new Thread(task);"], ["S", "t.start();"]],
+  intro: (tr) => [tr("Build what <b>main</b> runs: make a thread for the task, do main's own work at the same time, then wait for the thread."), tr("Two crates look alike. Pick the right one.")],
+  stage(c) {
+    const M = c.thread(0x6d5bd0, -2.6, -3.4), T = c.thread(0x14b8a6, 2.6, -3.4);
+    M.name = "main"; T.name = "Thread-0"; return { M, T };
+  },
+  stageReset(c, st) { const { M, T } = st.actors; M.at(-2.6, -3.4); T.at(2.6, -3.4); M.g.rotation.y = T.g.rotation.y = 0; M.tag(null); T.tag(null); T.show(false); c.stat(""); },
+  async run(c, st, o, k) {
+    const { tr } = c, { M, T } = st.actors, pct = (s) => (f) => `${s} ${Math.round(f * 100)}%`;   // tags already carry the thread's name
+    const iN = o.indexOf("N");
+    if (iN !== 0) return { ok: false, err: iN < 0 ? 0 : iN, h: iN < 0 ? tr("Won't compile: <b>t</b> is never declared.") : tr("Won't compile: <b>t</b> is used before the line that declares it."), sub: tr("Line 1 must be <code>Thread t = new Thread(task);</code>") };
+    let started = false, tDone = false, ranMain = false, ownAt = -1, joinAt = -1, joinEarly = false, again = false, tP = null;
+    for (let i = 0; i < o.length; i++) {
+      k.hl(i);
+      const id = o[i];
+      if (id === "N") { M.tag("new Thread(task)", 2); T.show(true); T.tag("NEW"); await k.wait(1.2); }
+      if (id === "S") {
+        if (started) { again = true; M.tag("IllegalThreadStateException", 3); k.hl(i, "err"); break; }
+        started = true; M.tag("t.start()", 1.5); T.tag(null);
+        tP = k.work(T, 5, pct("task")).then(() => { tDone = true; T.tag(tr("done"), 3); });
+        await k.wait(.9);
+      }
+      if (id === "R") { ranMain = true; await k.work(M, 3, pct("task, via run()")); }
+      if (id === "M") { await k.work(M, 2.6, pct("own work")); ownAt = i; }
+      if (id === "J") {
+        joinAt = i;
+        if (!started) { joinEarly = true; M.tag(tr("join(): t isn't started, so it returns at once"), 3); await k.wait(1.8); }
+        else if (!tDone) { M.tag(tr("join(): waiting for Thread-0…")); await tP; M.tag(tr("join() returned"), 2); await k.wait(.8); }
+        else { M.tag(tr("join(): Thread-0 is already done"), 2); await k.wait(1); }
+      }
+      k.unhl(i);
+    }
+    if (again) return { ok: false, h: tr("<b>IllegalThreadStateException</b>: start() works once per Thread."), sub: tr("Keep one t.start().") };
+    const mainEnd = !tDone && started;
+    if (mainEnd) { M.tag(tr("finished"), 3); await tP; }
+    if (ranMain && started) return { ok: false, err: o.indexOf("R"), h: tr("The task ran <b>twice</b>: once on main through t.run(), once on Thread-0."), sub: tr("t.run() is an ordinary method call. Keep only t.start().") };
+    if (ranMain) return { ok: false, err: o.indexOf("R"), h: tr("Only <b>main</b> ran the task: <code>t.run()</code> is an ordinary method call."), sub: tr("Only t.start() makes a new thread.") };
+    if (!started) return { ok: false, h: tr("The task never ran: nothing called <b>start()</b>."), sub: tr("Creating a Thread object doesn't start it.") };
+    if (joinAt < 0) return { ok: false, h: tr("main finished <b>before</b> Thread-0: there's no t.join()."), sub: tr("Without join(), main can end, or use the result, while Thread-0 is still working.") };
+    if (joinEarly) return { ok: false, err: joinAt, h: tr("join() came before start(), so it returned at once: main didn't wait."), sub: tr("Call join() after start().") };
+    if (ownAt < 0 || ownAt > joinAt) return { ok: false, err: joinAt, h: tr("It works, but main just sat in join(): nothing ran at the same time."), sub: tr("Do main's own work between start() and join().") };
+    return { ok: true, h: tr("main and Thread-0 worked <b>at the same time</b>, and join() waited for Thread-0 to finish."), sub: tr("start() makes the new thread, and join() waits for it.") };
+  }
+});
+
+/* ── Week 2 build: synchronized around count++ ── lesson "race" / "sync". */
+SCENES.W2b = buildKit({
+  head: "// Thread A and Thread B both run:",
+  max: 3,
+  crates: [["I", "count++;"], ["C", "}"], ["Y", "synchronized (lock) {"]],
+  intro: (tr) => [tr("Build the code that <b>two threads</b> run at once, so that no update is lost."), tr("count++ is three steps: read, add 1, write.")],
+  stage(c) { return { A2: c.thread(0x6d5bd0, -2.4, -3.4), B: c.thread(0xf59e0b, 2.4, -3.4) }; },
+  stageReset(c, st) { const { A2, B } = st.actors; A2.at(-2.4, -3.4); B.at(2.4, -3.4); A2.name = "Thread A"; B.name = "Thread B"; A2.tag(null); B.tag(null); c.stat("<span>count = <b>0</b></span>"); },
+  async run(c, st, o, k) {
+    const { tr } = c, { A2, B } = st.actors, iY = o.indexOf("Y"), iC = o.indexOf("C"), iI = o.indexOf("I");
+    if (iY < 0 && iC >= 0) return { ok: false, err: iC, h: tr("Won't compile: a <b>}</b> with no <b>{</b> to close."), sub: tr("synchronized (lock) { … } comes as a pair.") };
+    if (iY >= 0 && iC < 0) return { ok: false, err: iY, h: tr("Won't compile: the <b>{</b> is never closed."), sub: tr("synchronized (lock) { … } comes as a pair.") };
+    if (iC >= 0 && iC < iY) return { ok: false, err: iC, h: tr("Won't compile: the <b>}</b> comes before its <b>{</b>."), sub: tr("synchronized (lock) { … } comes as a pair.") };
+    if (iI < 0) return { ok: false, h: tr("Nothing to count: there's no count++."), sub: "" };
+    let count = 0; const show = () => c.stat(`<span>count = <b>${count}</b></span>`);
+    const inc = (T, name) => { const r = count; return k.work(T, 1.8, (f) => f < .5 ? `read count → ${r}` : `add 1 → ${r + 1}`).then(() => { count = r + 1; T.tag(`write count = ${count}`, 3); show(); }); };
+    const locked = iY >= 0 && iY < iI && iI < iC;
+    if (iY >= 0) { k.hl(iY); await k.wait(.6); }
+    k.hl(iI);
+    if (locked) {
+      A2.tag("🔒 " + tr("holds the lock"), 2); B.tag(tr("waiting for the lock…"));
+      await inc(A2, "A"); k.hl(iC); await k.wait(.5); B.tag("🔒 " + tr("holds the lock"), 2); await inc(B, "B"); await k.wait(.6);
+      return { ok: true, h: tr("<b>count = 2</b>. Thread B waited for the lock, so it read 1, not 0."), sub: tr("synchronized makes read, add and write one step that no other thread can cut into.") };
+    }
+    await Promise.all([inc(A2, "A"), inc(B, "B")]); await k.wait(.6);
+    const where = iY < 0 ? tr("There's no lock at all.") : iI < iY ? tr("count++ runs <b>before</b> synchronized starts: the lock protects nothing.") : tr("count++ is <b>after</b> the closing }: outside the lock.");
+    return { ok: false, err: iI, h: tr("<b>Lost update:</b> both threads read 0, so count = 1, not 2.") + " " + where, sub: tr("count++ must sit inside synchronized (lock) { … }.") };
+  }
+});
+
+/* ── Weeks 4–5 build: acquire, try, park, finally release ── lesson "semaphore". park() throws on this run, on purpose. */
+SCENES.W4b = buildKit({
+  head: "// each car runs (3 bays, 1 free):",
+  max: 5,
+  crates: [["P", "park();   // may throw"], ["L", "sem.release();"], ["A", "sem.acquire();"], ["F", "} finally { sem.release(); }"], ["T", "try {"]],
+  intro: (tr) => [tr("Build the code each car runs. One bay is free, and another car is already waiting."), tr("On this run park() throws an exception. Make sure the permit still comes back.")],
+  stage(c) {
+    const bays = [-2.6, 0, 2.6].map((x) => c.zone(x, -4.2, .8, 0x9aa3b5)); bays.forEach((z) => z.on = false);
+    return { bays, P1: c.thread(0x22c55e, -2.6, -4.2), P2: c.thread(0xef6f6c, 2.6, -4.2), Y: c.thread(0x6d5bd0, -1, -1.4), Wt: c.thread(0xec4899, 4, -1.6) };
+  },
+  stageReset(c, st) {
+    const { P1, P2, Y, Wt } = st.actors; P1.at(-2.6, -4.2); P2.at(2.6, -4.2); Y.at(-1, -1.4); Wt.at(4, -1.6); Y.fall(false);
+    Y.name = tr0(c, "your car"); Wt.name = tr0(c, "waiting car"); Y.tag(null); Wt.tag(null); P1.tag(null); P2.tag(null); c.stat("<span>permits = <b>1</b></span>");
+  },
+  async run(c, st, o, k) {
+    const { tr } = c, { Y, Wt } = st.actors, sh = tryShape(o, "T", "F");
+    if (!sh.ok) return { ok: false, err: sh.err, h: tryMsg(tr, sh.why), sub: tr("try { … } finally { … } comes as a pair, in that order.") };
+    let permits = 1, have = false, parked = false, threw = false, releases = 0, relWhileParked = false, wtIn = false;
+    const show = () => c.stat(`<span>permits = <b>${permits}</b></span>`);
+    const letWaiter = async () => { if (wtIn || permits < 1) return; permits--; show(); wtIn = true; Wt.tag("acquire() ✓", 2); await new Promise((r) => Wt.go(0, -4.2, 3.5, r)); };
+    Wt.tag(tr("acquire(): waiting (0 permits)…")); permits = 1; show();
+    for (let i = 0; i < o.length; i++) {
+      const id = o[i]; k.hl(i);
+      if (id === "A") { if (permits > 0) { permits--; have = true; show(); Y.tag("acquire() ✓", 2); } Wt.tag(tr("acquire(): waiting (0 permits)…")); await k.wait(1); }
+      if (id === "T") await k.wait(.5);
+      if (id === "P") {
+        if (wtIn) relWhileParked = true;   // the permit went back before you parked: the waiting car already took the bay
+        await new Promise((r) => Y.go(wtIn ? -1.1 : 0, wtIn ? -5.2 : -4.2, 3.5, r)); parked = true; Y.tag(wtIn ? tr("4 cars in 3 bays!") : tr("parking…"));
+        await k.wait(1.2); threw = true; Y.tag("💥 " + tr("park() threw an exception"), 3); k.hl(i, "err"); await k.wait(1.2);
+        parked = false; Y.go(-1, -1.4, 3.5);
+        if (sh.f > i && sh.t < i) { i = sh.f - 1; continue; }   // jump to finally
+        break;   // the exception leaves the method: the lines below never run
+      }
+      if (id === "L" || id === "F") {
+        releases++; permits++; show(); Y.tag("release() · permits +1", 2);
+        await k.wait(.5); await letWaiter(); await k.wait(.6);
+      }
+      if (!(threw && id === "P")) k.unhl(i);
+    }
+    await k.wait(.8);
+    const iA = o.indexOf("A"), iP = o.indexOf("P");
+    if (iA < 0) return { ok: false, h: tr("No <b>acquire()</b>: you parked without a permit."), sub: tr("A semaphore only works if every car calls acquire() before it parks.") };
+    if (iP >= 0 && iA > iP) return { ok: false, err: iA, h: tr("<b>acquire()</b> came after park(): you were already in a bay without a permit."), sub: tr("acquire() first, then park().") };
+    if (sh.t >= 0 && sh.t < iA) return { ok: false, err: iA, h: tr("acquire() is <b>inside</b> try: if acquire() itself fails, finally gives back a permit you never got."), sub: tr("Call acquire() just before try, not inside it.") };
+    if (relWhileParked) return { ok: false, err: o.indexOf("L"), h: tr("release() came <b>before</b> park(): the waiting car took the bay, and you squeezed in as a 4th car."), sub: tr("Give the permit back only after the work, in finally.") };
+    if (releases > 1) return { ok: false, h: tr("release() ran <b>twice</b>: permits went above what the semaphore started with."), sub: tr("Release once, in finally.") };
+    if (!releases) return { ok: false, err: iP, h: tr("park() threw, so no release() ran: the permit is <b>leaked</b>. The waiting car waits forever."), sub: tr("Put release() in finally, so it runs even after an exception.") };
+    return { ok: true, h: tr("park() threw, but <b>finally</b> still gave the permit back, and the waiting car drove in."), sub: tr("acquire() before try, release() in finally: every way out returns the permit.") };
+  }
+});
+
+/* ── Week 9 build: countDown() in finally ── lesson "latch". Worker 3's doWork() throws on this run, on purpose. */
+SCENES.W9b = buildKit({
+  head: "// each of the 3 workers runs:",
+  max: 5,
+  crates: [["W", "doWork();   // may throw"], ["F", "} finally { latch.countDown(); }"], ["A", "latch.await();"], ["T", "try {"], ["D", "latch.countDown();"]],
+  intro: (tr) => [tr("Build the code each of 3 workers runs. The teacher waits in <b>await()</b> until the count is 0."), tr("On this run, worker 3's doWork() throws an exception.")],
+  stage(c) { return { ws: [[-3, -3.3], [0, -4.7], [3, -3.3]].map(   // the middle worker stands back, so the name tags don't touch
+      ([x, z], i) => c.thread([0x14b8a6, 0xf59e0b, 0xef6f6c][i], x, z, .85)), Te: c.thread(0x6d5bd0, 4.6, -1) }; },
+  stageReset(c, st) {
+    const { ws, Te } = st.actors; ws.forEach((w, i) => { w.at(...[[-3, -3.3], [0, -4.7], [3, -3.3]][i]); w.fall(false); w.name = tr0(c, "worker {0}", i + 1); w.tag(null); });
+    Te.at(4.6, -1); Te.name = tr0(c, "teacher"); Te.tag("await()"); c.stat("<span>count = <b>3</b></span>");
+  },
+  async run(c, st, o, k) {
+    const { tr } = c, { ws, Te } = st.actors, sh = tryShape(o, "T", "F");
+    if (!sh.ok) return { ok: false, err: sh.err, h: tryMsg(tr, sh.why), sub: tr("try { … } finally { … } comes as a pair, in that order.") };
+    let count = 3;
+    const show = () => c.stat(`<span>count = <b>${count}</b></span>`);
+    const down = (w) => { if (count > 0) count--; show(); w.tag("countDown() → " + count, 2.5); if (count === 0) Te.tag(tr("await() returned!"), 9999); };
+    const one = async (w, n, lag) => {
+      await k.wait(lag);
+      for (let i = 0; i < o.length; i++) {
+        const id = o[i]; if (n === 0) k.hl(i);
+        if (id === "T") await k.wait(.3);
+        if (id === "W") {
+          await k.work(w, 1.6, (f) => `doWork() ${Math.round(f * 100)}%`);
+          if (n === 2) { w.fall(true); w.tag("💥 " + tr("exception!"), 9999); if (sh.f > i && sh.t < i) { i = sh.f - 1; continue; } return; }
+        }
+        if (id === "D" || id === "F") { down(w); await k.wait(.3); }
+        if (id === "A") { if (count > 0) { w.tag(tr("await(): stuck waiting"), 9999); return; } }
+        if (n === 0) k.unhl(i);
+      }
+    };
+    await Promise.all(ws.map((w, n) => one(w, n, n * .5)));
+    await k.wait(.8);
+    const iW = o.indexOf("W"), iD = o.indexOf("D");
+    if (o.includes("A")) return { ok: false, err: o.indexOf("A"), h: tr("A worker called <b>await()</b>: await() is the teacher's call."), sub: count ? tr("Workers that wait for 0 before counting down can block forever.") : tr("Workers count down. The thread that needs everyone finished waits.") };
+    if (!o.includes("D") && !o.includes("F")) return { ok: false, h: tr("No <b>countDown()</b>: the count stays at 3 and the teacher waits forever."), sub: "" };
+    if (iW < 0) return { ok: false, h: tr("There's no doWork(): the workers counted down without doing anything."), sub: "" };
+    if (o.includes("D") && o.includes("F")) return { ok: false, err: iD, h: tr("countDown() <b>twice</b> per worker: the count hit 0 before all the work was done."), sub: tr("Count down once, in finally.") };
+    if (iD >= 0 && iD < iW) return { ok: false, err: iD, h: tr("countDown() came <b>before</b> doWork(): the teacher went on while the work was still running."), sub: tr("Count down after the work, in finally.") };
+    if (count > 0) return { ok: false, err: iD, h: tr("Worker 3 threw before countDown(), so the count is stuck at <b>{0}</b>. The teacher waits forever.", count), sub: tr("Put countDown() in finally, so it runs even after an exception.") };
+    return { ok: true, h: tr("Worker 3 threw, but <b>finally</b> still counted down: the count reached 0 and await() returned."), sub: tr("Always countDown() in finally.") };
+  }
+});
+function tr0(c, s, ...a) { return c.tr(s, ...a); }
 })();

@@ -568,10 +568,15 @@ const WALKS = {
   W4: { title: "The car park: acquire() and release()" }, W6: { title: "Run the thread pool" }, W8: { title: "Virtual threads and carriers" },
   W9: { title: "The school bus: CountDownLatch" }, W10: { title: "One lock or one per bucket" }
 };
-const walkId = (wk) => "walk-" + wk;
-function walkNode(wk, open) {
-  const st = starsOf(walkId(wk)), can = open || st > 0, cls = st ? "done" : can ? "open" : "locked";
-  return `<li><button type="button" class="gm-node gm-walk ${cls}" data-walk="${wk}"${can ? "" : " disabled"} title="${esc(tr("Walk a 3D street and do count++ yourself"))}">${gic("mascot", "gm-ic")}<span class="gm-n" aria-hidden="true">${cls === "locked" ? "🔒" : cls === "done" ? "✓" : "3D"}</span><span class="gm-nt">${tr("Walk it in 3D")}</span>${`<span class="gm-stars" aria-label="${esc(tr("{0} of 3 stars", st))}">${[1, 2, 3].map((i) => `<i class="${i <= st ? "on" : ""}">★</i>`).join("")}</span>`}</button></li>`;
+/* "Build it in 3D": carry code crates into a program, then watch threads run it (game3d.js, scene "<week>b"). */
+const BUILDS = {
+  W1: { title: "Build it: start(), then join()" }, W2: { title: "Build it: count++ inside synchronized" },
+  W4: { title: "Build it: release() in finally" }, W9: { title: "Build it: countDown() in finally" }
+};
+const walkId = (wk, kind) => (kind === "build" ? "build-" : "walk-") + wk;
+function walkNode(wk, open, kind) {
+  const b = kind === "build", st = starsOf(walkId(wk, kind)), can = open || st > 0, cls = st ? "done" : can ? "open" : "locked";
+  return `<li><button type="button" class="gm-node gm-walk ${cls}" data-walk="${wk}" data-kind="${b ? "build" : "walk"}"${can ? "" : " disabled"} title="${esc(b ? tr("Carry code crates into a program, then watch threads run it") : tr("Act out this week's idea in a 3D street"))}">${gic(b ? "parsons" : "mascot", "gm-ic")}<span class="gm-n" aria-hidden="true">${cls === "locked" ? "🔒" : cls === "done" ? "✓" : "3D"}</span><span class="gm-nt">${b ? tr("Build it in 3D") : tr("Walk it in 3D")}</span>${`<span class="gm-stars" aria-label="${esc(tr("{0} of 3 stars", st))}">${[1, 2, 3].map((i) => `<i class="${i <= st ? "on" : ""}">★</i>`).join("")}</span>`}</button></li>`;
 }
 let walk3d = null, walkTok = 0, g3dP = null;
 function stopWalk() { walkTok++; if (walk3d) { walk3d.stop(); walk3d = null; } }
@@ -580,18 +585,18 @@ const loadG3d = () => g3dP || (g3dP = new Promise((ok, no) => {
 }));
 function renderWalk() {
   stopWalk();
-  const v = view, tok = walkTok, X = WALKS[v.wk];
-  W().innerHTML = `<div class="gm gl gwk g-enter"><div class="gl-head"><button type="button" class="btn gl-x" id="gl-back" aria-label="${esc(tr("Back to the map"))}" title="${esc(tr("Back to the map"))}">←</button><div class="gl-t"><span class="eyebrow">${esc(WEEKS[v.wk])} · ${tr("Walk it in 3D")}</span><b>${esc(tr(X.title))}</b></div></div>
+  const v = view, tok = walkTok, b = v.kind === "build", X = (b ? BUILDS : WALKS)[v.wk];
+  W().innerHTML = `<div class="gm gl gwk g-enter"><div class="gl-head"><button type="button" class="btn gl-x" id="gl-back" aria-label="${esc(tr("Back to the map"))}" title="${esc(tr("Back to the map"))}">←</button><div class="gl-t"><span class="eyebrow">${esc(WEEKS[v.wk])} · ${b ? tr("Build it in 3D") : tr("Walk it in 3D")}</span><b>${esc(tr(X.title))}</b></div></div>
     <div class="gw-host" id="gw-host"><p class="note gw-load" role="status">${tr("Loading the 3D street…")}</p></div>
-    <p class="note gw-help">${tr("Move with WASD or the arrow keys (click the street first), or the joystick on a phone. You act by walking into places: there are no menus.")}</p>
+    <p class="note gw-help">${b ? tr("Walk into a code crate to pick it up, then into the blue ring to add it as the next line. Move with WASD or the arrow keys (click the street first), or the joystick on a phone. You can also tap a crate or a ring to walk there.") : tr("Move with WASD or the arrow keys (click the street first), or the joystick on a phone. You act by walking into places: there are no menus.")}</p>
     <div id="gw-done"></div></div>`;
   W().querySelector("#gl-back").onclick = () => go({ s: "map" });
   const host = W().querySelector("#gw-host");
   const fail = () => { if (tok !== walkTok) return; host.innerHTML = `<div class="card gw-fail" role="alert"><p>${tr("The 3D street couldn't start here. It needs WebGL and a connection the first time.")}</p><button type="button" class="btn primary" id="gw-retry">${tr("Retry")}</button></div>`; W().querySelector("#gw-retry").onclick = () => renderWalk(); };
   loadG3d().then(() => window.CP_GAME3D.mount(host, {
-    scene: v.wk, tr, rm: RM(),
+    scene: b ? v.wk + "b" : v.wk, tr, rm: RM(),
     onDone: () => {
-      const gain = award(walkId(v.wk), 3, 10), d = W().querySelector("#gw-done"); if (!d) return;
+      const gain = award(walkId(v.wk, v.kind), 3, 10), d = W().querySelector("#gw-done"); if (!d) return;
       d.innerHTML = `<div class="g-row g-center gw-donebar"><span class="ok">✓ ${tr("Done")} · +${gain} XP</span><button type="button" class="btn primary" id="gw-map">${tr("Back to the map")}</button></div>`;
       d.querySelector("#gw-map").onclick = () => go({ s: "map" });
     }
@@ -613,7 +618,7 @@ function renderMap() {
     const bst = starsOf(bossId(w.wk)), bcan = bossOpen || bst > 0, bcls = bst ? "done" : nx && nx.boss === w.wk ? "next" : bcan ? "open" : "locked";
     return `<li class="gm-wk${open ? "" : " locked"}${wst === wall ? " full" : ""}" style="--d:${wi * 45}ms"><header class="gm-wkh"><span class="gm-wkb" aria-hidden="true">${esc(w.wk.replace("W", ""))}</span><div class="gm-wkt"><small>${esc(nm.n)}</small><b>${esc(nm.t || nm.n)}</b></div>
         <span class="gm-wks" title="${esc(tr("Week mastery"))}"><span class="gm-mast"><i style="width:${Math.round(m * 100)}%"></i></span><span class="budget">★ ${wst}/${wall}</span></span></header>
-      <ol class="gm-nodes">${lvls.map(node).join("")}${WALKS[w.wk] ? walkNode(w.wk, open) : ""}<li><button type="button" class="gm-node gm-boss ${bcls}" data-boss="${w.wk}"${bcan ? "" : " disabled"} title="${esc(tr("Boss round: quick questions from this week's games"))}">${gic("boss", "gm-ic")}<span class="gm-n" aria-hidden="true">${bcls === "locked" ? "🔒" : "★"}</span><span class="gm-nt">${tr("Boss round")}</span>${stars(bst)}</button></li></ol></li>`;
+      <ol class="gm-nodes">${lvls.map(node).join("")}${WALKS[w.wk] ? walkNode(w.wk, open) : ""}${BUILDS[w.wk] ? walkNode(w.wk, open, "build") : ""}<li><button type="button" class="gm-node gm-boss ${bcls}" data-boss="${w.wk}"${bcan ? "" : " disabled"} title="${esc(tr("Boss round: quick questions from this week's games"))}">${gic("boss", "gm-ic")}<span class="gm-n" aria-hidden="true">${bcls === "locked" ? "🔒" : "★"}</span><span class="gm-nt">${tr("Boss round")}</span>${stars(bst)}</button></li></ol></li>`;
   }).join("");
   const nxTitle = nx ? (nx.boss ? `${tr("Boss round")} · ${esc(wkName(nx.boss).n)}` : esc(tr(LV[nx.id].title))) : "";
   W().innerHTML = `<div class="gm gm-map g-enter">
@@ -640,7 +645,7 @@ function renderMap() {
   const R = W();
   R.querySelectorAll("[data-lv]").forEach((b) => b.onclick = () => startLevel(b.dataset.lv));
   R.querySelectorAll("[data-boss]").forEach((b) => b.onclick = () => startRun("boss", b.dataset.boss));
-  R.querySelectorAll("[data-walk]").forEach((b) => b.onclick = () => go({ s: "walk", wk: b.dataset.walk }));
+  R.querySelectorAll("[data-walk]").forEach((b) => b.onclick = () => go({ s: "walk", wk: b.dataset.walk, kind: b.dataset.kind }));
   if (nx) R.querySelector("#gm-go").onclick = () => (nx.boss ? startRun("boss", nx.boss) : startLevel(nx.id));
   R.querySelector("#gm-wrong").onclick = () => startRun("wrong");
   R.querySelector("#gm-skip").onchange = (e) => { prefs.skip = e.target.checked; savePrefs(); renderMap(); const o = W().querySelector(".gm-opts"); if (o) o.open = true; };
@@ -669,7 +674,7 @@ function nextUp() {
 function startLevel(id) { const lv = LV[id]; if (!lv) return; go({ s: "level", id, phase: "learn", card: 0, eng: false, gi: 0, items: lv.games.map((_, gi) => makeItem(lv, gi, -1)) }); }
 
 /* The concept as cards. Sinhala mode with a සරලව block: its sections (කරන දේ → සරලව → පින්තූරේ).
-   Otherwise the point's own text (Sinhala from SI when there is one), then the picture. */
+   Otherwise the point's own text (Sinhala from SI when there is one). The picture is shown beside the cards the whole time. */
 function splitExplain(s) {
   const out = { intro: [], do: [], simple: [], pic: [] }; let cur = "intro";
   String(s).split("\n").forEach((ln) => {
@@ -691,12 +696,14 @@ function learnCards(lv) {
       const s = splitExplain(ex);
       cards.push({ h: "කරන දේ", html: (s.intro ? explainHtml(s.intro) : "") + explainHtml(s.do), en, p, j });
       if (s.simple) cards.push({ h: "සරලව", html: explainHtml(s.simple), en, p, j });
-      cards.push({ h: "🖼️ පින්තූරේ", html: pic(p) + (s.pic ? explainHtml(s.pic) : ""), en, p, j, fig: true });
+      if (s.pic) cards.push({ h: "🖼️ පින්තූරේ", html: explainHtml(s.pic), en, p, j });   // the picture itself stays beside the cards
     } else {
       cards.push({ h: tr(({ idea: "Everyday idea", pic: "Visualize", java: "The Java", code: "In the week code", chk: "Check yourself", trap: "Exam trap", flag: "Page check" })[p.k]), html: body, en: si ? en : "", p, j });
-      if (n === lv.learn.length - 1 && !cards.some((c) => c.fig)) cards.push({ h: tr("Picture"), html: pic(lv.learn.map((x) => L.pts[x]).find((q) => q.fig) || null), fig: true, p, j });
     }
   });
+  /* The picture stays on screen beside every card: the card's own figure when its point has one, else the level's first figure, else the lesson picture. */
+  const base = pic(lv.learn.map((x) => L.pts[x]).find((q) => q.fig) || null);
+  cards.forEach((c) => { c.pic = c.p && c.p.fig ? pic(c.p) : base; });
   return cards;
 }
 /* Back / Next for the games of a level or a run. Next opens only once the game on screen is solved. */
@@ -713,9 +720,9 @@ function renderLevel() {
   let body = "";
   if (v.phase === "learn") {
     const cards = learnCards(lv), c = cards[Math.min(v.card, cards.length - 1)], last = v.card >= cards.length - 1;
-    body = `<div class="gl-learn"><div class="gl-deck" tabindex="0" aria-roledescription="${esc(tr("cards"))}" aria-label="${esc(tr("Card {0} of {1}", v.card + 1, cards.length))}">
+    body = `<div class="gl-learn"><div class="gl-split"><div class="gl-pic">${c.pic}</div><div class="gl-deck" tabindex="0" aria-roledescription="${esc(tr("cards"))}" aria-label="${esc(tr("Card {0} of {1}", v.card + 1, cards.length))}">
       <article class="gl-card${v.dir ? " in-" + v.dir : ""}" data-say><div class="sh"><span class="chip layer">${esc(c.h)}</span><span class="srcwrap">${srcBtns(c.p.src)}</span>${ttsBtn()}${bmBtn(L, c.j)}${c.en ? `<button type="button" class="btn sm gl-eng" aria-pressed="${v.eng}" data-nosay>Eng</button>` : ""}</div>
-        <div class="body"${I18N.lang === "si" && !c.fig ? ' lang="si"' : ""}>${c.html}</div>${c.en && v.eng ? `<div class="gl-en nosay" lang="en">${mdl(c.en)}</div>` : ""}</article></div>
+        <div class="body"${I18N.lang === "si" ? ' lang="si"' : ""}>${c.html}</div>${c.en && v.eng ? `<div class="gl-en nosay" lang="en">${mdl(c.en)}</div>` : ""}</article></div></div>
       <div class="gl-nav"><button type="button" class="btn" id="gl-prev"${v.card ? "" : " disabled"} aria-label="${esc(tr("Previous card"))}">‹</button><span class="gl-dots">${cards.map((_, i) => `<button type="button" class="${i === v.card ? "on" : ""}" data-card="${i}" aria-label="${esc(tr("Card {0} of {1}", i + 1, cards.length))}"></button>`).join("")}</span><button type="button" class="btn${last ? "" : " primary"}" id="gl-next"${last ? " disabled" : ""} aria-label="${esc(tr("Next card"))}">›</button></div>
       <div class="key" data-say><small class="sayrow"><span class="nosay">${tr("If you remember one thing")}</span>${ttsBtn()}</small><p>${md(autolink(L.key))}</p></div>
       <div class="g-row g-end"><button type="button" class="btn primary gl-playbtn${last ? " ready" : ""}" id="gl-play">${tr("Play")} →</button></div></div>`;
@@ -733,6 +740,10 @@ function renderLevel() {
     W().querySelector("#gl-next").onclick = () => to(v.card + 1);
     W().querySelectorAll("[data-card]").forEach((b) => b.onclick = () => to(+b.dataset.card));
     W().querySelector("#gl-play").onclick = () => { v.phase = "play"; v.dir = "r"; renderLevel(); scrollTo({ top: 0 }); };
+    /* On the card, a sentence reads better as one flowing paragraph than as phrase-per-line: group each sentence's
+       phrase lines (.ln, a new sentence starts at .ln.sb) into one block. */
+    const bd = W().querySelector(".gl-card .body");
+    if (bd) { let para = null; [...bd.children].forEach((n) => { if (!n.classList.contains("ln")) { para = null; return; } if (!para || n.classList.contains("sb")) { para = document.createElement("p"); para.className = "gl-sn"; n.before(para); } para.append(n, " "); }); }
     const eng = W().querySelector(".gl-eng"); if (eng) eng.onclick = (e) => { e.stopPropagation(); v.eng = !v.eng; renderLevel(); };
     const deck = W().querySelector(".gl-deck");
     deck.addEventListener("keydown", (e) => { if (e.target !== deck) return; if (e.key === "ArrowRight") { to(v.card + 1); e.preventDefault(); } else if (e.key === "ArrowLeft") { to(v.card - 1); e.preventDefault(); } });
