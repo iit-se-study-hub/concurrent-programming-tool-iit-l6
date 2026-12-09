@@ -3,7 +3,7 @@ Virtual thread එකක් carrier thread එකකට හිරවෙන pinni
 **කරන දේ:** සාමාන්‍යයෙන් virtual thread එකක් block වුණාම එයා carrier thread එකෙන් unmount වෙලා වෙන virtual thread එකකට ඉඩ දෙනවා. හැබැයි «synchronized» block එකක් ඇතුළේ හෝ native code එකකදී virtual thread එකක් block වුණොත්, එයාට unmount වෙන්න බැරි වෙලා carrier එක අල්ලගෙන ඉන්නවා. ඒ නිසා දිගු blocking work වලදී «ReentrantLock» පාවිච්චි කරන එක තමයි හොඳම.
 - «synchronized»: ඇතුළේ block වුණොත් virtual thread එක pin වෙලා carrier එක හිර කරනවා.
 - «ReentrantLock»: pin වෙන්නේ නැතුව virtual thread එකට carrier එකෙන් unmount වෙන්න ඉඩ දෙනවා.
-**සරලව:** Kade ක waiter කෙනෙක් (carrier) customer කෙනෙක්ගේ (virtual thread) order එක අරන් කෑම හැදෙනකම් වෙන table එකකට යනවා වගේ. හැබැයි customer කෙනෙක් waiter ගේ අතින් අල්ලගෙන («synchronized») කෑම එනකම් හිටියොත් waiter ට හෙල්ලෙන්නවත් බෑ. «ReentrantLock» කියන්නේ අත අල්ලගන්නේ නැතුව ටෝකන් එකක් දීලා waiter ව නිදහස් කරනවා වගේ වැඩක්.
+**සරලව:** කඩේක waiter කෙනෙක් (carrier) customer කෙනෙක්ගේ (virtual thread) order එක අරන් කෑම හැදෙනකම් වෙන table එකකට යනවා වගේ. හැබැයි customer කෙනෙක් waiter ගේ අතින් අල්ලගෙන («synchronized») කෑම එනකම් හිටියොත් waiter ට හෙල්ලෙන්නවත් බෑ. «ReentrantLock» කියන්නේ අත අල්ලගන්නේ නැතුව ටෝකන් එකක් දීලා waiter ව නිදහස් කරනවා වගේ වැඩක්.
 **🖼️ පින්තූරේ:** මේ පින්තූරේ පෙන්නන්නේ «synchronized» ඇතුළේ wait වෙන virtual thread එකක් pinned වෙලා, එයාගේ carrier එක අතාරින්නේ නැතුව තදින් අල්ලගෙන ඉන්න විදියයි.
 <<39>>
 Virtual threads පාවිච්චි කරද්දී අනිවාර්යයෙන්ම මතක තියාගන්න ඕන golden rules තුනක් ගැනයි මේ කියන්නේ.
