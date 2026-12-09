@@ -1,123 +1,205 @@
-/* CP Rehearsal Game tab (game.js). Uses the site's theme variables, so light, blue and OLED all work. */
+/* CP Rehearsal Game tab (game.js). Uses the site's theme variables, so light, blue and OLED all work.
+   Motion: screens fade/slide in, cards slide in the direction you move, right answers pop, wrong ones shake.
+   Everything that moves is switched off under prefers-reduced-motion (bottom of the file). */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
-.gm { display: flex; flex-direction: column; gap: 16px; max-width: 980px; margin: 0 auto }
+.gm { display: flex; flex-direction: column; gap: 18px; max-width: 980px; margin: 0 auto }
+.g-enter { animation: g-enter .32s cubic-bezier(.2, .8, .2, 1) both }
+@keyframes g-enter { from { opacity: 0; transform: translateY(10px) } }
+.g-center { justify-content: center }
+.g-end { justify-content: flex-end }
 
-/* ── Map ── */
-.gm-top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between }
-.gm-stats { display: flex; flex-wrap: wrap; gap: 8px }
-.gm-stat { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 14px; font: 13.5px var(--f-mono); color: var(--fg) }
-.gm-stat b { color: var(--accent) }
-.gm-acts { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center }
+/* ── Map: progress header ── */
+.gm-hero { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; border-radius: 20px; border: 1px solid var(--line);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface) 60%) }
+.gm-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px }
+.gm-kpi { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--line) }
+.gm-kpi b { font: 700 22px var(--f-mono); color: var(--fg); letter-spacing: -.02em; white-space: nowrap }
+.gm-kpi:first-child b { color: var(--accent) }
+.gm-kpi span { font-size: 12.5px; color: var(--muted) }
+.gm-bar { height: 10px; border-radius: 99px; background: var(--sunk); overflow: hidden }
+.gm-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--good)); transition: width .8s cubic-bezier(.2, .8, .2, 1) }
+.gm-cta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.gm-go { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 10px 18px; border-radius: 14px; min-height: 52px; text-align: left; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent) }
+.gm-go span { font-size: 16px; font-weight: 700 }
+.gm-go small { font-size: 12.5px; opacity: .9; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#gm-wrong b { margin-left: 4px; padding: 0 7px; border-radius: 99px; background: var(--warn-soft); color: var(--warn); font: 700 12.5px var(--f-mono) }
+.gm-opts { position: relative; margin-left: auto }
+.gm-opts > summary { list-style: none; cursor: pointer }
+.gm-opts > summary::-webkit-details-marker { display: none }
+.gm-optbox { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; width: min(320px, 86vw); display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px;
+  border: 1px solid var(--line); background: var(--surface); box-shadow: 0 14px 34px rgba(0, 0, 0, .18); animation: g-drop .18s ease-out }
+@keyframes g-drop { from { opacity: 0; transform: translateY(-6px) } }
 .gm-confirm { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13.5px; color: var(--over) }
+.gm-how { margin: 0; font-size: 13.5px }
+
+/* ── Map: weeks and the level path ── */
 .gm-path { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px }
-.gm-wk { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 14px 16px; display: flex; flex-direction: column; gap: 12px }
-.gm-wk.locked { opacity: .6 }
+.gm-wk { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 14px; animation: g-enter .4s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--d, 0ms) }
+.gm-wk.locked { background: var(--bg) }
+.gm-wk.locked .gm-wkb { background: var(--sunk); color: var(--muted) }
+.gm-wk.full { border-color: color-mix(in srgb, var(--good) 55%, var(--line)) }
 .gm-wkh { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
-.gm-mast { flex: 1 1 120px; max-width: 260px; height: 8px; border-radius: 99px; background: var(--sunk); overflow: hidden }
-.gm-mast i { display: block; height: 100%; background: var(--good); border-radius: inherit; transition: width .4s }
-.gm-nodes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; position: relative }
-.gm-node { width: 112px; min-height: 104px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 8px; border-radius: 14px;
-  border: 2px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; font: inherit; text-align: center }
-.gm-node:hover:not(:disabled) { border-color: var(--accent) }
+.gm-wkb { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--accent); color: var(--surface); font: 700 18px var(--f-mono) }
+.gm-wk.full .gm-wkb { background: var(--good) }
+.gm-wkt { display: flex; flex-direction: column; min-width: 0; flex: 1 1 180px }
+.gm-wkt small { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em }
+.gm-wkt b { font-size: 17px; line-height: 1.25 }
+.gm-wks { display: inline-flex; align-items: center; gap: 10px }
+.gm-mast { width: 120px; height: 8px; border-radius: 99px; background: var(--sunk); overflow: hidden }
+.gm-mast i { display: block; height: 100%; background: var(--good); border-radius: inherit; transition: width .6s }
+.gm-nodes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; position: relative }
+.gm-nodes > li { display: flex }
+.gm-node { position: relative; width: 100%; min-height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: 12px 8px 10px; border-radius: 16px;
+  border: 2px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; font: inherit; text-align: center; transition: transform .15s, border-color .15s, box-shadow .15s }
+.gm-node:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 8px 18px rgba(0, 0, 0, .08) }
+.gm-node:active:not(:disabled) { transform: translateY(0) scale(.98) }
 .gm-node:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
-.gm-node:disabled { cursor: not-allowed }
-.gm-node.done { border-color: var(--good); background: var(--good-soft) }
-.gm-node small { font-size: 12px; line-height: 1.25; color: var(--muted) }
-.gm-n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--surface); font: 700 15px var(--f-mono) }
-.gm-node:disabled .gm-n { background: var(--sunk); color: var(--muted) }
-.gm-boss .gm-n { background: var(--warn); }
-.gm-stars { display: inline-flex; gap: 1px; font-size: 14px; line-height: 1 }
+.gm-node:disabled { cursor: not-allowed; opacity: .6 }
+.gm-n { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px solid var(--accent); color: var(--accent); font: 700 16px var(--f-mono) }
+.gm-nt { font-size: 13px; line-height: 1.3; color: var(--fg); font-weight: 600 }
+.gm-node.done { border-color: color-mix(in srgb, var(--good) 60%, var(--line)); background: var(--good-soft) }
+.gm-node.done .gm-n { background: var(--good); border-color: var(--good); color: var(--surface) }
+.gm-node.next { border-color: var(--accent); background: var(--accent-soft) }
+.gm-node.next .gm-n { background: var(--accent); color: var(--surface); animation: g-pulse 1.8s ease-out infinite }
+@keyframes g-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent) } 70% { box-shadow: 0 0 0 12px transparent } 100% { box-shadow: 0 0 0 0 transparent } }
+.gm-node.locked .gm-n { border-color: var(--line); color: var(--muted); background: var(--sunk) }
+.gm-node.locked .gm-nt { color: var(--muted) }
+.gm-boss .gm-n { border-color: var(--warn); color: var(--warn); font-size: 20px }
+.gm-boss.done .gm-n { background: var(--warn); border-color: var(--warn) }
+.gm-boss.open, .gm-boss.next { border-style: dashed; border-color: var(--warn) }
+.gm-stars { display: inline-flex; gap: 2px; font-size: 15px; line-height: 1; margin-top: auto }
 .gm-stars i, .gr-stars i { font-style: normal; color: var(--line) }
 .gm-stars i.on { color: var(--warn) }
 
 /* ── Level frame ── */
-.gl-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center }
+.gl-head { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--line) }
+.gl-x { width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 20px; flex: none }
 .gl-t { display: flex; flex-direction: column; flex: 1 1 200px; min-width: 0 }
-.gl-t b { font-size: 19px }
-.gl-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px }
-.gl-steps li { padding: 4px 10px; border-radius: 999px; font: 12.5px var(--f-mono); border: 1px solid var(--line); color: var(--muted) }
-.gl-steps li.cur { background: var(--accent); border-color: var(--accent); color: var(--surface) }
-.gl-steps li.done { background: var(--good-soft); border-color: var(--good); color: var(--fg) }
+.gl-t .eyebrow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.gl-t b { font-size: 20px; line-height: 1.25 }
+.gl-steps { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 0 }
+.gl-steps li { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted) }
+.gl-steps li + li::before { content: ""; width: 22px; height: 2px; background: var(--line); margin: 0 6px }
+.gl-steps li span { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--f-mono); border: 2px solid var(--line); background: var(--surface) }
+.gl-steps li.cur { color: var(--fg); font-weight: 700 }
+.gl-steps li.cur span { background: var(--accent); border-color: var(--accent); color: var(--surface) }
+.gl-steps li.done span { background: var(--good); border-color: var(--good); color: var(--surface) }
+.gl-steps li.done + li::before, .gl-steps li.cur::before { background: var(--good) }
+
+/* Learn cards */
 .gl-learn { display: flex; flex-direction: column; gap: 14px }
-.gl-deck { outline: none; touch-action: pan-y; border-radius: 16px }
+.gl-deck { outline: none; touch-action: pan-y; border-radius: 18px }
 .gl-deck:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
-.gl-card { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 16px 18px; min-height: 220px; display: flex; flex-direction: column; gap: 10px }
+.gl-card { border: 1px solid var(--line); background: var(--surface); border-radius: 18px; padding: 18px 20px; min-height: 240px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, .05) }
+.gl-card.in-r { animation: g-in-r .3s cubic-bezier(.2, .8, .2, 1) both }
+.gl-card.in-l { animation: g-in-l .3s cubic-bezier(.2, .8, .2, 1) both }
+@keyframes g-in-r { from { opacity: 0; transform: translateX(28px) } }
+@keyframes g-in-l { from { opacity: 0; transform: translateX(-28px) } }
 .gl-card .sh { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .gl-card .sh .srcwrap { margin-left: auto; display: inline-flex; gap: 4px }
-.gl-card .body { font-size: 16.5px; line-height: 1.65 }
+.gl-card .body { font-size: 16.5px; line-height: 1.7 }
 .gl-en { border-top: 1px dashed var(--line); padding-top: 8px; color: var(--muted); font-size: 14.5px }
 .g-ans2 { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--good-soft) }
 .gl-nav { display: flex; align-items: center; justify-content: center; gap: 14px }
-.gl-nav .btn { min-width: 48px; font-size: 20px }
-.gl-dots { display: inline-flex; gap: 6px }
-.gl-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line) }
-.gl-dots i.on { background: var(--accent); width: 20px; border-radius: 99px }
+.gl-nav .btn { width: 48px; height: 44px; padding: 0; font-size: 22px; border-radius: 12px }
+.gl-dots { display: inline-flex; gap: 6px; align-items: center }
+.gl-dots button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 99px; background: var(--line); cursor: pointer; transition: width .25s, background .25s }
+.gl-dots button.on { background: var(--accent); width: 26px }
+.gl-dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.gl-playbtn { min-width: 140px; min-height: 46px; font-size: 16px }
 .g-fig { margin: 0; display: flex; flex-direction: column; gap: 6px }
-.g-fig button { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; overflow: hidden }
+.g-fig button { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 12px; overflow: hidden }
 .g-fig img { display: block; width: 100%; max-height: 360px; object-fit: contain; background: var(--bg) }
 .g-fig figcaption { font-size: 13.5px; color: var(--muted) }
+
+/* Play: progress strip, stage, Back / Next bar */
+.gl-play { display: flex; flex-direction: column; gap: 10px }
 .gl-gamebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between }
+.g-segs { list-style: none; margin: 0; padding: 0; display: flex; gap: 5px }
+.g-segs li { flex: 1; height: 6px; border-radius: 99px; background: var(--sunk); transition: background .3s }
+.g-segs li.done { background: var(--good) }
+.g-segs li.cur { background: var(--accent) }
+.g-segs li.cur.done { background: linear-gradient(90deg, var(--good), var(--accent)) }
+.gl-stage { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); padding: 18px; box-shadow: 0 6px 20px rgba(0, 0, 0, .05) }
+.gl-stage.in-r { animation: g-in-r .3s cubic-bezier(.2, .8, .2, 1) both }
+.gl-stage.in-l { animation: g-in-l .3s cubic-bezier(.2, .8, .2, 1) both }
+.g-foot { position: sticky; bottom: 8px; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 16px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 92%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0, 0, 0, .1) }
+.g-foot .btn { min-height: 44px; min-width: 96px; font-size: 15px; border-radius: 12px }
+.g-foot-mid { flex: 1; text-align: center; font-size: 14px; font-weight: 600 }
+.g-foot-mid .ok { color: var(--good) } .g-foot-mid .bad { color: var(--over) }
+#gn-next:disabled { opacity: .45 }
+#gn-next.ready, .gl-playbtn.ready { animation: g-ready 1.6s ease-out 2 }
+@keyframes g-ready { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent) } 70% { box-shadow: 0 0 0 10px transparent } 100% { box-shadow: 0 0 0 0 transparent } }
 
 /* ── Shared game parts ── */
-.g-game { display: flex; flex-direction: column; gap: 12px }
-.g-wire { display: flex; flex-direction: column; gap: 12px }
-.g-prompt { margin: 0; font-size: 16px; line-height: 1.55 }
+.g-game { display: flex; flex-direction: column; gap: 14px }
+.g-wire { display: flex; flex-direction: column; gap: 14px }
+.g-prompt { margin: 0; font-size: 17px; line-height: 1.55; font-weight: 500 }
 .g-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .g-msg { min-height: 1.5em; font-size: 15px; line-height: 1.55 }
 .g-msg:empty { display: none }
-.g-msg.ok, .g-msg.bad { border-radius: 10px; padding: 10px 12px; border: 1px solid }
+.g-msg.ok, .g-msg.bad { position: relative; border-radius: 12px; padding: 12px 14px 12px 46px; border: 1px solid; animation: g-msg .28s cubic-bezier(.2, .8, .2, 1) both }
+.g-msg.ok::before, .g-msg.bad::before { position: absolute; left: 12px; top: 11px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 700 14px/1 var(--f-mono); color: var(--surface) }
 .g-msg.ok { border-color: var(--good); background: var(--good-soft) }
-.g-msg.bad { border-color: var(--over); background: color-mix(in srgb, var(--over) 10%, var(--surface)) }
+.g-msg.ok::before { content: "✓"; background: var(--good) }
+.g-msg.bad { border-color: var(--over); background: color-mix(in srgb, var(--over) 9%, var(--surface)) }
+.g-msg.bad::before { content: "✕"; background: var(--over) }
+@keyframes g-msg { from { opacity: 0; transform: translateY(-6px) } }
 .g-ref { margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; font-size: 14.5px }
 .g-ref.g-flag { border-left-color: var(--warn); background: var(--warn-soft) }
 .g-refrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px }
-.g-code { margin: 0; font: 13.5px/1.65 var(--f-mono); background: var(--sunk); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; white-space: pre }
+.g-code { margin: 0; font: 13.5px/1.65 var(--f-mono); background: var(--sunk); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; overflow-x: auto; white-space: pre }
 .g-ans { color: var(--good); background: var(--good-soft); border-radius: 4px; padding: 0 3px }
 .g-dis { font-size: 14px; color: var(--muted); margin-top: 4px }
 .g-col { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
-.g-tray { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; min-height: 52px; padding: 10px; border: 2px dashed var(--line); border-radius: 12px; background: var(--bg) }
-.g-chip { font: inherit; color: var(--fg); background: var(--surface); border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; text-align: left; max-width: 100% }
-.g-chip:hover:not(:disabled) { border-color: var(--accent) }
+.g-tray { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; min-height: 56px; padding: 10px; border: 2px dashed var(--line); border-radius: 14px; background: var(--bg) }
+.g-chip { font: inherit; color: var(--fg); background: var(--surface); border: 2px solid var(--line); border-radius: 12px; padding: 9px 13px; min-height: 44px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  text-align: left; max-width: 100%; box-shadow: 0 2px 0 var(--line); transition: transform .12s, border-color .12s, box-shadow .12s }
+.g-chip:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 40%, var(--line)) }
 .g-chip:focus-visible, .g-slot:focus-visible, .g-blank:focus-visible, .g-zone:focus-visible, .g-exc:focus-visible, .g-bin:focus-visible, .g-tl:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
-.g-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent) }
-.g-chip:disabled { opacity: .45; cursor: not-allowed }
+.g-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); transform: translateY(-2px) }
+.g-chip:disabled { opacity: .45; cursor: not-allowed; box-shadow: none }
 .g-chip code { font: 13.5px var(--f-mono); white-space: pre-wrap; word-break: break-word; background: none; padding: 0 }
-.g-lifted { opacity: .35 }
-.g-ghost { position: fixed; z-index: 9999; pointer-events: none; margin: 0; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); transform: rotate(-1.5deg); opacity: .95 }
+.g-lifted { opacity: .3 }
+.g-ghost { position: fixed; z-index: 9999; pointer-events: none; margin: 0; box-shadow: 0 14px 34px rgba(0, 0, 0, .28); transform: rotate(-2deg) scale(1.03); opacity: .96 }
 .g-armed [data-drop]:not(.g-chip), .g-dragging [data-drop]:not(.g-chip) { outline: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px }
 [data-drop].g-over { background: var(--accent-soft) !important; outline: 2px solid var(--accent) !important }
 .g-shake { animation: opt-shake .45s ease-in-out }
 .g-pop { animation: opt-pop .5s ease-out }
+/* a solved game shown again with Back: read-only */
+.g-game.is-done [data-act="check"], .g-game.is-done [data-act="hint"], .g-game.is-done [data-act="clear"], .g-game.is-done [data-act="undo"], .g-game.is-done .g-indb, .g-game.is-done .g-slot { display: none }
+.g-game.is-done .g-chip { cursor: default; box-shadow: none }
 
 /* Parsons */
 .g-pz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 14px; align-items: start }
 .g-pz .g-tray { flex-direction: column; align-items: stretch }
-.g-sol { display: flex; flex-direction: column; gap: 0; min-height: 120px; padding: 8px; border: 2px solid var(--line); border-radius: 12px; background: var(--sunk) }
+.g-sol { display: flex; flex-direction: column; gap: 0; min-height: 130px; padding: 8px; border: 2px solid var(--line); border-radius: 14px; background: var(--sunk) }
 .g-pl { display: flex; gap: 6px; align-items: center; margin-left: calc(var(--ind) * 22px); transition: margin-left .15s }
 .g-pl .g-chip { flex: 1; min-width: 0 }
 .g-slot { display: block; width: 100%; height: 10px; border: 0; padding: 0; background: transparent; border-radius: 6px; cursor: pointer }
 .g-armed .g-slot, .g-dragging .g-slot { height: 22px }
 .g-indb { display: inline-flex; gap: 2px }
-.g-indb button { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); cursor: pointer; font-size: 15px }
-.g-line.ok { border-color: var(--good) }
+.g-indb button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); cursor: pointer; font-size: 15px }
+.g-line.ok { border-color: var(--good); background: var(--good-soft) }
 .g-line.no { border-color: var(--over); background: color-mix(in srgb, var(--over) 10%, var(--surface)) }
 .g-line.ind { border-color: var(--warn); background: var(--warn-soft) }
 .g-pz.plain .g-pl { margin-left: 0 }
 
 /* Fill the gaps */
-.g-fillcode { white-space: pre-wrap; line-height: 2.1 }
-.g-blank { display: inline-block; min-width: 5ch; height: 1.7em; vertical-align: middle; border: 2px dashed var(--accent); border-radius: 6px; background: var(--surface); cursor: pointer; font: inherit; padding: 0 4px }
+.g-fillcode { white-space: pre-wrap; line-height: 2.2 }
+.g-blank { display: inline-block; min-width: 6ch; height: 1.8em; vertical-align: middle; border: 2px dashed var(--accent); border-radius: 8px; background: var(--surface); cursor: pointer; font: inherit; padding: 0 4px }
 .g-blank.full { border-style: solid; border-color: var(--good); background: var(--good-soft); color: var(--fg); font-weight: 700; cursor: default; line-height: 1.5 }
 .g-tokens { flex-direction: row }
-.g-sim { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 10px }
+.g-sim { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 10px }
 .tc-in { border-color: var(--good) } .tc-wait { border-color: var(--accent) } .tc-out { opacity: .6 }
 
 /* Interleaving */
 .g-ilv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start }
 .g-thr { font: 14px var(--f-mono) }
 .g-thrA { border-left: 6px solid var(--accent) } .g-thrB { border-left: 6px solid var(--warn) }
-.g-tl { list-style: decimal; margin: 0; padding: 10px 10px 10px 36px; min-height: 120px; border: 2px dashed var(--line); border-radius: 12px; background: var(--bg); display: flex; flex-direction: column; gap: 4px; font: 13.5px var(--f-mono) }
-.g-step { padding: 4px 8px; border-radius: 6px; background: var(--surface) }
+.g-tl { list-style: decimal; margin: 0; padding: 10px 10px 10px 36px; min-height: 130px; border: 2px dashed var(--line); border-radius: 14px; background: var(--bg); display: flex; flex-direction: column; gap: 4px; font: 13.5px var(--f-mono) }
+.g-step { padding: 5px 8px; border-radius: 8px; background: var(--surface); animation: g-msg .2s ease-out both }
 .g-step.blk { color: var(--over) }
 
 /* State router */
@@ -128,25 +210,31 @@
 .g-zone { position: absolute; border: 2px solid transparent; border-radius: 10px; background: transparent; cursor: pointer; padding: 0 }
 .g-zone.no { border-color: var(--over); background: color-mix(in srgb, var(--over) 18%, transparent) }
 .g-zone.ok { border-color: var(--good); background: color-mix(in srgb, var(--good) 22%, transparent) }
-.g-exc { align-self: flex-start; font: inherit; padding: 10px 14px; border: 2px dashed var(--over); border-radius: 10px; background: var(--surface); color: var(--fg); cursor: pointer }
+.g-exc { align-self: flex-start; font: inherit; padding: 10px 14px; border: 2px dashed var(--over); border-radius: 12px; background: var(--surface); color: var(--fg); cursor: pointer }
 .g-exc.no { background: color-mix(in srgb, var(--over) 14%, var(--surface)) }
 .g-exc.ok { border-style: solid; border-color: var(--good); background: var(--good-soft) }
 .g-thread { font-size: 16px; font-weight: 700 }
 
 /* Bins (pool predictor, pick the tool) */
 .g-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px }
-.g-bin { min-height: 86px; border: 2px dashed var(--line); border-radius: 12px; padding: 10px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; cursor: pointer; position: relative }
+.g-bin { min-height: 88px; border: 2px dashed var(--line); border-radius: 14px; padding: 12px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; cursor: pointer; position: relative; transition: border-color .15s, background .15s }
+.g-bin:hover { border-color: var(--accent) }
 .g-bin b { font-size: 14.5px; line-height: 1.35; font-weight: 600 }
 .g-bin.no { border-color: var(--over); background: color-mix(in srgb, var(--over) 10%, var(--bg)) }
+.g-bin.hit { border-style: solid; border-color: var(--good); background: var(--good-soft) }
 .g-bin .slots { display: flex; flex-wrap: wrap; gap: 4px }
 .g-bin .slot { width: 32px; height: 32px }
 .g-binn { position: absolute; top: 6px; right: 8px; font: 700 13px var(--f-mono); color: var(--good) }
-.g-cardtray { justify-content: center }
-.g-card { display: flex; flex-direction: column; gap: 4px; max-width: 520px; font-size: 16px; line-height: 1.45; padding: 12px 16px }
+.g-cardtray { justify-content: center; border-style: solid; background: var(--sunk) }
+.g-card { display: flex; flex-direction: column; gap: 4px; width: min(560px, 100%); font-size: 16.5px; line-height: 1.5; padding: 14px 18px; border-radius: 14px }
+.g-card-ok { border: 2px solid var(--good); background: var(--good-soft); color: var(--fg) }
+.g-why { display: block; margin-top: 4px; font-size: 14.5px; color: var(--fg) }
+.g-sorted > summary { cursor: pointer; font-size: 14px; color: var(--muted); padding: 4px 0 }
+.g-sorted .g-alist { margin-top: 6px; font-size: 14.5px }
 
 /* Bug hunt */
-.g-listing { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); padding: 6px; overflow-x: auto }
-.g-cl { display: flex; gap: 10px; align-items: baseline; text-align: left; font: 13.5px/1.6 var(--f-mono); color: var(--fg); background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 2px 8px; cursor: pointer; white-space: pre }
+.g-listing { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; background: var(--sunk); padding: 6px; overflow-x: auto }
+.g-cl { display: flex; gap: 10px; align-items: baseline; text-align: left; font: 13.5px/1.6 var(--f-mono); color: var(--fg); background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 3px 8px; cursor: pointer; white-space: pre }
 .g-cl:hover:not(:disabled) { background: var(--accent-soft) }
 .g-cl:disabled { cursor: default }
 .g-cl code { font: inherit; background: none; padding: 0 }
@@ -159,12 +247,14 @@
 
 /* ── Review ── */
 .gr { display: flex; flex-direction: column; gap: 14px }
-.gr-top { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface) }
-.gr-top p { margin: 0 }
-.gr-stars { display: flex; gap: 6px; font-size: 42px; line-height: 1 }
-.gr-stars i.on { color: var(--warn); animation: g-star .45s cubic-bezier(.2, .9, .3, 1.4) both; animation-delay: calc(var(--i) * 140ms) }
+.gr-top { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 22px 18px; border: 1px solid var(--line); border-radius: 20px;
+  background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--warn) 14%, var(--surface)), var(--surface) 70%) }
+.gr-top p { margin: 0; font-size: 15.5px }
+.gr-xp { font: 700 18px var(--f-mono); color: var(--accent) }
+.gr-stars { display: flex; gap: 8px; font-size: 48px; line-height: 1 }
+.gr-stars i.on { color: var(--warn); animation: g-star .5s cubic-bezier(.2, .9, .3, 1.4) both; animation-delay: calc(var(--i) * 160ms); text-shadow: 0 4px 14px color-mix(in srgb, var(--warn) 45%, transparent) }
 @keyframes g-star { from { transform: scale(0) rotate(-40deg); opacity: 0 } to { transform: none; opacity: 1 } }
-.gr-game { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px }
+.gr-game { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; animation: g-enter .35s both }
 .gr-game h3 { margin: 0; font-size: 17px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline }
 .budget.ok { color: var(--good) }
 .gr-ans { display: flex; flex-direction: column; gap: 6px }
@@ -178,79 +268,50 @@
 
 /* ── Boss ── */
 .gb-hud { display: flex; gap: 12px; align-items: center }
-.gb-hearts { display: inline-flex; gap: 2px; font-size: 20px }
-.gb-hearts i { font-style: normal; color: var(--line) }
+.gb-hearts { display: inline-flex; gap: 2px; font-size: 22px }
+.gb-hearts i { font-style: normal; color: var(--line); transition: color .3s }
 .gb-hearts i.on { color: var(--over) }
-.gb-time { font: 700 16px var(--f-mono); padding: 4px 10px; border-radius: 8px; background: var(--sunk); min-width: 4ch; text-align: center }
-.gb-time.low { background: var(--over); color: var(--surface) }
+.gb-time { font: 700 16px var(--f-mono); padding: 5px 10px; border-radius: 10px; background: var(--sunk); min-width: 4ch; text-align: center }
+.gb-time.low { background: var(--over); color: var(--surface); animation: opt-pop .5s }
+.gb-time.off { color: var(--muted) }
 
 @media (max-width: 720px) {
   .g-pz, .g-ilv { grid-template-columns: 1fr }
+  .gm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .gm-opts { margin-left: 0 }
+  .gm-optbox { left: 0; right: auto }
 }
-@media (prefers-reduced-motion: reduce) {
-  .g-shake, .g-pop, .gr-stars i.on { animation: none }
-  .g-confetti { display: none }
-  .g-pl, .gm-mast i { transition: none }
-}
-
 /* Game tab on phones */
 @media (max-width: 480px) {
-  .gm-node { width: calc(33.3% - 7px); min-height: 96px; padding: 8px 4px }
-  .gm-acts { flex-direction: column; align-items: flex-start }
+  .gm { gap: 14px }
+  .gm-hero { padding: 14px; border-radius: 16px }
+  .gm-how { display: none }
+  .gm-kpi b { font-size: 19px }
+  .gm-go { width: 100% }
+  .gm-cta .btn:not(.gm-go) { flex: 1 }
+  .gm-wk { padding: 12px }
+  .gm-nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+  .gm-node { min-height: 108px; padding: 10px 6px 8px }
+  .gm-mast { width: 70px }
+  .gl-head { gap: 8px 10px }
+  .gl-x { width: 40px; height: 40px }
+  .gl-t b { font-size: 17px }
+  .gl-steps { order: 3; width: 100% }
+  .gl-steps li + li::before { width: 14px }
   .gl-card { padding: 14px; min-height: 0 }
   .gl-card .body { font-size: 15.5px }
+  .gl-stage { padding: 12px; border-radius: 14px }
+  .g-foot { bottom: 6px; padding: 6px }
+  .g-foot .btn { min-width: 0; padding: 0 12px }
   .g-chip { padding: 8px 10px }
   .g-chip code, .g-code, .g-cl { font-size: 12.5px }
   .g-pl { margin-left: calc(var(--ind) * 14px) }
-  .g-indb button { width: 34px; height: 34px }
   .g-bins { grid-template-columns: 1fr 1fr }
-  .g-bin { min-height: 72px }
-  .gl-steps li { padding: 3px 7px }
+  .g-bin { min-height: 74px }
 }
-
-/* ── 3D Thread Town (game3d.js). Everything readable is HTML over the canvas. ── */
-.g3-switch { display: inline-flex; gap: 0 }
-.g3-switch .btn { border-radius: 0 } .g3-switch .btn:first-child { border-radius: 8px 0 0 8px } .g3-switch .btn:last-child { border-radius: 0 8px 8px 0 }
-.g3-switch .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface) }
-.g3-shell { display: flex; flex-direction: column; gap: 10px; max-width: 1200px; margin: 0 auto }
-.g3-top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between }
-.g3-rooms { display: inline-flex; flex-wrap: wrap; gap: 4px }
-.g3-rooms .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent) }
-.g3 { position: relative; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--bg) }
-.g3-stage { position: relative; height: min(72vh, 720px); min-height: 420px; touch-action: none }
-.g3-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab }
-.g3-canvas:active { cursor: grabbing }
-.g3-labels, .g3-tags { position: absolute; inset: 0; pointer-events: none }
-.g3-st { position: absolute; left: 0; top: 0; pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 10px; border-radius: 10px;
-  border: 2px solid var(--accent); background: var(--surface); color: var(--fg); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .18) }
-.g3-st b { font-size: 13px } .g3-st span { color: var(--warn); font-size: 12px; letter-spacing: 1px }
-.g3-st.done { border-color: var(--good) }
-.g3-st:disabled { opacity: .55; cursor: not-allowed; border-color: var(--line) }
-.g3-st:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
-.g3-tag { position: absolute; left: 0; top: 0; padding: 3px 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); color: var(--fg); font: 600 12.5px var(--f-mono); white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, .15) }
-.g3-count { font-size: 15px; border: 2px solid var(--accent) }
-.g3-count.lost { border-color: var(--over); background: color-mix(in srgb, var(--over) 14%, var(--surface)); animation: opt-shake .45s }
-.g3-count small { color: var(--over); font-weight: 600 }
-.g3-hud { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none }
-.g3-hud > * { pointer-events: auto; display: flex; gap: 6px; align-items: center }
-.g3-hudl { padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--surface) 88%, transparent); font-size: 14px }
-.g3-say { position: absolute; left: 10px; bottom: 56px; max-width: min(560px, calc(100% - 20px)); padding: 8px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 14.5px; line-height: 1.5 }
-.g3-say:empty { display: none }
-.g3-bubble { position: absolute; left: clamp(10px, calc(var(--bx, 50%) - 230px), calc(100% - 470px)); top: 12px; width: min(460px, calc(100% - 20px)); max-height: calc(100% - 24px); overflow: auto;
-  background: var(--surface); border: 2px solid var(--accent); border-radius: 16px; padding: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .22) }
-.g3-bubble .gm { gap: 10px } .g3-bubble .gl-card { min-height: 0; border: 0; padding: 4px } .g3-bubble .gl-t b { font-size: 16px }
-.g3-panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 78%; display: flex; flex-direction: column; background: var(--surface); border-top: 2px solid var(--accent);
-  border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .2); transition: transform .35s cubic-bezier(.2, .8, .2, 1); animation: g3-up .35s cubic-bezier(.2, .8, .2, 1) }
-@keyframes g3-up { from { transform: translateY(100%) } }
-.g3-panel.peek { transform: translateY(calc(100% - 46px)) }
-.g3-panelbar { display: flex; justify-content: center; padding: 6px }
-.g3-panelin { overflow: auto; padding: 4px 14px 14px }
-.g3-note1 { color: var(--warn) }
-@media (max-width: 720px) {
-  .g3-stage { height: 62vh; min-height: 380px }
-  .g3-bubble { left: 6px; right: 6px; width: auto; top: auto; bottom: 6px; max-height: 70% }
-  .g3-panel { max-height: 86% }
-  .g3-st { padding: 4px 7px } .g3-st b { font-size: 12px }
-  .g3-hudl { display: none } .g3-hud { justify-content: flex-end }
+@media (prefers-reduced-motion: reduce) {
+  .g-enter, .gm-wk, .gl-card.in-r, .gl-card.in-l, .gl-stage.in-r, .gl-stage.in-l, .g-msg.ok, .g-msg.bad, .g-step, .gr-game, .gm-optbox,
+  .g-shake, .g-pop, .gr-stars i.on, .gm-node.next .gm-n, #gn-next.ready, .gl-playbtn.ready, .gb-time.low { animation: none }
+  .g-confetti { display: none }
+  .g-pl, .gm-mast i, .gm-bar i, .gm-node, .g-chip, .gl-dots button, .g-segs li { transition: none }
 }
-@media (prefers-reduced-motion: reduce) { .g3-panel { transition: none; animation: none } .g3-count.lost { animation: none } }
