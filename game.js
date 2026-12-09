@@ -573,21 +573,21 @@ function renderMap() {
     const wst = lvls.reduce((n, l) => n + starsOf(l.id), 0) + starsOf(bossId(w.wk)), wall = (lvls.length + 1) * 3;
     /* a level you already finished stays playable even if its week is locked again */
     const node = (l, i) => { const st = starsOf(l.id), can = open || st > 0, cls = st ? "done" : nx && nx.id === l.id ? "next" : can ? "open" : "locked";
-      return `<li><button type="button" class="gm-node ${cls}" data-lv="${l.id}"${can ? "" : " disabled"} title="${esc(LES(l.lesson) ? LES(l.lesson).title : "")}"><span class="gm-n" aria-hidden="true">${cls === "locked" ? "🔒" : cls === "done" ? "✓" : cls === "next" ? "▶" : i + 1}</span><span class="gm-nt">${esc(tr(l.title))}</span>${stars(st)}</button></li>`; };
+      return `<li><button type="button" class="gm-node ${cls}" data-lv="${l.id}"${can ? "" : " disabled"} title="${esc(LES(l.lesson) ? LES(l.lesson).title : "")}">${gic(l.games[0].type, "gm-ic")}<span class="gm-n" aria-hidden="true">${cls === "locked" ? "🔒" : cls === "done" ? "✓" : cls === "next" ? "▶" : i + 1}</span><span class="gm-nt">${esc(tr(l.title))}</span>${stars(st)}</button></li>`; };
     const bst = starsOf(bossId(w.wk)), bcan = bossOpen || bst > 0, bcls = bst ? "done" : nx && nx.boss === w.wk ? "next" : bcan ? "open" : "locked";
     return `<li class="gm-wk${open ? "" : " locked"}${wst === wall ? " full" : ""}" style="--d:${wi * 45}ms"><header class="gm-wkh"><span class="gm-wkb" aria-hidden="true">${esc(w.wk.replace("W", ""))}</span><div class="gm-wkt"><small>${esc(nm.n)}</small><b>${esc(nm.t || nm.n)}</b></div>
         <span class="gm-wks" title="${esc(tr("Week mastery"))}"><span class="gm-mast"><i style="width:${Math.round(m * 100)}%"></i></span><span class="budget">★ ${wst}/${wall}</span></span></header>
-      <ol class="gm-nodes">${lvls.map(node).join("")}<li><button type="button" class="gm-node gm-boss ${bcls}" data-boss="${w.wk}"${bcan ? "" : " disabled"} title="${esc(tr("Boss round: quick questions from this week's games"))}"><span class="gm-n" aria-hidden="true">${bcls === "locked" ? "🔒" : "👑"}</span><span class="gm-nt">${tr("Boss round")}</span>${stars(bst)}</button></li></ol></li>`;
+      <ol class="gm-nodes">${lvls.map(node).join("")}<li><button type="button" class="gm-node gm-boss ${bcls}" data-boss="${w.wk}"${bcan ? "" : " disabled"} title="${esc(tr("Boss round: quick questions from this week's games"))}">${gic("boss", "gm-ic")}<span class="gm-n" aria-hidden="true">${bcls === "locked" ? "🔒" : "★"}</span><span class="gm-nt">${tr("Boss round")}</span>${stars(bst)}</button></li></ol></li>`;
   }).join("");
   const nxTitle = nx ? (nx.boss ? `${tr("Boss round")} · ${esc(wkName(nx.boss).n)}` : esc(tr(LV[nx.id].title))) : "";
   W().innerHTML = `<div class="gm gm-map g-enter">
     <section class="gm-hero">
-      <div class="gm-kpis">
+      <div class="gm-top">${gic("mascot", "gm-mascot")}<div class="gm-kpis">
         <div class="gm-kpi"><b>${prog.xp}</b><span>XP</span></div>
         <div class="gm-kpi" title="${esc(tr("Days in a row with a finished level"))}"><b>🔥 ${streakNow()}</b><span>${tr("day streak")}</span></div>
         <div class="gm-kpi"><b>${done}/${total}</b><span>${tr("levels done")}</span></div>
         <div class="gm-kpi"><b>★ ${starsHave}</b><span>${tr("of {0} stars", starsAll)}</span></div>
-      </div>
+      </div></div>
       <div class="gm-bar" aria-hidden="true"><i style="width:${Math.round(starsHave / starsAll * 100)}%"></i></div>
       <div class="gm-cta">
         ${nx ? `<button type="button" class="btn primary gm-go" id="gm-go"><span>▶ ${tr("Continue")}</span><small>${nxTitle}</small></button>` : `<p class="note">${tr("Every level is done. Replay any for more stars.")}</p>`}
@@ -684,7 +684,7 @@ function renderLevel() {
       <div class="g-row g-end"><button type="button" class="btn primary gl-playbtn${last ? " ready" : ""}" id="gl-play">${tr("Play")} →</button></div></div>`;
   } else if (v.phase === "play") {
     const it = v.items[v.gi], lastG = v.gi + 1 >= v.items.length;
-    body = `<div class="gl-play"><div class="gl-gamebar"><span class="eyebrow">${tr("Game {0} of {1}", v.gi + 1, v.items.length)} · ${tr(GNAME[it.g.type])}</span><span class="budget" id="gl-score">${scoreLine(v.items)}</span></div>${segs(v.items, v.gi)}
+    body = `<div class="gl-play"><div class="gl-gamebar"><span class="gl-gt">${gic(it.g.type)}<span class="eyebrow">${tr("Game {0} of {1}", v.gi + 1, v.items.length)} · ${tr(GNAME[it.g.type])}</span></span><span class="budget" id="gl-score">${scoreLine(v.items)}</span></div>${segs(v.items, v.gi)}
       <div id="gl-game" class="gl-stage${v.dir ? " in-" + v.dir : ""}"></div>${footHtml(true, it.over, lastG ? tr("Finish") : tr("Next"), it.over ? `<span class="ok">✓ ${tr("Solved")}</span>` : "")}</div>`;
   } else body = reviewHtml(v, lv, L);
   W().innerHTML = `<div class="gm gl g-enter">${head}${body}</div>`;
@@ -716,6 +716,8 @@ function renderLevel() {
   } else wireReview(v, lv);
 }
 const scoreLine = (items) => `${tr("mistakes")}: ${items.reduce((s, x) => s + x.bad, 0)} · ${tr("hints")}: ${items.reduce((s, x) => s + x.hints, 0)}`;
+/* Picture icons (img/game/*.webp, made with Google Flow, no text in them). Decorative: alt is empty. */
+const gic = (k, cls) => `<img class="${cls || "g-ic"}" src="img/game/${k}.webp" alt="" width="80" height="80" loading="lazy" decoding="async">`;
 const GNAME = { parsons: "Order the lines", order: "Put the steps in order", fill: "Fill the gaps", interleave: "Interleaving puzzle", state: "State router", pool: "Pool predictor", pick: "Pick the right one", bug: "Bug hunt" };
 /* Stars: no mistakes and no hints = 3; up to 2 = 2; more = 1. XP: 5 for finishing, +10 per star above your best. */
 function score(mist) { return mist === 0 ? 3 : mist <= 2 ? 2 : 1; }
@@ -792,7 +794,7 @@ function renderRun() {
     return;
   }
   const lv = LV[it.lv], lastI = v.i + 1 >= v.items.length || (boss && v.hearts <= 0);
-  W().innerHTML = `<div class="gm gl gb g-enter">${head}<div class="gl-gamebar"><span class="eyebrow">${tr(GNAME[it.g.type])} · ${esc(tr(lv.title))}</span>${!boss ? `<button type="button" class="btn sm" data-gopt="${it.g.ref.lesson}|${it.g.ref.pt}">${tr("Open the lesson")}</button>` : ""}</div>${segs(v.items, v.i)}
+  W().innerHTML = `<div class="gm gl gb g-enter">${head}<div class="gl-gamebar"><span class="gl-gt">${gic(it.g.type)}<span class="eyebrow">${tr(GNAME[it.g.type])} · ${esc(tr(lv.title))}</span></span>${!boss ? `<button type="button" class="btn sm" data-gopt="${it.g.ref.lesson}|${it.g.ref.pt}">${tr("Open the lesson")}</button>` : ""}</div>${segs(v.items, v.i)}
     <div id="gl-game" class="gl-stage${v.dir ? " in-" + v.dir : ""}"></div>${footHtml(v.i > 0, it.over, lastI ? tr("See result") : tr("Next"), it.over ? (it.timeout ? `<span class="bad">⏱ ${tr("Time's up")}</span>` : it.bad ? `<span class="bad">✗ ${tr("Missed")}</span>` : `<span class="ok">✓ ${tr("Solved")}</span>`) : "")}</div>`;
   v.dir = "";
   W().querySelector("#gl-back").onclick = () => go({ s: "map" });

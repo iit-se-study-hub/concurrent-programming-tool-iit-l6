@@ -315,3 +315,22 @@
   .g-confetti { display: none }
   .g-pl, .gm-mast i, .gm-bar i, .gm-node, .g-chip, .gl-dots button, .g-segs li { transition: none }
 }
+
+/* ── Picture icons (img/game) ── */
+.gm-top { display: flex; gap: 14px; align-items: center }
+.gm-top .gm-kpis { flex: 1; min-width: 0 }
+.gm-mascot { width: 92px; height: 92px; flex: none; border-radius: 22px; animation: g-bob 3.2s ease-in-out infinite }
+@keyframes g-bob { 50% { transform: translateY(-5px) rotate(-2deg) } }
+.gm-ic { width: 58px; height: 58px; border-radius: 15px; transition: transform .2s }
+.gm-node:hover:not(:disabled) .gm-ic { transform: scale(1.07) rotate(-3deg) }
+.gm-node .gm-n { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; font-size: 12px; border-width: 2px }
+.gm-node.locked .gm-ic { filter: grayscale(1); opacity: .5 }
+.gm-boss .gm-n { font-size: 13px }
+.gl-gt { display: inline-flex; align-items: center; gap: 10px; min-width: 0 }
+.g-ic { width: 40px; height: 40px; border-radius: 11px; flex: none }
+@media (max-width: 480px) {
+  .gm-mascot { display: none }
+  .gm-ic { width: 50px; height: 50px }
+  .g-ic { width: 34px; height: 34px }
+}
+@media (prefers-reduced-motion: reduce) { .gm-mascot { animation: none } .gm-ic { transition: none } }
