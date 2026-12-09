@@ -1,0 +1,12 @@
+<<9>>
+[Lesson: Thread pools and the Executor framework]
+[Picture on this card: With a pool of 3, the 4th employee runs on pool-1-thread-1 again: threads are reused.]
+The output shows «pool-1-thread-1», «pool-1-thread-2», «pool-1-thread-3», and then thread-1 again for the 4th employee. The pool didn't make a 4th thread: it **reused** thread-1 once that thread had finished its first task.
+<<10>>
+[Lesson: Thread pools and the Executor framework]
+Recall question: Bank transactions for one account must run strictly in the order they arrive. Which ready-made pool fits?
+Answer: «Executors.newSingleThreadExecutor()»: one thread takes tasks from a FIFO queue one at a time, so order is kept without extra locking.
+<<11>>
+[Lesson: Thread pools and the Executor framework]
+Recall question: Why can «newCachedThreadPool()» crash a server under heavy load?
+Answer: It has no real thread limit («Integer.MAX_VALUE») and its SynchronousQueue stores nothing, so every task that finds no idle thread gets a brand-new thread. With long or fast-arriving tasks that means thousands of threads, each with its own stack, until the JVM runs out of memory («OutOfMemoryError»).

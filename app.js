@@ -508,16 +508,45 @@ function renderSteps() {
     const setup = p.setup ? `<div class="setup"><b>${tr("The situation")}</b>${mdl(p.setup)}</div>` : "";
     const why = p.why ? `<div class="why"><b>${tr("Why it matters")}</b>${md(autolink(p.why))}</div>` : "";
     const body = setup + (p.k === "chk" ? `<div>${mdl(p.q)}</div><div class="ans" hidden>${mdl(p.a)}</div><button class="btn sm reveal" style="margin-top:8px">${tr("Show answer")}</button>` : mdl(p.t)) + why;
-    return `<article class="${cls}" data-i="${i}" data-say><div class="sh"><span class="chip layer">${tr(LAYER[p.k])}</span>${p.extra ? `<span class="extra" title="${tr("My own explanation or trick. Not printed on the slide, but the linked page backs the idea.")}">${tr("extra")}</span>` : ""}<span class="srcwrap">${srcBtns(p.src)}</span>${ttsBtn()}${bmBtn(L, i)}</div><div class="body">${body}${ptFigure(p.fig, L.title)}</div></article>`;
+    return `<article class="${cls}" data-i="${i}" data-say><div class="sh"><span class="chip layer">${tr(LAYER[p.k])}</span>${p.extra ? `<span class="extra" title="${tr("My own explanation or trick. Not printed on the slide, but the linked page backs the idea.")}">${tr("extra")}</span>` : ""}<span class="srcwrap">${srcBtns(p.src)}</span>${ttsBtn()}${bmBtn(L, i)}</div><div class="body">${body}${explainBox(L, p)}${ptFigure(p.fig, L.title)}</div></article>`;
   }).join("");
   $("s-steps").querySelectorAll(".step").forEach((el) => el.addEventListener("click", (e) => {
     if (e.target.closest(".reveal")) { const a = el.querySelector(".ans"); a.hidden = !a.hidden; e.target.textContent = tr(a.hidden ? "Show answer" : "Hide answer"); return; }
-    if (e.target.closest("button, .term")) return;
+    if (e.target.closest("button, .term, .xp")) return;
     pi = +el.dataset.i; if (mode === "recall") pi = Math.min(pi + 1, P.length - 1); renderSteps();
   }));
   const cur = $("s-steps").querySelector(".step.cur");
   if (cur) { const r = cur.getBoundingClientRect(); if (r.bottom > innerHeight - 20 || r.top < 120) cur.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
 }
+/* "💡 සරලව": a casual Sinhala walk-through of the point (data-explain.js, Weeks 6–10), folded under the point.
+   Its text uses «code», **bold**, "- " bullets and markdown tables. Remembers whether it was left open. */
+function explainHtml(s) {
+  const out = []; let list = [], table = [];
+  const flush = () => {
+    if (list.length) { out.push("<ul>" + list.map((x) => "<li>" + md(x) + "</li>").join("") + "</ul>"); list = []; }
+    if (table.length) {
+      const rows = table.filter((r) => !/^\|?[\s:|-]+\|?$/.test(r)).map((r) => r.replace(/^\||\|$/g, "").split("|").map((c) => c.trim()));
+      out.push('<div class="xp-tw"><table>' + rows.map((r, i) => "<tr>" + r.map((c) => (i ? "<td>" : "<th>") + md(c) + (i ? "</td>" : "</th>")).join("") + "</tr>").join("") + "</table></div>"); table = [];
+    }
+  };
+  for (const raw of String(s).split(/\n/)) {
+    const ln = raw.trim();
+    if (/^\|.*\|$/.test(ln)) { if (list.length) flush(); table.push(ln); continue; }
+    if (/^[-*•] /.test(ln)) { if (table.length) flush(); list.push(ln.slice(2)); continue; }
+    flush();
+    if (ln) out.push("<p>" + md(ln) + "</p>");
+  }
+  flush();
+  return out.join("");
+}
+function explainBox(L, p) {
+  if (I18N.lang !== "si") return "";   /* Sinhala mode only */
+  const s = typeof EXPLAIN_SI !== "undefined" && EXPLAIN_SI[L.id + "-" + L.pts.indexOf(p)];
+  if (!s) return "";
+  const open = localStorage.getItem("cp:xp-open") === "1";
+  return `<details class="xp" lang="si"${open ? " open" : ""}><summary>💡 සරලව</summary><div class="xp-b">${explainHtml(s)}</div></details>`;
+}
+document.addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("xp")) localStorage.setItem("cp:xp-open", e.target.open ? "1" : "0"); }, true);
 /* A picture inside a lesson block (data-figs.js), like FM Rehearsal's per-point figures. Tap to enlarge. */
 function ptFigure(f, title) {
   if (!f) return "";

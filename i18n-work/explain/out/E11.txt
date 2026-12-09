@@ -1,0 +1,55 @@
+<<43>>
+සාමාන්‍ය thread එකකයි virtual thread එකකයි තියෙන ප්‍රධානම වෙනස තමයි මේ කියන්නේ. OS thread එකක් අල්ලගෙන ඉන්න විදිහ අනුව තමයි මේ දෙක වෙන් වෙන්නේ.
+
+**කරන දේ:** සාමාන්‍ය platform thread එකක් හැදුවම ඒක ඉවර වෙනකම්ම එක OS thread එකක් තමන්ටම තියාගන්නවා. ඒත් virtual thread එකක් එහෙම නෑ, ඒක ඇත්තටම වැඩක් run වෙන වෙලාවට විතරක් carrier thread එකක් තාවකාලිකව ඉල්ලගන්නවා. ඒ නිසා carrier thread කිහිපයක් මාරුවෙන් මාරුවට පාවිච්චි කරලා virtual thread 1,000ක් වුණත් ලේසියෙන්ම run කරන්න පුළුවන්.
+
+- «platform thread»: මුළු ජීවිත කාලෙම එක OS thread එකක් තමන්ටම වෙන් කරගෙන ඉන්නවා.
+- «virtual thread»: ඇත්තටම run වෙන වෙලාවට විතරක් carrier thread එකක් borrow කරගෙන වැඩේ කරනවා.
+
+**සරලව:** හිතපන්කෝ බැංකුවක තියෙන teller counter කිහිපයක් ගැන. Platform thread එකක් කියන්නේ එක customer කෙනෙක් ඇවිත් උදේ ඉඳන් හවස් වෙනකම්ම එක counter එකක් අල්ලගෙන ඉන්නවා වගේ වැඩක්. ඒත් virtual thread කියන්නේ counter කිහිපයක් විතරක් තියෙද්දී, 1,000 දෙනෙක් වුණත් තමන්ගේ වැඩේ කරගන්න වෙලාවට විතරක් counter එකට ගිහින් මාරුවෙන් මාරුවට වැඩේ කරගන්නවා වගේ.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ platform thread එකක් මුළු කාලෙම එක OS thread එකකට බැඳිලා ඉන්න හැටිත්, virtual threads ගොඩක් පොඩි carriers කිහිපයක් උඩ මාරුවෙන් මාරුවට run වෙන හැටිත්.
+
+<<44>>
+Network call එකක් වගේ blocking I/O වැඩක් වෙද්දී platform thread එකයි virtual thread එකයි හැසිරෙන විදිහ තමයි මෙතන තියෙන්නේ.
+
+**කරන දේ:** HTTP request එකක් යවලා reply එක එනකම් බලන් ඉන්නකොට blocking I/O එකක් වෙනවා. Platform thread එකක් නම් reply එක එනකම්ම occupied වෙලා නිකන් ඉන්නවා. ඒත් virtual thread එකක් blocking I/O එකකට අහු වුණාම JVM එකෙන් ඒක unmount කරනවා. එතකොට ඒ carrier එකට වෙන virtual thread එකක් run කරන්න පුළුවන්. Reply එක ආවම කලින් virtual thread එක ආයෙත් schedule වෙනවා, සමහරවිට වෙන carrier එකක.
+
+- «platform thread»: Request එක යවලා reply එක එනකම්ම occupied වෙලා බලන් ඉන්නවා.
+- «virtual thread»: Blocking I/O එකේදී JVM එකෙන් unmount වෙලා carrier එක නිදහස් කරනවා, reply එක ආවම ආයෙත් schedule වෙනවා.
+
+**සරලව:** කඩේක කොත්තුවක් order කරන එක හිතපන්කෝ. Platform thread එක හරියට order එක දීලා කොත්තුව හදනකම්ම cashier ළඟ හිටගෙන ඉන්නවා වගේ, වෙන කාටවත් එතනට එන්න බෑ. Virtual thread එක නම් order එක දීලා පැත්තකට වෙලා ඉඳගන්නවා (unmount), ඒ අතරේ cashier ඊළඟ customer ගේ order එක ගන්නවා. කොත්තුව හැදුණම ආයේ ගිහින් ගන්නවා.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ blocking I/O එකක් වුණාම virtual thread එක unmount වෙන හැටිත්, ඒ අතරේ carrier එක වෙන virtual thread එකක් run කරන හැටිත්.
+
+<<45>>
+Virtual threads ඇයි මෙච්චර lightweight වෙන්නේ සහ ඒවායින් ඇත්තටම ලැබෙන වාසිය මොකක්ද කියලයි මේ කියන්නේ.
+
+**කරන දේ:** Virtual thread එකක stack එකයි state එකයි තියාගන්නේ JVM එකෙන්මයි, ඒ වගේම ඒවා carriers කිහිපයක් බෙදාගෙන වැඩ කරනවා. ඒ නිසා thread එකක් හදන එක හරිම cheap, මිලියන ගාණක් වුණත් හදන්න පුළුවන්. හැබැයි මෙතන ලොකුම වාසිය **scalability, not raw speed**—ඒ කියන්නේ එකපාර වැඩ ගොඩක් handle කරන්න පුළුවන් වෙන එක මිසක්, CPU-heavy වැඩ වේගවත් වෙන එක නෙවෙයි. CPU-heavy වැඩ වලට තාමත් real cores ඕනෙමයි.
+
+**සරලව:** පොඩි කුස්සියක ඉන්න කෝකියෝ 4 දෙනෙක් ගැන හිතපන්කෝ. Virtual threads කියන්නේ orders මිලියනයක් වුණත් පොඩි කොළ කෑලි වල ලියලා තියාගන්නවා වගේ—orders භාරගන්න එක හරිම ලාබයි, ලේසියි (scalability). ඒත් උයන එක (CPU-heavy work) කරන්න තාමත් ඉන්නේ අර කෝකියෝ 4 දෙනා විතරයි, orders වැඩි වුණා කියලා උයන වේගේ වැඩි වෙන්නේ නෑ.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ JVM එකෙන් state එක තියාගෙන carriers බෙදාගන්න නිසා lightweight වෙන හැටිත්, එතනින් ලැබෙන්නේ speed නෙවෙයි scalability කියන එකත්.
+
+<<46>>
+Java වලදී virtual thread එකක් හදාගන්න පාවිච්චි කරන්න පුළුවන් ප්‍රධාන ක්‍රම 5ක් තියෙනවා.
+
+**කරන දේ:** අවශ්‍යතාවය අනුව කෙලින්ම start කරන්න, පස්සේ start කරන්න, නැත්නම් executor එකක් හරහා threads හදන්න මේ ක්‍රම 5 පාවිච්චි කරනවා:
+
+- «Thread.startVirtualThread(r)»: කෙලින්ම «r» දීලා virtual thread එක හදලා ඒ වෙලාවෙම start කරනවා.
+- «Thread.ofVirtual().start(r)»: Builder style එකට virtual thread එක හදලා start කරනවා.
+- «Thread.ofVirtual().unstarted(r)» then «start()»: Start නොකර හදලා තියාගෙන, ඕන වෙලාවට «start()» call කරනවා.
+- «Executors.newVirtualThreadPerTaskExecutor()»: හැම task එකකටම අලුත් virtual thread එකක් හදන executor එකක් දෙනවා.
+- «Thread.ofVirtual().factory()»: Virtual threads හදන «ThreadFactory» එකක් දෙනවා.
+
+**සරලව:** Cricket match එකක bowlers ලා දානවා වගේ. කෙලින්ම කෙනෙක්ට බෝලේ දීලා දැන්ම දාන්න කියනවා («Thread.startVirtualThread(r)»), නැත්නම් ලෑස්ති කරලා තියාගෙන පස්සේ දාන්න කියනවා («Thread.ofVirtual().unstarted(r)»), එහෙමත් නැත්නම් හැම task එකටම අලුත් කෙනෙක් එවන විදිහට හදනවා («Executors.newVirtualThreadPerTaskExecutor()»).
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ virtual thread එකක් හදන්න තියෙන මේ ක්‍රම 5 වෙන වෙනම තියෙන විදිහ.
+
+| ක්‍රමය | කරන දේ |
+|---|---|
+| «Thread.startVirtualThread(r)» | කෙලින්ම හදලා start කරනවා |
+| «Thread.ofVirtual().start(r)» | Builder එකෙන් හදලා start කරනවා |
+| «Thread.ofVirtual().unstarted(r)» then «start()» | හදලා තියාගෙන පස්සේ start කරනවා |
+| «Executors.newVirtualThreadPerTaskExecutor()» | හැම task එකටම thread එකක් දෙනවා |
+| «Thread.ofVirtual().factory()» | «ThreadFactory» එකක් දෙනවා |

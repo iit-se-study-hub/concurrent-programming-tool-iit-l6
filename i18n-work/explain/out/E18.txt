@@ -1,0 +1,46 @@
+<<69>>
+මේ point එකෙන් කියන්නේ «CyclicBarrier» එකක් හදන විදිහයි, හැම thread එකක්ම barrier එක ළඟට ආවට පස්සේ run වෙන special action එක ගැනයි.
+**කරන දේ:** «new CyclicBarrier(3)» වගේ threads ගාණ විතරක් දීලා හරි, «new CyclicBarrier(3, () -> System.out.println("round done"))» වගේ barrier action එකකුත් එක්ක හරි barrier එකක් හදන්න පුළුවන්. හැම thread එකක්ම ආවම, ඒ trip එකට එක පාරක් විතරක් මේ barrier action එක run වෙනවා. විශේෂම දේ තමයි, අනිත් threads ටික release කරන්න කලින්, අන්තිමටම arrive වෙන thread එක තමයි මේ action එක execute කරන්නේ.
+**සරලව:** යාළුවෝ තුන්දෙනෙක් කඩේකට කන්න යන්න හන්දියක සෙට් වෙනවා වගේ හිතන්න. දෙන්නෙක් කලින් ඇවිත් බලන් ඉන්නවා. තුන්වෙනියා, ඒ කියන්නේ අන්තිමටම එන කෙනා ආපු ගමන් එයා තමයි කඩේ දොර ඇරලා හැමෝටම ඇතුළට යන්න signal එක දෙන්නේ.
+**🖼️ පින්තූරේ:** පින්තූරෙන් පෙන්නන්නේ එක trip එකකට එක පාරක් විතරක් barrier action එක run වෙන විදිහයි, ඒක run කරන්නේ අන්තිමටම arrive වෙන thread එක කියලයි.
+
+<<70>>
+මෙතන කතා කරන්නේ «await()» method එකෙන් ලැබෙන arrival index එක සහ barrier එකේ තව වැදගත් methods කිහිපයක් ගැනයි.
+**කරන දේ:** «int i = barrier.await();» call කළාම ආපු පිළිවෙළ අනුව index එකක් return වෙනවා. මුලින්ම එන thread එකට «parties - 1» ලැබෙන අතර, අන්තිමටම එන thread එකට ලැබෙන්නේ 0. තව ප්‍රයෝජනවත් methods 5ක් මෙහෙමයි:
+- «await(5, SECONDS)»: තත්පර 5ක් බලන් ඉඳලා අනිත් අය නාවොත් «TimeoutException» throw කරනවා.
+- «getParties()»: barrier එකට ඕන මුළු threads ගාණ දෙනවා.
+- «getNumberWaiting()»: දැනට wait වෙන threads ගාණ කියනවා.
+- «isBroken()»: barrier එක broken ද කියලා check කරනවා.
+- «reset()»: barrier එක මුල් තත්ත්වයට reset කරනවා.
+| Method | කෙටියෙන් වැඩේ |
+| --- | --- |
+| «await(5, SECONDS)» | Timeout වුණොත් «TimeoutException» දෙනවා |
+| «getParties()» | මුළු parties ගාණ ගන්නවා |
+| «getNumberWaiting()» | Wait වෙන threads ගාණ ගන්නවා |
+| «isBroken()» | Broken ද නැද්ද බලනවා |
+| «reset()» | Barrier එක reset කරනවා |
+**සරලව:** කොන්දොස්තර කෙනෙක් සීට් 3ක් පිරෙනකන් නගින අයට 2, 1, 0 විදිහට reverse token දෙනවා වගේ. 0 ලැබෙන කෙනා නැග්ග ගමන් බස් එක යන්න පටන් ගන්නවා.
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ «await()» වලින් arrival index එක return වෙන විදිහයි; මුලින්ම එන thread එකට «parties - 1» සහ අන්තිමටම එන thread එකට 0 ලැබෙනවා.
+
+<<71>>
+«CyclicBarrier» එකකට "Cyclic" කියලා නම වැටිලා තියෙන්නේ ඒක එක පාරක් පාවිච්චි කරලා ඉවර වෙන එකක් නොවී, ආයේ ආයේ පාවිච්චි කරන්න පුළුවන් නිසයි.
+**කරන දේ:** හැම thread එකක්ම ඇවිත් release වුණාම, ඒ කියන්නේ එක trip එකක් ඉවර වුණාම, barrier එක ඉබේම reset වෙනවා. ඒ නිසා round 3ක් තියෙන loop එකකට එකම barrier එක තුන් පාරක් පාවිච්චි කරන්න පුළුවන්. උදාහරණයක් විදිහට Week 9 «LapRacer» code එකේ racer threads 3ක් එකම «CyclicBarrier(3)» එක share කරගෙන හතර පාරක් පාවිච්චි කරනවා: මුලින්ම start line එකේ පෙළගැහෙන්න එක පාරකුයි, ඊට පස්සේ තියෙන lap තුන ඉවර වෙන හැම පාරකම එක බැගින් තුන් පාරකුයි විදිහට.
+**සරලව:** ඉස්කෝලේ sports meet එකක ධාවන තරගයකට ළමයි තුන්දෙනෙක් එකම starting line එක පාවිච්චි කරනවා වගේ. මුලින්ම තුන්දෙනාම ඉර ළඟට ඇවිත් race එක පටන් ගන්නවා; ඊට පස්සේ හැම වටයක්ම ඉවර වෙද්දී ආයෙත් ඒ ඉර ළඟටම ඇවිත් ඊළඟ වටය පටන් ගන්නවා.
+**🖼️ පින්තූරේ:** පින්තූරෙන් පෙන්නන්නේ «LapRacer» එක එකම «CyclicBarrier(3)» එක හතර පාරක් පාවිච්චි කරන හැටියි—ඒ තමයි start එකේදී එක පාරක් සහ laps තුනේදී තුන් පාරක්.
+
+<<72>>
+හදිසියේවත් එක thread එකකට හරි ප්‍රශ්නයක් වුණොත්, barrier එක කැඩිලා අනිත් threads ටිකත් බොරුවට බලන් ඉන්න එක නවත්තන විදිහයි මේ කියන්නේ.
+**කරන දේ:** පහත හේතු 4න් එකක් වුණොත් barrier එක break වෙනවා:
+- Wait වෙවී ඉන්න thread එකක් interrupt වුණොත්.
+- Wait වෙවී ඉන්න thread එකක් time out වුණොත්.
+- Threads බලන් ඉන්න අතරතුර «reset()» call කළොත්.
+- Barrier action එකෙන් exception එකක් throw වුණොත්.
+එහෙම වුණ ගමන් wait වෙවී ඉන්න හැම thread එකකටම «BrokenBarrierException» එකක් ලැබෙනවා. එතකොට කාටවත් round එකක data භාගයක් විතරක් අරගෙන ඉස්සරහට යන්න වෙන්නේ නෑ.
+| කැඩෙන හේතුව | වෙන දේ |
+| --- | --- |
+| Thread interrupt | Barrier එක break වී «BrokenBarrierException» දෙනවා |
+| Timeout | Barrier එක break වී «BrokenBarrierException» දෙනවා |
+| Wait වෙද්දී «reset()» | Barrier එක break වී «BrokenBarrierException» දෙනවා |
+| Barrier action fail | Barrier එක break වී «BrokenBarrierException» දෙනවා |
+**සරලව:** යාළුවෝ සෙට් එකක් ට්‍රිප් එකක් යන්න වෑන් එකකට නගින්න බලන් ඉද්දී, එක්කෙනෙක්ට එන්න බැරි වුණොත් හරි සල්ලි එකතු කරන කෙනා අතින් වැරැද්දක් වුණොත් හරි හැමෝටම ඒක කියලා ගමන නවත්තනවා වගේ. නැත්නම් භාගයක් කට්ටිය විතරක් ගිහින් වැඩේ අවුල් වෙනවා.
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ interrupt එකක්, timeout එකක්, «reset()» එකක් හෝ fail වෙන action එකක් නිසා හැමෝටම barrier එක break වෙන විදිහයි.

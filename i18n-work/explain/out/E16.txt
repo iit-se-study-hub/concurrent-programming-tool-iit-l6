@@ -1,0 +1,31 @@
+<<62>>
+මෙතන කතා කරන්නේ «CountDownLatch» එක පාවිච්චි කරන ප්‍රධාන ක්‍රම දෙකක් ගැන. එකක් තමයි වැඩ ටිකක් ඉවර වෙනකල් බලන් ඉන්න එක, අනික තමයි හැමෝම එකම වෙලාවේ වැඩ පටන් ගන්න සිග්නල් එකක් දෙන එක.
+
+**කරන දේ:** පළවෙනි ක්‍රමේදී «main» thread එක count එක N වෙන latch එකක් හදලා «await()» call කරලා බලන් ඉන්නවා. Worker thread N ගාණම තමන්ගේ වැඩේ ඉවර වුණාම «countDown()» call කරනවා. දෙවෙනි ක්‍රමේදී count එක 1 වෙන latch එකක් හදලා හැම runner thread එකක්ම «await()» වෙලා ඉන්නවා. Official thread එක එක පාරක් «countDown()» කළ ගමන් හැමෝම එකට දුවන්න ගන්නවා.
+- «readyLatch(5)»: Runners 5 දෙනාම ලෑස්ති වෙනකල් official thread එක බලන් ඉන්න පාවිච්චි කරන latch එක.
+- «startLatch(1)»: Official thread එක වෙඩිල්ල තියලා runners 5 දෙනාටම එකපාර start සිග්නල් එක දෙන latch එක.
+
+**සරලව:** මේක හරියට 100m දුවන තරගයක් වගේ. ක්‍රීඩකයෝ 5 දෙනාම starting line එකට ඇවිත් ලෑස්ති වෙනකල් starter බලන් ඉන්නවා («readyLatch(5)»). ඊටපස්සේ starter තුවක්කුව පත්තු කළ ගමන් («startLatch(1)») 5 දෙනාම එකම තත්පරේ දුවන්න පටන් ගන්නවා.
+
+**🖼️ පින්තූරේ:** පින්තූරේ කොටස් දෙකක් පෙන්නනවා. පළවෙනි කොටසේ "wait for N workers" කියලා workers ලා කීපදෙනෙක් තමන්ගේ වැඩ ඉවර කරලා count එක අඩු කරනකල් බලන් ඉන්න හැටි පෙන්නනවා. දෙවෙනි කොටසේ "a latch of 1 as a starting gun" කියලා එක trigger එකකින් හැම thread එකක්ම එකම වෙලාවේ start වෙන හැටි පෙන්නනවා.
+
+<<63>>
+මෙතන «CountDownLatch» එක පාවිච්චි වෙන real-world උදාහරණ දෙකක් පැහැදිලි කරනවා. Project එකක් approve කරන්නයි, online order එකක් යවන්නයි කලින් checks කීපයක් ඉවර වෙනකල් බලන් ඉන්න හැටි තමයි මේ තියෙන්නේ.
+
+**කරන දේ:** Employee thread තුනක් තත්පර 1 බැගින් sleep වෙලා තමන්ගේ review එක කරලා «countDown()» call කරනවා. Manager thread එක «await()» call කරලා බලන් ඉඳලා, තුන්දෙනාම «countDown()» කළාට පස්සෙයි "Approved the project" කියලා print කරන්නේ.
+- «OrderDispatch.java»: Stock, payment සහ location කියන check තුනම «countDown()» කළාට පස්සේ විතරක් order එක ship කරන තවත් ඒ වගේම example එකක්.
+
+**සරලව:** හිතන්න ඔයා online store එකකින් බඩුවක් order කළා කියලා. Warehouse එකෙන් බඩුව තියෙනවද බලලා, bank එකෙන් payment එක ok වෙලා, delivery address එකත් check වුණාට පස්සේ තමයි parcel එක dispatch කරන්නේ. ඒ check තුන ඉවර වෙනකල් dispatch එක «await()» වෙලා ඉන්නවා.
+
+**🖼️ පින්තූරේ:** පින්තූරේ "ManagerApproval" කියන flow එක පෙන්නනවා. ඒකේ employees ලා තුන්දෙනෙක් වෙන වෙනම තමන්ගේ review ඉවර කරලා latch එක count down කරනවා, ඒ තුනම ඉවර වුණාම විතරක් manager approval එක දෙන හැටි පැහැදිලිව පෙන්නලා තියෙනවා.
+
+<<64>>
+Thread ටිකක් ඉවර වෙනකල් බලන් ඉන්න නම් අපිට සාමාන්‍ය «join()» method එක පාවිච්චි කරන්න පුළුවන්නේ, ඇයි ඉතින් latch එකක් ඕන වෙන්නේ? ඒ දෙකේ තියෙන ලොකුම වෙනස තමයි මෙතන පැහැදිලි කරන්නේ.
+
+**කරන දේ:** «join()» එකෙන් බලන් ඉන්නේ thread එකක් සම්පූර්ණයෙන්ම ඉවර වෙලා නතර වෙනකල්. ඒත් latch එකකින් බලන් ඉන්නේ අදාළ event එක වෙනකල් විතරයි, ඊටපස්සේ ඒ worker thread එකට දිගටම වෙන වැඩ කරන්න පුළුවන්. තව thread කීපයකට එකම latch එක උඩ wait වෙන්නත් පුළුවන්. විශේෂයෙන්ම executor pool එකකදී thread objects අපේ අතේ නැති නිසාත්, pool threads මැරෙන්නේ නැතුව දිගටම දුවන නිසාත් «join()» හරියන්නේ නෑ.
+- «join()»: Thread එක සම්පූර්ණයෙන්ම end වෙනකල් විතරක් wait වෙනවා.
+- «CountDownLatch»: Thread එක end වුණත් නැතත්, අදාළ event එක වුණ ගමන් signal එක දෙනවා, executor pool එක්කත් ලේසියෙන්ම වැඩ කරනවා.
+
+**සරලව:** «join()» කියන්නේ හරියට කඩේ වැඩ කරන කෙනා ගෙදර යනකල්ම මුදලාලි බලන් ඉන්නවා වගේ වැඩක්. Latch එකක් කියන්නේ ඒ කෙනා බඩු ටික බාලා ඉවර වුණ ගමන් "හරි සර්" කියලා කියනවා වගේ, ඊටපස්සේ එයාට කඩේ අස්පස් කරන අනිත් වැඩ දිගටම කරන්න පුළුවන්.
+
+**🖼️ පින්තූරේ:** පින්තූරේ මේ වෙනස කෙටියෙන් compare කරලා පෙන්නනවා. "join() waits for a thread to end" කියන පැත්තෙන් thread එකක අවසානය වෙනකල් බලන් ඉන්න හැටිත්, "a latch waits for an event" කියන පැත්තෙන් thread එක දිගටම දුවද්දී event එකට විතරක් react වෙන හැටිත් පෙන්නනවා.

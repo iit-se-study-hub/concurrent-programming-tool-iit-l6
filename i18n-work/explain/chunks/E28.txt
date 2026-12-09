@@ -1,0 +1,20 @@
+<<110>>
+[Lesson: Choosing the right synchronizer]
+Recall question: The web server must start only after the database, cache and message queue threads have each finished starting up.
+Answer: «CountDownLatch(3)»: each service counts down in «finally»; the server thread «await()»s. It happens once, and the services don't need to wait for each other.
+<<111>>
+[Lesson: Choosing the right synchronizer]
+Recall question: Four fixed workers compute one matrix in 10 iterations; nobody may start iteration k+1 until all finished iteration k.
+Answer: «CyclicBarrier(4)» (optionally with an action that merges the results). Same group, repeated rounds, and it resets automatically.
+<<112>>
+[Lesson: Choosing the right synchronizer]
+Recall question: A building job: 2 foundation workers leave after phase 0; 3 wall workers join from phase 1; a foreman coordinates all phases.
+Answer: **Phaser**: the set of parties changes between phases («register()» to join, «arriveAndDeregister()» to leave).
+<<113>>
+[Lesson: Choosing the right synchronizer]
+Recall question: A renderer fills one image buffer while a display thread shows the other; then they trade.
+Answer: **Exchanger**: exactly two threads swapping buffer references (double buffering).
+<<114>>
+[Lesson: ConcurrentHashMap: a map many threads can share]
+[Picture on this card: Shared between threads, ordinary collections lose updates, corrupt their insides or throw.]
+«ArrayList», «HashMap» and «LinkedList» are not thread-safe. Shared between threads they can lose updates, corrupt their insides (old HashMaps could even loop forever while resizing), or throw [[ConcurrentModificationException|concurrentmodificationexception]] while you iterate.

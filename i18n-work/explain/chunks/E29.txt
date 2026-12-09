@@ -1,0 +1,12 @@
+<<115>>
+[Lesson: ConcurrentHashMap: a map many threads can share]
+[Picture on this card: check-then-act with separate calls loses updates, even on a ConcurrentHashMap; merge is one atomic call.]
+The classic bug: «if (!map.containsKey("count")) map.put("count", 0); map.put("count", map.get("count") + 1);». Two threads both read 5 and both write 6: a lost update. This is [[check-then-act|race condition]], and it is still wrong on a ConcurrentHashMap, because the calls are separate.
+<<116>>
+[Lesson: ConcurrentHashMap: a map many threads can share]
+[Picture on this card: merge, putIfAbsent, compute and computeIfPresent make each update one atomic call.]
+Make each update **one** atomic call: «map.merge("count", 1, Integer::sum)» (best for counters) · «map.putIfAbsent(k, v)» returns the old value or null · «map.compute(k, (key, v) -> v == null ? 1 : v + 1)» · «map.computeIfPresent(k, (key, v) -> v + 1)».
+<<117>>
+[Lesson: ConcurrentHashMap: a map many threads can share]
+[Picture on this card: Reads take no lock; a write CASes an empty bucket or locks only that bucket's head.]
+How ConcurrentHashMap is built (Java 8+): the map is an array of buckets, and each key goes into one bucket. **Reads** take no lock at all. A write into an empty bucket uses [[CAS|cas]] (a single "set it if nobody changed it" CPU instruction). A write into a bucket that already has entries locks **only that one bucket**. Very long buckets (8+ entries) are turned into small trees, and when the map grows, other threads help copy the buckets.

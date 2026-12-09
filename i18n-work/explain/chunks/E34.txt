@@ -1,0 +1,16 @@
+<<134>>
+[Lesson: ArrayBlockingQueue vs ConcurrentLinkedQueue]
+Recall question: (a) Collecting metrics events at very high rates where producers must never wait. (b) Taking customer orders where intake must slow down when the kitchen is full. Which queue for each?
+Answer: (a) **ConcurrentLinkedQueue**: lock-free, never blocks. (b) **ArrayBlockingQueue**: bounded, «put()» blocks when full, giving backpressure.
+<<135>>
+[Lesson: ArrayBlockingQueue vs ConcurrentLinkedQueue]
+Recall question: An «ArrayBlockingQueue» of capacity 2 already holds 2 items. What do «put(x)», «offer(x)» and «add(x)» each do?
+Answer: «put» **blocks** until a slot frees · «offer» returns **false** at once · «add» throws «IllegalStateException» ("Queue full").
+<<136>>
+[Lesson: CopyOnWriteArrayList, and choosing a concurrent collection]
+[Picture on this card: A menu read all day but changed once a season shouldn't lock every read.]
+A menu read hundreds of times a day but changed once a season. Locking every read to protect rare writes would make every customer queue for nothing.
+<<137>>
+[Lesson: CopyOnWriteArrayList, and choosing a concurrent collection]
+[Picture on this card: A write copies, changes and publishes a new array; a read just grabs the current one.]
+How «CopyOnWriteArrayList» stays safe. A write takes a lock, copies the whole current array, changes the copy, then makes the copy the list's array with one **volatile** write. A read just takes whatever array is current and reads from it, with no lock. An array, once published, is never changed again, so readers can never see it half-changed.

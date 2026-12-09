@@ -1,0 +1,46 @@
+<<1>>
+හැම පොඩි වැඩකටම අලුත් thread එකක් හදන එක හරිම පාඩුයි මචං. ඒකට යන වෙලාවයි memory එකයි, වැඩේ කරන්න යන වෙලාවට වඩා ගොඩක් වැඩියි.
+
+**කරන දේ:** අලුතින් thread එකක් හදන හැම වෙලාවෙම stack එකට 1 MB විතර memory එකක් වෙන් කරන්න ඕනේ. ඊට අමතරව system call එකක් යවන්න, scheduler set-up එක කරන්න, අන්තිමට clean-up කරන්නත් වෙනවා. 10 µs වගේ පොඩි task එකකට අලුත් thread එකක් හැදුවොත්, වැඩේ කරන්න යන වෙලාව වගේ 5–10 ගුණයක් thread එක හදන්නම නාස්ති වෙනවා.
+
+**සරලව:** හිතපන්කෝ බිත්තරයක් බැදගන්න විතරක් අලුතින් කෝකියෙක් බඳවගෙන, එයාට uniform අරන් දීලා, පඩි හදලා, බිත්තරේ බැද්දට පස්සේ අස් කරනවා වගේ. වැඩේට වඩා set-up එකට වෙලාවයි සල්ලියි යනවා. කෝකියා තමයි thread එක, බිත්තරේ බදින එක තමයි 10 µs task එක.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ අලුත් thread එකක් හදන්න memory, system call සහ set-up ඕනේ කියන එක. ඒ ටිකට යන කාලේ, 10 µs වගේ පොඩි task එකක් කරන්න යන වෙලාව වගේ 5-10 ගුණයක් වැඩියි කියලත් ඒකෙන් පැහැදිලි කරනවා.
+
+<<2>>
+වැඩ ගොඩක් එනකොට හැම request එකටම අලුත් thread එකක් හැදුවොත් server එක ඉවරයි. ඒකට තමයි thread pool එකක් පාවිච්චි කරන්නේ.
+
+**කරන දේ:** Web server එකකට එන හැම request එකටම අලුත් thread එකක් හැදුවොත්, request 10,000ක් එද්දී thread stacks වලට විතරක් 12 GB විතර memory යනවා. ඒ මදිවට threads අතර මාරු වෙන්නත් ලොකු වෙහෙසක් යනවා. අන්තිමට memory මදි වෙලා «OutOfMemoryError» එකක් එනවා. ඒ වෙනුවට threads 20ක thread pool එකක් දැම්මම, ඒ threads 20ම ආයේ ආයේ reuse කරලා ඔක්කොම requests ටික ලස්සනට handle කරනවා.
+
+**සරලව:** බැංකුවකට කස්ටමර්ස්ලා 10,000ක් ආවම හැමෝටම වෙන වෙනම cashier ලා 10,000ක් දැම්මොත් බැංකුවේ ඉඩ මදි වෙලා හිර වෙනවා. ඒ වෙනුවට counters 20ක් තියලා, පෝලිමේ එන අයට ඒ 20 දෙනාම දිගටම සේවය දෙනවා. මෙතන counters 20 තමයි thread pool එක, කස්ටමර්ස්ලා තමයි requests.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පැති දෙකක් පෙන්නනවා. එක පැත්තක request එකකට thread එක ගානේ හදලා memory ඉවර වෙන විදියත්, අනිත් පැත්තේ threads 20ක pool එකක් එකම queue එක කිසිම අවුලක් නැතුව steady විදියට handle කරන විදියත් පෙන්නනවා.
+
+<<3>>
+Java වල thread pools හදන්නයි, පාලනය කරන්නයි තියෙන ප්‍රධාන classes සහ interfaces සෙට් එක තමයි Executor family එක.
+
+**කරන දේ:** මේකේ hierarchy එක හැදිලා තියෙන්නේ පියවරෙන් පියවර වැඩ වැඩි වෙන විදියට:
+- «Executor»: මේක තමයි මූලිකම interface එක. තියෙන්නේ «execute(Runnable)» කියන එකම method එක විතරයි.
+- «ExecutorService»: මේක «Executor» එක extend කරලා «submit», «shutdown», «shutdownNow», «awaitTermination», «invokeAll», «invokeAny» වගේ වැඩිපුර methods ගොඩක් දෙනවා.
+- «ThreadPoolExecutor»: මේක තමයි ඇත්තටම thread pool එක වැඩ කරන real implementation එක.
+- «Executors»: මේක ready-made thread pools හදලා දෙන factory class එකක්.
+
+**සරලව:** කෑම කඩේකට සේවකයෝ ගන්නවා වගේ හිතපන්. «Executor» කියන්නේ වැඩක් භාර දෙන මූලික rule එක. «ExecutorService» කියන්නේ වැඩ බෙදන්නයි, කඩේ වහන්නයි බලය තියෙන manager. «ThreadPoolExecutor» තමයි ඇත්තටම වැඩ කරන කුස්සිය. «Executors» කියන්නේ ready-made staff එකක් සපයන agency එක.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ Executor family එකේ පවුල් ගහ. «Executor» ඉඳන් «ExecutorService» වලටත්, එතනින් «ScheduledExecutorService» සහ «ThreadPoolExecutor» වලටත් සම්බන්ධ වෙන විදිය තමයි තියෙන්නේ.
+
+| නම | කරන ප්‍රධාන වැඩේ |
+|---|---|
+| «Executor» | «execute(Runnable)» විතරක් තියෙන මූලික interface එක |
+| «ExecutorService» | «submit», «shutdown» වගේ control methods දෙන interface එක |
+| «ThreadPoolExecutor» | ඇත්තටම thread pool එක ක්‍රියාත්මක කරන class එක |
+| «Executors» | Ready-made pools හදලා දෙන factory class එක |
+
+<<4>>
+Threads ගාන fix කරලා, එන වැඩ ඔක්කොම පෝලිමකට දාන thread pool එකක් ගැන තමයි මේ කියන්නේ.
+
+**කරන දේ:** «Executors.newFixedThreadPool(n)» කියන එකෙන් හරියටම threads n ගානක් තියෙන pool එකක් හැදෙනවා. ඒකට සීමාවක් නැති, ඒ කියන්නේ unbounded «LinkedBlockingQueue» එකක් තියෙනවා. එකම වේගෙකින් එන steady load එකකට මේක සුපිරි. හැබැයි ලොකු risk එකක් තියෙනවා: threads n ට කරගන්න බැරි තරම් වේගෙන් tasks ආවොත්, queue එක දිගටම ලොකු වෙලා අන්තිමට memory ඉවර වෙන්න පුළුවන්.
+
+**සරලව:** වේටර්ලා 5 දෙනෙක් ඉන්න කඩයක් හිතපන්. කඩේ ඇතුළේ වැඩ කරන්නේ 5 දෙනයි, හැබැයි එළියේ පෝලිමට සීමාවක් නෑ. සාමාන්‍ය දවසට වැඩේ ලස්සනට යනවා. හැබැයි නිවාඩු දවසක සෙනඟ පිරිලා ආවොත්, වේටර්ලාට කෑම දීගන්න බැරුව පෝලිම පාර දිගේ දිගටම ඇදිලා මුළු ටවුන් එකම බ්ලොක් වෙනවා. වේටර්ලා තමයි threads n, සීමාවක් නැති පෝලිම තමයි unbounded queue එක.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ threads n ගානක් තියෙන fixed pool එකක් සහ, memory ඉවර වෙනකම්ම දිගටම ලොකු වෙන්න පුළුවන් unbounded queue එකක්.

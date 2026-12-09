@@ -1,0 +1,16 @@
+<<142>>
+[Lesson: CopyOnWriteArrayList, and choosing a concurrent collection]
+[Picture on this card: Pick the collection by the job: map, limited queue, high-rate queue or read-mostly list.]
+Which concurrent collection to choose: · a general map shared between threads: ConcurrentHashMap · producer-consumer where intake must be limited: ArrayBlockingQueue · events or log lines at very high rates: ConcurrentLinkedQueue · a list that is read far more than it is changed, such as event listeners: CopyOnWriteArrayList.
+<<143>>
+[Lesson: CopyOnWriteArrayList, and choosing a concurrent collection]
+[Picture on this card: Four don'ts: COW for write-heavy lists, ignoring interrupts, trusting size(), storing null.]
+Don'ts: CopyOnWriteArrayList for write-heavy lists · ignoring «InterruptedException» from blocking queues · trusting «size()» to be exact · storing «null».
+<<144>>
+[Lesson: CopyOnWriteArrayList, and choosing a concurrent collection]
+Recall question: Thread A is in a for-each loop over a CopyOnWriteArrayList of 3 items while Thread B adds a 4th. What does A see? Would an ArrayList behave the same?
+Answer: A finishes over the **3 items** of its snapshot with no exception; the 4th shows up only in later loops. A plain ArrayList could throw «ConcurrentModificationException» (or misbehave, since it isn't thread-safe).
+<<145>>
+[Lesson: CopyOnWriteArrayList, and choosing a concurrent collection]
+Recall question: A chat app stores every incoming message (thousands per second) in a CopyOnWriteArrayList. What goes wrong?
+Answer: Each message copies the whole, growing array: writes become O(n), memory churns, and the app slows down badly. Use a concurrent queue (or a synchronized/bounded structure) for write-heavy data.

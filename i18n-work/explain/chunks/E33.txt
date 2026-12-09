@@ -1,0 +1,16 @@
+<<130>>
+[Lesson: ArrayBlockingQueue vs ConcurrentLinkedQueue]
+[Picture on this card: offer/poll/peek return a special value; add/remove/element throw.]
+Method pairs on any queue: «offer» / «add» (add throws when a bounded queue is full) · «poll» / «remove» (remove throws when empty) · «peek» / «element» (element throws when empty).
+<<131>>
+[Lesson: ArrayBlockingQueue vs ConcurrentLinkedQueue]
+[Picture on this card: ArrayBlockingQueue limits and blocks; ConcurrentLinkedQueue never blocks, for maximum throughput.]
+ArrayBlockingQueue compared with ConcurrentLinkedQueue: · size: ABQ is bounded; CLQ has no limit · when full or empty: ABQ makes threads wait; CLQ never waits · inside: ABQ is an array with a lock; CLQ is linked nodes with no lock · [[backpressure]]: ABQ gives it; CLQ doesn't · best for: ABQ when you need to limit the rate; CLQ for the highest throughput.
+<<132>>
+[Lesson: ArrayBlockingQueue vs ConcurrentLinkedQueue]
+[Picture on this card: PizzaDelivery: operators put() into a queue of 20; a virtual-thread kitchen take()s orders.]
+The operators «put()» each order, which waits if 20 orders are already queued. The kitchen runs on a **virtual thread** in a loop of «take()», which waits while there are no orders. Waiting in «take()» is cheap on a virtual thread: it [[unmounts|unmount]] and frees its carrier until an order arrives.
+<<133>>
+[Lesson: ArrayBlockingQueue vs ConcurrentLinkedQueue]
+[Picture on this card: A bounded work queue lets the pool grow to max; an unbounded one never does.]
+Link to Week 8: the work queue you hand a ThreadPoolExecutor decides when extra threads appear. A bounded «ArrayBlockingQueue» fills up, so the pool grows to max and then rejects; an unbounded «LinkedBlockingQueue» never fills, so max is never used.

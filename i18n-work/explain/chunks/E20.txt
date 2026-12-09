@@ -1,0 +1,16 @@
+<<77>>
+[Lesson: CyclicBarrier: everyone meets, then all move on]
+Recall question: Three workers share «new CyclicBarrier(3, action)» and each does 3 rounds with «await()» at the end of each. How many times does the action run, and which thread runs it?
+Answer: **3 times**, once per round. Each time it runs on whichever worker arrived **last** in that round, before the barrier releases them.
+<<78>>
+[Lesson: CyclicBarrier: everyone meets, then all move on]
+Recall question: Workers 1 and 2 are waiting at a barrier of 3 when Worker 3 is interrupted while waiting. What happens to 1 and 2?
+Answer: The barrier breaks: 1 and 2 are released with «BrokenBarrierException» (3 gets «InterruptedException»). It stays broken until someone calls «reset()».
+<<79>>
+[Lesson: Phaser: a reusable barrier where threads can join and leave]
+[Picture on this card: Runners regroup at each checkpoint, but some drop out and new ones join.]
+Marathon with checkpoints: all runners regroup at each checkpoint before going on, but runners may drop out and new ones may join. A Phaser is a barrier whose list of [[parties|party]] can change.
+<<80>>
+[Lesson: Phaser: a reusable barrier where threads can join and leave]
+[Picture on this card: A latch can't reset, a barrier's parties are fixed; a Phaser does both.]
+Why a new tool? A latch can't be reset and its count can't go up. A CyclicBarrier has a **fixed** number of parties. A Phaser is reusable **and** its parties can change between phases.

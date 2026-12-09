@@ -1,0 +1,16 @@
+<<16>>
+[Lesson: ThreadPoolExecutor: core, max, queue and rejection]
+[Picture on this card: The four rejection policies when the queue is full and every thread is busy.]
+Rejection policies (queue full **and** max threads busy): · «AbortPolicy» (default): throws «RejectedExecutionException» · «CallerRunsPolicy»: the submitting thread runs it itself, which slows submission (throttling) · «DiscardPolicy»: silently drops it · «DiscardOldestPolicy»: drops the oldest queued task and retries.
+<<17>>
+[Lesson: ThreadPoolExecutor: core, max, queue and rejection]
+[Picture on this card: CustomThreadFactory names every pool thread "Worker Thread" with MAX_PRIORITY.]
+A custom [[ThreadFactory|threadfactory]] decides how pool threads are made: name, priority, daemon flag. Your Week 7 «CustomThreadFactory» names every thread "Worker Thread" with MAX_PRIORITY.
+<<18>>
+[Lesson: ThreadPoolExecutor: core, max, queue and rejection]
+[Picture on this card: prestartAllCoreThreads() creates the core threads straight away instead of on the first tasks.]
+«prestartAllCoreThreads()» creates the core threads immediately instead of on the first tasks. Useful when tasks are put straight into the queue (Tutorial 8).
+<<19>>
+[Lesson: ThreadPoolExecutor: core, max, queue and rejection]
+[Picture on this card: 2 core desks, 2 extra desks and a tray of 5; beyond that the oldest order is thrown out.]
+At most 9 orders can be held at once: 2 on core threads, 5 in the queue, and 2 more on the extra threads the pool creates once the queue is full. When order 10 arrives, the policy throws away the **oldest** order still waiting in the queue to make room for it.

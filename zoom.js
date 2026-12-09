@@ -63,7 +63,7 @@
   .zc-nav .zc-lay svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2 }
   .zc-nav .zc-lay[aria-pressed="true"] { background: var(--accent); color: var(--surface) }
   .zc-pop.zc-side .zc-fade > .step .body.zc-hasfig { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 28px; align-items: start }
-  .zc-pop.zc-side .body.zc-hasfig > figure { order: -1; margin: 0 !important }
+  .zc-pop.zc-side .body.zc-hasfig > figure { order: -1; margin: 0 !important; position: sticky; top: 12px; align-self: start }   /* picture stays put, text scrolls */
   .zc-pop.zc-side.zc-tight .zc-fade > .step .body.zc-hasfig { display: block }   /* little room left beside the AI chat */
   @media (max-width: 760px) { .zc-pop.zc-side .zc-fade > .step .body.zc-hasfig { display: block } .zc-nav .zc-layg { display: none } }
   /* Liquid glass bar (Apple-style): see-through tinted glass with a strong blur, a bright top edge, a soft sheen and
@@ -112,7 +112,8 @@
   .zc-headglass:active { transform: scale(.92) }
   /* The card still scrolls (wheel, touch, keys), just without a visible scrollbar. */
   .zc-pop .zc-scroll { scrollbar-width: none }
-  .zc-pop .zc-scroll::-webkit-scrollbar { display: none }
+  .zc-pop .zc-scroll::-webkit-scrollbar, .zc-pop *::-webkit-scrollbar { display: none }
+  .zc-pop * { scrollbar-width: none }
   .zc-ghost { visibility: hidden }
   ${BLOCK.split(",").map((s) => s.trim() + ":not(.hidden)").join(", ")} { cursor: zoom-in }
   @media (hover: hover) { #s-steps .step, .chunks .chunk, #w-list .w { transition: transform .35s ${IOS}, box-shadow .35s ${IOS}, border-color .15s, opacity .15s }
@@ -521,4 +522,11 @@
 
   addEventListener("resize", () => { if (open) place(size()); });
   addEventListener("ak:layout", () => { if (open) place(size()); });   /* the AI chat opened, closed or was resized */
+  /* Picture-beside-text layout: the picture sticks exactly where it starts, so only the text moves when scrolling. */
+  document.addEventListener("scroll", (e) => {
+    const sc = e.target; if (!(sc instanceof Element) || !sc.matches(".zc-pop.zc-side .zc-scroll")) return;
+    const f = sc.querySelector(".body.zc-hasfig > figure"); if (!f || f.dataset.pin === String(sc.clientWidth)) return;
+    f.style.position = "static"; const y = f.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+    f.style.position = ""; f.style.top = Math.max(0, Math.round(y)) + "px"; f.dataset.pin = String(sc.clientWidth);
+  }, true);
 })();

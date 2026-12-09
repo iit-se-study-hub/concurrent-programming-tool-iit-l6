@@ -1,0 +1,45 @@
+<<89>>
+«Phaser» කියන්නේ stage එකෙන් stage එකට threads එකට වැඩ කරද්දී, අතරමගදී අයට අයින් වෙන්න හෝ අලුතින් එකතු වෙන්න පුළුවන් reusable barrier එකක්.
+
+**කරන දේ:**
+මේකේ register වෙලා ඉන්න threads වලට කියන්නේ parties කියලා. හැම stage එකක්ම ඉවර වුණාම threads ටික barrier එක ළඟ නැවතිලා අනිත් අය එනකම් බලන් ඉන්නවා. කවුරුහරි වැඩේ අතරමගදී අයින් වුණොත් ඉතුරු අයට දිගටම වැඩේ කරගෙන යන්න පුළුවන්, අන්තිමට parties ගාණ 0 වුණාම «Phaser» එක ඉබේම terminate වෙනවා.
+- «arriveAndAwaitAdvance()»: තමන්ගේ stage එකේ වැඩේ ඉවරයි කියලා report කරලා, අනිත් registered threads ටිකත් එනකම් wait කරනවා.
+- «arriveAndDeregister()»: stage එක ඉවර කරලා, ඊළඟ stages වලට තමන් එන්නේ නෑ කියලා «Phaser» එකෙන් සම්පූර්ණයෙන්ම අයින් වෙනවා.
+
+**සරලව:**
+හිතන්න යාළුවෝ හතර දෙනෙක් එකතු වෙලා group project එකක් කරනවා කියලා. මුලින්ම හැමෝම data එකතු කරලා ඉවර වෙනකම් කවුරුත් slides හදන්න පටන් ගන්නේ නෑ. ඊටපස්සේ එක්කෙනෙක්ට හදිසි වැඩක් වැටිලා group එකෙන් අයින් වෙනවා. එතකොට ඉතුරු තුන්දෙනා එයා එනකම් බලන් ඉන්නේ නැතුව presentation එක කරලා වැඩේ ඉවර කරනවා. අන්තිමට තුන්දෙනාම වැඩේ ඉවර කරලා ගියාම project එක close වෙනවා.
+
+**🖼️ පින්තූරේ:**
+GroupProject කියන පින්තූරේ මුලින්ම students ලා හතර දෙනෙක් එකට ඉන්නවා පේනවා. ඊළඟට Student 1 group එකෙන් අයින් වෙලා යනවා. අන්තිමට ඉතුරු students ලා තුන්දෙනා එකතු වෙලා presentation එක ඉවර කරනවා පේනවා.
+
+<<90>>
+මේ recall question එකෙන් අහන්නේ registered parties ගාණ 0 වුණාම «Phaser» එක terminate වෙන විදිහ ගැනයි. මේ code එක run කළාම print වෙන්නේ **true** කියලා.
+
+**කරන දේ:**
+මුලින්ම «Phaser p = new Phaser(1); p.arriveAndDeregister(); System.out.println(p.isTerminated());» කියන code එකේදී «Phaser» එකට register වෙලා ඉන්නේ එක party එකක් (thread එකක්) විතරයි. ඊළඟට ඒ එකම thread එක «p.arriveAndDeregister();» call කළාම එයා ඇවිත් «Phaser» එකෙන් අයින් වෙනවා. එතකොට registered parties ගාණ 0 වෙනවා. එහෙම parties 0 වුණාම default «onAdvance» method එකෙන් **true** return කරලා «Phaser» එක terminate කරනවා. ඒ නිසා «p.isTerminated()» වලින් **true** ලැබෙනවා. Exam එකේදී සරලවම කියන්න තියෙන්නේ register වෙලා හිටපු එකම party එකත් deregister වුණාම parties ගාණ 0 වෙන නිසා default «onAdvance» එකෙන් **true** return වෙලා «Phaser» එක terminate වෙනවා කියලයි.
+
+**සරලව:**
+හිතන්න කඩේකට order එකක් දාන්න එකම එක customer කෙනෙක් විතරක් register වෙලා ඉන්නවා කියලා. ඒ customer ඇවිත් තමන්ගේ වැඩේ ඉවර කරගෙන "මම ආයේ එන්නේ නෑ" කියලා register එකෙන් නම කපාගෙන ගියාම, list එකේ කවුරුත් ඉතුරු වෙන්නේ නෑනේ. එතකොට කඩේ මුදලාලි අදට වැඩ ඉවරයි කියලා කඩේ වහලා දානවා. «Phaser» එක terminate වෙනවා කියන්නෙත් අන්න ඒ වගේ වැඩේ සම්පූර්ණයෙන්ම close වෙන එකටයි.
+
+<<91>>
+මේ question එකෙන් අහන්නේ «CyclicBarrier» එකක් වෙනුවට «Phaser» එකක් තෝරගන්න ඕන වෙලාව මොකක්ද කියලයි. Threads ගාණ stage එකෙන් stage එකට වෙනස් වෙනවා නම් හොඳම option එක «Phaser» එක.
+
+**කරන දේ:**
+Exam එකේදී මේකට උත්තර දෙද්දී ප්‍රධාන හේතු ටික කියන්න ඕන. පළවෙනි එක තමයි phase එකෙන් phase එකට threads ගාණ වෙනස් වෙන එක (උදාහරණයක් විදිහට phase 1 එකෙන් පස්සේ අලුත් workers ලා join වෙනවා නම් හෝ phase 2 එකෙන් පස්සේ සමහරු අයින් වෙනවා නම්). දෙවෙනි එක තමයි දැනට යන්නේ කීවෙනි phase එකද කියලා explicit phase numbers බලාගන්න ඕන නම් සහ barrier එක terminate වෙන්නේ කවද්ද කියලා control කරන්න ඕන නම් «Phaser» එක තෝරගන්නවා.
+- «Phaser»: threads ගාණ අතරමගදී වෙනස් වෙනකොට, phase numbers ඕන වෙනකොට, සහ termination එක control කරන්න ඕන වෙනකොට පාවිච්චි කරනවා.
+- «CyclicBarrier»: threads ගාණ මුල ඉඳන් අගටම fixed නම් මේක පාවිච්චි කරන එක ගොඩක් simple.
+
+**සරලව:**
+Cricket match එකක් ගහන්න හැමදාම වෙනස් නොවෙන fixed team එකක් ඉන්නවා නම් වැඩේ ලේසියි, ඒක «CyclicBarrier» වගේ. හැබැයි සමහර අය පළවෙනි over එකෙන් පස්සේ ගෙදර යනවා නම්, තව අය පස්සේ ඇවිත් සෙල්ලම් කරන්න එකතු වෙනවා නම්, score board එකේ overs ගාණත් update කර කර match එක ඉවර කරන වෙලාවත් තීරණය කරන්න ඕන නම් «Phaser» වගේ flexible system එකක් ඕන වෙනවා.
+
+<<92>>
+«Exchanger» කියන්නේ threads දෙකකට එකිනෙකා ළඟ තියෙන data හෝ objects මාරු කරගන්න තියෙන ලේසිම ක්‍රමයක්.
+
+**කරන දේ:**
+මේකේදී threads දෙකක් එකම synchronization point එකකට ඇවිත් තමන් ළඟ තියෙන object එක අනිත් thread එකට දීලා, එයා ළඟ තියෙන object එක ගන්නවා. එක thread එකක් කලින්ම එතනට ආවොත්, අනිත් thread එකත් එතනට එනකම් එයාට wait කරන්න වෙනවා. දෙන්නම ආවට පස්සේ objects දෙක swap වෙලා threads දෙකම තමන්ගේ ඉතුරු වැඩ ටික කරගෙන යනවා.
+
+**සරලව:**
+හිතන්න ඔයයි යාළුවෙකුයි කඩේකට ගිහින් ඔයා ළඟ තියෙන පොත දීලා යාළුවා ළඟ තියෙන note book එක ඉල්ලගන්න හදනවා කියලා. ඔයා කලින්ම කඩේ ළඟට ගියොත් යාළුවා එනකම් එතන නැවතිලා බලන් ඉන්න වෙනවා. යාළුවත් ආවට පස්සේ දෙන්නා පොත් දෙක මාරු කරගෙන තමන්ගේ ගෙවල් වලට යනවා. «Exchanger» එකේදී threads දෙකක් objects swap කරගන්නෙත් හරියටම මේ විදිහටයි.
+
+**🖼️ පින්තූරේ:**
+මේ පින්තූරේ පේන්නේ playground එකේදී පොඩි ළමයි දෙන්නෙක් මුණගැහිලා trading cards මාරු කරගන්න විදිහයි. එතනට මුලින්ම ආපු ළමයා අනිත් ළමයා එනකම් wait කරගෙන ඉන්නවා. දෙන්නම ආවට පස්සේ cards swap කරගෙන, එක්කෙනා අනිත් කෙනාගේ card එකත් අරගෙන ගෙදර යනවා.

@@ -1,0 +1,55 @@
+<<118>>
+Threads ගොඩක් එකපාර share කරන map එකකට ඇයි අපි පරණ «Collections.synchronizedMap» හෝ «Hashtable» පාවිච්චි නොකර «ConcurrentHashMap» ගන්නේ කියන exam ප්‍රශ්නෙට උත්තරේ තමයි මේ. ඒවා මුළු map එකම එක lock එකකින් block කරන නිසා speed එක ගොඩක් අඩු වෙනවා.
+
+**කරන දේ:**
+- «Collections.synchronizedMap»: මුළු map එකටම එක lock එකක් දාන නිසා reader සහ writer threads ඔක්කොම එකම queue එකේ ඉන්න ඕනේ.
+- «Hashtable»: මේකත් මුළු map එකටම එක lock එකක් දාන නිසා හැම thread එකක්ම හිර වෙනවා.
+- «ConcurrentHashMap»: Fine-grained locking පාවිච්චි කරලා එක එක bucket එකට වෙනම lock දෙන නිසා threads ගොඩකට එකපාර වැඩ කරන්න පුළුවන්.
+
+**සරලව:** පොඩි කඩේක cashier කෙනෙක් විතරක් ඉද්දි හැමෝම එකම පෝලිමේ ඉන්න වෙනවා වගේ තමයි එක lock එකක් තියෙන එක. හැබැයි counter කීපයක් තියෙන supermarket එකක වෙන වෙනම counter වලින් එකපාර වැඩේ කරගන්න පුළුවන් වගේ තමයි bucket වලට වෙනම lock තියෙන එක.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ පැති දෙකක්; එක පැත්තක «synchronizedMap» මුළු map එකටම එක lock එකක් දාලා threads ඔක්කොම පෝලිමේ තියාගෙන ඉන්නවා. අනිත් පැත්තේ «ConcurrentHashMap» එකේ threads කීපයකට එකම වෙලාවේ වෙන වෙන buckets පාවිච්චි කරන්න ඉඩ දීලා තියෙනවා.
+
+| Class එක | Lock කරන විදිහ | Threads වැඩ කරන හැටි |
+| --- | --- | --- |
+| «Collections.synchronizedMap» | මුළු map එකටම එක lock එකයි | එක thread එකයි එකපාර |
+| «Hashtable» | මුළු map එකටම එක lock එකයි | එක thread එකයි එකපාර |
+| «ConcurrentHashMap» | Bucket වලට වෙන වෙනම locks | Threads ගොඩක් එකපාර |
+
+<<119>>
+Users ලා login වෙද්දී එයාලගේ session data safe විදිහට map එකට දාන හැටි සහ update කරන හැටි තමයි මේ කියන්නේ. වෙන threads මැද්දට පැනලා data අවුල් කරන එක මේ methods දෙකෙන් නවත්තනවා.
+
+**කරන දේ:**
+- «putIfAbsent»: «UserSession old = sessions.putIfAbsent(userId, s); if (old != null) throw …» මගින් user කෙනෙක්ට session එකක් නැත්නම් විතරක් අලුත් එකක් add කරනවා; කලින්ම තිබුණොත් ඒක atomically අල්ලගෙන duplicate login එකක් විදිහට exception එකක් throw කරනවා.
+- «computeIfPresent»: «sessions.computeIfPresent(userId, (id, s) -> { s.touch(); return s; })» මගින් අදාළ entry එක lock කරලා, වෙන කිසිම thread එකකට වෙනස් කරන්න නොදී safe විදිහට session එක update කරනවා.
+
+**සරලව:** හිතන්න බස් එකක seat වෙන් කරනවා වගේ. කවුරුත් ඉඳගෙන නැත්නම් විතරක් ඔයාට seat එක ලැබෙනවා, කවුරුහරි කලින්ම ඉඳගෙන නම් "මේක book වෙලා" කියලා කියනවා («putIfAbsent»). ඔයා ඉඳගත්තට පස්සේ ඔයාගේ ticket එක update කරනකල් වෙන කාටවත් ඒ seat එකට අත තියන්න බෑ («computeIfPresent»).
+
+**🖼️ පින්තූරේ:** පින්තූරේ තියෙන්නේ session cache එකක් වැඩ කරන හැටි. ඒකේ පෙන්නනවා «putIfAbsent» එකෙන් duplicate logins අල්ලගන්න විදිහයි, «computeIfPresent» එකෙන් එක entry එකක් විතරක් safe විදිහට update කරන විදිහයි.
+
+<<120>>
+«ConcurrentHashMap» පාවිච්චි කරද්දී අනිවාර්යයෙන්ම මතක තියාගන්න ඕන විශේෂ නීති දෙකක් ගැනයි මේ කියන්නේ. සාමාන්‍ය map එකක වගේ හැමදේම මේකේ කරන්න බෑ.
+
+**කරන දේ:** මේ map එකට «null» keys හෝ «null» values දාන්න බෑ; එහෙම දැම්මොත් «NullPointerException» එකක් throw වෙනවා. මොකද threads ගොඩක් වැඩ කරද්දී «get()» එකෙන් «null» ආවොත්, ඒකෙන් පැහැදිලිවම කියන්න ඕනේ "ඒ key එක map එකේ නෑ" කියන එක මිසක් value එක «null» කියන එක නෙවෙයි. ඒ වගේම වෙන threads map එකට data write කරන ගමන් ඉන්න වෙලාවක «size()» call කළොත් ලැබෙන්නේ exact ගාණ නෙවෙයි, estimate එකක් විතරයි.
+
+**සරලව:** පොළේ එළවළු කඩේක සෙනඟ පිරිලා බඩු ගන්න වෙලාවක "කැරට් තියෙනවද?" ඇහුවම මුදලාලි නෑ කිව්වොත් ඒකෙන් කියන්නේ ඇත්තටම බඩු ඉවරයි කියන එක මිසක් හිස් මල්ලක් තියෙනවා කියන එක නෙවෙයි. ඒ වගේම සෙනඟ බඩු දාන ගන්න ගමන් ඉද්දි කඩේ ඉතුරු බඩු ගාණ ඇහුවොත් මුදලාලි කියන්නේ දළ අදහසක් (estimate එකක්) විතරයි.
+
+**🖼️ පින්තූරේ:** පින්තූරේ සරලවම මේ නීති දෙක මතක් කරලා දෙනවා; «null» keys හෝ values බෑ කියන එකයි, අනිත් threads write කරද්දී «size()» එකෙන් එන්නේ estimate එකක් විතරයි කියන එකයි.
+
+<<121>>
+Map එකේ count එකක් වගේ value එකක් update කරද්දී key එක කලින් map එකේ නොතිබුණොත් වෙන crash එකයි, ඒක ලේසියෙන්ම විසඳගන්න විදිහයි මේ කියන්නේ.
+
+**කරන දේ:**
+- «compute»: «map.compute("count", (k, v) -> v + 1)» පළවෙනි පාර run කරද්දී key එක map එකේ නැති නිසා «v» වලට «null» ඇවිත් «NullPointerException» එකක් throw වෙනවා.
+- «putIfAbsent»: ඒ crash එක නවත්තන්න notes වල example එකේ මුලින්ම «putIfAbsent("count", 0)» call කරලා key එක නැත්නම් 0 දාගන්නවා.
+- «merge»: හැබැයි «merge("count", 1, Integer::sum)» පාවිච්චි කරන එක ඊට වඩා ගොඩක් ලේසියි, මොකද missing key එක එයාම handle කරගන්නවා.
+
+**සරලව:** හිතන්න cricket match එකක score board එකක්. අලුත් batsman කෙනෙක් ආවම මුකුත් ලියලා නැති හිස් තැනකට ලකුණක් එකතු කරන්න ගියොත් අවුල් යනවා («compute»). එක්කෝ මුලින්ම 0 ලියලා ඉන්න ඕනේ («putIfAbsent»), නැත්නම් කෙලින්ම "තියෙන ගාණට 1ක් එකතු කරන්න, මුකුත් නැත්නම් 1 ලියන්න" කියලා scorer ට කියන එක ලේසියි («merge»).
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ නැති key එකකට «compute» දැම්මම «null» ඇවිත් exception එකක් throw වෙන හැටියි, «merge» එකෙන් ඒ missing key එක ඔයා වෙනුවෙන්ම handle කරන හැටියි.
+
+| Method එක | Missing key එකකදී වෙන දේ | පාවිච්චිය |
+| --- | --- | --- |
+| «compute» | «v» එක «null» වෙලා exception එනවා | Key එක තියෙනවා නම් විතරයි |
+| «putIfAbsent» | Key එක නැත්නම් initial value එක දානවා | «compute» එකට කලින් 0 දාන්න ඕනේ |
+| «merge» | Missing key එක automatically handle කරනවා | Count update කරන්න ලේසිම විදිහ |

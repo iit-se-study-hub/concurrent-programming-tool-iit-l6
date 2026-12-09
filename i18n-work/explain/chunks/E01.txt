@@ -1,0 +1,16 @@
+<<1>>
+[Lesson: Thread pools and the Executor framework]
+[Picture on this card: A new thread needs memory, a system call and set-up: often 5-10x longer than a 10 µs task.]
+Each new thread costs memory (about 1 MB of stack), a system call, scheduler set-up and later clean-up. For a 10 µs task you can spend 5–10× longer creating the thread than doing the work.
+<<2>>
+[Lesson: Thread pools and the Executor framework]
+[Picture on this card: A thread per request runs out of memory; a pool of 20 serves the same queue steadily.]
+Picture a web server that starts a new thread for every request. At 10,000 requests that is about 12 GB of thread stacks plus constant switching between threads, and it ends in «OutOfMemoryError». A [[thread pool]] of 20 threads handles the same load by **reusing** the same 20 threads for request after request.
+<<3>>
+[Lesson: Thread pools and the Executor framework]
+[Picture on this card: The Executor family: Executor, ExecutorService, ScheduledExecutorService and ThreadPoolExecutor.]
+The hierarchy: · «Executor»: one method, «execute(Runnable)» · «ExecutorService» extends it with «submit», «shutdown», «shutdownNow», «awaitTermination», «invokeAll», «invokeAny» · «ThreadPoolExecutor»: the real implementation · «Executors»: a **factory** class of ready-made pools.
+<<4>>
+[Lesson: Thread pools and the Executor framework]
+[Picture on this card: A fixed pool: n threads and an unbounded queue that can grow until memory runs out.]
+«Executors.newFixedThreadPool(n)»: n threads, **unbounded** «LinkedBlockingQueue». Good for steady load; risk: the queue can grow until memory runs out.

@@ -1,0 +1,16 @@
+<<138>>
+[Lesson: CopyOnWriteArrayList, and choosing a concurrent collection]
+[Picture on this card: An iterator keeps its snapshot: it never throws, but won't see later changes.]
+An iterator holds the array that was current when it was created: a **snapshot**. It never throws ConcurrentModificationException, even while others add or remove, but it won't see those changes.
+<<139>>
+[Lesson: CopyOnWriteArrayList, and choosing a concurrent collection]
+[Picture on this card: Every write copies the whole array, so use it only when reads far outnumber writes.]
+Every «add», «set» or «remove» copies the whole array: O(n) time and briefly twice the memory. Only use it when reads far outnumber writes.
+<<140>>
+[Lesson: CopyOnWriteArrayList, and choosing a concurrent collection]
+[Picture on this card: add, set and remove make a new array; get, contains, size and for-each take no lock.]
+«list.add("x")», «list.set(0, "y")», «list.remove("x")» each make a new array; «list.get(0)», «contains», «size()» and the for-each loop take no lock. The iterator doesn't support «remove()» (it throws «UnsupportedOperationException»).
+<<141>>
+[Lesson: CopyOnWriteArrayList, and choosing a concurrent collection]
+[Picture on this card: LibraryCatalog: printing while a book is added is safe, because the loop keeps its snapshot.]
+Printing the catalog while the librarian adds a book is safe: the printing loop keeps the snapshot it started with, so it neither crashes nor shows a half-added book. The new book appears in the next print.

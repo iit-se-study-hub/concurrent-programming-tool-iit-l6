@@ -1,0 +1,16 @@
+<<106>>
+[Lesson: Choosing the right synchronizer]
+[Picture on this card: The four synchronizers compared: main call, reuse, dynamic parties and data passed.]
+The four synchronizers side by side: · main call: a latch uses «countDown()» and «await()», a barrier «await()», a phaser «arrive…()», an exchanger «exchange()» · reusable: a latch **no**; a barrier yes; a phaser yes, until it terminates; an exchanger yes · can the group size change: **only a Phaser** · does it pass data: **only an Exchanger**.
+<<107>>
+[Lesson: Choosing the right synchronizer]
+[Picture on this card: Any thread can count down a latch or release a semaphore; only the waiters signal a barrier.]
+Who signals? Latch: **any** thread can count down. Barrier: only the waiting threads themselves (arriving is the signal). Semaphore: any thread can release.
+<<108>>
+[Lesson: Choosing the right synchronizer]
+[Picture on this card: All are in java.util.concurrent: three since Java 5, Phaser since Java 7.]
+All of them live in «java.util.concurrent»: latch, barrier and exchanger since Java 5, Phaser since Java 7. Under the hood the latch is built on the same waiting-queue framework as ReentrantLock (called AQS, AbstractQueuedSynchronizer), and the barrier simply uses a ReentrantLock with a Condition.
+<<109>>
+[Lesson: Choosing the right synchronizer]
+[Picture on this card: They all fail the same way: a count that never reaches its target means waiting forever.]
+They all fail the same way: a count that never reaches its target (wrong count, a missed «countDown»/«arrive», a partner that never comes) means waiting **forever**. Cure: signal in «finally», match the counts, prefer timed waits in real code.

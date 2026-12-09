@@ -1,0 +1,47 @@
+<<110>>
+මේ ප්‍රශ්නයෙන් අහන්නේ ප්‍රධාන server එක start වෙන්න කලින් ඒකට ඕන කරන අනිත් services තුනම ready වෙනකල් බලාගෙන ඉන්න හොඳම විදිහ මොකක්ද කියලයි. Exam එකේදි මේකට හරිම උත්තරේ තමයි «CountDownLatch(3)».
+
+**කරන දේ:** මෙතන services 3ක් (database, cache, message queue) තියෙන නිසා count එක 3ක් දීලා «CountDownLatch(3)» හදනවා. Main server thread එක «await()» call කරලා count එක 0 වෙනකල් නැවතිලා ඉන්නවා. අර service threads තුනෙන් එකක් තමන්ගේ වැඩේ ඉවර කරපු ගමන් «finally» block එක ඇතුළෙදි count එක එකකින් අඩු කරනවා. තුන්දෙනාම ඉවර වෙලා count එක 0 වුණාම server එක start වෙනවා. Exam එකේදි කියන්න ඕන main point එක තමයි, මේ වැඩේ වෙන්නේ එක පාරක් විතරයි වගේම, එක service එකක් අනිත් service එක ඉවර වෙනකල් බලාගෙන ඉන්න ඕන නෑ කියන එක.
+
+**සරලව:** හිතන්න කඩේක owner කෙනෙක් උදේට shutter එක අරින්න කලින් කොල්ලො තුන්දෙනෙක්ට තේ හදන්න, කෑම අහුරන්න, සල්ලි ලාච්චුව හදන්න කියලා වැඩ 3ක් දෙනවා. තුන්දෙනාම තමන්ගේ වැඩේ ඉවර වුණාම owner ට කියනවා, එයාලා එකිනෙකා ඉවර වෙනකල් බලන් ඉන්නේ නෑ. තුන්දෙනාම "හරි" කිව්වට පස්සේ owner එක පාරක් කඩේ අරිනවා.
+
+<<111>>
+මේකෙන් කියන්නේ එකම worker threads 4ක් එකතු වෙලා rounds 10ක් පුරාවට matrix එකක් calculate කරද්දී, හැමෝම එක round එකක් ඉවර කරනකල් කාටවත් ඊළඟ round එකට යන්න නොදී තියාගන්න විදිහ ගැනයි. Exam එකේදි මේකට හරිම උත්තරේ «CyclicBarrier(4)».
+
+**කරන දේ:** මෙතන fixed threads 4ක් ඉන්න නිසා «CyclicBarrier(4)» පාවිච්චි කරනවා. හැම thread එකක්ම තමන්ගේ k වෙනි iteration එක ඉවර කරලා barrier එක ළඟ නැවතිලා අනිත් තුන්දෙනා එනකල් බලන් ඉන්නවා. 4 දෙනාම ආවම, ඕන නම් results merge කරන action එකකුත් run වෙලා, barrier එක auto reset වෙනවා. ඊට පස්සේ 4 දෙනාටම එකට k+1 iteration එක පටන් ගන්න පුළුවන්. Exam එකේදි මතක තියාගන්න, මේක හරියන්නේ එකම group එක ආයෙ ආයෙ rounds කීපයක් යනකොට සහ barrier එක auto reset වෙන්න ඕන නිසයි.
+
+**සරලව:** හිතන්න යාළුවො 4 දෙනෙක් හැම වටයක්ම එකට දුවන පුහුණුවක් කරනවා කියලා. පළවෙනි වටේ ඉවර වෙලා 4 දෙනාම starting line එකට ආවට පස්සේ තමයි ඊළඟ වටේ පටන් ගන්නේ. වට 10ම ඉවර වෙනකල් හැම වටේකදීම මේ විදිහටම 4 දෙනා එකට එකතු වෙලා ආයෙ දුවනවා.
+
+<<112>>
+වැඩ කරන threads ගාණ phase එකෙන් phase එකට වෙනස් වෙනකොට, ඒ හැම පියවරක්ම coordinate කරන්න පාවිච්චි කරන synchronizer එක ගැනයි මේ අහන්නේ. Exam එකේදි මේකට හරිම උත්තරේ «Phaser».
+
+**කරන දේ:** «CyclicBarrier» වගේ නෙවෙයි, «Phaser» එකකදී phases අතරේ සම්බන්ධ වෙන threads (parties) ගාණ අඩු වැඩි කරන්න පුළුවන්. Exam එකේදි උත්තරේ විදිහට කියන්න ඕන, party set එක phase එකෙන් phase එකට වෙනස් වෙන නිසා «Phaser» ගැලපෙනවා කියලයි.
+- «register()»: අලුත් thread එකක් ඊළඟ phase එකේ ඉඳන් වැඩේට එකතු වෙන්න පාවිච්චි කරනවා.
+- «arriveAndDeregister()»: තමන්ගේ phase එක ඉවර කරලා group එකෙන් අයින් වෙලා යන්න පාවිච්චි කරනවා.
+
+**සරලව:** ගෙයක් හදන තැනක් හිතන්න. Phase 0 එකේදී අත්තිවාරම දාන්න බාස්ලා 2ක් එනවා, වැඩේ ඉවර වුණාම එයාලා «arriveAndDeregister()» වෙලා යනවා. Phase 1 එකේදී බිත්ති බඳින්න අලුත් බාස්ලා 3ක් «register()» වෙලා එනවා. Foreman කෙනෙක් වගේ «Phaser» එක හැම phase එකම පිළිවෙළට බලාගන්නවා.
+
+<<113>>
+Threads දෙකක් අතරේ තමන් ගාව තියෙන data හෝ objects දෙකක් එකිනෙකා එක්ක මාරු කරගන්න ඕන වුණාම පාවිච්චි කරන tool එක තමයි මේ. Exam එකේදි මේකට හරිම උත්තරේ «Exchanger».
+
+**කරන දේ:** «Exchanger» එකක් හදලා තියෙන්නේ හරියටම threads 2ක් අතරේ objects මාරු කරගන්නයි. මෙතනදි renderer thread එක එක image buffer එකක් fill කරද්දී, display thread එක අනිත් buffer එක screen එකේ පෙන්නනවා. දෙන්නම තමන්ගේ වැඩේ ඉවර වුණාම meeting point එකකදී වගේ buffer references දෙක මාරු කරගන්නවා. මේකට තමයි double buffering කියන්නෙත්. Exam එකේදි මතක තියාගන්න, හරියටම threads දෙකක් අතරේ දෙයක් swap කරනවා නම් උත්තරේ «Exchanger».
+
+**සරලව:** හිතන්න කඩේක කොත්තු ගහන කෙනෙක් සහ පිඟන් සෝදන කෙනෙක් ඉන්නවා. කොත්තු ගහන කෙනා පිරුණු තැටිය දෙනකොට, අනිත් කෙනා හෝදපු හිස් තැටිය එයාට දෙනවා. දෙන්නම එකම වෙලාවට තමන්ගේ අතේ තියෙන තැටි දෙක මාරු කරගෙන ආයෙ වැඩේ කරගෙන යනවා.
+
+<<114>>
+සාමාන්‍ය Java collections කිසිම protection එකක් නැතුව threads ගොඩක් අතරේ share කළොත් වෙන අවුල් ගැනයි මේ කියන්නේ.
+
+**කරන දේ:** මේ collections thread-safe නැති නිසා එකපාර threads කීපයක් ලියද්දී updates නැති වෙන්න, structure එක corrupt වෙන්න (පරණ «HashMap» resize වෙද්දී infinite loop වලටත් යනවා), නැත්නම් iterate කරද්දී «ConcurrentModificationException» throw වෙන්න පුළුවන්.
+- «ArrayList»: එකපාර add කරද්දී updates නැති වෙලා අවුල් යනවා.
+- «HashMap»: data corrupt වෙනවා, පරණ versions resize වෙද්දී infinite loop වෙන්න පුළුවන්.
+- «LinkedList»: nodes අතර links කැඩිලා අවුල් වෙනවා.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ "ordinary collections" ටිකක් "Shared between threads" වුණාම වෙන අවුල් 3යි. ඒ තමයි data "lose updates" වෙන එක, ඇතුළේ structure එක "corrupt their insides" වෙන එක, සහ error එකක් "throw" කරන එක.
+
+**සරලව:** කඩේක එකම අතින් ලියන බිල් පොතකට cashier ලා තුන්දෙනෙක් එකපාර ලියන්න හදනවා වගේ. සමහර ගණන් නැති වෙනවා, පොත අවුල් වෙනවා, අන්තිමට වැඩේ නවතිනවා.
+
+| Collection | Thread-Safe? | ප්‍රධාන අවදානම |
+| :--- | :--- | :--- |
+| «ArrayList» | නැත | Updates නැති වීම සහ exception |
+| «HashMap» | නැත | Corrupt වීම / infinite loop |
+| «LinkedList» | නැත | Links කැඩීම සහ exception |

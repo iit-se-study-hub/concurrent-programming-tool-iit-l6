@@ -1,0 +1,59 @@
+<<33>>
+මෙතන කතා කරන්නේ සාමාන්‍ය platform threads සහ අලුත් virtual threads අතර තියෙන size එකේ සහ ප්‍රමාණයේ වෙනස ගැනයි.
+
+**කරන දේ:** සාමාන්‍ය thread model එකේදී Java thread එකක් කෙලින්ම OS thread එකකට 1:1 විදියට සම්බන්ධ වෙනවා, ඒ නිසා memory එක වැඩියෙන් යනවා. හැබැයි virtual threads කියන්නේ JVM එක ඇතුළේ හදන හරිම සැහැල්ලු threads ජාතියක්.
+- Platform threads: OS threads එක්ක 1:1 map වෙනවා, එකකට 1–2 MB වගේ ලොකු stack එකක් යන නිසා හදන්න පුළුවන් සිය ගාණක් හෝ දාස් ගාණක් විතරයි.
+- Virtual threads: Many-to-few විදියට වැඩ කරන්නේ, පටන් ගන්න යන්නේ bytes සිය ගාණක් වගේ පොඩි memory එකක් නිසා මිලියන ගාණක් වුණත් හදන්න පුළුවන්.
+
+**සරලව:** හිතන්න කඩේකට එන හැම customer කෙනෙක්ටම වෙනම VIP cashier කෙනෙක් දුන්නා වගේ තමයි platform threads—ඉඩ මදි නිසා වැඩි දෙනෙක් ගන්න බෑ. Virtual threads කියන්නේ online orders මිලියන ගාණක් භාරගෙන ඉන්න පොඩි staff එකක් ඒවා මාරුවෙන් මාරුවට handle කරනවා වගේ වැඩක්.
+
+**🖼️ පින්තූරේ:** පින්තූරේ එක පැත්තකින් පෙන්නන්නේ platform threads එකක් ගාණේ OS threads වලට 1:1 කෙලින්ම සම්බන්ධ වෙලා තියෙන හැටි. අනිත් පැත්තෙන් පෙන්නන්නේ virtual threads ගොඩක් එකතු වෙලා පොඩි carrier threads කිහිපයක් විතරක් බෙදාගෙන (many-to-few) වැඩ කරන විදියයි.
+
+<<34>>
+Virtual thread එකක් ඇත්තටම CPU එකේ run වෙන්නේ කොහොමද සහ wait වෙන වෙලාවට මොකද වෙන්නේ කියන එකයි මේකෙන් කියන්නේ.
+
+**කරන දේ:** Virtual thread එකක් වැඩ කරන්න නම් platform thread එකක් වෙන carrier thread එකක් උඩට **mount** වෙන්න ඕනේ. ඒ virtual thread එක «sleep», I/O, හෝ «BlockingQueue» එකක් නිසා block වුණොත්, JVM එක ඒක carrier thread එකෙන් **unmount** කරලා අයින් කරනවා. එතකොට ඒ හිස් වුණ carrier thread එකට තව virtual thread එකක් අරන් run කරන්න පුළුවන්. කලින් thread එක ආයෙත් ready වුණාම ඒක ආපහු mount වෙනවා—සමහරවිට කලින් හිටපු carrier එකට නෙවෙයි, වෙන carrier thread එකකට වෙන්නත් පුළුවන්.
+
+**සරලව:** හිතන්න පෙට්ටි කඩේක තියෙන්නේ බංකු දෙකයි (carrier threads), හැබැයි කන්න එන අය ගොඩයි (virtual threads). කෙනෙක් කෑම එක එනකල් phone එක බල බල නිකන් ඉන්නවා නම් (block වුණාම), මුදලාලි එයාව නැගිට්ටවලා (unmount) වෙන කෙනෙක්ට බංකුව දෙනවා (mount). කෑම ආවම එයාට ආයෙත් ඒ වෙලාවේ හිස් වෙලා තියෙන ඕනෙම බංකුවක වාඩි වෙන්න පුළුවන්.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ carrier thread එක උඩ run වෙවී හිටපු virtual thread එකක් block වුණ ගමන් ඒක පැත්තකට unmount වෙලා යන හැටි. ඒ එක්කම බලාගෙන හිටපු තවත් virtual thread එකක් ඇවිත් ඒ carrier thread එක උඩටම mount වෙලා වැඩ පටන් ගන්නවා.
+
+<<35>>
+Java වලදී අපිට අලුතෙන් virtual thread එකක් හදාගෙන start කරන්න පුළුවන් ප්‍රධාන ක්‍රම හතරක් තියෙනවා.
+
+**කරන දේ:** Task එකක් virtual thread එකක run කරන්න අවශ්‍යතාවය අනුව පහළ තියෙන methods හතරෙන් එකක් පාවිච්චි කරන්න පුළුවන්.
+- «Thread.ofVirtual().start(task)»: Builder pattern එක පාවිච්චි කරලා සාමාන්‍ය virtual thread එකක් හදලා ඒ වෙලාවෙම start කරනවා.
+- «Thread.ofVirtual().name("worker-", 0).start(task)»: Virtual threads වලට "worker-0", "worker-1" වගේ පිළිවෙළකට නම් දීලා debug කරන්න ලේසි වෙන්න start කරනවා.
+- «Thread.startVirtualThread(task)»: කෙටියෙන්ම, එක පේළියෙන් virtual thread එකක් හදලා start කරන්න පුළුවන් shortcut method එක.
+- «Executors.newVirtualThreadPerTaskExecutor()»: Submit කරන හැම task එකකටම අලුත් virtual thread එක ගාණේ හදලා දෙන executor එකක් ලබා දෙනවා.
+
+| ක්‍රමය | විශේෂත්වය |
+| --- | --- |
+| «Thread.ofVirtual().start(task)» | Builder එකෙන් හදලා start කරනවා |
+| «Thread.ofVirtual().name("worker-", 0).start(task)» | අංක එක්ක නමක් දීලා start කරනවා |
+| «Thread.startVirtualThread(task)» | කෙටිම shortcut ක්‍රමය |
+| «Executors.newVirtualThreadPerTaskExecutor()» | හැම task එකටම අලුත් thread එකක් දෙනවා |
+
+**සරලව:** කඩේකට ගිහින් තේ එකක් ඉල්ලන්න ක්‍රම කිහිපයක් තියෙනවා වගේ—කෙලින්ම "තේ එකක් දෙන්න" කියන්න පුළුවන්, නැත්නම් "සීනි අඩුවෙන් තේ එකක් දෙන්න" කියලා customize කරන්න පුළුවන්, එහෙමත් නැත්නම් එන හැම customer ටම තේ හදන්න කෙනෙක්ව දාලා තියන්නත් පුළුවන්.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ මේ virtual threads හදන ක්‍රම හතර වෙන වෙනම කොටස් හතරකින්. තනි තනි task run කරන methods තුනයි, tasks ගොඩකට threads හැදෙන executor ක්‍රමයයි පැහැදිලිව වෙන් කරලා පෙන්නනවා.
+
+<<36>>
+Virtual thread executor එකක් පාවිච්චි කරද්දී try-with-resources block එකක් ඇතුළේ දාන එකෙන් අපිට ලැබෙන ලොකු පහසුවක් ගැනයි මේ කියන්නේ.
+
+**කරන දේ:** අපි «try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) { … }» විදියට code එක ලිව්වම, «try» block එක ඉවර වෙන තැනදී JVM එක ඉබේම executor එක shut down කරනවා. ඒ විතරක් නෙවෙයි, ඒක ඇතුළේ submit කරපු හැම task එකක්ම සම්පූර්ණයෙන්ම ඉවර වෙනකල් main thread එක එතන නතර වෙලා බලාගෙන ඉන්නවා.
+
+**සරලව:** හිතන්න cricket match එකක captain කෙනෙක් team එකට "මේ over එක ඉවර වෙනකල් හැමෝම ground එකේ ඉන්න, ඉවර වුණ ගමන් gate එක වහලා යමු" කියනවා වගේ. කවුරුත් අමතක වෙලා ground එකේ ඉතුරු වෙන්නෙත් නෑ, match එක ඉවර වෙන්න කලින් gate එක වැහෙන්නෙත් නෑ.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ try-with-resources block එක ඇතුළේ executor එකෙන් virtual thread tasks කිහිපයක් run වෙන හැටි. Block එකේ අවසානයේදී executor එක shut down වෙලා, ඒ හැම task එකක්ම ඉවර වෙනකල් wait කරලා ඊළඟ පියවරට යන විදිය දක්වලා තියෙනවා.
+
+<<37>>
+Virtual threads පාවිච්චි කළා කියලා code එකේ speed එක වැඩි වෙන්නේ නෑ; ඒවා ඇත්තටම උදව් වෙන්නේ කොයි වගේ වැඩ වලටද කියන එකයි මෙතන පැහැදිලි කරන්නේ.
+
+**කරන දේ:** Virtual threads වලින් CPU calculation එකක් වේගවත් කරන්නේ නෑ. ඒවායින් ලොකු වාසියක් ලැබෙන්නේ වැඩි වෙලාවක් response එකක් එනකල් **waiting** ඉන්න වෙන I/O වැඩ වලට විතරයි.
+- Waiting work: HTTP calls, DB queries, files කියවන වගේ වැඩ වලදී thread එක wait වෙන නිසා virtual threads මිලියන ගාණක් වුණත් ලේසියෙන් handle කරන්න පුළුවන්.
+- CPU-heavy work: ලොකු ගණන් හදන, video render කරන වගේ නොනවත්වා CPU එක පාවිච්චි වෙන වැඩ වලට සාමාන්‍ය platform threads හෝ fixed thread pool එකක් පාවිච්චි කරන එක තමයි හොඳම.
+
+**සරලව:** හිතන්න බැංකුවක token පෝලිමක්. Form පුරවන අයට (waiting work) පුටු සීයක් දාලා දුන්නොත් ගොඩක් අයට එකපාර පුරවන්න පුළුවන්. හැබැයි සල්ලි ගණින machine තියෙන්නේ දෙකයි නම් (CPU-heavy work), පෝලිමේ ඉන්න අය වැඩි කළා කියලා machine එකේ සල්ලි ගණින වේගය වැඩි වෙන්නේ නෑ.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පැති දෙකකින් පෙන්නන්නේ virtual threads ගැළපෙන සහ නොගැළපෙන වැඩ දෙක. එක පැත්තක waiting වැඩ වලට virtual threads උදව් වෙන හැටිත්, අනිත් පැත්තේ CPU-heavy වැඩ වලට ඒවායින් වාසියක් නැති නිසා fixed pool එකක් ගැළපෙන හැටිත් පෙන්නනවා.

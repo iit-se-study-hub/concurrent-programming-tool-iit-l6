@@ -1,0 +1,75 @@
+<<106>>
+Java වල තියෙන ප්‍රධාන synchronizers හතර එක ළඟ තියලා, වැඩේට හරියනම එක තෝරගන්න හැටි තමයි මේ කියන්නේ.
+
+**කරන දේ:** Thread කීපයක් සම්බන්ධ කරගන්න විදිහ අනුව මේ synchronizers හතර වෙනස් වෙනවා.
+- «Latch»: «countDown()» සහ «await()» පාවිච්චි කරනවා, හැබැයි එක පාරයි පාවිච්චි කරන්න පුළුවන් (reusable නැහැ).
+- «Barrier»: «await()» පාවිච්චි කරනවා, ආයෙ ආයෙත් reuse කරන්න පුළුවන්.
+- «Phaser»: «arrive…()» පාවිච්චි කරනවා; terminate වෙනකම් reuse කරන්න වගේම group size එක වෙනස් කරන්න පුළුවන් මේකට විතරයි.
+- «Exchanger»: «exchange()» පාවිච්චි කරනවා; reuse කරන්න වගේම threads දෙකක් අතර data pass කරන්න පුළුවන් මේකට විතරයි.
+
+**සරලව:** යාළුවෝ සෙට් එකක් trip එකක් යනවා වගේ හිතන්න. «Latch» කියන්නේ එක පාරක් විතරක් පාවිච්චි කරන event ticket එකක්. «Barrier» කියන්නේ හැමෝම එනකම් බලන් ඉන්න bus halt එකක්. «Phaser» කියන්නේ මගදි තව අය එකතු වෙන්නත්, සමහරු බහින්නත් පුළුවන් trip plan එකක්. «Exchanger» කියන්නේ දෙන්නෙක් මුණගැහිලා බඩු මාරු කරගන්නවා වගේ වැඩක්.
+
+**🖼️ පින්තූරේ:** පින්තූරේ මේ synchronizers හතර තීරු හතරකින් compare කරනවා: main call එක, reuse කරන්න පුළුවන්ද, dynamic parties (group size වෙනස් වෙන්න) පුළුවන්ද, සහ data passed වෙනවද කියන කරුණු හතර යටතේ.
+
+| Synchronizer | Main call | Reusable | Dynamic parties | Data passed |
+|---|---|---|---|---|
+| «Latch» | «countDown()», «await()» | No | No | No |
+| «Barrier» | «await()» | Yes | No | No |
+| «Phaser» | «arrive…()» | Yes (until terminate) | Yes | No |
+| «Exchanger» | «exchange()» | Yes | No | Yes |
+
+<<107>>
+Thread එකක් wait වෙලා ඉද්දි, "හරි දැන් යන්න පුළුවන්" කියලා signal එක දෙන්න පුළුවන් කාටද කියන එකයි මෙතන තියෙන්නේ.
+
+**කරන දේ:** Synchronizer එක අනුව signal කරන්න අවසර තියෙන thread එක වෙනස් වෙනවා.
+- «Latch»: ඕනෑම thread එකකට count down කරලා signal එක දෙන්න පුළුවන්; wait වෙන thread එකම වෙන්න ඕනෙ නැහැ.
+- «Barrier»: Wait වෙන threads වලට විතරයි signal කරන්න පුළුවන්; ඒ කියන්නේ ඒ threads ඇවිත් arrive වෙන එකම තමයි signal එක.
+- «Semaphore»: ඕනෑම thread එකකට release කරලා signal එක දෙන්න පුළුවන්.
+
+**සරලව:** «Latch» සහ «Semaphore» කියන්නේ කඩේක cashier කෙනෙක් වගේ—පෝලිමේ ඉන්න අය නෙවෙයි, එළියෙන් ඉන්න කෙනෙක් තමයි door එක අරින්නේ. හැබැයි «Barrier» කියන්නේ යාළුවෝ තුන්දෙනෙක් සෙට් වෙලා ත්‍රීවීල් එකක් share කරන් යන්න බලන් ඉන්නවා වගේ—පිට කෙනෙක්ට signal දෙන්න බෑ, ඒ තුන්දෙනාම එතනට එන එකම තමයි ගමන පටන් ගන්න signal එක.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ ඕනෑම thread එකකට latch එකක් count down කරන්න හෝ semaphore එකක් release කරන්න පුළුවන් බවත්, barrier එකකට signal කරන්න පුළුවන් wait වෙන threads වලටම විතරයි කියන එකත්.
+
+| Synchronizer | Who signals | How it signals |
+|---|---|---|
+| «Latch» | Any thread | Counts down |
+| «Barrier» | Waiting threads only | Arriving is the signal |
+| «Semaphore» | Any thread | Releases |
+
+<<108>>
+මේ synchronizers ඔක්කොම Java වල කොහෙද තියෙන්නේ, කවදද ආවේ, සහ ඇතුළෙන් (under the hood) හදලා තියෙන්නේ කොහොමද කියලයි මේ කියන්නේ.
+
+**කරන දේ:** මේ හැම synchronizer එකක්ම තියෙන්නේ «java.util.concurrent» package එක ඇතුළේ.
+- «Latch»: Java 5 ඉඳන් තියෙනවා; ඇතුළෙන් හදලා තියෙන්නේ «ReentrantLock» පාවිච්චි කරන «AbstractQueuedSynchronizer» (AQS) waiting-queue framework එක උඩ.
+- «Barrier»: Java 5 ඉඳන් තියෙනවා; ඇතුළෙන් සරලවම පාවිච්චි කරන්නේ «ReentrantLock» එකක් එක්ක «Condition» එකක්.
+- «Exchanger»: Java 5 ඉඳන් තියෙනවා.
+- «Phaser»: පස්සේ Java 7 වලදී තමයි එකතු වුණේ.
+
+**සරලව:** එකම බේකරියක («java.util.concurrent») හැදෙන කෑම වුණත්, එක එක කෑමට පාවිච්චි කරන recipe එක වෙනස් වගේ. «Latch» එකට ලොකු AQS waiting-queue framework එක පාවිච්චි කරද්දී, «Barrier» එක «ReentrantLock» එකයි «Condition» එකයි එකතු කරලා සරලව හදලා තියෙනවා.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ මේ ඔක්කොම «java.util.concurrent» වල තියෙන බවත්, තුනක් Java 5 ඉඳන් සහ «Phaser» එක Java 7 ඉඳන් ආපු බවත්.
+
+| Synchronizer | Package | Added in |
+|---|---|---|
+| «Latch» | «java.util.concurrent» | Java 5 |
+| «Barrier» | «java.util.concurrent» | Java 5 |
+| «Exchanger» | «java.util.concurrent» | Java 5 |
+| «Phaser» | «java.util.concurrent» | Java 7 |
+
+<<109>>
+මේ synchronizers ඔක්කොම fail වෙන්නේ එකම විදිහකට—ඒ කියන්නේ බලාපොරොත්තු වෙන count එක සම්පූර්ණ වුණේ නැත්නම් threads ටික සදහටම wait වෙලා හිරවෙනවා.
+
+**කරන දේ:** වැරදි count එකක් දුන්නොත්, «countDown» හෝ «arrive» call එකක් මඟහැරුණොත්, නැත්නම් partner thread එක ආවේ නැත්නම් count එක target එකට යන්නේ නැහැ. ඒක වළක්වගන්න පිළියම් තුනක් තියෙනවා:
+- «finally» block එක: Exception එකක් ආවත් signal එක miss නොවෙන්න «finally» ඇතුළේ signal කරන්න.
+- Counts ගැළපීම: Target count එකයි signal කරන threads ගාණයි හරියටම match කරන්න.
+- Timed waits: Real code වලදී සදහටම හිර නොවී ඉන්න timed waits පාවිච්චි කරන්න.
+
+**සරලව:** බස් කොන්දොස්තර කෙනෙක් "මගීන් 40ම ආවම තමයි බස් එක අද්දන්නේ" කියලා ඉන්නවා වගේ. එක මගියෙක් නාවොත් බස් එක හැමදාම ස්ටෑන්ඩ් එකේ! ඒ නිසා ගාණ හරියට ගළපලා, කොහොමහරි signal එක දීලා («finally»), වෙලාව පැන්නොත් යන්න timed wait එකක් තියාගන්න ඕනේ.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ මේ හැම එකක්ම fail වෙන්නේ එකම විදිහට බවයි: count එක target එකට කවදාවත් නොපැමිණීම නිසා threads සදහටම wait වෙන්න සිද්ධ වෙන එක.
+
+| Failure cause | Cure |
+|---|---|
+| Missed «countDown» or «arrive» | Signal in «finally» |
+| Wrong count | Match the counts |
+| Partner never comes | Prefer timed waits in real code |

@@ -1,0 +1,16 @@
+<<93>>
+[Lesson: Exchanger: two threads swap objects]
+[Picture on this card: A brings a full box, B an empty one; after the swap each has the other's.]
+Thread A arrives with a full box and waits. Thread B arrives with an empty box. The swap happens atomically: A leaves with the empty box, B with the full one. The same Exchanger can be used again for the next swap.
+<<94>>
+[Lesson: Exchanger: two threads swap objects]
+[Picture on this card: exchange() blocks until a partner arrives; the timed version throws TimeoutException.]
+«Exchanger<String> ex = new Exchanger<>();» · «String got = ex.exchange(mine);» blocks until a partner arrives and may throw «InterruptedException» · «ex.exchange(mine, 5, TimeUnit.SECONDS)» throws «TimeoutException» if nobody comes.
+<<95>>
+[Lesson: Exchanger: two threads swap objects]
+[Picture on this card: Buffer swapping: the producer and consumer swap whole lists instead of copying items.]
+Main use, **buffer swapping**: a producer fills a list while the consumer processes another; when the producer's list is full they swap lists instead of copying items one by one.
+<<96>>
+[Lesson: Exchanger: two threads swap objects]
+[Picture on this card: It swaps references: keep what comes back and stop touching the list you gave away.]
+It swaps **references**, not contents. After the swap the list you handed over belongs to the other thread: stop touching it. Always keep what comes back: «buffer = exchanger.exchange(buffer);».

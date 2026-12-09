@@ -169,6 +169,18 @@ svg .unused { fill: var(--muted) }
 .step .body code:not(.cblk) { display: inline-block; max-width: 100%; box-sizing: border-box; line-height: 1.45; margin: 1px 0 }
 .step .setup, .bm-card .setup { font-family: var(--f-script); font-size: 15.5px; line-height: 1.5; background: var(--sunk); border-left: 3px solid var(--line); border-radius: 6px; padding: 7px 10px; margin-bottom: 8px; color: var(--fg) }
 .step .setup > b:first-child, .bm-card .setup > b:first-child { display: block; font-family: var(--f-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px }
+.step .xp { margin-top: 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--sunk) }
+.step .xp > summary { cursor: pointer; padding: 7px 11px; font-family: var(--f-display); font-weight: 600; font-size: 14px; color: var(--accent); list-style: none }
+.step .xp > summary::-webkit-details-marker { display: none }
+.step .xp[open] > summary { border-bottom: 1px dashed var(--line) }
+.step .xp-b { padding: 4px 13px 10px; font-size: 15px; line-height: 1.6 }
+.step .xp-b p { margin: 7px 0 }
+.step .xp-b ul { margin: 6px 0; padding-left: 20px }
+.step .xp-b li { margin: 3px 0 }
+.step .xp-tw { overflow-x: auto; margin: 8px 0 }
+.step .xp-b table { border-collapse: collapse; font-size: 14px; min-width: 100% }
+.step .xp-b th, .step .xp-b td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top }
+.step .xp-b th { background: var(--surface) }
 .step .why, .bm-card .why { font-family: var(--f-script); font-size: 15px; line-height: 1.45; color: var(--muted); margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line) }
 .step .why > b:first-child, .bm-card .why > b:first-child { font-family: var(--f-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; margin-right: 6px }
 .step.flag { background: var(--warn-soft); border-color: var(--warn) }
@@ -928,6 +940,7 @@ svg .fork.held line { stroke: var(--accent) }
 <script src="data-si.js"></script>
 <script src="data-si-mcq.js"></script>
 <script src="data-figs.js"></script>
+<script src="data-explain.js"></script>
 <script src="i18n.js"></script>
 <script src="play.js"></script>
 <script src="app.js"></script>

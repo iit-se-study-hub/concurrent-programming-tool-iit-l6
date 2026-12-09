@@ -1,0 +1,61 @@
+<<81>>
+මේ කොටසින් කියන්නේ Java වල තියෙන «Phaser» එකක් ඇතුළේ round එකෙන් round එකට count එක වැඩ කරන විදිහ ගැනයි. ඒ කියන්නේ threads කීයක් තාම එන්න ඉතුරුද කියලා එයා ගණන් තියාගන්න විදිහයි.
+
+**කරන දේ:** «Phaser» එකේ හැම phase එකක්ම (round එකක්ම) පටන් ගන්නකොට, register වෙලා ඉන්න parties ගාණට සමානව "parties still to arrive" count එක හැදෙනවා. එක party එකක් arrive වුණාම ඒ count එකෙන් 1ක් අඩු වෙනවා. Count එක 0 වුණාම, phase number එක 1කින් වැඩි වෙලා ඊළඟ phase එකට ආයෙත් මුල ඉඳන් count එක පටන් ගන්නවා. යම් party එකක් deregister වුණොත්, ඊළඟ phases වලදී එයාව ආයේ ගණන් ගන්නේ නැහැ.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ හැම arrival එකකින්ම unarrived ගාණ අඩු වෙන හැටියි. ඒක 0ටම ආවම phase number එක ඉහළ යනවා, ඒ වගේම count එක ආයෙත් reset වෙලා අලුත් round එකකට ලෑස්ති වෙනවා.
+
+**සරලව:** හිතන්න යාළුවෝ 5 දෙනෙක් cricket ගහන්න එනවා කියලා. එක්කෙනා එක්කෙනා එද්දී තාම එන්න ඉන්න ගාණ 4, 3, 2, 1, 0 විදිහට අඩු වෙනවා. 5ම ආවම 1st round එක ඉවර වෙලා 2nd round එකට ආයෙත් 5 දෙනාගෙන් count එක පටන් ගන්නවා. කෙනෙක් ගෙදර ගියොත් (deregister), ඊළඟ round එකේ ඉඳන් ගණන් ගන්නේ ඉතුරු 4 දෙනා විතරයි!
+
+<<82>>
+මෙතනින් කියන්නේ අලුතෙන් «Phaser» එකක් හදාගන්න විදිහ සහ threads වලට ඒකට join වෙන්න පාවිච්චි කරන methods ගැනයි.
+
+**කරන දේ:** අවශ්‍ය parties ගාණ අනුව හෝ tree එකක් විදිහට «Phaser» එක හදන්නත්, පස්සේ threads join කරන්නත් මේවා පාවිච්චි කරනවා:
+- «new Phaser()»: parties 0ක් එක්ක හදනවා.
+- «new Phaser(3)»: මුලින්ම parties 3ක් එක්ක හදනවා.
+- «new Phaser(parent)»: tree එකකට parent එක්ක parties 0කින් හදනවා.
+- «new Phaser(parent, 3)»: tree එකකට parent එක්ක parties 3කින් හදනවා.
+- «register()»: එක party එකක් join කරනවා.
+- «bulkRegister(n)»: එකපාර parties n ගාණක් join කරනවා.
+
+**🖼️ පින්තූරේ:** මුලින් «Phaser» එකක් create කරලා, ඊට පස්සේ «register()» හෝ «bulkRegister(n)» වලින් threads වලට join වෙන්න දෙන විදිහ පින්තූරේ පෙන්නනවා.
+
+**සරලව:** කඩේක පෝලිමක් හදනවා වගේ. හිස් පෝලිමක් («new Phaser()») හරි 3 දෙනෙක් එක්ක («new Phaser(3)») හරි පටන් ගන්න පුළුවන්. තනි කෙනෙක් පෝලිමට එනවා නම් «register()», කට්ටියක් එකපාර එනවා නම් «bulkRegister(n)».
+
+| ක්‍රමය | කාර්යය |
+|---|---|
+| «new Phaser()» / «new Phaser(3)» | 0ක් හෝ 3ක් එක්ක create කිරීම |
+| «new Phaser(parent)» / «new Phaser(parent, 3)» | parent එක්ක tree එකක් ලෙස create කිරීම |
+| «register()» / «bulkRegister(n)» | party 1ක් හෝ n ගාණක් join කිරීම |
+
+<<83>>
+මේ කොටසින් කියන්නේ thread එකක් arrive වුණ බව «Phaser» එකට දැනුම් දෙන methods සහ දැනට තත්ත්වය අහගන්න methods ගැනයි.
+
+**කරන දේ:** Arrive වෙන්න සහ විස්තර බලාගන්න මේ methods පාවිච්චි කරනවා:
+- «arrive()»: "මම ආවා" කියනවා, හැබැයි **wait වෙන්නේ නැහැ**.
+- «arriveAndAwaitAdvance()»: barrier එකක «await()» වගේ, අනිත් අය එනකම් wait වෙනවා.
+- «arriveAndDeregister()»: ආවා කියලා කියලා සදහටම leave වෙනවා.
+- «getPhase()»: දැන් තියෙන phase number එක දෙනවා.
+- «getRegisteredParties()»: register වුණ මුළු parties ගාණ දෙනවා.
+- «getArrivedParties()»: දැනට ආපු parties ගාණ දෙනවා.
+- «getUnarrivedParties()»: තාම ආපු නැති parties ගාණ දෙනවා.
+- «isTerminated()»: phaser එක terminate වෙලාද කියලා බලනවා.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ «arrive()» wait නොවී යන හැටිත්, «arriveAndAwaitAdvance()» wait වෙන හැටිත්, «arriveAndDeregister()» leave වෙන හැටිත් තමයි.
+
+**සරලව:** ඔෆිස් එකේ fingerprint තියනවා වගේ. «arrive()» කියන්නේ fingerprint තියලා නොඉඳ යන එක. «arriveAndAwaitAdvance()» කියන්නේ යාළුවෝ ඔක්කොම එනකම් ගේට්ටුව ළඟ බලන් ඉන්න එක. «arriveAndDeregister()» කියන්නේ අස්වීමේ ලියුම දීලා යන එක!
+
+| Method එක | හැසිරීම |
+|---|---|
+| «arrive()» | Arrive වෙනවා, wait වෙන්නේ නැහැ |
+| «arriveAndAwaitAdvance()» | Arrive වෙලා අනිත් අය එනකම් wait වෙනවා |
+| «arriveAndDeregister()» | Arrive වෙලා සදහටම අයින් වෙනවා |
+
+<<84>>
+මේ කොටසින් කියන්නේ «Phaser» එකේ එක phase එකක් ඉවර වුණාම auto run වෙන «onAdvance» method එක ගැන සහ phaser එක terminate වෙන විදිහ ගැනයි.
+
+**කරන දේ:** අපිට «protected boolean onAdvance(int phase, int registeredParties)» method එක override කරන්න පුළුවන්. හැම phase එකක්ම සම්පූර්ණ වුණාම මේ method එක run වෙනවා. මේකෙන් **true** return කළොත් «Phaser» එක terminate වෙනවා. Default implementation එකෙන් true return කරන්නේ registered parties ගාණ 0 වුණාමයි. ඒකයි හැමෝම deregister වුණාම phaser එක ඉබේම නවතින්නේ.
+
+**🖼️ පින්තූරේ:** හැම phase එකකටම පස්සේ «onAdvance» run වෙන හැටිත්, ඒකෙන් true return කළොත් phaser එක terminate වෙලා නවතින හැටිත් පින්තූරේ පෙන්නනවා.
+
+**සරලව:** හිතන්න බස් කොන්දොස්තර කෙනෙක් හැම ටර්න් එකක් ඉවර වුණාම බස් එක ඇතුළ බලනවා වගේ. සෙනඟ තාම ඉන්නවා නම් (false) ඊළඟ ටර්න් එක යනවා. හැබැයි බස් එකේ ඉන්න ඔක්කොම බැහැලා සෙනඟ 0 වුණොත් (true), කොන්දොස්තර ඩිපෝවට බස් එක දාලා ගමන නවත්තනවා (terminate)!

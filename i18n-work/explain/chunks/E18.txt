@@ -1,0 +1,16 @@
+<<69>>
+[Lesson: CyclicBarrier: everyone meets, then all move on]
+[Picture on this card: The barrier action runs once per trip, by the last thread to arrive.]
+«new CyclicBarrier(3)» or «new CyclicBarrier(3, () -> System.out.println("round done"))». The [[barrier action]] runs **once per trip**, executed by the **last** thread to arrive, before the others are released.
+<<70>>
+[Lesson: CyclicBarrier: everyone meets, then all move on]
+[Picture on this card: await() returns the arrival index: parties - 1 for the first, 0 for the last.]
+«int i = barrier.await();» returns the arrival index: the first to arrive gets «parties - 1», the last gets **0**. Also: «await(5, SECONDS)» (throws «TimeoutException») · «getParties()» · «getNumberWaiting()» · «isBroken()» · «reset()».
+<<71>>
+[Lesson: CyclicBarrier: everyone meets, then all move on]
+[Picture on this card: LapRacer uses one CyclicBarrier(3) four times: the start and three laps.]
+**Cyclic** means reusable. After each "trip" (everyone arrived and released) the barrier resets by itself, so a loop of 3 rounds can use one barrier three times. Example: the Week 9 «LapRacer» code has 3 racer threads sharing one «CyclicBarrier(3)». They use it four times: once to line up at the start, then once at the end of each of the three laps.
+<<72>>
+[Lesson: CyclicBarrier: everyone meets, then all move on]
+[Picture on this card: An interrupt, timeout, reset() or failing action breaks the barrier for everyone.]
+A barrier **breaks** if a waiting thread is interrupted or times out, if «reset()» is called while threads wait, or if the barrier action throws. Every waiting thread then gets [[BrokenBarrierException|brokenbarrierexception]], so nobody carries on with half a round's data.

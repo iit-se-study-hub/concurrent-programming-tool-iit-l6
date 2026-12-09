@@ -1,0 +1,52 @@
+<<142>>
+Multithreaded app එකකදී හැම වැඩේටම එකම collection එක පාවිච්චි කරන්න බෑ; කරන job එක අනුව හරිම concurrent collection එක තෝරගන්න ඕනේ.
+
+**කරන දේ:** Thread කිහිපයක් අතර data share කරද්දී performance අඩු නොවී safe විදියට වැඩ කරන්න නම් අවශ්‍යතාවයට ගැළපෙන collection class එක ගන්න ඕනේ:
+- «ConcurrentHashMap»: Thread කිහිපයක් අතර share වෙන සාමාන්‍ය map එකක් විදියට data තියාගන්න.
+- «ArrayBlockingQueue»: Producer-consumer pattern එකකදී ඇතුළට එන data ප්‍රමාණය limit කරන්න ඕන වුණාම.
+- «ConcurrentLinkedQueue»: Events හරි log lines හරි ඉතාම වේගයෙන් (high rates) එකතු වෙන තැන්වලට.
+- «CopyOnWriteArrayList»: වෙනස් කරනවට වඩා ගොඩක් වෙලාවට read විතරක් කරන list එකකට (උදාහරණයක් විදියට event listeners වලට).
+
+**සරලව:** හරියට කඩේක බඩු අදින්න වාහන තෝරනවා වගේ. පොඩි බඩු ටිකක් ඉක්මනට ගෙනියන්න බයික් එකක්, සීමිත ඉඩක් තියෙන ලොරියක්, ගොඩක් බඩු එක දිගට එනකොට ලොකු warehouse එකක් වගේ, code එකේ වැඩේ හැටියට හරි collection එක දාගත්තම traffic jam නැතුව වැඩේ යනවා.
+
+**🖼️ පින්තූරේ:** පින්තූරේ තියෙන්නේ කරන වැඩේ අනුව collection එක තෝරගන්න විදියයි. මුලින්ම "Pick the collection by the job" කියලා පෙන්නලා, ඒක "map", "limited queue", "high-rate queue" සහ "read-mostly list" කියන කොටස් හතරට බෙදලා තියෙනවා.
+
+| වැඩේ (Job) | ගැළපෙන Collection එක |
+|---|---|
+| Shared map එකක් | «ConcurrentHashMap» |
+| Intake limit කරපු queue එකක් | «ArrayBlockingQueue» |
+| High-rate events / logs | «ConcurrentLinkedQueue» |
+| Read-mostly list එකක් | «CopyOnWriteArrayList» |
+<<143>>
+Concurrent collections පාවිච්චි කරද්දී කවදාවත් කරන්න හොඳ නැති, ලොකු ප්‍රශ්න ඇති කරන වැරදි හතරක් ගැනයි මේ කියන්නේ.
+
+**කරන දේ:** Thread-safe code ලියද්දී මේ දේවල් හතර මඟහරින්නම ඕනේ:
+- «CopyOnWriteArrayList»: නිතරම data ලියන, වෙනස් කරන (write-heavy) list වලට මේක පාවිච්චි කරන්න එපා.
+- «InterruptedException»: Blocking queues වලින් එන «InterruptedException» එක ගණන් ගන්නේ නැතුව ignore කරන්න එපා.
+- «size()»: Concurrent collection එකක «size()» method එකෙන් එන අගය ඒ වෙලාවෙම 100% හරි (exact) අගයක් කියලා විශ්වාස කරන්න එපා.
+- «null»: Concurrent collections ඇතුළේ «null» values store කරන්න එපා.
+
+**සරලව:** හරියට පිරුණු බස් එකක කොන්දොස්තර කෙනෙක් සෙනඟ ගණන් කරනවා වගේ. මිනිස්සු නගින බහින ගමන් ඉද්දී හරියටම ගාණ («size()») කියන්න බෑ, පොල් පටවලා වගේ තියෙද්දී හිස් පුටුවක් («null») හොයන්නත් බෑ, driver ගේ signal («InterruptedException») නොසලකා හරින්නත් බෑ.
+
+**🖼️ පින්තූරේ:** පින්තූරේ "Four don'ts" කියන මාතෘකාව යටතේ මේ තහනම් වැඩ හතර වෙන වෙනම පෙන්නනවා: "COW for write-heavy lists", "ignoring interrupts", "trusting size()", සහ "storing null".
+
+| කරන්න එපා (Don't) | අදාළ Java දේ |
+|---|---|
+| Write-heavy lists වලට දැමීම | «CopyOnWriteArrayList» |
+| Blocking queue interrupts ignore කිරීම | «InterruptedException» |
+| Exact කියලා විශ්වාස කිරීම | «size()» |
+| Collection එකේ store කිරීම | «null» |
+<<144>>
+මේ exam එකට එන්න පුළුවන් classic ප්‍රශ්නයක්: එක thread එකක් list එකක් කියවන ගමන් තව thread එකක් ඒකට අලුත් item එකක් add කළොත් මොකද වෙන්නේ කියන එකයි.
+
+**කරන දේ:** Thread A එක items 3ක් තියෙන «CopyOnWriteArrayList» එකක for-each loop එකක් යද්දී, Thread B එක 4 වෙනි item එක add කළොත්, Thread A කිසිම exception එකක් නැතුව එයා loop එක පටන් ගද්දී තිබුණු **items 3** (snapshot එක) විතරක් කියවලා ඉවර කරනවා. අලුත් 4 වෙනි item එක පේන්නේ ඊට පස්සේ යන අලුත් loops වලට විතරයි. Exam එකේදී මේක ලියද්දී කියන්න ඕනේ «CopyOnWriteArrayList» එක loop එක පටන් ගන්න වෙලාවේ තියෙන array එකේ snapshot එකක් උඩ වැඩ කරන නිසා අලුත් වෙනස්කම් ඒ loop එකට බලපාන්නේ නෑ කියලයි:
+- «CopyOnWriteArrayList»: පරණ snapshot එකේ තිබුණු items 3 කිසිම error එකක් නැතුව loop වෙලා ඉවර වෙනවා.
+- «ArrayList»: Thread-safe නැති නිසා «ConcurrentModificationException» එකක් throw කරන්න හරි, වැරදි විදියට හැසිරෙන්න හරි පුළුවන්.
+
+**සරලව:** හරියට කඩේක menu card එකක photo එකක් ගහගෙන ඔයා කෑම තෝරනවා වගේ. ඔයා photo එක බලන අතරේ මුදලාලි අලුත් කෑමක් board එකේ ලිව්වට ඔයාගේ photo එකේ තියෙන්නේ කලින් තිබුණු කෑම 3 විතරයි; කිසි ප්‍රශ්නයක් නැතුව ඒක බලලා ඉවර කරන්න පුළුවන්. හැබැයි එකම කොළේක මුදලාලි ලියන ගමන් ඔයා කියවන්න ගියොත් («ArrayList» වගේ) දෙන්නම පැටලිලා වැඩේ අවුල් වෙනවා.
+<<145>>
+තත්පරයට messages දහස් ගණනක් එන chat app එකක ඒ හැම message එකක්ම «CopyOnWriteArrayList» එකක store කරන්න ගියොත් මුළු app එකම හිර වෙලා slow වෙනවා.
+
+**කරන දේ:** «CopyOnWriteArrayList» එකට අලුත් message එකක් add කරන හැම වතාවකම, ඒක ඇතුළේ තියෙන සම්පූර්ණ, දිගින් දිගටම ලොකු වෙන array එකේ අලුත් copy එකක් හදනවා. ඒ නිසා හැම write operation එකක්ම O(n) වෙනවා, memory එක නිතරම අලුත් copies වලින් පිරිලා churn වෙනවා, අන්තිමට app එක ගොඩක් slow වෙනවා. Exam එකේදී මේකට උත්තර දෙද්දී කියන්න ඕනේ write කරන හැම පාරම මුළු array එකම copy වෙන නිසා O(n) cost එකක් සහ memory churn එකක් ඇති වෙනවා කියලයි. ඒ වගේ write-heavy data වලට «CopyOnWriteArrayList» වෙනුවට concurrent queue එකක් (හරි synchronized/bounded structure එකක් හරි) පාවිච්චි කරන්න ඕනේ.
+
+**සරලව:** හරියට cricket match එකක හැම බෝලෙකටම ලකුණු සටහන් කරන්න, පරණ පොතේ තියෙන ලකුණු ඔක්කොම අලුත් පොතකට ආයෙ මුල ඉඳන් ලියලා අන්තිමට අලුත් ලකුණ දානවා වගේ. පළවෙනි ඕවරේදී shape වුණාට, ඕවර් 50ක් යද්දී හැම බෝලෙකටම මුළු පොතම ආයෙ ආයෙ ලියන්න ගියොත් කොළත් ඉවර වෙලා වෙලාවත් මදි වෙනවා.

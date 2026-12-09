@@ -1,0 +1,62 @@
+<<126>>
+«ArrayBlockingQueue» එක ඇතුළතින් හදලා තියෙන්නේ කොහොමද කියලයි මේ කියන්නේ. අපි Week 3 වලදී ඉගෙන ගත්ත Lock + Condition buffer එකම Java වලින් ready-made හදලා දීලා තියෙන විදිහ තමයි මේ.
+
+**කරන දේ:** «ArrayBlockingQueue» එක ඇතුළේ fixed-size circular array එකක්, එක «ReentrantLock» එකක්, සහ «Condition» objects දෙකක් තියෙනවා. මේක FIFO විදිහට වැඩ කරන අතර, අවශ්‍ය නම් fairness flag එකක් දීලා threads වලට පිළිවෙළට අවස්ථාව දෙන්නත් පුළුවන්.
+- «notEmpty»: Queue එක empty වුණාම consumers ලා item එකක් එනකම් බලාගෙන ඉන්න condition එක.
+- «notFull»: Queue එක full වුණාම producers ලා ඉඩක් හැදෙනකම් බලාගෙන ඉන්න condition එක.
+
+**සරලව:** පොඩි කඩේක සීමිත ඉඩක් තියෙන බනිස් රාක්කයක් (circular array) හිතන්න. රාක්කෙට බනිස් දාන්නයි ගන්නයි පුළුවන් එක්කෙනාට එක සැරේ විතරයි—ඒ තමයි «ReentrantLock» එක. රාක්කේ පිරිලා නම් බේකරි මල්ලි (producer) «notFull» කියන තැනට වෙලා ඉඩ හැදෙනකම් ඉන්නවා; රාක්කේ හිස් නම් කස්ටමර් (consumer) «notEmpty» කියන තැනට වෙලා බනිස් එනකම් ඉන්නවා.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ «ArrayBlockingQueue» එක ඇතුළේ තියෙන "circular array" එකයි, threads පාලනය කරන "one lock" එකයි, "two Conditions" දෙකයි එකතු වෙලා "Week 3 buffer ready-made" විදිහටම හැදිලා තියෙන විදිහයි.
+
+<<127>>
+«ArrayBlockingQueue» එකට data දාද්දී සහ ගද්දී, queue එක full හෝ empty වුණොත් thread එක හැසිරෙන විදිහ අනුව තෝරගන්න තියෙන methods ටිකයි මේ.
+
+**කරන දේ:** Queue එකට item එකක් දාන්න සහ ගන්න විදි 3 බැගින් තියෙනවා:
+- «put(e)»: Full නම් ඉඩ ලැබෙනකම් block වෙලා ඉන්නවා.
+- «offer(e)»: Full නම් ඒ වෙලාවෙම «false» return කරනවා.
+- «offer(e, 1, SECONDS)»: තත්පරයක් බලලා බැරි නම් «false» දෙනවා.
+- «take()»: Empty නම් item එකක් එනකම් block වෙලා ඉන්නවා.
+- «poll()»: Empty නම් ඒ වෙලාවෙම «null» return කරනවා.
+- «poll(1, SECONDS)»: තත්පරයක් බලලා නැත්නම් «null» දෙනවා.
+- «peek()», «remainingCapacity()», «drainTo(list, 50)»: මුල් item එක බලනවා, ඉතිරි ඉඩ බලනවා, items 50ක් list එකකට ගන්නවා.
+
+| කාර්යය | Block වෙනවා | කෙලින්ම අතාරිනවා | ටික වෙලාවක් ඉන්නවා |
+|---|---|---|---|
+| Add | «put(e)» | «offer(e)» | «offer(e, 1, SECONDS)» |
+| Remove | «take()» | «poll()» | «poll(1, SECONDS)» |
+
+**සරලව:** බස් එක ෆුල් නම් සීට් එකක් හිස් වෙනකම් දොර ගාවට වෙලා ඉන්න එක «put(e)» වගේ; දැක්ක ගමන් හැරිලා යන එක «offer(e)» වගේ; විනාඩියක් බලලා යන එක «offer(e, 1, SECONDS)» වගේ.
+
+**🖼️ පින්තූරේ:** "put/take block" වෙන හැටි, "offer/poll give up at once" විදිහට ඒ වෙලාවෙම අතාරින හැටි, සහ "timed versions wait a while" විදිහට ටිකක් බලලා return වෙන හැටි පින්තූරේ පෙන්නනවා.
+
+<<128>>
+«ConcurrentLinkedQueue» එක lock එකක්වත් පාවිච්චි නොකර ගොඩක් CPU cores එක්ක වේගෙන් වැඩ කරන විදිහයි මේ කියන්නේ.
+
+**කරන දේ:** මේක lock-free linked list එකක්. Lock නැති නිසා threads බලාගෙන ඉන්නේ නෑ; conflict එකක් ආවොත් retry කරන නිසා අඩුම ගාණේ එක thread එකක් හරි නිතරම ඉස්සරහට යනවා, ඒ නිසා CPU cores වැඩි වෙද්දී හොඳට scale වෙනවා.
+- «offer»: Queue එකේ "tail" එකට «CAS» operation එකක් කරලා අලුත් node එකක් සම්බන්ධ කරනවා.
+- «poll»: Queue එකේ "head" එකට «CAS» කරලා මුල් node එක අයින් කරනවා.
+
+**සරලව:** කඩේක බිල ලියන පොතට එක පෑනක් තියලා තාලු දානවා (lock) වෙනුවට, කවුරුහරි අන්තිම පේළියට නම ලියද්දී "මම බලපු අන්තිම නමට පස්සේ කවුරුත් ලියලා නැත්නම් මගේ නම දානවා" කියලා ඉක්මනට ලියනවා («CAS»). වෙන කෙනෙක් ඒ තත්පරේම ලියලා තිබුණොත් (conflict), පොඩ්ඩක්වත් නවතින්නේ නැතුව ඊළඟ හිස් පේළියට ආයෙත් try කරනවා.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ "no lock" විදිහට තියෙන «ConcurrentLinkedQueue» linked list එකේ "head and tail" දෙකට «CAS» පාවිච්චි කරන හැටිත්, threads හැප්පුණොත් "retries on conflict" විදිහට ආයෙත් try කරන හැටිත්.
+
+<<129>>
+«ConcurrentLinkedQueue» එක වේගවත් වුණාට, ඒ වෙනුවෙන් අපිට ගෙවන්න වෙන අවාසි (costs) ටික තමයි මේ පෙන්නන්නේ.
+
+**කරන දේ:** මේ queue එක පාවිච්චි කරද්දී ප්‍රධාන සීමාවන් 4ක් තියෙනවා:
+- **Unbounded:** සීමාවක් නැති නිසා items දිගටම එකතු වෙලා «OutOfMemoryError» එන්න පුළුවන්.
+- **No backpressure:** Producers ලා වේගෙන් data දාද්දී එයාලව slow කරලා පාලනය කරන්න ක්‍රමයක් නෑ.
+- «size()»: මුළු list එකම මුල ඉඳන් අගට ඇවිදලා ගණන් කරන නිසා (O(n)) slow වගේම දළ (approximate) අගයක් විතරයි.
+- «take()» නැති වීම: Queue එක empty නම් බලාගෙන ඉන්න «take()» method එකක් නෑ; «poll()» එකෙන් «null» එන නිසා consumer ට loop එකක් දාලා sleep වෙවී ඉන්න වෙනවා.
+
+| සීමාව | වෙන දේ |
+|---|---|
+| Unbounded | Memory පිරිලා «OutOfMemoryError» එන්න පුළුවන් |
+| No backpressure | Producers ලාව slow කරන්න බෑ |
+| «size()» | O(n) වලින් slow වගේම approximate අගයක් |
+| No «take()» | «poll()» «null» දෙන නිසා loop සහ sleep ඕනේ |
+
+**සරලව:** සීමාවක් නැති පිට්ටනියකට හැමෝම බඩු ගෙනත් දානවා වගේ. ගෙනත් දාන අයට බාධාවක් නෑ (no backpressure), හැබැයි බඩු වැඩි වුණොත් පිට්ටනිය පිරිලා පුපුරනවා («OutOfMemoryError»). බඩු ගාණ බලන්න පිට්ටනිය වටේම ඇවිදින්න වෙනවා («size()»).
+
+**🖼️ පින්තූරේ:** «ConcurrentLinkedQueue» එක "unbounded" බවත්, "no backpressure" නිසා පාලනයක් නැති බවත්, "slow size()" එකක් තියෙන බවත්, සහ "no take()" නිසා empty වුණාම බලාගෙන ඉන්න බැරි බවත් පින්තූරේ පෙන්නනවා.

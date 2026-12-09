@@ -1,0 +1,16 @@
+<<65>>
+[Lesson: CountDownLatch: wait until N things have happened]
+Recall question: A latch is created with «new CountDownLatch(5)» but only 3 worker threads call «countDown()». What happens to main's «latch.await()», and how could you protect against it?
+Answer: It waits **forever**: the count sticks at 2. Make the count match the number of workers, put «countDown()» in «finally», and use «await(timeout, unit)» and check the true/false it returns.
+<<66>>
+[Lesson: CountDownLatch: wait until N things have happened]
+Recall question: You submit 10 tasks to a fixed pool of 3 threads. Why can't you just «join()» them to know they are done?
+Answer: You don't have Thread objects for the tasks, and pool threads keep running to take the next task, so they never "end". Give each task a «countDown()» on a shared «CountDownLatch(10)» and «await()» it (or collect the Futures).
+<<67>>
+[Lesson: CyclicBarrier: everyone meets, then all move on]
+[Picture on this card: A barrier is a meeting point: all parties wait for each other, then go on together.]
+A [[CyclicBarrier|cyclicbarrier]] is a meeting point. Each thread does its part, then waits at the barrier until **all** parties have arrived. Then everyone goes on, and the same barrier is ready for the next meeting.
+<<68>>
+[Lesson: CyclicBarrier: everyone meets, then all move on]
+[Picture on this card: In a round-based simulation, nobody starts Round 2 until everyone finishes Round 1.]
+Why: a simulation in rounds. Round 2 uses everyone's Round 1 results, so no worker may start Round 2 while another is still finishing Round 1.

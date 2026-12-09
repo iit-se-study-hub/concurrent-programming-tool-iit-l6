@@ -1,0 +1,16 @@
+<<24>>
+[Lesson: Callable, Future, invokeAll and invokeAny]
+[Picture on this card: get() returns the value, throws ExecutionException or CancellationException, or waits.]
+What «future.get()» does depends on how the task went: · it finished normally: returns the value · it threw an exception: throws «ExecutionException», and «getCause()» gives the real error · it was cancelled: throws «CancellationException» · it is still running: waits until it finishes.
+<<25>>
+[Lesson: Callable, Future, invokeAll and invokeAny]
+[Picture on this card: Calling get() right after submit() makes main wait; submit all first, then collect.]
+Calling «get()» right after «submit()» throws away the benefit: main just waits. Submit all tasks first, do other work, then collect the results.
+<<26>>
+[Lesson: Callable, Future, invokeAll and invokeAny]
+[Picture on this card: invokeAll waits for every task; invokeAny returns the first success and cancels the rest.]
+«invokeAll(tasks)»: runs a whole list and **blocks until every task is done**, returning «List<Future<V>>» in the same order as the tasks. Good for batches (e.g. all student totals).
+<<27>>
+[Lesson: Callable, Future, invokeAll and invokeAny]
+[Picture on this card: invokeAny returns the first successful answer and cancels the other mirrors.]
+«invokeAny(tasks)»: returns the result of the **first task that completes successfully** and cancels the rest. Good for "ask three mirrors, use whichever answers first".

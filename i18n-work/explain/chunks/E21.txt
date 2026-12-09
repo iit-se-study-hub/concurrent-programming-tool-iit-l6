@@ -1,0 +1,16 @@
+<<81>>
+[Lesson: Phaser: a reusable barrier where threads can join and leave]
+[Picture on this card: Each arrival lowers unarrived; at 0 the phase number goes up and it resets.]
+How a [[Phaser|phaser]] counts. Each [[phase]] (round) starts with "parties still to arrive" equal to the number of registered parties. Every arrival takes one off. When it reaches 0, the phase number goes up by one and the count starts again for the next phase. A party that deregisters is no longer counted in later phases.
+<<82>>
+[Lesson: Phaser: a reusable barrier where threads can join and leave]
+[Picture on this card: Create a phaser, then let threads join with register() or bulkRegister(n).]
+Create: «new Phaser()» (0 parties) · «new Phaser(3)» · «new Phaser(parent)» / «new Phaser(parent, 3)» for trees. Join: «register()» adds one party, «bulkRegister(n)» adds n.
+<<83>>
+[Lesson: Phaser: a reusable barrier where threads can join and leave]
+[Picture on this card: arrive() doesn't wait, arriveAndAwaitAdvance() waits, arriveAndDeregister() leaves.]
+Arrive: «arrive()» = "I'm here" **without waiting** · «arriveAndAwaitAdvance()» = like a barrier's «await()» · «arriveAndDeregister()» = arrive and leave for good. Ask: «getPhase()», «getRegisteredParties()», «getArrivedParties()», «getUnarrivedParties()», «isTerminated()».
+<<84>>
+[Lesson: Phaser: a reusable barrier where threads can join and leave]
+[Picture on this card: onAdvance runs after each phase; returning true terminates the phaser.]
+Override «protected boolean onAdvance(int phase, int registeredParties)»: it runs each time a phase completes; return **true** to terminate. The default returns true when registered parties reach 0, which is why the phaser ends once everyone deregisters.

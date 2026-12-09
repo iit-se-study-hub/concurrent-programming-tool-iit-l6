@@ -1,0 +1,15 @@
+<<97>>
+[Lesson: Exchanger: two threads swap objects]
+Bug in the notes' «BufferExchangeExample»: the producer writes «exchanger.exchange(buffer);» and throws away what comes back. So it keeps filling the list it just handed over, and producer and consumer end up using the same «ArrayList» at once: a race. The fix is to keep the returned list: «buffer = exchanger.exchange(buffer);».
+<<98>>
+[Lesson: Exchanger: two threads swap objects]
+[Picture on this card: One Exchanger pairs threads two at a time, by arrival order, not by name.]
+More than two threads may share one Exchanger, but each exchange still pairs **two**, chosen by arrival order, not by name. If A must swap with B specifically, give them their own Exchanger.
+<<99>>
+[Lesson: Exchanger: two threads swap objects]
+[Picture on this card: Exchanger: two threads swap, nothing stored. BlockingQueue: one-way, stored, any number.]
+Exchanger compared with [[BlockingQueue|blockingqueue]]. An Exchanger is for exactly two threads that **swap** objects: nothing is stored, and each waits until its partner arrives. A BlockingQueue is a one-way hand-off that **stores** items, and any number of producers and consumers can use it.
+<<100>>
+[Lesson: Exchanger: two threads swap objects]
+[Picture on this card: A timeout ends only your own wait; the partner carries on.]
+A timeout or interrupt only ends **your** wait. It doesn't cancel or stop the partner thread; each side handles its own exceptions.

@@ -1,0 +1,16 @@
+<<126>>
+[Lesson: ArrayBlockingQueue vs ConcurrentLinkedQueue]
+[Picture on this card: ArrayBlockingQueue: a circular array, one lock and two Conditions, the Week 3 buffer ready-made.]
+ArrayBlockingQueue inside: a fixed-size **circular array**, **one** ReentrantLock, and two Conditions, «notEmpty» (consumers wait on it) and «notFull» (producers wait on it). It is the Week 3 Lock + Condition buffer, ready-made. FIFO, with an optional fairness flag.
+<<127>>
+[Lesson: ArrayBlockingQueue vs ConcurrentLinkedQueue]
+[Picture on this card: put/take block, offer/poll give up at once, and the timed versions wait a while.]
+Adding: «put(e)» blocks if full · «offer(e)» returns false · «offer(e, 1, SECONDS)» waits a while. Removing: «take()» blocks if empty · «poll()» returns null · «poll(1, SECONDS)». Also «peek()», «remainingCapacity()», «drainTo(list, 50)».
+<<128>>
+[Lesson: ArrayBlockingQueue vs ConcurrentLinkedQueue]
+[Picture on this card: ConcurrentLinkedQueue uses CAS on the head and tail and retries on conflict, with no lock.]
+ConcurrentLinkedQueue is a linked list with no lock at all: «offer» links a node with a [[CAS|cas]] on the tail and «poll» CASes the head, retrying on conflict. At least one thread always makes progress, so it scales with cores.
+<<129>>
+[Lesson: ArrayBlockingQueue vs ConcurrentLinkedQueue]
+[Picture on this card: ConcurrentLinkedQueue is unbounded, has no backpressure, a slow size() and no take().]
+Its costs: **unbounded** (can grow until OutOfMemoryError), **no backpressure**, and «size()» walks the list (O(n)) and is only approximate. There is no «take()»: «poll()» returns null on empty, so a consumer has to loop and sleep (C10-12).

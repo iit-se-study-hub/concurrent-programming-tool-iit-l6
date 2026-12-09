@@ -1,0 +1,52 @@
+<<12>>
+Java වල තියෙන ready-made thread pools ඔක්කොම ඇත්තටම «ThreadPoolExecutor» කියන class එකෙන් හදපුවා. අපිට ඕන විදිහට settings දීලා මේක හදාගන්නත් පුළුවන්.
+
+**කරන දේ:** «new ThreadPoolExecutor(core, max, keepAlive, unit, workQueue)» සහ optional «ThreadFactory» එකක්, «RejectedExecutionHandler» එකක් දීලා pool එක හදනවා.
+- «core»: Idle වුණත් pool එකේ දිගටම තියාගන්න thread ගාණ.
+- «max»: Pool එකට උපරිමයෙන්ම හදන්න පුළුවන් thread ගාණ.
+- «keepAlive»: Core ගාණට වඩා වැඩි idle thread එකක් අයින් කරන්න කලින් තියාගන්න කාලය.
+- «workQueue»: Free thread එකක් ලැබෙනකම් task බලාගෙන ඉන්න තැන.
+
+**සරලව:** කඩේක ස්ථිර සේවකයෝ 2ක් (core) ඉන්නවා. සෙනඟ වැඩි වුණොත් උපරිම 5ක් (max) වෙනකම් ගන්න පුළුවන්. සෙනඟ අඩු වුණාම අමතර අය පැය භාගයක් (keepAlive) බලලා ගෙදර යවනවා. කස්ටමර්ස්ලට වාඩි වෙන්න තියෙන පුටු පේළිය තමයි workQueue එක.
+
+**🖼️ පින්තූරේ:** core, max, keepAlive සහ workQueue එකතු වෙලා «ThreadPoolExecutor» එකක් grows (ලොකු වෙන), shrinks (පොඩි වෙන) සහ queues (පෝලිම් ගැහෙන) විදිහ තීරණය කරන හැටි පෙන්නනවා.
+
+| Setting | කරන දේ |
+|---|---|
+| «core» | දිගටම තියාගන්න thread ගාණ |
+| «max» | උපරිම thread ගාණ |
+| «keepAlive» | අමතර idle thread ඉන්න කාලය |
+| «workQueue» | Task රැඳී ඉන්න queue එක |
+<<13>>
+«ThreadPoolExecutor» එකකට task එද්දී ඒවා භාරගන්නේ නිශ්චිත පිළිවෙළකට. Core threads පිරුණු ගමන් අලුත් threads හැදෙන්නේ නෑ.
+
+**කරන දේ:** මුලින්ම වැඩේ යන්නේ core threads වලට. ඒ ඔක්කොම busy නම් task එක **queue** එකට දානවා. Queue එකත් පිරුණට පස්සේ විතරයි max ගාණට යනකම් extra threads හදන්නේ. Unbounded queue එකක් දැම්මොත් queue එක කවදාවත් පිරෙන්නේ නැති නිසා pool එක core ගාණට වඩා ලොකු වෙන්නේ නෑ.
+
+**සරලව:** බැංකුවක කවුන්ටර් 2ක් (core) තියෙනවා. 2ම busy නම් ඊළඟට එන කෙනාව පුටු පේළියේ (**queue**) වාඩි කරවනවා. පුටු පේළියත් පිරුණොත් විතරයි මැනේජර් අමතර කවුන්ටරයක් (extra thread) අරින්නේ. පුටු පේළිය අනන්තයක් වගේ දිග නම් කවදාවත් අලුත් කවුන්ටරයක් අරින්නේ නෑ.
+
+**🖼️ පින්තූරේ:** Core threads මුලින්ම පිරිලා, ඊළඟට queue එකට ගිහින්, ඊටපස්සේ max වෙනකම් extra threads හැදිලා, අන්තිමට rejection වෙන order එක පියවරෙන් පියවර පෙන්නනවා.
+<<14>>
+«ThreadPoolExecutor» එකට තෝරගන්න work queue එක අනුව task පෝලිම් වෙන විදිහ සහ memory එකට වෙන බලපෑම වෙනස් වෙනවා.
+
+**කරන දේ:** ප්‍රධාන work queue වර්ග 3ක් තියෙනවා:
+- «LinkedBlockingQueue()»: සීමාවක් නැති unbounded queue එකක්; task ගොඩගැහුණොත් memory risk එකක් එනවා.
+- «ArrayBlockingQueue(100)»: සීමාවක් තියෙන bounded queue එකක්; පිරුණම **backpressure** එකක් දෙනවා.
+- «SynchronousQueue»: Capacity එක බිංදුවයි; කෙළින්ම thread එකකට direct hand-off කරනවා (cached pool පාවිච්චි කරන්නේ මේක).
+
+**සරලව:** «LinkedBlockingQueue()» කියන්නේ ඕන තරම් බඩු ගොඩගහන්න පුළුවන් ගබඩාවක් වගේ—හැබැයි පිරුණොත් කඩේ කඩාගෙන වැටෙනවා. «ArrayBlockingQueue(100)» කියන්නේ පුටු 100ක් විතරක් තියෙන waiting area එකක්. «SynchronousQueue» කියන්නේ පුටු මොකුත් නැතුව කෙළින්ම කවුන්ටරේ කෙනාට ෆයිල් එක අතටම දෙනවා වගේ වැඩක්.
+
+**🖼️ පින්තූරේ:** Unbounded queue එක, backpressure තියෙන bounded queue එක, සහ zero-capacity hand-off queue එක කියන work queue තුන පෙන්නනවා.
+
+| Queue | වර්ගය | විශේෂත්වය |
+|---|---|---|
+| «LinkedBlockingQueue()» | Unbounded | Memory risk එකක් ඇත |
+| «ArrayBlockingQueue(100)» | Bounded (100) | **backpressure** ලබා දෙයි |
+| «SynchronousQueue» | Zero capacity | Direct hand-off (cached pool) |
+<<15>>
+Core threads, queue එක සහ rejection එකට වැඩ කරන හැටි පොඩි උදාහරණයකින් බලමු. එකපාර task 200ක් ආවොත් වෙන දේ මෙතන තියෙනවා.
+
+**කරන දේ:** මෙතන core = 3, max = 3, සහ queue එකේ ඉඩ 100යි. Task 200ක් ආවම, මුල් task 1–3 කෙළින්ම thread 3න් run වෙන්න පටන් ගන්නවා. ඊළඟ task 4–103 වෙනකම් 100ක් queue එකේ wait වෙනවා. Max 3 නිසා pool එක ලොකු වෙන්න බෑ, queue එකත් පිරිලා නිසා ඉතුරු task 104–200 වෙනකම් 97ක්ම **rejected** වෙනවා.
+
+**සරලව:** ත්‍රීවීල් 3ක් තියෙන පාර්ක් එකක් හිතන්න. ඒකේ 3 දෙනෙක්ට එකපාර යන්න පුළුවන්, තව 100 දෙනෙක්ට පෝලිමේ ඉන්න ඉඩ තියෙනවා. එකපාර මගීන් 200ක් ආවොත්, මුල් 3 දෙනා වාහන 3න් යනවා, ඊළඟ 100 දෙනා පෝලිමට එකතු වෙනවා. අලුත් වාහන ගේන්නත් බැරි නිසා අන්තිම 97 දෙනාවම හරවලා යවනවා.
+
+**🖼️ පින්තූරේ:** core = max = 3, queue 100 සහ task 200ක් තියෙද්දී 3ක් run වෙන හැටි, 100ක් wait වෙන හැටි, සහ 97ක් rejected වෙන හැටි පෙන්නනවා.

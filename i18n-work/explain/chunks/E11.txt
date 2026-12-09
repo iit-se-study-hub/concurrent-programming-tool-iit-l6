@@ -1,0 +1,16 @@
+<<43>>
+[Lesson: Virtual threads in practice: five ways to make them, and when they help]
+[Picture on this card: A platform thread keeps its OS thread for life; virtual threads take turns on a few carriers.]
+A [[platform thread]] keeps its OS thread for its whole life. A [[virtual thread]] borrows a [[carrier thread]] only while it is actually running, so 1,000 virtual threads can take turns on a handful of carriers.
+<<44>>
+[Lesson: Virtual threads in practice: five ways to make them, and when they help]
+[Picture on this card: On blocking I/O a virtual thread unmounts, and its carrier runs another one meanwhile.]
+Sending an HTTP request. Platform thread: sends, then sits **occupied** until the reply comes. Virtual thread: sends, hits blocking I/O, the JVM [[unmounts|unmount]] it, the carrier runs another virtual thread, and when the reply arrives it is scheduled again (maybe on another carrier).
+<<45>>
+[Lesson: Virtual threads in practice: five ways to make them, and when they help]
+[Picture on this card: Lightweight because the JVM keeps their state and they share carriers: scalability, not speed.]
+They are lightweight because their stack and state are kept by the JVM and they share a few carriers, so making one is cheap and millions are possible. The win is **scalability, not raw speed**: CPU-heavy work still needs real cores.
+<<46>>
+[Lesson: Virtual threads in practice: five ways to make them, and when they help]
+[Picture on this card: Five ways to make a virtual thread.]
+Five ways: «Thread.startVirtualThread(r)» · «Thread.ofVirtual().start(r)» · «Thread.ofVirtual().unstarted(r)» then «start()» · «Executors.newVirtualThreadPerTaskExecutor()» · «Thread.ofVirtual().factory()» (a ThreadFactory).

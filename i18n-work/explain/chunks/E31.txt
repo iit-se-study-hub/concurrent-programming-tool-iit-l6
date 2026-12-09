@@ -1,0 +1,16 @@
+<<122>>
+[Lesson: ConcurrentHashMap: a map many threads can share]
+[Picture on this card: Iteration never throws ConcurrentModificationException but may miss changes made mid-loop.]
+Iteration and «forEach» are [[weakly consistent]]: they never throw ConcurrentModificationException, but may or may not show changes made during the loop.
+<<123>>
+[Lesson: ConcurrentHashMap: a map many threads can share]
+Recall question: Two threads each run «map.put("hits", map.get("hits") + 1)» 1,000 times on a ConcurrentHashMap that starts at 0. Is the result always 2,000?
+Answer: **No.** Each call is thread-safe on its own, but get-then-put is two calls, so updates can be lost. Use «map.merge("hits", 1, Integer::sum)».
+<<124>>
+[Lesson: ConcurrentHashMap: a map many threads can share]
+Recall question: Why is CAS called "optimistic" locking?
+Answer: It assumes there is no conflict: read the old value, compute the new one, then swap only if the value is still the old one. If another thread changed it, retry. No thread ever blocks holding a lock.
+<<125>>
+[Lesson: ArrayBlockingQueue vs ConcurrentLinkedQueue]
+[Picture on this card: An unlimited queue fills memory; a bounded one makes the cashier wait: backpressure.]
+Coffee shop: orders arrive faster than baristas can make them. An unlimited queue fills memory; a **bounded** queue makes the cashier wait when the rail is full. That slowing-down is [[backpressure]].

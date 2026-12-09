@@ -1,0 +1,16 @@
+<<73>>
+[Lesson: CyclicBarrier: everyone meets, then all move on]
+[Picture on this card: Parties must match the threads calling await(), and both checked exceptions must be handled.]
+Parties must equal the threads that call «await()»: «new CyclicBarrier(5)» with 4 threads waits forever. «await()» throws two **checked** exceptions, «InterruptedException» and «BrokenBarrierException», so both must be caught or declared.
+<<74>>
+[Lesson: CyclicBarrier: everyone meets, then all move on]
+[Picture on this card: Threads still go on at slightly different times; nobody just gets past early.]
+The barrier doesn't make threads run at exactly the same instant. It only guarantees nobody gets **past** that point until all parties have reached it.
+<<75>>
+[Lesson: CyclicBarrier: everyone meets, then all move on]
+[Picture on this card: Everything before await() happens-before the code after it in the other threads.]
+Memory guarantee: everything a thread did before «await()» [[happens-before]] the barrier action and before the code after «await()» in the other threads. So results written in Round 1 are visible to everyone in Round 2.
+<<76>>
+[Lesson: CyclicBarrier: everyone meets, then all move on]
+[Picture on this card: Latch: others wait, one-shot. Barrier: the same threads wait for each other, reusable.]
+Latch vs barrier. Latch: workers count down and carry on; **other** threads wait; one-shot. Barrier: the **same** threads wait for each other; reusable; can run an action each round.

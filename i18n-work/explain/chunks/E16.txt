@@ -1,0 +1,12 @@
+<<62>>
+[Lesson: CountDownLatch: wait until N things have happened]
+[Picture on this card: Two uses: wait for N workers, or a latch of 1 as a starting gun.]
+Two classic uses. **Wait for N workers**: main creates a latch of N, each worker counts down when done, and main calls «await()». **Starting gun**: a latch of **1**; every runner thread calls «await()», then one "official" thread calls «countDown()» once and they all start at the same moment. The notes' example (N9-17) uses both: «readyLatch(5)» so the official knows all 5 runners are ready, then «startLatch(1)» to fire the start.
+<<63>>
+[Lesson: CountDownLatch: wait until N things have happened]
+[Picture on this card: ManagerApproval: three employees count down; the manager approves only after all three.]
+Each of the three employee threads sleeps 1 s (doing its review) and then calls «countDown()». A separate Manager thread calls «await()» and prints "Approved the project" only after all three have counted down. «OrderDispatch.java» is the same idea: the order ships only after the stock, payment and location checks have each counted down.
+<<64>>
+[Lesson: CountDownLatch: wait until N things have happened]
+[Picture on this card: join() waits for a thread to end; a latch waits for an event.]
+Why not just «join()»? «join()» waits for a **thread to end**. A latch waits for an **event**: a worker can count down and keep running afterwards, several threads can wait on the same latch, and it works with executors, where you never hold the Thread objects and pool threads never end.

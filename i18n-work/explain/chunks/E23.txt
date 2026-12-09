@@ -1,0 +1,16 @@
+<<89>>
+[Lesson: Phaser: a reusable barrier where threads can join and leave]
+[Picture on this card: GroupProject: four students, then Student 1 leaves and three finish the presentation.]
+All four students collect data and prepare slides, calling «arriveAndAwaitAdvance()» after each stage so nobody moves on early. Then Student 1 leaves the group with «arriveAndDeregister()». The other three give the presentation and deregister too, which brings the parties to 0 and terminates the phaser.
+<<90>>
+[Lesson: Phaser: a reusable barrier where threads can join and leave]
+Recall question: «Phaser p = new Phaser(1); p.arriveAndDeregister(); System.out.println(p.isTerminated());» What is printed?
+Answer: **true**. The only party arrived and left, so registered parties became 0; the default «onAdvance» returns true and the phaser terminates.
+<<91>>
+[Lesson: Phaser: a reusable barrier where threads can join and leave]
+Recall question: When would you choose a Phaser over a CyclicBarrier?
+Answer: When the number of threads **changes** between stages (workers join after phase 1 or leave after phase 2), or you want explicit phase numbers and control over when it terminates. For a fixed group, a CyclicBarrier is simpler.
+<<92>>
+[Lesson: Exchanger: two threads swap objects]
+[Picture on this card: Two children meet and swap cards; the first one there waits for the other.]
+Two children swapping trading cards at the playground: whoever gets there first waits; when both are there they swap; each goes home with the other's card. That's an [[Exchanger|exchanger]].

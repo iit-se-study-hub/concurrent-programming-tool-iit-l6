@@ -1,0 +1,46 @@
+<<16>>
+Thread pool එකේ ඉන්න හැම thread එකක්ම busy වෙලා, queue එකත් පිරිලා තියෙන වෙලාවක අලුත් task එකක් ආවොත් මොකද කරන්නේ කියන එක තමයි rejection policies වලින් තීරණය කරන්නේ.
+
+**කරන දේ:** Queue එක full වෙලා max threads ඔක්කොම busy වුණාම, «ThreadPoolExecutor» එක මේ policies හතරෙන් එකක් පාවිච්චි කරනවා:
+- «AbortPolicy»: මේක තමයි default policy එක. කෙලින්ම «RejectedExecutionException» එකක් throw කරලා task එක reject කරනවා.
+- «CallerRunsPolicy»: Task එක submit කරපු thread එකටම ඒක run කරන්න දෙනවා. එතකොට අලුත් tasks එවන වේගය ඉබේම අඩු වෙනවා (throttling).
+- «DiscardPolicy»: කිසිම සද්දයක් නැතුව අලුත් task එක අතෑරලා දානවා (silently drops).
+- «DiscardOldestPolicy»: Queue එකේ වැඩිම වෙලාවක් බලන් ඉන්න පරණම task එක අයින් කරලා, අලුත් එකට ඉඩ හදලා ආයේ try කරනවා.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ queue එක පිරිලා හැම thread එකක්ම busy වෙච්ච වෙලාවක, අලුතින් එන task එකට මුහුණ දෙන විදි හතරක් විදිහට මේ rejection policies හතරයි.
+
+**සරලව:** හිතන්න කඩේක කෝකියෝ ඔක්කොම busy, වාඩි වෙන්න තියෙන පුටු ඔක්කොමත් පිරිලා. අලුත් customer කෙනෙක් ආවම «AbortPolicy» වගේ නම් කෙලින්ම "බෑ" කියලා හරවලා යවනවා. «CallerRunsPolicy» නම් order එක ගෙනාපු කෙනාටම උයන්න දෙනවා. «DiscardPolicy» නම් දැක්කේ නෑ වගේ ඉන්නවා. «DiscardOldestPolicy» නම් පෝලිමේ මුලින්ම වාඩි වෙලා හිටපු කෙනාව නැගිට්ටවලා අලුත් කෙනාට ඉඩ දෙනවා.
+
+| Policy | වෙන දේ |
+|---|---|
+| «AbortPolicy» | «RejectedExecutionException» throw කරනවා |
+| «CallerRunsPolicy» | Submit කරපු thread එකම task එක run කරනවා |
+| «DiscardPolicy» | සද්ද නැතුව task එක අතෑරලා දානවා |
+| «DiscardOldestPolicy» | Queue එකේ පරණම task එක අයින් කරලා retry කරනවා |
+
+<<17>>
+Thread pool එකක් ඇතුළේ අලුතින් හැදෙන threads වලට අපිට ඕන විදිහට නමක්, priority එකක් වගේ දේවල් set කරන්න පුළුවන් ක්‍රමය තමයි custom thread factory එකක් කියන්නේ.
+
+**කරන දේ:** Custom «ThreadFactory» එකකින් තීරණය කරන්නේ pool threads හැදෙන විදිහයි—ඒ කියන්නේ thread එකේ name එක, priority එක, සහ daemon flag එක. ඔයාගේ Week 7 «CustomThreadFactory» එකෙන් හදන හැම thread එකකටම "Worker Thread" කියන නමයි, «MAX_PRIORITY» එකයි දෙනවා.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ «CustomThreadFactory» එක හරහා pool එකේ හැදෙන හැම thread එකකටම "Worker Thread" කියන නම ලැබිලා, «MAX_PRIORITY» එක්ක නිර්මාණය වෙන විදිහයි.
+
+**සරලව:** හරියට අලුත් security company එකකට ගන්න හැම guard කෙනෙක්ටම එකම uniform එකයි, "Worker Thread" කියලා ගහපු badge එකයි, ඉහළම level එකේ අවසරයයි (priority) දීලා වැඩට දානවා වගේ. එතකොට පස්සේ ප්‍රශ්නයක් ආවොත් badge එක බලපු ගමන් කවුද මේ කියලා අඳුරගන්න ලේසියි.
+
+<<18>>
+සාමාන්‍යයෙන් thread pool එකක core threads හැදෙන්නේ tasks එන්න පටන් ගත්තම වුණත්, ඊට කලින්ම ඒ threads ටික හදලා ready කරලා තියන්න පුළුවන් method එකක් තියෙනවා.
+
+**කරන දේ:** «prestartAllCoreThreads()» call කළාම, පළවෙනි tasks එනකම් බලන් ඉන්නේ නැතුව කෙලින්ම core threads ඔක්කොම එකපාර හදනවා. විශේෂයෙන්ම tasks කෙලින්ම queue එකට දාන වෙලාවට (Tutorial 8) මේක ගොඩක් ප්‍රයෝජනවත්.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ පළවෙනි tasks එනකම් ඉන්නේ නැතුව, «prestartAllCoreThreads()» මගින් core threads ටික කෙලින්ම (straight away) හැදිලා ready වෙන විදිහයි.
+
+**සරලව:** හිතන්න කඩේ උදේ 8ට අරිනකොටම කෝකියෝ ටික කුස්සියට ඇවිත් ලිප් පත්තු කරගෙන ready වෙලා ඉන්නවා වගේ. පළවෙනි customer ආවට පස්සේ කෝකියන්ට call කරලා ගෙන්න ගන්න ගියොත් වෙලා යනවනේ—ඒ වෙනුවට කලින්ම ready වෙලා ඉන්න එක තමයි මේ කරන්නේ.
+
+<<19>>
+Core threads, queue එක, සහ extra threads එකතු වෙලා pool එකකට දරාගන්න පුළුවන් උපරිම tasks ගාණ හැදෙන විදිහයි, ඒ සීමාව පැන්නම වෙන දේයි තමයි මේ උදාහරණෙන් පෙන්නන්නේ.
+
+**කරන දේ:** මේ pool එකට එකපාර උපරිම orders 9ක් විතරයි තියාගන්න පුළුවන්: core threads 2කේ orders 2යි, queue එකේ orders 5යි, ඊටපස්සේ queue එක full වුණාම pool එකෙන් හදන extra threads 2කේ තව orders 2යි. 10 වෙනි order එක ආවම, policy එකෙන් කරන්නේ queue එකේ තාම බලන් ඉන්න **පරණම** order එක අයින් කරලා, අලුත් order එකට ඉඩ හදලා දෙන එකයි.
+
+**🖼️ පින්තූරේ:** පින්තූරේ මේක පෙන්නන්නේ core desks 2ක්, extra desks 2ක් සහ orders 5ක් දාන්න පුළුවන් tray එකක් විදිහටයි; ඒ සීමාව පැන්නම tray එකේ තියෙන පරණම order එක විසි කරලා දානවා.
+
+**සරලව:** පින්තූරේ විදිහටම හිතන්න—ඔෆිස් එකක permanent desks 2ක් (core threads) තියෙනවා, ලියුම් 5ක් දාන්න පුළුවන් tray එකක් (queue) තියෙනවා, tray එක පිරුණම විතරක් අරින extra desks 2ක් තියෙනවා. ඔක්කොම 9 දෙනෙක්ගේ වැඩ ගත්තට පස්සේ 10 වෙනි කෙනා ආවොත්, tray එකේ මුලින්ම දාපු පරණම ලියුම විසි කරලා අලුත් එක දාගන්නවා.

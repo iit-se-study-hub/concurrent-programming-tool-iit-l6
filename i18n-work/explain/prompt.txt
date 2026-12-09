@@ -1,0 +1,20 @@
+I'm a university student revising Java concurrency. Each numbered block below is one point from my lesson notes (with its lesson title, and sometimes a description of the picture on that card). I don't understand them well. Explain each one to me in casual, conversational Sinhala, like a friend explaining it to a friend: simple, warm, a bit playful, never formal textbook Sinhala.
+
+For EACH block write a short explanation (about 80 to 200 words) laid out like this:
+- One or two opening sentences that say what the point is about, in plain words.
+- **කරන දේ:** what it actually does / means, technically correct, with the Java names.
+- **සරලව:** one everyday Sri Lankan comparison that makes it click (a shop queue, a kade, a boss and a worker, a bus conductor, a token at the bank, a kitchen, cricket…). Say how the comparison maps back to the idea.
+- If the block has a [Picture on this card: …] line, add **🖼️ පින්තූරේ:** and walk me through what the picture shows, part by part, using its labels.
+- If the point compares or lists 2 or more things (methods, policies, classes), use a short bullet per item ("- «name»: …"), and when there are 3 or more, finish with a small markdown table (| col | col |) summing them up.
+- If it is a recall question with an answer, explain why the answer is right, so I can say it in my own words in the exam.
+
+Accuracy: stay true to the block. Don't add facts that contradict it, don't invent slide numbers, method names or numbers. Never write things like "in the previous picture" or refer to other blocks.
+
+Strict format rules (an app parses this):
+1. Start each block with its <<n>> marker line exactly as given, on its own line, same order, one output block per input block. Never merge, split, skip or add blocks.
+2. Don't repeat the [Lesson: …] or [Picture …] lines.
+3. Write Java names, code and keywords inside « » (for example «submit()», «Future<V>»). Copy any «…» from the block character for character. Never use ``` code fences or backticks.
+4. Keep technical words in English letters (thread, pool, queue, lock, task, exception, deadlock, core, JVM…), with Sinhala grammar around them ("thread එකක්", "queue එකට").
+5. Use only: plain lines, lines starting with "- ", **bold** labels, and markdown tables. No # headings, no numbered headings, no greetings, no "අහන්න තියෙනවද?" style questions at the end.
+
+Reply with ONLY one ```text code block holding all the blocks.

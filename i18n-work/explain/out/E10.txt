@@ -1,0 +1,35 @@
+<<38>>
+Virtual thread එකක් carrier thread එකකට හිරවෙන pinning කියන ප්‍රශ්නය ගැනයි මේ point එකෙන් කියන්නේ.
+**කරන දේ:** සාමාන්‍යයෙන් virtual thread එකක් block වුණාම එයා carrier thread එකෙන් unmount වෙලා වෙන virtual thread එකකට ඉඩ දෙනවා. හැබැයි «synchronized» block එකක් ඇතුළේ හෝ native code එකකදී virtual thread එකක් block වුණොත්, එයාට unmount වෙන්න බැරි වෙලා carrier එක අල්ලගෙන ඉන්නවා. ඒ නිසා දිගු blocking work වලදී «ReentrantLock» පාවිච්චි කරන එක තමයි හොඳම.
+- «synchronized»: ඇතුළේ block වුණොත් virtual thread එක pin වෙලා carrier එක හිර කරනවා.
+- «ReentrantLock»: pin වෙන්නේ නැතුව virtual thread එකට carrier එකෙන් unmount වෙන්න ඉඩ දෙනවා.
+**සරලව:** Kade ක waiter කෙනෙක් (carrier) customer කෙනෙක්ගේ (virtual thread) order එක අරන් කෑම හැදෙනකම් වෙන table එකකට යනවා වගේ. හැබැයි customer කෙනෙක් waiter ගේ අතින් අල්ලගෙන («synchronized») කෑම එනකම් හිටියොත් waiter ට හෙල්ලෙන්නවත් බෑ. «ReentrantLock» කියන්නේ අත අල්ලගන්නේ නැතුව ටෝකන් එකක් දීලා waiter ව නිදහස් කරනවා වගේ වැඩක්.
+**🖼️ පින්තූරේ:** මේ පින්තූරේ පෙන්නන්නේ «synchronized» ඇතුළේ wait වෙන virtual thread එකක් pinned වෙලා, එයාගේ carrier එක අතාරින්නේ නැතුව තදින් අල්ලගෙන ඉන්න විදියයි.
+<<39>>
+Virtual threads පාවිච්චි කරද්දී අනිවාර්යයෙන්ම මතක තියාගන්න ඕන golden rules තුනක් ගැනයි මේ කියන්නේ.
+**කරන දේ:** පරණ platform threads වගේ virtual threads හදන්න ලොකු වියදමක් යන්නේ නැති නිසා ඒවා thread pool එකකට දාන්න එපා; එක task එකකට එක virtual thread එක ගානේ හදන්න. මිලියන ගානක් threads හැදෙන්න පුළුවන් නිසා «ThreadLocal» පාවිච්චිය සීමා කරන්න, ඒ වගේම production එකේදී pinning වෙනවද කියලා බලන් ඉන්න.
+- Thread pooling: virtual threads හරිම cheap නිසා pool නොකර task එකකට එකක් හදන්න.
+- «ThreadLocal»: thread ගොඩක් හැදෙද්දී memory වැඩිපුර යන නිසා පාවිච්චිය අඩු කරන්න.
+- Pinning: production එකේදී carrier threads හිරවෙන තැන් ගැන සැලකිලිමත් වෙන්න.
+**සරලව:** දන්සලක දෙන paper cups වගේ—හරිම ලාභ නිසා හෝද හෝදා pool එකක තියාගන්න ඕන නෑ, කෙනෙක්ට එක cup එක ගානේ දෙනවා. හැබැයි හැම cup එකකටම බර ස්ටිකර් («ThreadLocal») අලවන්න ගියොත් පාඩුයි, පෝලිම හිරවෙන තැන් (pinning) ගැනත් බලන් ඉන්න ඕන.
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ virtual threads pool කරන්න එපා, «ThreadLocals» අඩුවෙන් පාවිච්චි කරන්න, pinning ගැන බලන් ඉන්න කියන මතක් කිරීම් තුනයි.
+| Rule | හේතුව |
+|---|---|
+| Pool කරන්න එපා | හදන්න cheap නිසා task එකට එකක් ඇති |
+| «ThreadLocal» අඩු කරන්න | Thread ගොඩකට data තියාගද්දී memory යනවා |
+| Pinning බලන්න | Production එකේ carrier threads හිරවෙන්න පුළුවන් |
+<<40>>
+Virtual threads පාවිච්චි කළත් «join()» method එක අමතක කරන්න බැරි ඇයි කියලයි මේ point එකෙන් කියන්නේ.
+**කරන දේ:** හැම virtual thread එකක්ම හැමවෙලේම daemon thread එකක්. ඒ කියන්නේ «main» thread එක ඉවර වුණොත්, background එකේ run වෙන virtual thread එක ඉවර වෙනකම් JVM එක බලන් ඉන්නේ නැතුව නතර වෙනවා. ඒ නිසා «vt.start(); vt.join();» කියලා දැම්මම, virtual thread එක වැඩේ ඉවර කරනකම් «main» thread එක wait කරලා, ඊට පස්සේ තමයි results print කරන්නේ.
+**සරලව:** හිතන්න අම්මා («main») තේ හදන්න සීනි ගේන්න මල්ලිව (virtual thread) කඩේ යවනවා. මල්ලි හරියට daemon thread එකක් වගේ—අම්මා කුස්සිය වහලා ගියොත් වැඩේ එතනින්ම ඉවරයි. ඒ නිසා අම්මා මල්ලි සීනි අරන් එනකම් බලන් ඉඳලා («join()») තමයි තේ එක හදන්නේ (results print කරන්නේ).
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ «join()» නිසා «main» thread එක results print කරන්න කලින් virtual thread එක ඉවර වෙනකම් wait කරන විදියයි.
+<<41>>
+8 cores පාවිච්චි කරලා දිගටම prime numbers හොයන program එකක් virtual threads වලට මාරු කළොත් වේගවත් වෙයිද කියන exam recall question එකයි මේ.
+**කරන දේ:** උත්තරේ **නෑ**. Prime numbers හොයන එක සම්පූර්ණයෙන්ම CPU-bound වැඩක්—ඒකෙදි network හරි file හරි එනකම් block වෙන්නේ නැතුව CPU එක දිගටම ගණන් හදනවා. Virtual threads වලින් ලැබෙන්නේ block වෙන tasks ගොඩක් එකපාර handle කරන scale එක මිසක් CPU speed එක නෙවෙයි. Exam එකේදී ලියද්දී, "මේක CPU-bound නිසා virtual threads වලින් speed වැඩි වෙන්නේ නෑ; cores 8 ට platform threads 8 ක fixed pool එකක් තමයි හරියන්නේ" කියලා පැහැදිලි කරන්න.
+**සරලව:** කුස්සියේ අල කපන්න ඉන්නේ කෝකියෝ 8 දෙනයි (8 cores) නම්, එතනට waiters ලා 1000 ක් (virtual threads) ගෙනාවට අල කැපෙන වේගය වැඩි වෙන්නේ නෑ. කෝකියෝ 8 දෙනාට (8 platform threads) දිගටම වැඩේ කරන්න දෙන එක තමයි හොඳම.
+<<42>>
+Virtual threads වල "unmounting" කියන්නේ මොකක්ද, සහ ඒක වෙන්න බැරි අවස්ථා මොනවද කියලා අහන exam recall question එකයි මේ.
+**කරන දේ:** Virtual thread එකක් block වුණාම, එයාව carrier thread එකෙන් අයින් කරලා ඒ carrier එකට වෙන virtual thread එකක් run කරන්න දෙන එකටයි unmounting කියන්නේ. හැබැයි virtual thread එක **pinned** වෙලා ඉන්නකොට unmount වෙන්න බෑ. Exam එකේදී "block වුණාම carrier එකෙන් අයින් වෙන එක unmounting, හැබැයි «synchronized» හෝ native call එකක් ඇතුළේ pin වුණොත් ඒක වෙන්න බෑ" කියලා ඔයාගේ වචනෙන් ලියන්න.
+- «synchronized» block/method: ඇතුළේ block වුණොත් thread එක pin වෙලා unmount වීම නවතිනවා.
+- Native call: native code එකක් ඇතුළේදීත් virtual thread එක pin වෙන නිසා unmount වෙන්න බෑ.
+**සරලව:** Bus conductor කෙනෙක් (carrier) passenger කෙනෙක් (virtual thread) මාරු සල්ලි හොයනකම් (blocked) එතන නැවතිලා ඉන්නේ නැතුව වෙන කෙනෙක්ට ticket කඩන්න යනවා වගේ—ඒක තමයි unmounting. හැබැයි passenger conductor ගේ අතින් අල්ලගත්තොත් («synchronized» / native call) conductor ට යන්න බෑ.

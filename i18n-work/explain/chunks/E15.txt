@@ -1,0 +1,16 @@
+<<58>>
+[Lesson: CountDownLatch: wait until N things have happened]
+[Picture on this card: The CountDownLatch API: await() waits for 0, countDown() never blocks.]
+The methods of «CountDownLatch»: · «new CountDownLatch(3)» sets the starting count · «await()» waits until the count is 0 (returns at once if it already is) · «await(5, TimeUnit.SECONDS)» waits at most 5 s and returns **true** if the count reached 0, **false** if time ran out · «countDown()» subtracts one and never waits · «getCount()» reads the current count.
+<<59>>
+[Lesson: CountDownLatch: wait until N things have happened]
+[Picture on this card: The count is fixed, can't go up or below 0, and any thread may count down.]
+Rules of the count: · it is fixed when you create the latch and can never go up · «countDown()» at 0 does nothing (the count never goes negative) · a negative starting count throws «IllegalArgumentException» · **any** thread may count down, and many threads may wait on the same latch.
+<<60>>
+[Lesson: CountDownLatch: wait until N things have happened]
+[Picture on this card: Put countDown() in finally, or a failed worker leaves the waiter stuck forever.]
+Put «countDown()» in a «finally» block. If a worker throws an exception before reaching it, the count never reaches 0 and the waiting thread waits **forever**.
+<<61>>
+[Lesson: CountDownLatch: wait until N things have happened]
+[Picture on this card: A latch of 5 with only 3 workers never opens, and there is no reset().]
+The starting count must equal the number of «countDown()» calls that will happen. «new CountDownLatch(5)» with only 3 workers never opens. There is also no «reset()»: once a latch reaches 0 it stays open, so a second batch needs a new latch (or a «CyclicBarrier», which resets itself).

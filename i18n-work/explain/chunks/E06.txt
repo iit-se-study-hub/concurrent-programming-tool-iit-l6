@@ -1,0 +1,16 @@
+<<20>>
+[Lesson: ThreadPoolExecutor: core, max, queue and rejection]
+Recall question: core 2, max 3, ArrayBlockingQueue(3). Five slow tasks are submitted quickly. Where is each one?
+Answer: Tasks 1–2 start on 2 core threads. Tasks 3–5 fill the queue (3 slots). No extra thread is needed yet. A 6th would create the 3rd thread; a 7th would be rejected.
+<<21>>
+[Lesson: ThreadPoolExecutor: core, max, queue and rejection]
+Recall question: Which rejection policy slows down the producer instead of losing work?
+Answer: «CallerRunsPolicy»: the thread that called «execute/submit» runs the task itself, so it can't submit more until it finishes.
+<<22>>
+[Lesson: Callable, Future, invokeAll and invokeAny]
+[Picture on this card: Runnable returns nothing; Callable<V> returns a value and can throw.]
+«Runnable»: «void run()», no result, can't throw checked exceptions. [[Callable|callable]]«<V>»: «V call() throws Exception», returns a value. Use Callable when you need an answer or want errors reported.
+<<23>>
+[Lesson: Callable, Future, invokeAll and invokeAny]
+[Picture on this card: submit() hands back a Future at once; get() waits for the value.]
+A [[Future|future]] is a handle to a result that isn't ready yet: «get()» blocks until done · «get(5, SECONDS)» waits at most 5 s then throws «TimeoutException» · «isDone()» · «cancel(true)» interrupts if running · «isCancelled()».

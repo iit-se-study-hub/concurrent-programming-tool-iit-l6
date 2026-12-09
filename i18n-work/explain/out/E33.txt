@@ -1,0 +1,50 @@
+<<130>>
+මචං, Java වල ඕනෑම queue එකකට data දාද්දි, ගද්දි, සහ බලද්දි එකම වැඩේ කරන method ජෝඩු තුනක් තියෙනවා. වෙනස තියෙන්නේ queue එක full වුණාම හෝ empty වුණාම ඒවා හැසිරෙන විදිහෙයි.
+
+**කරන දේ:** හැම operation එකකටම special value එකක් return කරන safe method එකකුයි, ප්‍රශ්නයක් ආවොත් exception එකක් throw කරන method එකකුයි තියෙනවා.
+- «offer» / «add»: queue එකට item එකක් දානවා. Bounded queue එකක් full නම් «offer» special value එකක් return කරනවා, «add» exception එකක් throw කරනවා.
+- «poll» / «remove»: ඉස්සරහම item එක එළියට ගන්නවා. Empty නම් «poll» special value එකක් දෙනවා, «remove» exception එකක් throw කරනවා.
+- «peek» / «element»: item එක අයින් නොකර බලනවා විතරයි. Empty නම් «peek» special value එකක් දෙනවා, «element» exception එකක් throw කරනවා.
+
+**සරලව:** හිතන්න බැංකුවක token machine එකක් ගැන. කොළ ඉවර වුණාම මැෂින් එක "කොළ ඉවරයි" කියලා සාමාන්‍ය message එකක් පෙන්නනවා නම් ඒක «offer»/«poll»/«peek» වගේ. හැබැයි කොළ ඉවර වුණ ගමන් මැෂින් එක කෑගහලා alarm එකක් වදිනවා නම් ඒක «add»/«remove»/«element» වගේ.
+
+**🖼️ පින්තූරේ:** මේකේ පැහැදිලිවම කණ්ඩායම් දෙකක් පෙන්නනවා. «offer», «poll», «peek» කියන තුන special value එකක් return කරන බවත්, «add», «remove», «element» කියන තුන exception එකක් throw කරන බවත් තමයි ඒකෙන් කියන්නේ.
+
+| වැඩේ | Special Value දෙන එක | Exception Throw කරන එක |
+| :--- | :--- | :--- |
+| දානවා | «offer» | «add» |
+| ගන්නවා | «poll» | «remove» |
+| බලනවා | «peek» | «element» |
+
+<<131>>
+මේ දෙකම concurrent queue වර්ග දෙකක් වුණාට, මේවා වැඩ කරන විදිහ සම්පූර්ණයෙන්ම වෙනස්. එකක් සීමාවක් දාලා threads නවත්තගෙන වැඩ කරනවා, අනික කිසිම බාධාවක් නැතුව උපරිම වේගෙන් දුවනවා.
+
+**කරන දේ:**
+- «ArrayBlockingQueue»: මේක bounded queue එකක්, ඒ කියන්නේ size එකට limit එකක් තියෙනවා. ඇතුළේ තියෙන්නේ lock එකක් එක්ක වැඩ කරන array එකක්. Queue එක full හෝ empty වුණාම threads වලට wait කරන්න වෙනවා, ඒ නිසා හොඳ backpressure එකක් ලැබෙනවා. Rate එක limit කරන්න ඕන වෙලාවට මේක සුපිරි.
+- «ConcurrentLinkedQueue»: මේකට size limit එකක් නෑ. ඇතුළේ තියෙන්නේ lock එකක් නැති linked nodes ටිකක්. මේකේ threads කවදාවත් wait වෙන්නේ නෑ, ඒ නිසා backpressure එකක් නෑ. හැබැයි highest throughput එකක් ගන්න ඕන නම් හොඳම මේකයි.
+
+**සරලව:** «ArrayBlockingQueue» කියන්නේ පුටු 10ක් විතරක් තියෙන පොඩි කඩයක් වගේ; 10 පිරුණොත් අනිත් අයට එළියේ ඉන්න වෙනවා (backpressure). «ConcurrentLinkedQueue» කියන්නේ ඉඩ ඉවර වෙන්නේ නැති ලොකු පිට්ටනියක් වගේ; කවුරුත් නවතින්නේ නැතුව දිගටම ඇතුළට යනවා.
+
+**🖼️ පින්තූරේ:** පින්තූරෙන් කෙළින්ම පෙන්නන්නේ මේ දෙකේ ප්‍රධාන වෙනසයි. «ArrayBlockingQueue» එක සීමා දාලා threads block කරන බවත්, «ConcurrentLinkedQueue» එක කවදාවත් block නොකර maximum throughput එකක් දෙන බවත් ඒකේ තියෙනවා.
+
+<<132>>
+මෙතන කියන්නේ bounded queue එකක් එක්ක virtual thread එකක් එකතු වුණාම කොච්චර ලස්සනට resources ඉතුරු වෙනවද කියන එකයි.
+
+**කරන දේ:**
+- «put()»: Orders ගන්න operators ලා මේ method එකෙන් queue එකට orders දානවා. Queue එකේ orders 20ක් පිරිලා නම්, ඉඩ හැදෙනකම් operator thread එක wait වෙනවා.
+- «take()»: Kitchen එක දුවන්නේ virtual thread එකක loop එකකින්. Queue එකේ orders නැත්නම් «take()» එක wait වෙනවා. Virtual thread එකක් නිසා මේ waiting එක හරිම ලාබයි; ඒක carrier thread එකෙන් unmount වෙලා, අලුත් order එකක් එනකම් carrier එක වෙන වැඩකට නිදහස් කරනවා.
+
+**සරලව:** හිතන්න pizza කඩේක orders 20ක් තියන්න පුළුවන් රාක්කයක් තියෙනවා කියලා. රාක්කේ පිරුණොත් order ගන්න කෙනාට පොඩ්ඩක් නවතින්න වෙනවා. හැබැයි කුස්සියේ ඉන්න කෝකියා (virtual thread) order නැති වෙලාවට නිකන් පුටුවක් බදාගෙන ඉන්නේ නැතුව (unmount වෙලා), වෙන වැඩක් කරන්න ඒ ඉඩ (carrier) නිදහස් කරනවා.
+
+**🖼️ පින්තූරේ:** PizzaDelivery system එකේ ගලායාම මේකේ පෙන්නනවා. Operators ලා 20ක queue එකකට «put()» කරන විදිහත්, virtual-thread kitchen එක ඒ queue එකෙන් orders «take()» කරලා ගන්න විදිහත් පින්තූරේ තියෙනවා.
+
+<<133>>
+ඔයා «ThreadPoolExecutor» එකකට දෙන work queue එක අනුව තමයි pool එකේ අමතර threads හැදෙනවද නැද්ද කියලා තීරණය වෙන්නේ.
+
+**කරන දේ:** Core threads ටික busy වුණාම අලුත් tasks ඉස්සෙල්ලාම යන්නේ work queue එකට.
+- «ArrayBlockingQueue»: මේක bounded queue එකක් නිසා ඉක්මනට පිරෙනවා. Queue එක පිරුණට පස්සේ pool එකට සිද්ධ වෙනවා max size එක වෙනකම් අලුත් threads හදන්න. ඊටත් වඩා tasks ආවොත් ඒවා reject කරනවා.
+- «LinkedBlockingQueue»: මේක unbounded නිසා කවදාවත් පිරෙන්නේ නෑ. Tasks ඔක්කොම queue එකේ එකතු වෙන නිසා අමතර threads හැදෙන්නේ නෑ, ඒ නිසා max size එක කවදාවත් පාවිච්චි වෙන්නේ නෑ.
+
+**සරලව:** හිතන්න කඩේක ස්ථිර වැඩකරුවෝ (core threads) දෙන්නෙක් ඉන්නවා කියලා. පෝලිමේ (queue) ඉන්න පුළුවන් 5 දෙනෙකුට විතරක් නම්, 5 පිරුණ ගමන් මුදලාලි අමතර වැඩකරුවෝ (max threads) ගන්නවා. හැබැයි පෝලිමට සීමාවක් නැත්නම්, මිනිස්සු කොච්චර ආවත් පෝලිම දිග් වෙනවා විතරයි, අමතර වැඩකරුවෝ ගන්නේ නෑ.
+
+**🖼️ පින්තූරේ:** Bounded work queue එකක් පාවිච්චි කළාම thread pool එක max සීමාවටම වර්ධනය වෙන්න ඉඩ දෙන බවත්, unbounded queue එකක් දැම්මොත් pool එක කවදාවත් max වෙනකම් ලොකු නොවෙන බවත් මේ රූපයෙන් පෙන්නනවා.

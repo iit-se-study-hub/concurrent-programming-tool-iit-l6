@@ -1,0 +1,16 @@
+<<54>>
+[Lesson: Virtual threads in practice: five ways to make them, and when they help]
+Recall question: Tutorial 9 Q4(a): checking 200 orders against a slow delivery API, or resizing 200 photos in memory. Which fits virtual threads better, and what limits each?
+Answer: The **API checks**: they spend most of their time waiting, so virtual threads let them all wait together; the limit is the service (and any semaphore). Photo resizing is **CPU-bound**: it is limited by the number of cores, and virtual threads add nothing.
+<<55>>
+[Lesson: Virtual threads in practice: five ways to make them, and when they help]
+Recall question: Tutorial 9 Q4(c–d): the delivery provider now allows 5 calls at once. What do you change?
+Answer: Change the semaphore to «new Semaphore(5)». Keep one virtual thread per task: the number of threads was never the limit, the permits are.
+<<56>>
+[Lesson: CountDownLatch: wait until N things have happened]
+[Picture on this card: The bus leaves when the count of students still to come reaches 0.]
+A teacher needs all 5 students on board before the school bus can leave. They start a counter at 5; each arriving student takes one off; the teacher waits until it reads 0. Java's version of that counter is a [[CountDownLatch|countdownlatch]].
+<<57>>
+[Lesson: CountDownLatch: wait until N things have happened]
+[Picture on this card: Three countDown() calls take the count from 3 to 0, and every waiter is released together.]
+Picture a latch made with a count of 3, and three threads already waiting in «await()». Worker A calls «countDown()» and the count goes to 2, B makes it 1, C makes it 0. At 0, **all** the waiting threads are released together.

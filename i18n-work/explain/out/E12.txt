@@ -1,0 +1,36 @@
+<<47>>
+Virtual thread හදන විදි 5න් කොයි ඒවද හැදුව ගමන්ම දුවන්න පටන් ගන්නේ, කොයි ඒවද නිකන් හදලා විතරක් තියාගන්නේ කියන එකයි මේකෙන් අහන්නේ. Exam එකේදි මේක අහන්න පුළුවන් නිසා ඒ ටික වෙන් කරලා මතක තියාගන්න එක ගොඩක් වටිනවා.
+**කරන දේ:** ඔයා «startVirtualThread» හරි «ofVirtual().start» හරි පාවිච්චි කළොත් thread එක හැදෙන ගමන්ම run වෙන්න පටන් ගන්නවා. ඒත් «unstarted» සහ «factory().newThread» වලින් වෙන්නේ thread object එක create වෙන එක විතරයි, පස්සේ start කරනකම් ඒක දුවන්නේ නෑ. Per-task executor එකේදි නම් «submit» කරන හැම සැරේම අලුත් virtual thread එකක් start වෙනවා. Thread එක start වෙන්න කලින් «name(...)» දාන්න ඕන නම් «ofVirtual()» builder එකම පාවිච්චි කරන්න ඕනේ.
+- «startVirtualThread»: Thread එක හදලා එවෙලේම run කරනවා.
+- «ofVirtual().start»: Builder එකෙන් නම වගේ දේවල් set කරලා එවෙලේම start කරනවා.
+- «unstarted»: Thread එක හදලා තියාගන්නවා විතරයි, run වෙන්නේ නෑ.
+- «factory().newThread»: Factory එකෙන් thread එක create කරනවා විතරයි.
+- «submit»: Executor එකට task එකක් දෙන හැම වෙලේම අලුත් virtual thread එකක් start කරනවා.
+| Method / Way | වෙන්නේ මොකක්ද? |
+|---|---|
+| «startVirtualThread» | Create + එවෙලේම Start |
+| «ofVirtual().start» | Create (name දාන්න පුළුවන්) + Start |
+| «unstarted» | Create විතරයි |
+| «factory().newThread» | Create විතරයි |
+| «submit» | Task එකක් දෙන ගානේ අලුත් thread එකක් Start |
+**සරලව:** හිතන්න කඩේක කොත්තු දානවා වගේ. «startVirtualThread» කියන්නේ ඕඩර් එක ආව ගමන් ලිපට දාලා ගහන්න පටන් ගන්නවා වගේ. «unstarted» කියන්නේ රොටි ටික කපලා තියාගෙන ඉන්නවා වගේ, තාම උයන්න පටන් අරන් නෑ.
+**🖼️ පින්තූරේ:** මේ පින්තූරේ පැහැදිලිවම කොටස් දෙකක් පෙන්නනවා. එක පැත්තක «startVirtualThread» සහ «ofVirtual().start» දාපු ගමන් කෙලින්ම start වෙන විදිහත්, අනිත් පැත්තේ «unstarted» සහ factory එකෙන් thread එක create කරන එක විතරක් වෙන විදිහත් label කරලා තියෙනවා.
+<<48>>
+Virtual thread එකක් නිකන්ම හැදුවම ඒකට default නමක් ලැබෙන්නේ නෑ කියන එකයි, හරියට නමක් දාගන්න විදිහයි තමයි මේ කියන්නේ.
+**කරන දේ:** Default විදිහට virtual thread එකක «getName()» call කළාම එන්නේ හිස් string එකක්. «startVirtualThread» වලින් thread එක දුවන්න පටන් ගත්තට පස්සේ «setName()» දැම්මොත්, නම වැටෙන්න කලින් print වෙන මුල් lines ටික නමක් නැතුව print වෙන්න පුළුවන්. ඒ නිසා thread එක start වෙන්න කලින් «Thread.ofVirtual().name("VT-1").start(task)» විදිහට builder එකෙන්ම නම දෙන්න ඕනේ.
+- «setName()»: Thread එක start වුණාට පස්සේ දැම්මොත් මුල් output වලට නම නැති වෙන්න පුළුවන්.
+- «Thread.ofVirtual().name("VT-1").start(task)»: Start වෙන්න කලින්ම builder එකෙන් නම set කරන නිසා මුල ඉඳන්ම හරි නම තියෙනවා.
+**සරලව:** හිතන්න බස් එකක කොන්දොස්තර කෙනෙක් බස් එක පිටත් වුණාට පස්සේ බෝඩ් එක ගහනවා වගේ. මුල් හෝල්ට් වල ඉන්න අය දන්නේ නෑ බස් එක කොහෙටද යන්නේ කියලා. බස් එක ස්ටෑන්ඩ් එකෙන් අද්දන්න කලින්ම බෝඩ් එක ගැහුවොත් හැමෝටම හරියට පේනවා.
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ «startVirtualThread» එකට පස්සේ «setName()» දාන එක පරක්කු වැඩියි කියන එකයි. ඒ වෙනුවට builder එක පාවිච්චි කරලා මුලින්ම නම දාන්න ඕන විදිහ label වලින් පැහැදිලි කරලා තියෙනවා.
+<<49>>
+දැන් දුවමින් තියෙන්නේ virtual thread එකක්ද නැත්නම් සාමාන්‍ය platform thread එකක්ද කියලා අඳුරගන්න විදිහ සහ platform thread එකක් builder එකකින් හදන විදිහයි මේ තියෙන්නේ.
+**කරන දේ:** Code එක ඇතුළේ ඕනම තැනකදි «Thread.currentThread().isVirtual()» call කළාම, දැනට run වෙන thread එක virtual නම් true කියලත්, platform thread එකක් නම් false කියලත් return කරනවා. ඒ වගේම virtual thread හදන builder එකට සමාන builder එකක් platform threads වලටත් තියෙනවා, ඒ තමයි «Thread.ofPlatform().name("Platform").start(r)».
+- «Thread.currentThread().isVirtual()»: දැනට run වෙන thread එක virtual ද නැද්ද කියලා check කරලා boolean එකක් දෙනවා.
+- «Thread.ofPlatform().name("Platform").start(r)»: Builder style එකෙන් නමක් දීලා සාමාන්‍ය platform thread එකක් start කරනවා.
+**සරලව:** හිතන්න ඔෆිස් එකක ඉන්නේ ස්ථිර සේවකයෙක්ද (platform thread) නැත්නම් part-time වැඩට ආපු කෙනෙක්ද (virtual thread) කියලා එයාගේ ID card එක බලලා අඳුරගන්නවා වගේ. «isVirtual()» කියන්නේ ඒ ID එක check කරන එකට.
+**🖼️ පින්තූරේ:** පින්තූරේ එක පැත්තකින් දුවන්නේ මොන වර්ගයේ thread එකක්ද කියලා «isVirtual()» වලින් හොයාගන්න විදිහ පෙන්නනවා. අනිත් පැත්තෙන් ඒකට ගැළපෙන විදිහට platform threads හදන්න «ofPlatform()» builder එක තියෙන බව label කරලා තියෙනවා.
+<<50>>
+Virtual threads හැමවෙලේම daemon threads වෙන නිසා, main thread එක ඉවර වුණොත් වැඩේ ඉවර වෙන්න කලින්ම program එක නවතින්න පුළුවන් කියන එකයි මේකෙන් කියන්නේ.
+**කරන දේ:** Java වල හැම virtual thread එකක්ම default විදිහට daemon thread එකක්. ඒ කියන්නේ non-daemon threads ඔක්කොම ඉවර වුණාම JVM එක නවතිනවා. ඔයා main thread එකේදි virtual thread එකට «join()» call කළේ නැත්නම්, virtual thread එකේ task එක ඉවර වෙන්න කලින් main thread එක ඉවර වෙලා JVM එක exit වෙනවා. එතකොට virtual thread එකේ output එක print වෙන්නෙවත් නැතුව නැති වෙලා යනවා.
+**සරලව:** හිතන්න කඩේ මුදලාලි (main thread) කඩේ වහලා යතුර දාලා ගෙදර යනවා, ඇතුළේ වැඩ කර කර හිටපු helper (virtual thread) ගැන බලන්නේ නැතුව. මුදලාලි ගිය ගමන් කඩේ ලයිට් ඕෆ් වෙන නිසා helper ගේ වැඩේ එතනින්ම නවතිනවා. «join()» දානවා කියන්නේ helper වැඩේ ඉවර කරලා එළියට එනකම් මුදලාලි දොර ළඟ බලන් ඉන්නවා වගේ වැඩක්.
+**🖼️ පින්තූරේ:** පින්තූරේ පෙන්නන්නේ virtual threads කියන්නේ daemon threads බවයි. Main thread එක «join()» නොකර ඉවර වුණොත් JVM එක නැවතිලා virtual thread එකේ output එක කවදාවත් පේන්නේ නැති වෙන විදිහ label වලින් පැහැදිලි කරලා තියෙනවා.

@@ -1,0 +1,46 @@
+<<115>>
+«ConcurrentHashMap» එකක් පාවිච්චි කළත්, operations කිහිපයක් වෙන වෙනම call කළොත් updates නැති වෙන්න පුළුවන්. මේක concurrency වලදී හුඟක් අය වරද්දගන්න තැනක්.
+
+**කරන දේ:** «if (!map.containsKey("count")) map.put("count", 0); map.put("count", map.get("count") + 1);» කියන code එකේ check කිරීමයි update කිරීමයි වෙන වෙනම calls විදියටයි වෙන්නේ. «ConcurrentHashMap» එකක් වුණත් calls දෙකක් අතරේ වෙන thread එකකට රිංගන්න පුළුවන් නිසා, threads දෙකම එකපාර 5 කියලා කියවලා දෙන්නම 6 කියලා ලියනවා. මේ check-then-act race condition එක නිසා එක update එකක් නැති වෙනවා (lost update).
+
+**සරලව:** කඩේක පොතේ බඩු ගාණ ලියනවා වගේ. වැඩ කරන දෙන්නෙක් එකම වෙලාවේ පොත බලලා "බනිස් 5ක් තියෙනවා" කියලා දැකලා, දෙන්නම තව එක ගාණේ දාලා පොතේ 6යි කියලා ලිව්වොත් ඇත්තටම බනිස් 7ක් තිබුණට 1ක් අඩුවෙන් ලියවෙන්නේ. මෙතන threads දෙක තමයි වැඩ කරන දෙන්නා, map එක තමයි පොත.
+
+**🖼️ පින්තූරේ:** පින්තූරෙන් පෙන්නන්නේ check-then-act විදියට වෙන වෙනම calls දාද්දි «ConcurrentHashMap» එකක වුණත් updates නැති වෙන හැටි සහ, ඒ වෙනුවට «merge» වගේ එක atomic call එකක් පාවිච්චි කරන එක විසඳුම කියන එකයි.
+
+<<116>>
+Map එකේ value එකක් update කරද්දි පියවර කිහිපයකට නොකර, එකම තනි atomic call එකකින් වැඩේ ඉවර කරන්න පුළුවන් methods හතරක් ගැනයි මේ කියන්නේ.
+
+**කරන දේ:** «ConcurrentHashMap» එකේ check කිරීමයි update කිරීමයි දෙකම තනි step එකක් විදියට කරන්න මේ methods උදව් වෙනවා:
+- «map.merge("count", 1, Integer::sum)»: key එක නැත්නම් 1 දානවා, තියෙනවා නම් පරණ value එකට 1ක් එකතු කරනවා (counters වලට හොඳම මේකයි).
+- «map.putIfAbsent(k, v)»: key එක නැත්නම් විතරක් value එක දාලා «null» return කරනවා, තියෙනවා නම් පරණ value එක return කරනවා.
+- «map.compute(k, (key, v) -> v == null ? 1 : v + 1)»: key එක තිබුණත් නැතත්, දැනට තියෙන value එක අනුව අලුත් value එකක් ගණනය කරලා දානවා.
+- «map.computeIfPresent(k, (key, v) -> v + 1)»: key එක දැනටමත් map එකේ තියෙනවා නම් විතරක් value එක update කරනවා.
+
+**සරලව:** බැංකුවක token machine එකක් වගේ. ඔයා button එක එබුවම number එක check කරලා, එකක් වැඩි කරලා, print කරන ඔක්කොම එකපාර වෙනවා; වෙන කෙනෙක්ට මැද්දට පනින්න බෑ.
+
+**🖼️ පින්තූරේ:** පින්තූරෙන් පෙන්නන්නේ «merge», «putIfAbsent», «compute» සහ «computeIfPresent» කියන methods හතරම හැම update එකක්ම එක තනි atomic call එකක් බවට පත් කරන විදියයි.
+
+| Method | කරන වැඩේ |
+| --- | --- |
+| «merge» | නැත්නම් value දානවා, තියෙනවා නම් එකතු කරනවා |
+| «putIfAbsent» | key එක නැත්නම් විතරක් value එක දානවා |
+| «compute» | තිබුණත් නැතත් අලුත් value එකක් හදනවා |
+| «computeIfPresent» | key එක තියෙනවා නම් විතරක් update කරනවා |
+
+<<117>>
+Java 8+ වල «ConcurrentHashMap» එක ඇතුළතින් හදලා තියෙන්නේ මුළු map එකම lock නොකර, threads ගොඩකට එකපාර වේගයෙන් වැඩ කරන්න පුළුවන් විදියටයි.
+
+**කරන දේ:** මේක buckets array එකක් විදියට තියෙන්නේ, හැම key එකක්ම අදාළ bucket එකකට යනවා. Bucket එකක entries 8ක් හෝ ඊට වැඩි වුණොත් ඒක පොඩි tree එකක් බවට හැරෙනවා, map එක ලොකු වෙද්දි (grows) අනිත් threads උදව් වෙලා buckets copy කරනවා:
+- «Reads»: කිසිම lock එකක් ගන්නේ නැතුව කෙළින්ම data කියවනවා.
+- «Empty bucket write»: හිස් bucket එකකට ලියද්දි lock නොකර «CAS» (වෙන කවුරුත් වෙනස් කරලා නැත්නම් විතරක් set කරන CPU instruction එක) පාවිච්චි කරනවා.
+- «Occupied bucket write»: දැනටමත් entries තියෙන bucket එකකට ලියද්දි lock කරන්නේ ඒ අදාළ bucket එක විතරයි.
+
+**සරලව:** සුපර්මාර්කට් එකක cashier counters ගොඩක් තියෙනවා වගේ. බඩු බලන්න (reads) පෝලිමේ ඉන්න ඕන නෑ. Counter එකක් හිස් නම් කෙළින්ම බඩු තියන්න පුළුවන්, සෙනඟ ඉන්නවා නම් block වෙන්නේ ඒ counter එක විතරයි; මුළු කඩේම වහන්නේ නෑ.
+
+**🖼️ පින්තූරේ:** පින්තූරෙන් පෙන්නන්නේ reads වලට lock එකක් නැති බවත්, හිස් bucket එකකට write කරද්දි «CAS» පාවිච්චි කරන බවත්, entries තියෙන bucket එකකට write කරද්දි lock වෙන්නේ ඒ bucket එකේ head එක විතරයි කියන එකත්.
+
+| ක්‍රියාව | Lock / Mechanism එක |
+| --- | --- |
+| Reads | Lock එකක් නැත |
+| Empty bucket write | «CAS» instruction එක |
+| Occupied bucket write | අදාළ bucket එක විතරක් lock වේ |

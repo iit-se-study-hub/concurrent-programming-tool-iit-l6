@@ -1,0 +1,12 @@
+<<51>>
+[Lesson: Virtual threads in practice: five ways to make them, and when they help]
+[Picture on this card: 24 waits of 250 ms: 6 waves (~1,500 ms) on 4 platform threads, ~250 ms with virtual threads.]
+With a pool of 4 platform threads, only 4 checks wait at a time, so the 24 run in 24 ÷ 4 = **6 waves**: about 1,500 ms. With one virtual thread per task, all 24 wait at the same time: about **250 ms**. (Printing the Futures in the order you submitted them doesn't mean the tasks finished in that order.)
+<<52>>
+[Lesson: Virtual threads in practice: five ways to make them, and when they help]
+[Picture on this card: Semaphore(3) caps the calls: 8 waves (~2,000 ms); with 1 permit, 24 waves (~6,000 ms).]
+Wrap each call in a «Semaphore(3)»: «acquire()» **before** the «try», «release()» in «finally». Now 24 tasks take 24 ÷ 3 = 8 waves (about 2,000 ms); with 1 permit it would be 24 waves (about 6,000 ms). Virtual threads give you as many waiting threads as you like; the [[semaphore]] protects the service from too many calls.
+<<53>>
+[Lesson: Virtual threads in practice: five ways to make them, and when they help]
+[Picture on this card: Don't squeeze virtual threads into a small pool: one per task, and limit the scarce thing.]
+A [[thread pool]] is a way of **reusing** threads; a virtual thread is a **kind** of thread. Don't squeeze virtual threads into a small fixed pool: make one per task, and limit the scarce thing (connections, API calls) with a semaphore.

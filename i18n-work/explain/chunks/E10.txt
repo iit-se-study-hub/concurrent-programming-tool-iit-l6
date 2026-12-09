@@ -1,0 +1,20 @@
+<<38>>
+[Lesson: Virtual threads]
+[Picture on this card: Inside synchronized a waiting virtual thread is pinned and holds its carrier.]
+[[pinning]]: inside «synchronized» (or native code) a blocked virtual thread **can't** unmount, so it holds its carrier. Prefer «ReentrantLock» around long blocking work.
+<<39>>
+[Lesson: Virtual threads]
+[Picture on this card: Don't pool virtual threads, go easy on ThreadLocals, and watch for pinning.]
+Don't pool virtual threads (they're cheap; make one per task), go easy on ThreadLocals, and watch for pinning in production.
+<<40>>
+[Lesson: Virtual threads]
+[Picture on this card: join() makes main wait for the virtual thread before printing the results.]
+«join()» still matters: «vt.start(); vt.join();» makes main wait for the virtual thread before printing results. Virtual threads are always daemon threads.
+<<41>>
+[Lesson: Virtual threads]
+Recall question: A program computes prime numbers flat out on 8 cores. Will switching to virtual threads make it faster?
+Answer: No. The work is CPU-bound; virtual threads add scale for tasks that block, not speed. A fixed pool of about 8 platform threads suits it.
+<<42>>
+[Lesson: Virtual threads]
+Recall question: What does "unmounting" mean, and when can't it happen?
+Answer: A blocked virtual thread is taken off its carrier so the carrier can run another virtual thread. It can't happen while the virtual thread is **pinned**: inside a «synchronized» block/method or a native call.

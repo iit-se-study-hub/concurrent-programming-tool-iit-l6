@@ -1,0 +1,16 @@
+<<5>>
+[Lesson: Thread pools and the Executor framework]
+[Picture on this card: A cached pool makes threads on demand and drops idle ones after 60 s, with no limit.]
+«newCachedThreadPool()» keeps no threads when idle, creates a new one whenever a task finds every thread busy (with no upper limit), and lets a thread die after 60 s with nothing to do. Its queue (a «SynchronousQueue») can't store tasks, only hand them over. Good for many short, bursty tasks; the risk is thousands of threads if tasks are long or arrive fast.
+<<6>>
+[Lesson: Thread pools and the Executor framework]
+[Picture on this card: A single-thread executor runs tasks one at a time, in FIFO order.]
+«newSingleThreadExecutor()»: one thread, tasks run **one at a time in FIFO order**. Good when order matters (bank transactions, logs).
+<<7>>
+[Lesson: Thread pools and the Executor framework]
+[Picture on this card: For a 3 s task: fixed rate starts every 10 s; fixed delay waits 10 s after each run.]
+«newScheduledThreadPool(n)» runs tasks later or repeatedly. It returns a «ScheduledExecutorService» with: · «schedule(task, delay, unit)»: run once after a delay · «scheduleAtFixedRate(task, initial, period, unit)»: a new run starts every period, counted from the **start** of the last run · «scheduleWithFixedDelay(task, initial, delay, unit)»: waits the delay after the **end** of the last run.
+<<8>>
+[Lesson: Thread pools and the Executor framework]
+[Picture on this card: shutdown() finishes the queue; shutdownNow() stops and hands back the waiting tasks.]
+Lifecycle: «shutdown()» stops accepting new tasks but finishes queued ones · «shutdownNow()» interrupts running tasks and returns the unstarted ones · «awaitTermination(30, SECONDS)» waits for it all to end. Forgetting «shutdown()» keeps the JVM alive.

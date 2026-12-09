@@ -1,0 +1,16 @@
+<<118>>
+[Lesson: ConcurrentHashMap: a map many threads can share]
+[Picture on this card: synchronizedMap uses one lock for everything; ConcurrentHashMap lets threads use different buckets at once.]
+Why not «Collections.synchronizedMap» or «Hashtable»? They use **one lock for the whole map**, so every reader and writer queues up. ConcurrentHashMap lets many threads work on different buckets at once ([[fine-grained locking]]).
+<<119>>
+[Lesson: ConcurrentHashMap: a map many threads can share]
+[Picture on this card: A session cache: putIfAbsent detects duplicates, computeIfPresent updates one entry safely.]
+To log in, «UserSession old = sessions.putIfAbsent(userId, s); if (old != null) throw …» adds the session only if none exists, and tells you atomically when there was already one (a duplicate login). To update one session, «sessions.computeIfPresent(userId, (id, s) -> { s.touch(); return s; })» changes that entry while no other thread can change it.
+<<120>>
+[Lesson: ConcurrentHashMap: a map many threads can share]
+[Picture on this card: No null keys or values, and size() is only an estimate while others write.]
+No «null» keys or values (it throws «NullPointerException»): «get()» returning null must mean "absent". And «size()» is only an estimate while other threads are writing.
+<<121>>
+[Lesson: ConcurrentHashMap: a map many threads can share]
+[Picture on this card: compute on a missing key gets null and throws; merge handles the missing key for you.]
+«map.compute("count", (k, v) -> v + 1)» throws a «NullPointerException» the first time, because the key isn't in the map yet so v is null. That's why the notes' example calls «putIfAbsent("count", 0)» first, and why «merge("count", 1, Integer::sum)» is simpler: it handles the missing key for you.

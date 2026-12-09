@@ -1,0 +1,16 @@
+<<85>>
+[Lesson: Phaser: a reusable barrier where threads can join and leave]
+[Picture on this card: Worker C leaves in phase 1, so A and B carry on alone until the phaser ends.]
+Phase 0: all 3 are registered and wait for each other. Phase 1: still 3, but at the end Worker C leaves with «arriveAndDeregister()». Phase 2: only A and B take part; they never wait for C again. After phase 2 both deregister, the registered count falls to 0, and the phaser terminates.
+<<86>>
+[Lesson: Phaser: a reusable barrier where threads can join and leave]
+[Picture on this card: A worker that dies without deregistering leaves the phase stuck; deregister in finally.]
+A registered party that dies without arriving or deregistering leaves the phase **stuck forever**. Put «arriveAndDeregister()» in a «finally» for workers that might fail.
+<<87>>
+[Lesson: Phaser: a reusable barrier where threads can join and leave]
+[Picture on this card: Register before use, never await with no unarrived parties, and arrive() doesn't wait.]
+Register **before** the thread starts using the phaser; starting a thread doesn't register it. «arriveAndAwaitAdvance()» on a phaser with no unarrived parties throws «IllegalStateException». And «arrive()» doesn't wait, so don't use it where you need to synchronise.
+<<88>>
+[Lesson: Phaser: a reusable barrier where threads can join and leave]
+[Picture on this card: A terminated phaser has a negative phase, releases its waiters and can't restart.]
+Once terminated (all deregistered, «forceTermination()», or «onAdvance» returned true): «isTerminated()» is true, «getPhase()» is negative, waiting threads are released, and registering again can't restart it.

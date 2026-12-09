@@ -1,0 +1,20 @@
+<<101>>
+[Lesson: Exchanger: two threads swap objects]
+[Picture on this card: PackageDelivery: the two workers swap Package A and Package B.]
+Each worker calls «exchange()» with its own package and waits for the other. After the swap, each prints the package it received, so Worker 1 prints "Package A" and Worker 2 prints "Package B". (The file writes the raw «new Exchanger()»; «new Exchanger<>()» avoids the compiler's unchecked warning.)
+<<102>>
+[Lesson: Exchanger: two threads swap objects]
+Recall question: Thread A calls «exchanger.exchange(data)» but no other thread ever calls «exchange» on that Exchanger. What happens?
+Answer: A blocks **forever** (until interrupted). With «exchange(data, 3, SECONDS)» it would get a «TimeoutException» after 3 s instead.
+<<103>>
+[Lesson: Exchanger: two threads swap objects]
+Recall question: Five producer threads send orders to two consumer threads. Exchanger or BlockingQueue?
+Answer: **BlockingQueue**. It stores items and supports many producers and consumers with one-way hand-off. Exchanger pairs exactly two threads swapping objects.
+<<104>>
+[Lesson: Choosing the right synchronizer]
+[Picture on this card: Pick the synchronizer by asking what you are waiting for.]
+Ask "what am I waiting for?". A thread to **end**: «join()». A number of **signals**: CountDownLatch. Each other, **every round**: CyclicBarrier. Each other, but the **group changes**: Phaser. **One partner** to swap with: Exchanger.
+<<105>>
+[Lesson: Choosing the right synchronizer]
+[Picture on this card: Semaphore for "no more than k at a time", BlockingQueue for passing items along.]
+Two more from earlier weeks complete the set: "no more than k at a time" is a [[Semaphore|semaphore]], and "pass items from producers to consumers" is a [[BlockingQueue|blockingqueue]].

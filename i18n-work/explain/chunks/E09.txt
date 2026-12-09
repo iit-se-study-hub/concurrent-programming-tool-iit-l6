@@ -1,0 +1,20 @@
+<<33>>
+[Lesson: Virtual threads]
+[Picture on this card: Platform threads map 1:1 to OS threads; many virtual threads share a few carriers.]
+Platform threads: 1:1 with OS threads, big stack (~1–2 MB), hundreds to a few thousand. Virtual threads: many-to-few, tiny (hundreds of bytes to start), **millions** possible.
+<<34>>
+[Lesson: Virtual threads]
+[Picture on this card: A blocked virtual thread unmounts, and another mounts on the same carrier.]
+A virtual thread runs **mounted** on a [[carrier thread]]. When it blocks («sleep», I/O, a BlockingQueue), the JVM **unmounts** it and the carrier serves another one. When ready, it remounts, possibly on a different carrier.
+<<35>>
+[Lesson: Virtual threads]
+[Picture on this card: Four ways to create virtual threads.]
+Create them: «Thread.ofVirtual().start(task)» · «Thread.ofVirtual().name("worker-", 0).start(task)» · «Thread.startVirtualThread(task)» · «Executors.newVirtualThreadPerTaskExecutor()» (one new virtual thread per task).
+<<36>>
+[Lesson: Virtual threads]
+[Picture on this card: try-with-resources shuts the executor down and waits for its tasks at the end of the block.]
+«try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) { … }»: try-with-resources shuts it down and waits for the tasks at the end of the block.
+<<37>>
+[Lesson: Virtual threads]
+[Picture on this card: Virtual threads help waiting work, not CPU-heavy work.]
+Virtual threads don't run code **faster**. They help when tasks spend most time **waiting** (HTTP calls, DB queries, files). For CPU-heavy work, use platform threads / a fixed pool.

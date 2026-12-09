@@ -1,0 +1,16 @@
+<<47>>
+[Lesson: Virtual threads in practice: five ways to make them, and when they help]
+[Picture on this card: startVirtualThread and ofVirtual().start start at once; unstarted and the factory only create.]
+Which start straight away? «startVirtualThread» and «ofVirtual().start» start at once; «unstarted» and «factory().newThread» only **create** the thread; the per-task executor starts one new virtual thread each time you «submit». The builder («ofVirtual()») is the one that lets you set «name(...)» first.
+<<48>>
+[Lesson: Virtual threads in practice: five ways to make them, and when they help]
+[Picture on this card: setName() after startVirtualThread is too late; name it with the builder.]
+Virtual threads have **no name** by default: «getName()» returns an empty string. Because the name is set after the thread has already started, the first lines may print with no name. Set the name before it starts, with the builder: «Thread.ofVirtual().name("VT-1").start(task)».
+<<49>>
+[Lesson: Virtual threads in practice: five ways to make them, and when they help]
+[Picture on this card: isVirtual() tells you which kind is running; ofPlatform() is the matching builder.]
+«Thread.currentThread().isVirtual()» tells you which kind is running. Platform threads have a matching builder: «Thread.ofPlatform().name("Platform").start(r)».
+<<50>>
+[Lesson: Virtual threads in practice: five ways to make them, and when they help]
+[Picture on this card: Virtual threads are daemons: if main ends without join(), their output never appears.]
+Virtual threads are always [[daemon threads|daemon thread]]. If main doesn't «join()» them, the JVM can exit as soon as main ends and their output never appears.

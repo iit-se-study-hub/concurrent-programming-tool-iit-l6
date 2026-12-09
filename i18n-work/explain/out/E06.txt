@@ -1,0 +1,46 @@
+<<20>>
+Thread pool එකකට tasks ගොඩක් එකපාර ආවම ඒවා යන්නේ මොන threads වලටද, queue එකටද කියලා step-by-step හිතලා බලන ප්‍රශ්නයක් මේක.
+
+**කරන දේ:** Exam එකේදී මේ උත්තරේ හරි වෙන්නේ «ThreadPoolExecutor» එකේ task allocation order එක නිසයි. මුලින්ම pool එක බලන්නේ core threads 2 free ද කියලා. ඒ නිසා Task 1 සහ 2 කෙලින්ම core threads 2ට යනවා. Core threads දෙකම busy වුණාම, අලුත් thread එකක් හදන්න කලින් «ArrayBlockingQueue(3)» එකේ තියෙන slots 3 පුරවනවා — ඒකට තමයි Tasks 3, 4, 5 යන්නේ. Queue එක තාම පිරුණා විතරක් නිසා max limit (3) වෙනකම් extra thread එකක් හදන්න ඕන වෙන්නේ නෑ. 6වෙනි task එකක් ආවොත් queue එක full නිසා 3වෙනි thread එක හැදෙනවා; 7වෙනි එකක් ආවොත් threads 3යි queue 3යි ඔක්කොම full නිසා reject වෙනවා.
+
+**සරලව:** පොඩි කොත්තු කඩයක් හිතන්න. ස්ථිර බාස්ලා 2යි (core 2), වාඩි වෙලා ඉන්න පුටු 3යි (queue 3), හදිස්සියට ගෙන්නගන්න පුළුවන් extra බාස් 1යි (max 3). කස්ටමර්ස්ලා 5ක් එකපාර ආවොත්, මුල් 2ට බාස්ලා 2 වැඩ පටන් ගන්නවා. ඊළඟ 3 දෙනා පුටු 3ේ වාඩි වෙනවා. 6වෙනියෙක් ආවොත් විතරයි extra බාස්ව ගෙන්නන්නේ; 7වෙනියෙක් ආවොත් ඉඩ නැති නිසා හරවලා යවනවා.
+
+<<21>>
+Thread pool එකයි queue එකයි දෙකම full වුණාම අලුත් task එකක් drop කරන්නේ නැතුව, task එවන කෙනාවම slow කරන rejection policy එක මොකක්ද කියලයි මේ අහන්නේ.
+
+**කරන දේ:** Exam එකේදී «CallerRunsPolicy» හරි උත්තරේ වෙන්නේ මේකයි: සාමාන්‍යයෙන් pool එක full වුණාම tasks reject වෙලා වැඩේ නැති වෙන්න පුළුවන්. ඒත් «CallerRunsPolicy» දැම්මම, pool එකේ worker thread එකක් වෙනුවට «execute/submit» call කරපු producer thread එකටම ඒ task එක run කරන්න වෙනවා. Producer thread එක ඒ task එක ඉවර කරනකම් busy වෙන නිසා, එයාට තව tasks submit කරන්න බැරි වෙලා ඉබේම slow වෙනවා. ඒ නිසා කිසිම task එකක් නැති වෙන්නෙත් නෑ, system එක overload වෙන්නෙත් නෑ.
+
+**සරලව:** කඩේ මුදලාලි (producer) ඕඩර් ලිය ලිය කුස්සියට (pool) දානවා කියලා හිතන්න. කුස්සියයි පෝලිමයි දෙකම full වුණාම ඕඩර් එක විසි කරන්නේ නැතුව, කෝකියා මුදලාලිට කියනවා "මේ කොත්තුව ඔයාම ගහන්න" කියලා. දැන් මුදලාලි කොත්තුව ගහලා ඉවර වෙනකම් අලුත් ඕඩර් ගන්න බෑ — වැඩෙත් කෙරෙනවා, ඕඩර් එන වේගෙත් අඩු වෙනවා.
+
+<<22>>
+Thread එකකට වැඩක් භාර දෙද්දී අපිට ආපහු උත්තරයක් හරි error report එකක් හරි ඕනෙද නැද්ද කියන එක මත පාවිච්චි කරන interface දෙක ගැනයි මේ කියන්නේ.
+
+**කරන දේ:** Background task එකකින් result එකක් ගන්න ඕන වුණාම හෝ checked exception එකක් throw කරන්න ඕන වුණාම අපි «Runnable» වෙනුවට «Callable<V>» පාවිච්චි කරනවා.
+- «Runnable»: «void run()» method එක තියෙන්නේ; කිසිම result එකක් return කරන්නේ නෑ, checked exceptions throw කරන්නත් බෑ.
+- «Callable<V>»: «V call() throws Exception» method එක තියෙන්නේ; «V» type එකේ value එකක් return කරනවා වගේම exceptions throw කරන්නත් පුළුවන්.
+
+**🖼️ පින්තූරේ:** පින්තූරේ මේ දෙක දෙපැත්තකින් සංසන්දනය කරනවා — එක පැත්තක «Runnable» තියෙනවා, ඒකෙන් කිසිම දෙයක් return වෙන්නේ නෑ කියලා පෙන්නනවා ("returns nothing"). අනිත් පැත්තේ «Callable<V>» තියෙනවා, ඒකෙන් value එකක් ආපහු ලැබෙන බවත් ("returns a value"), ප්‍රශ්නයක් වුණොත් exception එකක් throw කරන්න පුළුවන් බවත් ("can throw") පෙන්නනවා.
+
+**සරලව:** «Runnable» කියන්නේ යාළුවෙක්ට "ගිහින් ෆෝන් එක චාජ් එකට ගහපන්" කියනවා වගේ — එයා ගිහින් ඒක කරනවා, ආපහු ඔයාට කිසිම දෙයක් ගෙනත් දෙන්නේ නෑ. «Callable<V>» කියන්නේ "කඩේට ගිහින් පාන් ගෙඩියක් ගෙනෙන්, පාන් නැත්නම් කියපන්" කියනවා වගේ — එයා පාන් ගෙඩිය (value) ගේනවා, නැත්නම් හේතුව (exception) කියනවා.
+
+<<23>>
+Task එකක් background එකේ run වෙන්න දැම්මම, ඒක ඉවර වුණාම එන result එක පස්සේ ගන්න අපිට ලැබෙන token එක තමයි «Future».
+
+**කරන දේ:** «Future» කියන්නේ තාම ready නැති result එකක් අල්ලගෙන ඉන්න handle එකක්, ඒකෙන් task එකේ තත්ත්වය බලන්න, cancel කරන්න සහ result එක ගන්න පුළුවන්.
+- «get()»: වැඩේ ඉවර වෙනකම් thread එක block වෙලා ඉඳලා result එක ගන්නවා.
+- «get(5, SECONDS)»: උපරිම තත්පර 5ක් බලන් ඉඳලා result එක ආවේ නැත්නම් «TimeoutException» එකක් throw කරනවා.
+- «isDone()»: task එක ඉවරද කියලා check කරනවා.
+- «cancel(true)»: task එක run වෙමින් තිබ්බත් interrupt කරලා නවත්තනවා.
+- «isCancelled()»: task එක cancel වෙලාද කියලා බලනවා.
+
+**🖼️ පින්තූරේ:** පින්තූරේ පියවර දෙකක් පෙන්නනවා — මුලින් «submit()» call කරපු ගමන් task එක ඉවර වෙනකම් ඉන්නේ නැතුව «Future» එකක් ඒ වෙලාවෙම අතට දෙනවා ("hands back a Future at once"). ඊට පස්සේ result එක ඕන වුණාම «get()» call කරනවා, එතකොට value එක ready වෙනකම් බලන් ඉන්නවා ("waits for the value").
+
+**සරලව:** බැංකුවෙන් ගන්න token කොළේ වගේ. Form එක දුන්න ගමන් token එක («Future») අතට ලැබෙනවා, ඒත් සල්ලි («get()») ගන්න නම් නොම්බරේ එනකම් බලන් ඉන්න ඕනේ.
+
+| Method | කරන වැඩේ |
+|---|---|
+| «get()» | ඉවර වෙනකම් block වෙලා result ගන්නවා |
+| «get(5, SECONDS)» | 5 s බලලා «TimeoutException» දානවා |
+| «isDone()» | Task එක ඉවරද බලනවා |
+| «cancel(true)» | Run වෙන task එක interrupt කරනවා |
+| «isCancelled()» | Cancel වෙලාද බලනවා |

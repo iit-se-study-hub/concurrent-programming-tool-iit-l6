@@ -1,0 +1,20 @@
+<<28>>
+[Lesson: Callable, Future, invokeAll and invokeAny]
+[Picture on this card: The cache answers first after about 1 s, so invokeAny returns it and cancels the others.]
+«invokeAny» returns "Data found in Cache" after about 1 second, because Cache is the first task to **succeed**, and it cancels the WebService search that is still running.
+<<29>>
+[Lesson: Callable, Future, invokeAll and invokeAny]
+[Picture on this card: CallableMain sums 0 to 9 on a single-thread executor and prints Sum 45.0.]
+Your Week 7 «CallableMain» submits «SumCalculation» (sum of 0–9) to a single-thread executor and prints «Sum 45.0» from «future.get()».
+<<30>>
+[Lesson: Callable, Future, invokeAll and invokeAny]
+Recall question: Give two differences between Runnable and Callable.
+Answer: Callable's «call()» returns a value (Runnable's «run()» is void), and «call()» can throw checked exceptions (run() can't). Callable results come back through a Future.
+<<31>>
+[Lesson: Callable, Future, invokeAll and invokeAny]
+Recall question: How does «invokeAll()» differ from looping over the tasks and calling «submit()» on each?
+Answer: «invokeAll» submits the whole collection and blocks until all are finished, then returns the Futures in task order. With «submit» in a loop, each call returns immediately; you must keep the Futures and call «get()» yourself, and you can act on early results.
+<<32>>
+[Lesson: Virtual threads]
+[Picture on this card: The JVM carries many virtual threads on a few OS threads.]
+A [[virtual thread]] is still a «java.lang.Thread», but it isn't tied to one OS thread. Like virtual memory maps lots of address space onto little RAM, the JVM maps many virtual threads onto a few OS threads.

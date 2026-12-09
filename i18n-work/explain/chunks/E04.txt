@@ -1,0 +1,16 @@
+<<12>>
+[Lesson: ThreadPoolExecutor: core, max, queue and rejection]
+[Picture on this card: core, max, keepAlive and workQueue decide how a ThreadPoolExecutor grows, shrinks and queues.]
+All the ready-made pools are really a «ThreadPoolExecutor», and you can build one yourself with «new ThreadPoolExecutor(core, max, keepAlive, unit, workQueue)», plus an optional «ThreadFactory» and «RejectedExecutionHandler». What the settings mean: · **core**: how many threads the pool keeps alive even when idle · **max**: the most threads it may ever have · **keepAlive**: how long an idle extra thread (above core) lives before it is removed · **workQueue**: where submitted tasks wait for a free thread.
+<<13>>
+[Lesson: ThreadPoolExecutor: core, max, queue and rejection]
+[Picture on this card: Core threads first, then the queue, then extra threads up to max, then rejection.]
+The order matters: core threads first, then the **queue**, and only when the queue is full are extra threads (up to max) created. With an unbounded queue the pool never grows past core.
+<<14>>
+[Lesson: ThreadPoolExecutor: core, max, queue and rejection]
+[Picture on this card: Three work queues: unbounded, bounded with backpressure, and zero-capacity hand-off.]
+Queues: «LinkedBlockingQueue()» unbounded (risk: memory) · «ArrayBlockingQueue(100)» bounded, gives **backpressure** · «SynchronousQueue» zero capacity, direct hand-off (used by the cached pool).
+<<15>>
+[Lesson: ThreadPoolExecutor: core, max, queue and rejection]
+[Picture on this card: core = max = 3, queue 100, 200 tasks: 3 run, 100 wait, 97 are rejected.]
+Tasks 1–3 start straight away on the 3 threads. Tasks 4–103 wait in the queue (100 places). The pool can't grow (max is 3) and the queue is full, so tasks 104–200 are **rejected**.
