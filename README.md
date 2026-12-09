@@ -1,3 +1,5 @@
+<p align="center"><img src="icon-512.png" alt="CP Rehearsal icon" width="128" height="128"></p>
+
 # CP Rehearsal
 
 A study console for **6SENG006C Concurrent Programming, Weeks 1–10**, built the same way as FM Rehearsal.

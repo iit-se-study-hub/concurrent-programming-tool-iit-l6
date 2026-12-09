@@ -11,6 +11,7 @@
     return el;
   }
   tag("link", { rel: "manifest", href: "/manifest.webmanifest" });
+  tag("link", { rel: "icon", type: "image/png", href: "/icon-192.png" });
   tag("link", { rel: "apple-touch-icon", href: "/apple-touch-icon.png" });
   tag("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
   tag("meta", { name: "mobile-web-app-capable", content: "yes" });
