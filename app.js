@@ -1185,14 +1185,14 @@ document.querySelectorAll("#lang button").forEach((b) => b.onclick = () => {
 
 setTrack(mode === "basics" ? "basics" : mode === "learn" ? "core" : track); paintLevel(); paintDock(); paintGo(); paintClock(); paintLang(); renderTopic(); setMode(mode); paintMarks();
 
-/* ── One-time popup: tells people about the Game tab. Shown once per browser, then never again (cpr:seen:game-intro).
+/* ── One-time popup: tells people about the Game tab. Shown until the visitor closes it once, then never again (cpr:seen:game-intro).
    Skipped for anyone already in Game mode or who has game progress. ── */
 (function gameIntro() {
   if (store.get("seen:game-intro", false)) return;
   if (mode === "game" || Object.keys(store.get("game:prog", {}) || {}).length || typeof HTMLDialogElement !== "function") { store.set("seen:game-intro", true); return; }
   setTimeout(() => {
-    if (mode === "game" || document.querySelector("dialog[open]")) { store.set("seen:game-intro", true); return; }
-    store.set("seen:game-intro", true);   // counts as seen however it's closed
+    if (mode === "game") { store.set("seen:game-intro", true); return; }
+    if (document.querySelector("dialog[open]")) return;   // another dialog is up: try again on the next visit
     const dg = document.createElement("dialog"); dg.className = "gi"; dg.tabIndex = -1; dg.setAttribute("aria-labelledby", "gi-h");
     const row = (ic, h, sub) => `<li><img src="img/game/${ic}.webp" alt="" width="44" height="44"><span><b>${h}</b>${sub}</span></li>`;
     dg.innerHTML = `<button type="button" class="gi-x" aria-label="${tr("Close")}">×</button>
@@ -1204,7 +1204,7 @@ setTrack(mode === "basics" ? "basics" : mode === "learn" ? "core" : track); pain
         ${row("boss", tr("Stars, XP and a boss level"), tr("Your progress is saved on this device."))}</ul>
       <div class="gi-b"><button type="button" class="gi-go">${tr("Try the Game tab")} →</button><button type="button" class="gi-no">${tr("Maybe later")}</button></div></div>`;
     document.body.appendChild(dg);
-    const close = () => { dg.close(); dg.remove(); };
+    const close = () => { store.set("seen:game-intro", true); dg.close(); dg.remove(); };   // seen only once they close it, so a reload can't lose it
     dg.querySelector(".gi-go").onclick = () => { close(); setMode("game"); scrollTo({ top: 0 }); };
     dg.querySelector(".gi-no").onclick = dg.querySelector(".gi-x").onclick = close;
     dg.addEventListener("cancel", (e) => { e.preventDefault(); close(); });

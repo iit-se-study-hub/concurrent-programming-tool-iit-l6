@@ -76,10 +76,11 @@
     d.body.appendChild(banner);
   }
 
-  /* When the new version takes over, reload once to show the fresh files. */
-  var reloading = false;
+  /* When a new version takes over, reload once to show the fresh files. Not on the very first install:
+     that page already has the fresh files, and reloading it would cut off whatever the visitor just opened. */
+  var reloading = false, hadController = !!nav.serviceWorker.controller;
   nav.serviceWorker.addEventListener("controllerchange", function () {
-    if (reloading) return;
+    if (reloading || !hadController) return;
     reloading = true;
     location.reload();
   });
