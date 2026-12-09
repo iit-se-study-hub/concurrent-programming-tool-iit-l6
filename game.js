@@ -687,7 +687,7 @@ function splitExplain(s) {
 }
 function learnCards(lv) {
   const L = LES(lv.lesson), li = LESSONS.indexOf(L), cards = [], si = I18N.lang === "si";
-  const pic = (p) => { const f = p && p.fig; const src = f ? (si && f.imgSi ? f.imgSi : f.img) : "img/" + L.img + ".webp"; const cap = f ? f.cap : md(L.cap); return `<figure class="g-fig"><button type="button" data-img="${esc(src)}" data-img-title="${esc(L.title)}" data-img-cap="${esc(f ? f.cap : "")}" aria-label="${esc(tr("Enlarge picture"))}"><img src="${esc(src)}" alt="" loading="lazy"></button><figcaption>${f ? esc(cap) : cap}</figcaption></figure>`; };
+  const pic = (p) => { const f = p && p.fig; const src = f ? (si && f.imgSi ? f.imgSi : f.img) : "img/" + L.img + ".webp"; const cap = f ? f.cap : md(L.cap); return `<figure class="g-fig gl-fig"><div class="gl-imgw"><img src="${esc(src)}" alt="" loading="lazy"><button type="button" class="gl-zoom" data-img="${esc(src)}" data-img-title="${esc(L.title)}" data-img-cap="${esc(f ? f.cap : "")}" aria-label="${esc(tr("Enlarge picture"))}" title="${esc(tr("Enlarge picture"))}">⤢</button></div><figcaption>${f ? esc(cap) : cap}</figcaption></figure>`; };
   lv.learn.forEach((j, n) => {
     const p = L.pts[j], key = lv.lesson + "-" + j, en = I18N.en("LESSONS." + li + ".pts." + j + "." + (p.k === "chk" ? "q" : "t"), p.k === "chk" ? p.q : p.t);
     const ex = si && typeof EXPLAIN_SI !== "undefined" && EXPLAIN_SI[key];
@@ -719,13 +719,18 @@ function renderLevel() {
   const head = `<div class="gl-head"><button type="button" class="btn gl-x" id="gl-back" aria-label="${esc(tr("Back to the map"))}" title="${esc(tr("Back to the map"))}">←</button><div class="gl-t"><span class="eyebrow">${esc(WEEKS[lv.wk])} · ${esc(L.title)}</span><b>${esc(tr(lv.title))}</b></div><ol class="gl-steps">${steps}</ol></div>`;
   let body = "";
   if (v.phase === "learn") {
-    const cards = learnCards(lv), c = cards[Math.min(v.card, cards.length - 1)], last = v.card >= cards.length - 1;
-    body = `<div class="gl-learn"><div class="gl-split"><div class="gl-pic">${c.pic}</div><div class="gl-deck" tabindex="0" aria-roledescription="${esc(tr("cards"))}" aria-label="${esc(tr("Card {0} of {1}", v.card + 1, cards.length))}">
-      <article class="gl-card${v.dir ? " in-" + v.dir : ""}" data-say><div class="sh"><span class="chip layer">${esc(c.h)}</span><span class="srcwrap">${srcBtns(c.p.src)}</span>${ttsBtn()}${bmBtn(L, c.j)}${c.en ? `<button type="button" class="btn sm gl-eng" aria-pressed="${v.eng}" data-nosay>Eng</button>` : ""}</div>
-        <div class="body"${I18N.lang === "si" ? ' lang="si"' : ""}>${c.html}</div>${c.en && v.eng ? `<div class="gl-en nosay" lang="en">${mdl(c.en)}</div>` : ""}</article></div></div>
-      <div class="gl-nav"><button type="button" class="btn" id="gl-prev"${v.card ? "" : " disabled"} aria-label="${esc(tr("Previous card"))}">‹</button><span class="gl-dots">${cards.map((_, i) => `<button type="button" class="${i === v.card ? "on" : ""}" data-card="${i}" aria-label="${esc(tr("Card {0} of {1}", i + 1, cards.length))}"></button>`).join("")}</span><button type="button" class="btn${last ? "" : " primary"}" id="gl-next"${last ? " disabled" : ""} aria-label="${esc(tr("Next card"))}">›</button></div>
+    const cards = learnCards(lv), c = cards[Math.min(v.card, cards.length - 1)], last = v.card >= cards.length - 1, fs = prefs.fs || 1;
+    const playIco = '<svg class="gl-pico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
+    const tools = `<div class="gl-tools" role="group" aria-label="${esc(tr("Reading options"))}"><button type="button" class="btn sm gl-list" aria-pressed="${!!prefs.list}" title="${esc(tr("Show all points as a list"))}">☰ ${tr("All points")}</button><span class="gl-fs"><button type="button" class="btn sm" data-fs="-1" aria-label="${esc(tr("Smaller text"))}" title="${esc(tr("Smaller text"))}"${fs <= .85 ? " disabled" : ""}>A−</button><button type="button" class="btn sm" data-fs="1" aria-label="${esc(tr("Bigger text"))}" title="${esc(tr("Bigger text"))}"${fs >= 1.5 ? " disabled" : ""}>A+</button></span></div>`;
+    const cardHtml = (c, i, list) => `<article class="gl-card${!list && v.dir ? " in-" + v.dir : ""}" data-say${list ? ` data-i="${i}"` : ""}><div class="sh"><span class="chip layer">${esc(c.h)}</span>${list ? "" : `<span class="gl-count">${i + 1} / ${cards.length}</span>`}<span class="srcwrap">${srcBtns(c.p.src)}</span>${ttsBtn()}${bmBtn(L, c.j)}${c.en ? `<button type="button" class="btn sm gl-eng" aria-pressed="${v.eng}" data-nosay>Eng</button>` : ""}</div>
+        <div class="gl-in${c.pic ? "" : " nopic"}">${c.pic ? `<div class="gl-pic">${c.pic}</div>` : ""}<div class="gl-txt"><div class="body"${I18N.lang === "si" ? ' lang="si"' : ""}>${c.html}</div>${c.en && v.eng ? `<div class="gl-en nosay" lang="en">${mdl(c.en)}</div>` : ""}</div></div>${list ? "" : `<span class="gl-tz l" aria-hidden="true">‹</span><span class="gl-tz r" aria-hidden="true">›</span>`}</article>`;
+    const deck = prefs.list
+      ? `<div class="gl-listv">${cards.map((x, i) => cardHtml(Object.assign({}, x, { pic: i && x.pic === cards[i - 1].pic ? "" : x.pic }), i, true)).join("")}</div>`
+      : `<div class="gl-deck" tabindex="0" aria-roledescription="${esc(tr("cards"))}" aria-label="${esc(tr("Card {0} of {1}", v.card + 1, cards.length))}">${cardHtml(c, v.card, false)}</div>`;
+    const nav = prefs.list ? "" : `<div class="gl-nav"><button type="button" class="btn" id="gl-prev"${v.card ? "" : " disabled"} aria-label="${esc(tr("Previous card"))}">‹ <span>${tr("Back")}</span></button><span class="gl-dots">${cards.map((_, i) => `<button type="button" class="${i === v.card ? "on" : ""}" data-card="${i}" aria-label="${esc(tr("Card {0} of {1}", i + 1, cards.length))}"></button>`).join("")}</span>${last ? `<button type="button" class="btn primary ready" id="gl-next" data-play>${playIco} <span>${tr("Play")}</span></button>` : `<button type="button" class="btn primary" id="gl-next" aria-label="${esc(tr("Next card"))}"><span>${tr("Next")}</span> ›</button>`}</div>`;
+    body = `<div class="gl-learn" style="--gl-fs:${fs}">${tools}${deck}
       <div class="key" data-say><small class="sayrow"><span class="nosay">${tr("If you remember one thing")}</span>${ttsBtn()}</small><p>${md(autolink(L.key))}</p></div>
-      <div class="g-row g-end"><button type="button" class="btn primary gl-playbtn${last ? " ready" : ""}" id="gl-play">${tr("Play")} →</button></div></div>`;
+      <div class="g-row g-end"><button type="button" class="btn primary gl-playbtn${last || prefs.list ? " ready" : ""}" id="gl-play">${playIco} ${tr("Play")}</button></div>${nav}</div>`;
   } else if (v.phase === "play") {
     const it = v.items[v.gi], lastG = v.gi + 1 >= v.items.length;
     body = `<div class="gl-play"><div class="gl-gamebar"><span class="gl-gt">${gic(it.g.type)}<span class="eyebrow">${tr("Game {0} of {1}", v.gi + 1, v.items.length)} · ${tr(GNAME[it.g.type])}</span></span><span class="budget" id="gl-score">${scoreLine(v.items)}</span></div>${segs(v.items, v.gi)}
@@ -735,21 +740,29 @@ function renderLevel() {
   v.dir = "";
   W().querySelector("#gl-back").onclick = () => go({ s: "map" });
   if (v.phase === "learn") {
-    const n = learnCards(lv).length, to = (k) => { k = Math.max(0, Math.min(n - 1, k)); if (k === v.card) return; v.dir = k > v.card ? "r" : "l"; v.card = k; renderLevel(); const d = W().querySelector(".gl-deck"); if (d) d.focus({ preventScroll: true }); };
-    W().querySelector("#gl-prev").onclick = () => to(v.card - 1);
-    W().querySelector("#gl-next").onclick = () => to(v.card + 1);
-    W().querySelectorAll("[data-card]").forEach((b) => b.onclick = () => to(+b.dataset.card));
-    W().querySelector("#gl-play").onclick = () => { v.phase = "play"; v.dir = "r"; renderLevel(); scrollTo({ top: 0 }); };
-    /* On the card, a sentence reads better as one flowing paragraph than as phrase-per-line: group each sentence's
-       phrase lines (.ln, a new sentence starts at .ln.sb) into one block. */
-    const bd = W().querySelector(".gl-card .body");
-    if (bd) { let para = null; [...bd.children].forEach((n) => { if (!n.classList.contains("ln")) { para = null; return; } if (!para || n.classList.contains("sb")) { para = document.createElement("p"); para.className = "gl-sn"; n.before(para); } para.append(n, " "); }); }
-    const eng = W().querySelector(".gl-eng"); if (eng) eng.onclick = (e) => { e.stopPropagation(); v.eng = !v.eng; renderLevel(); };
+    const n = learnCards(lv).length, play = () => { v.phase = "play"; v.dir = "r"; renderLevel(); scrollTo({ top: 0 }); };
+    const to = (k) => { if (k >= n) return play(); k = Math.max(0, Math.min(n - 1, k)); if (k === v.card) return; v.dir = k > v.card ? "r" : "l"; v.card = k; renderLevel(); const d = W().querySelector(".gl-deck"); if (d) d.focus({ preventScroll: true }); const t = W().querySelector(".gl-learn"); if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: "start" }); };
+    W().querySelector("#gl-play").onclick = play;
+    W().querySelector(".gl-list").onclick = () => { prefs.list = !prefs.list; savePrefs(); renderLevel(); };
+    W().querySelectorAll("[data-fs]").forEach((b) => b.onclick = () => { prefs.fs = Math.round(Math.min(1.5, Math.max(.85, (prefs.fs || 1) + +b.dataset.fs * .1)) * 100) / 100; savePrefs(); renderLevel(); });
+    W().querySelectorAll(".gl-eng").forEach((b) => b.onclick = (e) => { e.stopPropagation(); v.eng = !v.eng; renderLevel(); });
     const deck = W().querySelector(".gl-deck");
-    deck.addEventListener("keydown", (e) => { if (e.target !== deck) return; if (e.key === "ArrowRight") { to(v.card + 1); e.preventDefault(); } else if (e.key === "ArrowLeft") { to(v.card - 1); e.preventDefault(); } });
-    let sx = null, sy = 0;
-    deck.addEventListener("pointerdown", (e) => { if (e.target.closest("button, .term, a")) return; sx = e.clientX; sy = e.clientY; });
-    deck.addEventListener("pointerup", (e) => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) to(v.card + (dx < 0 ? 1 : -1)); });
+    if (deck) {
+      W().querySelector("#gl-prev").onclick = () => to(v.card - 1);
+      W().querySelector("#gl-next").onclick = () => to(v.card + 1);
+      W().querySelectorAll("[data-card]").forEach((b) => b.onclick = () => to(+b.dataset.card));
+      deck.addEventListener("keydown", (e) => { if (e.target !== deck) return; if (e.key === "ArrowRight") { to(v.card + 1); e.preventDefault(); } else if (e.key === "ArrowLeft") { to(v.card - 1); e.preventDefault(); } });
+      /* Tap the right half of the card for the next card, the left half for the one before (not on a button,
+         a term, a link or the picture, and not when text was just selected); a sideways swipe does the same. */
+      let sx = null, sy = 0;
+      deck.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; });
+      deck.addEventListener("pointerup", (e) => {
+        if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) return to(v.card + (dx < 0 ? 1 : -1));
+        if (Math.abs(dx) > 8 || Math.abs(dy) > 8 || e.target.closest("button, a, .term, .src, input, .gl-en") || String(getSelection() || "").trim()) return;
+        const r = deck.getBoundingClientRect(); to(v.card + (e.clientX - r.left < r.width / 2 ? -1 : 1));
+      });
+    }
   } else if (v.phase === "play") {
     const it = v.items[v.gi], lastG = v.gi + 1 >= v.items.length;
     const nextBtn = () => W().querySelector("#gn-next");

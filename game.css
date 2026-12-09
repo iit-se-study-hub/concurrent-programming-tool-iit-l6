@@ -393,21 +393,53 @@
 @media (max-width: 520px) { .gw-lbl.crate { font-size: 10.5px; padding: 2px 6px } }
 .gw-tag small { display: block; font: 700 10px/1.3 var(--f-mono); text-transform: uppercase; letter-spacing: .05em; opacity: .75 }
 .gw-tag small:only-child { font-size: 11px; opacity: 1 }
-/* Learn: the picture stays beside the cards (above them on a phone); each point is its own easy-to-scan block */
-.gl-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start }
-.gl-pic { position: sticky; top: 76px; border: 1px solid var(--line); background: var(--surface); border-radius: 18px; padding: 10px; box-shadow: 0 6px 20px rgba(0, 0, 0, .05) }
-.gl-pic .g-fig img { max-height: 380px; border-radius: 10px }
-.gl-pic .g-fig figcaption { padding: 0 4px 2px; line-height: 1.45 }
-.gl-card .body { display: flex; flex-direction: column; gap: 10px; line-height: 1.75 }
-.gl-card .body > p { margin: 0; padding: 4px 0 4px 14px; border-left: 3px solid var(--accent-soft) }
-.gl-card .body > p:first-child { border-left-color: var(--accent) }
-.gl-card .body .gl-sn .ln { display: inline }
-.gl-card .body > ul { margin: 0; padding-left: 20px; display: grid; gap: 6px }
-.gl-card .body[lang="si"] { font-size: 17px; line-height: 1.95 }
+/* Learn: one card holds the picture and the text. The text keeps the lesson's own line breaks and bullets. */
+.gl-learn { --gl-fs: 1 }
+.gl-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end }
+.gl-tools .gl-fs { display: inline-flex; gap: 4px }
+.gl-tools .btn { min-height: 36px }
+.gl-tools .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface) }
+.gl-card { position: relative; gap: 14px }
+.gl-count { font: 600 12px var(--f-mono); color: var(--muted) }
+.gl-in { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 24px; align-items: start }
+.gl-in.nopic { grid-template-columns: minmax(0, 1fr) }
+.gl-pic { position: sticky; top: 76px }
+.gl-pic .g-fig { margin: 0 }
+.gl-pic .g-fig img { max-height: 360px; border-radius: 10px }
+.gl-pic .g-fig figcaption { padding: 6px 2px 0; font-size: 13.5px; line-height: 1.45 }
+.gl-card .body { font-size: calc(17px * var(--gl-fs)); line-height: 1.8; max-width: 64ch }
+.gl-card .body .ln { text-wrap: pretty }
+.gl-card .body .ln.sb { margin-top: .8em }
+.gl-card .body .ln.li, .gl-card .body .ln.lic { margin-top: .4em; padding-left: 1.3em }
+.gl-card .body code { font-size: .9em }
+.gl-card .body p { margin: 0 0 .8em }
+.gl-card .body p:last-child { margin-bottom: 0 }
+.gl-card .body ul { margin: 0 0 .8em; padding-left: 1.3em }
+.gl-card .body li { margin: .35em 0 }
+.gl-card .body[lang="si"] { font-size: calc(18px * var(--gl-fs)); line-height: 1.95 }
 .gl-card .body[lang="si"] .term { text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent) }
+.gl-en { font-size: calc(15px * var(--gl-fs)); line-height: 1.7 }
+.gl-deck .gl-card { cursor: pointer }
+.gl-tz { position: absolute; top: 50%; transform: translateY(-50%); width: 26px; height: 60px; display: grid; place-items: center; font-size: 26px; color: var(--muted); opacity: 0; transition: opacity .2s; pointer-events: none }
+.gl-tz.l { left: 2px } .gl-tz.r { right: 2px }
+.gl-deck:hover .gl-tz { opacity: .55 }
+.gl-listv { display: flex; flex-direction: column; gap: 14px }
+.gl-listv .gl-card { min-height: 0 }
+.gl-pico { width: 1em; height: 1em; fill: currentColor; vertical-align: -.14em }
+/* Back / Next stay in one place: a bar pinned to the bottom of the screen */
+.gl-nav { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 5; justify-content: space-between; gap: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0, 0, 0, .1) }
+.gl-nav .btn { width: auto; min-width: 108px; height: 46px; padding: 0 16px; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 6px }
+.gl-nav .gl-dots { flex-wrap: wrap; justify-content: center }
 @media (max-width: 760px) {
-  .gl-split { grid-template-columns: 1fr; gap: 12px }
-  .gl-pic { position: static; padding: 8px }
-  .gl-pic .g-fig img { max-height: 220px }
-  .gl-card .body[lang="si"] { font-size: 16px; line-height: 1.85 }
+  .gl-in { grid-template-columns: minmax(0, 1fr); gap: 12px }
+  .gl-pic { position: static }
+  .gl-pic .g-fig img { max-height: 210px }
+  .gl-card .body { font-size: calc(16px * var(--gl-fs)); line-height: 1.75 }
+  .gl-card .body[lang="si"] { font-size: calc(17px * var(--gl-fs)); line-height: 1.9 }
+  .gl-nav .btn { min-width: 0; padding: 0 14px }
+  .gl-tz { display: none }
 }
+.gl-imgw { position: relative }
+.gl-imgw img { display: block; width: 100%; object-fit: contain; background: var(--bg); border-radius: 10px }
+.gl-imgw button.gl-zoom { position: absolute; right: 8px; bottom: 8px; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--fg); font-size: 18px; cursor: zoom-in; box-shadow: 0 2px 8px rgba(0, 0, 0, .12) }
+.gl-zoom:hover { background: var(--surface) }
