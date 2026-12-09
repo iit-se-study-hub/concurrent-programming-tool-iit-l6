@@ -374,6 +374,14 @@
 @media (max-width: 520px) {
   .gw, .gw-load { height: clamp(420px, 72vh, 640px) }
   .gw-steps span { display: none }
-  .gw-msg { font-size: 13.5px }
+  .gw-msg { font-size: 13px; bottom: auto; top: 54px; padding: 6px 9px }
+  .gw-joy { bottom: 18px }
 }
 @media (prefers-reduced-motion: reduce) { .gw-tag { transition: none } }
+.gw-lbl { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); pointer-events: none; font: 600 12px "Segoe UI", "Nirmala UI", sans-serif; color: #1d2433; background: rgba(255, 255, 255, .85); border-radius: 8px; padding: 2px 7px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, .1); transition: opacity .2s }
+.gw-lbl.code { font: 700 12.5px var(--f-mono); color: #3b3486 }
+.gw-lbl.bad { color: #b4232b }
+.gw-lbl.hide { opacity: 0 }
+@media (max-width: 520px) { .gw-lbl { font-size: 10.5px; padding: 1px 5px } }
+.gw-top, .gw-msg { z-index: 5 }
+.gw-joy { z-index: 4 }

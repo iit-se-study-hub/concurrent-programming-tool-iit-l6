@@ -563,7 +563,11 @@ function stop() { stopTimer(); stopWalk(); }
 function go(v) { stopTimer(); stopWalk(); if (view.s !== "map" && v.s === "map") lastLv = view.s === "run" ? (view.kind === "boss" ? view.wk : null) : view.id; view = v; scrollTo({ top: 0 }); render(); }
 
 /* ── Walk it in 3D (game3d.js + vendor/three, loaded only when opened) ── */
-const WALKS = { W2: { title: "The lost update, on foot" } };
+const WALKS = {
+  W1: { title: "run() or start(): who does the work?" }, W2: { title: "The lost update, on foot" }, W3: { title: "The mailbox: wait() and notifyAll()" },
+  W4: { title: "The car park: acquire() and release()" }, W6: { title: "Run the thread pool" }, W8: { title: "Virtual threads and carriers" },
+  W9: { title: "The school bus: CountDownLatch" }, W10: { title: "One lock or one per bucket" }
+};
 const walkId = (wk) => "walk-" + wk;
 function walkNode(wk, open) {
   const st = starsOf(walkId(wk)), can = open || st > 0, cls = st ? "done" : can ? "open" : "locked";
@@ -585,7 +589,7 @@ function renderWalk() {
   const host = W().querySelector("#gw-host");
   const fail = () => { if (tok !== walkTok) return; host.innerHTML = `<div class="card gw-fail" role="alert"><p>${tr("The 3D street couldn't start here. It needs WebGL and a connection the first time.")}</p><button type="button" class="btn primary" id="gw-retry">${tr("Retry")}</button></div>`; W().querySelector("#gw-retry").onclick = () => renderWalk(); };
   loadG3d().then(() => window.CP_GAME3D.mount(host, {
-    tr, rm: RM(),
+    scene: v.wk, tr, rm: RM(),
     onDone: () => {
       const gain = award(walkId(v.wk), 3, 10), d = W().querySelector("#gw-done"); if (!d) return;
       d.innerHTML = `<div class="g-row g-center gw-donebar"><span class="ok">✓ ${tr("Done")} · +${gain} XP</span><button type="button" class="btn primary" id="gw-map">${tr("Back to the map")}</button></div>`;
