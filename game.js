@@ -608,7 +608,7 @@ window.CP_CODEIFY = (html) => {
 const WALKS = {
   W1: { title: "run() or start(): who does the work?" }, W2: { title: "The lost update, on foot" }, W3: { title: "The mailbox: wait() and notifyAll()" },
   W4: { title: "The car park: acquire() and release()" }, W6: { title: "Run the thread pool", xp: ["tpe", [1, 4]] }, W8: { title: "Virtual threads and carriers", xp: ["virtual", [2, 6]] },
-  W9: { title: "The school bus: CountDownLatch", xp: ["latch", [0, 4]] }, W10: { title: "One lock or one per bucket", xp: ["chm", [3, 4]] }
+  W9: { title: "The school bus: CountDownLatch", xp: ["latch", [0, 4]] }, W10: { title: "Map, queues and the copy-on-write list", xp: ["chm", [3, 4]] }
 };
 /* "Build it in 3D": carry code crates into a program, then watch threads run it (game3d.js, scene "<week>b"). */
 const BUILDS = {

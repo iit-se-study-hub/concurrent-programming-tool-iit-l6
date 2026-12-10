@@ -400,7 +400,7 @@ function engine(THREE, host, o) {
       sc.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach((x) => { if (x.map) x.map.dispose(); x.dispose(); }); });
       renderer.dispose(); renderer.forceContextLoss();
     },
-    _ctx: ctx, _st: st, _A: A   // for testing
+    _ctx: ctx, _st: st, _A: A, _reset: (n) => reset(n), _run: (secs) => { for (let i = 0; i < secs * 30; i++) tick({ r: 1 / 30, d: 1 / 30, x: 0, z: 0 }, false); }, _frame: () => { cancelAnimationFrame(raf); frame(); }   // for testing (works with the tab in the background)
   };
 }
 
@@ -809,34 +809,105 @@ SCENES.W9 = {
 /* ── Week 10: ConcurrentHashMap ── lesson "chm": Hashtable / synchronizedMap use one lock for the whole map, so every
    caller queues; ConcurrentHashMap locks only the bucket being written, so writers on different buckets work at once. */
 SCENES.W10 = {
-  steps: (tr) => [tr("Hashtable: one lock"), tr("ConcurrentHashMap")],
+  /* Steps 1-2: one lock for the whole map vs one per bucket (in the market). Steps 3-5, south of the market:
+     a bounded queue makes the producer wait, a lock-free queue never waits but never stops growing, and a
+     copy-on-write list lets a reader keep its snapshot while a writer copies the array. */
+  steps: (tr) => [tr("Hashtable: one lock"), tr("ConcurrentHashMap"), tr("ArrayBlockingQueue: full"), tr("ConcurrentLinkedQueue"), tr("CopyOnWriteArrayList")],
   start: [0, 6],
+  SLOT: [-3.6, -2.4, -1.2, 0, 1.2, 2.4, 3.6],
   build(c) {
     const { tr, THREE } = c, fence = 0x9aa3b5;
     c.wall(-7.2, -5.6, .3, 6, .8, fence); c.wall(7.2, -5.6, .3, 6, .8, fence); c.wall(0, -8.8, 14.6, .3, .8, fence);
     c.wall(-4.3, -2.6, 5.8, .3, .8, fence); c.wall(4.3, -2.6, 5.8, .3, .8, fence);
     const xs = [-4.8, -1.6, 1.6, 4.8], cols = [0xfde2c8, 0xd9e4fb, 0xe9f6e1, 0xfff1c9];
-    xs.forEach((x, i) => { c.box(2.2, 1.2, 1, cols[i], x, .6, -7.6); c.WALLS.push([x, -7.6, 1.55, .95]); c.label("bucket " + i, x, 1.9, -7.6, "code"); });
-    const st = { buckets: xs.map((x) => c.zone(x, -5.6, .9, 0x4f46e5)), B: c.thread(0xf59e0b, 4.8, -5.6), board: c.board(-10, 3.6, -4, 4, 2) };
+    const bl = xs.map((x, i) => { c.box(2.2, 1.2, 1, cols[i], x, .6, -7.6); c.WALLS.push([x, -7.6, 1.55, .95]); return c.label("bucket " + i, x, 1.9, -7.6, "code"); });
+    const st = { buckets: xs.map((x) => c.zone(x, -5.6, .9, 0x4f46e5)), bl, B: c.thread(0xf59e0b, 4.8, -5.6), board: c.board(-10, 3.6, -4, 4, 2) };
     st.gate = c.add(new THREE.CylinderGeometry(1.2, 1.2, 2.2, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0xe0464e, transparent: true, opacity: .18, side: THREE.DoubleSide, depthWrite: false }), 0, 1.1, -2.6, false);
     st.lblGate = c.label(tr("one lock for the whole map"), 0, 2.6, -2.6, "bad");
+    /* south: a rail of slots (queue head on the left, by the kitchen), a "capacity 3" stop, a producer ring */
+    st.rail = c.box(9.4, .12, 1.3, 0xd5d9e2, -.6, .06, 1);
+    st.stop = c.box(.25, 1.3, 1.5, 0xe0464e, -.6, .65, 1); st.lblStop = c.label(tr("capacity 3"), -.6, 1.8, 1, "bad");
+    st.items = []; for (let i = 0; i < 7; i++) { const m = c.box(.9, .7, .9, [0xf5b301, 0x14b8a6, 0xef6f6c, 0x6d5bd0, 0x22c55e, 0xec4899, 0xf97316][i], this.SLOT[i], .47, 1); m.visible = false; st.items.push(m); }
+    st.lblHead = c.label(tr("head: take() / poll()"), -4.6, 2.6, 1, "code");
+    st.K = c.thread(0x14b8a6, -5, 1); st.K.name = tr("kitchen");
+    st.ring = c.zone(1.6, 4, 1, 0x4f46e5); st.lblRing = c.label("", 1.6, 1.2, 4, "", () => c.walkTo(1.6, 4));
+    st.qboard = c.board(5.4, 3.2, -.6, 3.4, 1.7);
+    /* the copy-on-write list: the array the list points to now, and the copy a write makes */
+    st.old = [0, 1, 2].map((i) => c.box(.9, .7, .9, 0xfde2c8, this.SLOT[i], .47, .2)); st.neu = [0, 1, 2, 3].map((i) => c.box(.9, .7, .9, 0xd9f5e4, this.SLOT[i], .47, 2.3));
+    const food = ["pizza", "pasta", "salad", "soup"];
+    st.oldL = st.old.map((m, i) => c.label(food[i], this.SLOT[i], 1.25, .2, "code")); st.neuL = st.neu.map((m, i) => c.label(food[i], this.SLOT[i], 1.25, 2.3, "code"));
+    st.lblOld = c.label("", .6, 1.1, .2, "code"); st.lblNeu = c.label("", 1.8, 1.1, 2.3, "code");
+    st.R = c.thread(0xf59e0b, -4.8, -1.2); st.R.name = tr("reader");
     return st;
   },
   inMarket: (p) => p.x > -7 && p.x < 7 && p.z < -2.7 && p.z > -8.6,
+  /* show only what this step uses */
+  props(st, step) {
+    const m = step <= 2, q = step === 3 || step === 4, w = step === 5;
+    st.buckets.forEach((z) => z.show(m && z.on)); st.bl.forEach((L) => (L.show = m)); st.B.show(m);
+    st.rail.visible = q; st.stop.visible = step === 3; st.lblStop.show = step === 3; st.lblHead.show = q; st.K.show(q); st.qboard && (st.items.forEach((x) => (x.visible = false)));
+    st.ring.show(step >= 3); st.lblRing.show = step >= 3;
+    [...st.old, ...st.neu].forEach((x) => (x.visible = false)); [...st.oldL, ...st.neuL, st.lblOld, st.lblNeu].forEach((L) => (L.show = false)); st.R.show(w);
+    if (w) { st.old.forEach((x) => (x.visible = true)); st.oldL.forEach((L) => (L.show = true)); st.lblOld.show = true; }
+  },
+  qdraw(st, step) {   // queue slots from the head, the board
+    st.items.forEach((x, i) => { x.visible = i < st.n; x.position.x = this.SLOT[i]; });
+    st.qboard.draw(step === 3 ? "ArrayBlockingQueue(3)" : "ConcurrentLinkedQueue", step === 3 ? st.n + " / 3" : "size " + st.n, step === 3 ? "full → put() waits" : "no limit, never waits");
+  },
   reset(c, st, step) {
     const { tr } = c;
-    Object.assign(st, { holder: step === 1 ? "B" : null, aDone: false, bDone: false, done: false });
-    st.buckets.forEach((z, i) => { z.show(i === 0 || i === 3); z.color(i === 0 ? 0x4f46e5 : 0xf59e0b); });
+    Object.assign(st, { holder: step === 1 ? "B" : null, aDone: false, bDone: false, done: false, n: 3, aWait: false, offers: 0, inRing: false, copied: false, rRound: 0 });
+    st.buckets.forEach((z, i) => { z.on = i === 0 || i === 3; z.color(i === 0 ? 0x4f46e5 : 0xf59e0b); });
+    this.props(st, step);
     st.lblGate.show = step === 1; st.lblGate.set(tr("one lock for the whole map")); st.gate.visible = step === 1;
-    st.board.draw(step === 1 ? "Hashtable" : "ConcurrentHashMap", step === 1 ? "1 lock" : "lock per bucket", "you: put(apple) → bucket 0");
-    const B = st.B; B.at(4.8, -5.6); B.g.rotation.y = Math.PI;
-    B.work(step === 1 ? 5 : 6, (f) => `put(pear) → bucket 3 ${Math.round(f * 100)}%`, () => {
-      st.bDone = true; B.tag("✓ pear", 2);
-      if (c.S.step === 1) B.path([[1.6, -4], [0, -2.6], [2.5, 1]], 4, () => { st.holder = null; st.gate.visible = false; st.lblGate.set(tr("lock free")); c.say(tr("Thread B left and released the map's lock. Now go in."), tr("put(apple) into bucket 0.")); });
-      else this.check(c, st);
-    });
-    if (step === 1) c.say(tr("Put <b>apple</b> into bucket 0. Thread B is already writing <b>pear</b> into bucket 3."), tr("This map is a Hashtable: one lock for the whole map. Move with WASD or the arrow keys, or the joystick on a phone."));
-    else c.say(tr("Same job, now with a <b>ConcurrentHashMap</b>. Thread B is writing into bucket 3 again."), tr("Each bucket has its own lock."));
+    if (step <= 2) {
+      st.board.draw(step === 1 ? "Hashtable" : "ConcurrentHashMap", step === 1 ? "1 lock" : "lock per bucket", "you: put(apple) → bucket 0");
+      const B = st.B; B.at(4.8, -5.6); B.g.rotation.y = Math.PI;
+      B.work(step === 1 ? 5 : 6, (f) => `put(pear) → bucket 3 ${Math.round(f * 100)}%`, () => {
+        st.bDone = true; B.tag("✓ pear", 2);
+        if (c.S.step === 1) B.path([[1.6, -4], [0, -2.6], [2.5, 1]], 4, () => { st.holder = null; st.gate.visible = false; st.lblGate.set(tr("lock free")); c.say(tr("Thread B left and released the map's lock. Now go in."), tr("put(apple) into bucket 0.")); });
+        else this.check(c, st);
+      });
+      if (step === 1) c.say(tr("Put <b>apple</b> into bucket 0. Thread B is already writing <b>pear</b> into bucket 3."), tr("This map is a Hashtable: one lock for the whole map. Move with WASD or the arrow keys, or the joystick on a phone."));
+      else c.say(tr("Same job, now with a <b>ConcurrentHashMap</b>. Thread B is writing into bucket 3 again."), tr("Each bucket has its own lock."));
+      return;
+    }
+    c.A.at(1.6, 7.2);
+    if (step === 3 || step === 4) {
+      st.K.at(-5, 1); st.K.g.rotation.y = Math.PI / 2; this.qdraw(st, step);
+      st.lblRing.set(step === 3 ? "put(order)" : "offer(order)");
+      const cook = () => st.K.work(step === 3 ? 4.5 : 6, (f) => tr("cooking an order") + ` ${Math.round(f * 100)}%`, () => { if (st.n > 0) { st.n--; this.qdraw(st, step); st.K.tag("take() ✓", 1.5); this.taken(c, st, step); } if (!st.done) cook(); });
+      cook();
+      if (step === 3) c.say(tr("You are the cashier. Walk into the blue ring to <b>put()</b> a new order on the rail."), tr("This rail is an <b>ArrayBlockingQueue</b> with room for 3 orders, and it is already full. The kitchen takes one when it finishes cooking."));
+      else c.say(tr("Same rail, now a <b>ConcurrentLinkedQueue</b>: no capacity limit. Walk into the ring to <b>offer()</b> orders, three times."), tr("Step out of the ring and back in for each order. The kitchen is just as slow as before."));
+    } else {
+      st.R.at(-4.8, -1.2); st.R.g.rotation.y = Math.PI / 2; st.lblOld.set(tr("list → array v1")); st.lblRing.set('add("soup")');
+      this.read(c, st);
+      c.say(tr("The reader is printing the menu with a for-each loop over a <b>CopyOnWriteArrayList</b>."), tr("While it reads, walk into the ring to <b>add(\"soup\")</b>. Watch what the reader sees."));
+    }
+  },
+  /* step 5: the reader walks along the array it started with, one item at a time, no lock */
+  read(c, st) {
+    const { tr } = c, R = st.R, arr = st.copied ? st.neu : st.old, n = arr.length, v = st.copied ? 2 : 1, round = ++st.rRound, seen = [];
+    const at = (i) => {
+      if (i >= n) {
+        R.tag(tr("printed {0} items", n), 3);
+        if (v === 1 && st.copied) { c.after(1.2, () => { st.old.forEach((x) => (x.visible = false)); st.oldL.forEach((L) => (L.show = false)); st.lblOld.show = false; this.read(c, st); }); }
+        else if (v === 1) c.after(.8, () => this.read(c, st));
+        else if (!st.done) { st.done = true; c.stepDone("good", tr("The reader never waited and never crashed: the first loop printed its snapshot of 3 items, the next loop printed 4."), tr("Each write copies the whole array, then swaps it in with one volatile write. Great for lists read far more than written (listeners, config); bad for frequent writes.")); }
+        return;
+      }
+      const L = (st.copied && v === 2 ? st.neuL : st.oldL)[i]; seen.push(L.el.textContent);
+      R.go(this.SLOT[i], -1.2, 4, () => { R.tag(tr("for-each (array v{0}): {1}", v, seen.join(", ")), 9); c.after(1.3, () => { if (round === st.rRound) at(i + 1); }); });
+    };
+    R.at(-4.8, -1.2); at(0);
+  },
+  taken(c, st, step) {
+    const { tr, A } = c;
+    if (step === 3 && st.aWait) {
+      st.aWait = false; st.n++; this.qdraw(st, step); A.frozen = false; A.tag(tr("put() ✓ there was room at last"), 3);
+      st.done = true; c.stepDone("good", tr("Your put() waited until the kitchen took an order: that is backpressure."), tr("A bounded ArrayBlockingQueue slows producers down to the consumer's speed. offer() would have returned false at once instead of waiting."));
+    }
   },
   blocks(c, st, p, prev) { if (c.S.step === 1 && !this.inMarket(prev) && this.inMarket(p) && st.holder === "B") return [c.tr("Blocked: Thread B holds the <b>whole map's</b> lock."), c.tr("You want a different bucket, yet you still wait. Every caller queues behind one lock.")]; },
   check(c, st) {
@@ -847,9 +918,30 @@ SCENES.W10 = {
     else c.stepDone("good", st.bDone ? tr("Done without waiting for Thread B.") : tr("You wrote while Thread B was still writing: different buckets, no waiting."), tr("ConcurrentHashMap locks only one bucket per write, and reads take no lock. For counters use one atomic call like merge(), never get-then-put."));
   },
   update(c, st) {
-    const { A } = c, p = A.g.position;
-    if (c.S.step === 1 && st.holder === null && this.inMarket(p)) st.holder = "A";
-    if (!st.aDone && !A.job && st.buckets[0].has(p)) A.work(1.6, (f) => `put(apple) → bucket 0 ${Math.round(f * 100)}%`, () => { st.aDone = true; A.tag("✓ apple", 2); this.check(c, st); });
+    const { A, tr } = c, p = A.g.position, step = c.S.step;
+    if (step <= 2) {
+      if (step === 1 && st.holder === null && this.inMarket(p)) st.holder = "A";
+      if (!st.aDone && !A.job && st.buckets[0].has(p)) A.work(1.6, (f) => `put(apple) → bucket 0 ${Math.round(f * 100)}%`, () => { st.aDone = true; A.tag("✓ apple", 2); this.check(c, st); });
+      return;
+    }
+    const inR = st.ring.has(p), enter = inR && !st.inRing; st.inRing = inR;
+    if (!enter || st.done || A.frozen || A.job) return;
+    if (step === 3) {
+      if (st.n >= 3) { st.aWait = true; A.frozen = true; A.tag(tr("put(): queue full, waiting…")); c.say(tr("The queue is full, so <b>put()</b> blocks. You wait."), tr("Watch the kitchen: when it takes an order, there is room again.")); }
+      else { st.n++; this.qdraw(st, step); A.tag("put() ✓", 2); }
+    } else if (step === 4) {
+      st.n = Math.min(7, st.n + 1); st.offers++; this.qdraw(st, step); A.tag(tr("offer() ✓ returned at once"), 2);
+      if (st.offers >= 3) { st.done = true; c.stepDone("good", tr("You never waited, but the queue only grew: nothing slowed you down."), tr("ConcurrentLinkedQueue is unbounded and lock-free (CAS), so it never blocks, but there is no backpressure: it can grow until OutOfMemoryError. There is no take(): poll() returns null when it is empty.")); }
+      else c.say(tr("offer() added the order without waiting. Step out and back in for the next one ({0} of 3).", st.offers), tr("The kitchen is no faster, yet nothing stops you."));
+    } else if (step === 5 && !st.copied) {
+      A.frozen = true;
+      A.work(2.2, (f) => tr("add(): lock, copy the whole array") + ` ${Math.round(f * 100)}%`, () => {
+        st.copied = true; A.frozen = false; st.neu.forEach((x) => (x.visible = true)); st.neuL.forEach((L) => (L.show = true)); st.lblNeu.show = true;
+        st.lblNeu.set(tr("list → array v2")); st.lblOld.set(tr("old array v1 (the reader's snapshot)"));
+        A.tag(tr("add() ✓ swapped in the new array"), 3);
+        c.say(tr("Your write made a <b>new</b> array with soup, then pointed the list at it."), tr("The reader's loop still walks the old array: no lock, no ConcurrentModificationException, and no soup yet."));
+      });
+    }
   }
 };
 /* ════════════════════════════ Build it, then run it ════════════════════════════
