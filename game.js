@@ -583,13 +583,13 @@ window.CP_CODEIFY = (html) => {
 };
 const WALKS = {
   W1: { title: "run() or start(): who does the work?" }, W2: { title: "The lost update, on foot" }, W3: { title: "The mailbox: wait() and notifyAll()" },
-  W4: { title: "The car park: acquire() and release()" }, W6: { title: "Run the thread pool" }, W8: { title: "Virtual threads and carriers" },
-  W9: { title: "The school bus: CountDownLatch" }, W10: { title: "One lock or one per bucket" }
+  W4: { title: "The car park: acquire() and release()" }, W6: { title: "Run the thread pool", xp: ["tpe", [1, 4]] }, W8: { title: "Virtual threads and carriers", xp: ["virtual", [2, 6]] },
+  W9: { title: "The school bus: CountDownLatch", xp: ["latch", [0, 4]] }, W10: { title: "One lock or one per bucket", xp: ["chm", [3, 4]] }
 };
 /* "Build it in 3D": carry code crates into a program, then watch threads run it (game3d.js, scene "<week>b"). */
 const BUILDS = {
   W1: { title: "Build it: start(), then join()" }, W2: { title: "Build it: count++ inside synchronized" },
-  W4: { title: "Build it: release() in finally" }, W9: { title: "Build it: countDown() in finally" }
+  W4: { title: "Build it: release() in finally" }, W9: { title: "Build it: countDown() in finally", xp: ["latch", [4]] }
 };
 const walkId = (wk, kind) => (kind === "build" ? "build-" : "walk-") + wk;
 function walkNode(wk, open, kind) {
@@ -607,7 +607,7 @@ function renderWalk() {
   W().innerHTML = `<div class="gm gl gwk g-enter"><div class="gl-head"><button type="button" class="btn gl-x" id="gl-back" aria-label="${esc(tr("Back to the map"))}" title="${esc(tr("Back to the map"))}">←</button><div class="gl-t"><span class="eyebrow">${esc(WEEKS[v.wk])} · ${b ? tr("Build it in 3D") : tr("Walk it in 3D")}</span><b>${CP_CODEIFY(esc(tr(X.title)))}</b></div></div>
     <div class="gw-host" id="gw-host"><p class="note gw-load" role="status">${tr("Loading the 3D street…")}</p></div>
     <p class="note gw-help">${b ? tr("Walk into a code crate to pick it up, then into the blue ring to add it as the next line. Move with WASD or the arrow keys (click the street first), or the joystick on a phone. You can also tap a crate or a ring to walk there.") : tr("Move with WASD or the arrow keys (click the street first), or the joystick on a phone. You act by walking into places: there are no menus.")}</p>
-    <div id="gw-done"></div></div>`;
+    ${X.xp ? xpBlock(X.xp[0], X.xp[1]) : ""}<div id="gw-done"></div></div>`;
   W().querySelector("#gl-back").onclick = () => go({ s: "map" });
   const host = W().querySelector("#gw-host");
   const fail = () => { if (tok !== walkTok) return; host.innerHTML = `<div class="card gw-fail" role="alert"><p>${tr("The 3D street couldn't start here. It needs WebGL and a connection the first time.")}</p><button type="button" class="btn primary" id="gw-retry">${tr("Retry")}</button></div>`; W().querySelector("#gw-retry").onclick = () => renderWalk(); };
@@ -703,6 +703,15 @@ function splitExplain(s) {
   for (const k in out) out[k] = out[k].join("\n").trim();
   return out;
 }
+/* "💡 සරලව" under a game: the casual Sinhala walk-through of the lesson point(s) it is built on (data-explain.js,
+   Weeks 6–10), folded like the one in Lessons and sharing its remembered open/closed state. Sinhala mode only. */
+function xpBlock(lesson, idxs) {
+  if (I18N.lang !== "si" || typeof EXPLAIN_SI === "undefined") return "";
+  const parts = [...new Set(idxs)].map((j) => EXPLAIN_SI[lesson + "-" + j]).filter(Boolean);
+  if (!parts.length) return "";
+  const open = localStorage.getItem("cp:xp-open") === "1";
+  return `<details class="xp g-xp" lang="si"${open ? " open" : ""}><summary>💡 සරලව</summary><div class="xp-b">${parts.map(explainHtml).join('<hr class="g-xp-sep">')}</div></details>`;
+}
 function learnCards(lv) {
   const L = LES(lv.lesson), li = LESSONS.indexOf(L), cards = [], si = I18N.lang === "si";
   const pic = (p) => { const f = p && p.fig; const src = f ? (si && f.imgSi ? f.imgSi : f.img) : "img/" + L.img + ".webp"; const cap = f ? f.cap : md(L.cap); return `<figure class="g-fig gl-fig"><div class="gl-imgw"><img src="${esc(src)}" alt="" loading="lazy"><button type="button" class="gl-zoom" data-img="${esc(src)}" data-img-title="${esc(L.title)}" data-img-cap="${esc(f ? f.cap : "")}" aria-label="${esc(tr("Enlarge picture"))}" title="${esc(tr("Enlarge picture"))}">⤢</button></div><figcaption>${f ? esc(cap) : cap}</figcaption></figure>`; };
@@ -752,7 +761,7 @@ function renderLevel() {
   } else if (v.phase === "play") {
     const it = v.items[v.gi], lastG = v.gi + 1 >= v.items.length;
     body = `<div class="gl-play"><div class="gl-gamebar"><span class="gl-gt">${gic(it.g.type)}<span class="eyebrow">${tr("Game {0} of {1}", v.gi + 1, v.items.length)} · ${tr(GNAME[it.g.type])}</span></span><span class="budget" id="gl-score">${scoreLine(v.items)}</span></div>${segs(v.items, v.gi)}
-      <div id="gl-game" class="gl-stage${v.dir ? " in-" + v.dir : ""}"></div>${footHtml(true, it.over, lastG ? tr("Finish") : tr("Next"), it.over ? `<span class="ok">✓ ${tr("Solved")}</span>` : "")}</div>`;
+      <div id="gl-game" class="gl-stage${v.dir ? " in-" + v.dir : ""}"></div>${footHtml(true, it.over, lastG ? tr("Finish") : tr("Next"), it.over ? `<span class="ok">✓ ${tr("Solved")}</span>` : "")}${it.g.ref ? xpBlock(it.g.ref.lesson, [it.g.ref.pt]) : ""}</div>`;
   } else body = reviewHtml(v, lv, L);
   W().innerHTML = `<div class="gm gl g-enter">${head}${body}</div>`;
   v.dir = "";
@@ -817,7 +826,7 @@ function reviewHtml(v, lv, L) {
     return `<section class="gr-game"><h3>${tr(GNAME[it.g.type])}${it.bad + it.hints ? ` <span class="budget">${tr("{0} mistakes, {1} hints", it.bad, it.hints)}</span>` : ` <span class="budget ok">${tr("no mistakes")}</span>`}</h3>
       <div class="gr-ans"><div class="eyebrow">${tr("The answer")}</div>${TYPES[it.g.type].answer(it.g)}</div>
       ${p ? `<div class="gr-pt" data-say><div class="sh"><span class="eyebrow">${tr("From the lesson")}</span><span class="srcwrap">${srcBtn(it.g.src || p.src.split(/\s+/)[0])}</span>${ttsBtn()}${bmBtn(Lr, it.g.ref.pt)}</div><div class="body">${p.k === "chk" ? mdl(p.q) + "<p></p>" + mdl(p.a) : mdl(p.t)}</div>
-        <div class="g-row"><button type="button" class="btn sm" data-gopt="${it.g.ref.lesson}|${it.g.ref.pt}">${tr("Open the lesson")} →</button></div></div>` : ""}</section>`;
+        ${xpBlock(it.g.ref.lesson, [it.g.ref.pt])}<div class="g-row"><button type="button" class="btn sm" data-gopt="${it.g.ref.lesson}|${it.g.ref.pt}">${tr("Open the lesson")} →</button></div></div>` : ""}</section>`;
   }).join("");
   return `<div class="gr"><div class="gr-top">${v.stars === 3 ? confetti() : ""}<div class="gr-stars" aria-label="${esc(tr("{0} of 3 stars", v.stars))}">${[1, 2, 3].map((i) => `<i class="${i <= v.stars ? "on" : ""}" style="--i:${i}">★</i>`).join("")}</div>
     <p><b class="gr-xp" data-to="${v.gain}">+${v.gain} XP</b> · ${v.stars === 3 ? tr("Perfect: no mistakes, no hints.") : tr("{0} mistakes or hints. Replay for 3 stars.", v.items.reduce((s, x) => s + x.bad + x.hints, 0))}</p>
