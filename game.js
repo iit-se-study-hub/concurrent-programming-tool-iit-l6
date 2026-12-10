@@ -401,7 +401,7 @@ TYPES.state = {
     return `<div class="g-ev"><span class="eyebrow">${tr("Round {0} of {1}", st.r + 1, g.rounds.length)}</span><p>${tr("The thread is in {0}. Then:", `<span class="st st-${R.from}">${R.from}</span>`)} ${code(R.ev)}</p></div>
       <div class="g-tray g-toktray">${st.ok ? "" : `<button type="button" class="g-chip g-thread" data-chip="t">🧵 ${tr("thread")}</button>`}<span class="note">${tr("Drag the thread to its next state.")}</span></div>
       <div class="g-states">${statesSvg(st.ok ? (nx.bad ? R.from : nx.to) : R.from, "gs" + st.r)}<div class="g-zones">${STATES.map(zone).join("")}</div></div>
-      <button type="button" class="g-exc${st.tried.includes("EXC") ? " no" : ""}${st.ok && nx.bad ? " ok" : ""}" data-drop="EXC">💥 ${tr("Exception: the state doesn't change")}</button>
+      <button type="button" class="g-exc${st.tried.includes("EXC") ? " no" : ""}${st.ok && nx.bad ? " ok" : ""}" data-drop="EXC">💥 ${tr("Exception: the state doesn't change")} <small>${tr("drop here if the call throws")}</small></button>
       ${st.ok && st.r + 1 < g.rounds.length ? `<div class="g-row g-row-end"><button type="button" class="btn primary" data-act="next">${tr("Next round")}</button></div>` : ""}`;
   },
   wire(root, g, st, api, rr) {
@@ -410,7 +410,10 @@ TYPES.state = {
         const R = g.rounds[st.r], nx = M.lifeNext(R.from, R.ev), want = nx.bad ? "EXC" : nx.to, got = place.dataset.drop;
         if (got === want) { st.ok = true; rr(); beep(true); pop(api.q(".g-zone.ok, .g-exc.ok")); api.msg(`${code(R.ev)}: ${tr(nx.why)}` + refNote(R.ref, R.src), "ok"); if (st.r + 1 >= g.rounds.length) api.done(); return true; }
         if (!st.tried.includes(got)) st.tried.push(got); api.bad(st.r); beep(false); rr();
-        api.msg(tr("Not {0}. What is the thread waiting for, if anything?", got === "EXC" ? tr("an exception") : got), "bad"); return false;
+        const no = got === "EXC" ? tr("an exception") : got;
+        if (want === "EXC") api.msg(tr("Not {0}. Can {1} even work on a thread that is {2}?", no, code(R.ev), R.from) + (st.tried.length >= 2 ? " " + tr("If the call throws, drop the thread on the 💥 box: the state stays the same.") : ""), "bad");
+        else api.msg(tr("Not {0}. What is the thread waiting for, if anything?", no), "bad");
+        return false;
       }
     });
     const nb = root.querySelector('[data-act="next"]'); if (nb) nb.onclick = () => { st.r++; st.ok = false; st.tried = []; api.msg(""); rr(); };
