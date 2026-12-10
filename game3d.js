@@ -216,7 +216,7 @@ function engine(THREE, host, o) {
   ctx.fire = (name, arg) => { if (RP) return; evq.push([name, arg]); if (handlers[name]) handlers[name](arg); };
   const doWalk = ([x, z]) => { if (A.frozen || A.job) return; A.go(x, z, 6); A.goal.tap = true; };
   ctx.on("walk", doWalk);
-  ctx.walkTo = (x, z) => ctx.fire("walk", [x, z]);
+  ctx.walkTo = (x, z) => { if (PAUSED) setPause(false); ctx.fire("walk", [x, z]); };   // tapping a place to walk there goes on too
   ctx.bump = (msg, sub) => { if (S.t - S.blockedAt > 2.5) { S.blockedAt = S.t; const h = onMsg; onMsg = null; say(msg, sub, "bad"); onMsg = h; } };
   /* the readable code panel: build-it scenes pass their lines here as well as onto the board */
   { const cp = W.querySelector(".gw-code"), hb = cp.querySelector(".gw-code-h"); let shut = false; try { shut = localStorage.getItem("cp-g3d-codeshut") === "1"; } catch (e) {}
@@ -243,7 +243,7 @@ function engine(THREE, host, o) {
   renderer.domElement.addEventListener("pointerdown", () => W.focus({ preventScroll: true }));
   const joy = q(".gw-joy"), knob = joy.querySelector("i"), jv = { x: 0, y: 0 }; let jid = null;
   const joyMove = (e) => { const r = joy.getBoundingClientRect(), R = r.width / 2 - 10; let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); const m = Math.hypot(dx, dy); if (m > R) { dx *= R / m; dy *= R / m; } jv.x = dx / R; jv.y = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`; };
-  joy.addEventListener("pointerdown", (e) => { jid = e.pointerId; joy.setPointerCapture(jid); joyMove(e); e.preventDefault(); });
+  joy.addEventListener("pointerdown", (e) => { if (PAUSED) setPause(false); jid = e.pointerId; try { joy.setPointerCapture(jid); } catch (x) {} joyMove(e); e.preventDefault(); });
   joy.addEventListener("pointermove", (e) => { if (e.pointerId === jid) joyMove(e); });
   const joyEnd = (e) => { if (e.pointerId !== jid) return; jid = null; jv.x = jv.y = 0; knob.style.transform = ""; };
   joy.addEventListener("pointerup", joyEnd); joy.addEventListener("pointercancel", joyEnd);
@@ -255,7 +255,7 @@ function engine(THREE, host, o) {
   let SPEED = 1, PAUSED = false;
   try { const v = parseFloat(localStorage.getItem("cp-g3d-speed")); SPEED = v >= .25 && v <= 2 ? v : localStorage.getItem("cp-g3d-slow") === "1" ? .5 : 1; } catch (e) {}
   const spd = q(".gw-spd"), spdV = q(".gw-spdv"), ppB = q(".gw-pp");
-  const pauseEl = document.createElement("div"); pauseEl.className = "gw-pill gw-pausebar"; pauseEl.hidden = true; pauseEl.innerHTML = `⏸ ${tr("Paused")} <small>${tr("press P or ▶ to go on")}</small>`; W.appendChild(pauseEl);
+  const pauseEl = document.createElement("div"); pauseEl.className = "gw-pill gw-pausebar"; pauseEl.hidden = true; pauseEl.innerHTML = `⏸ ${tr("Paused")} <small>${tr("walk, or press P or ▶, to go on")}</small>`; W.appendChild(pauseEl);
   const drawSpeed = () => { spd.value = SPEED; spdV.textContent = (SPEED === .25 ? "¼" : SPEED === .75 ? "¾" : SPEED === .5 ? "½" : SPEED) + "×"; spd.setAttribute("aria-valuetext", SPEED + "×"); spdV.classList.toggle("off", SPEED !== 1); };
   spd.addEventListener("input", () => { SPEED = +spd.value; try { localStorage.setItem("cp-g3d-speed", SPEED); } catch (e) {} drawSpeed(); });
   spd.addEventListener("change", () => W.focus({ preventScroll: true }));
@@ -269,7 +269,7 @@ function engine(THREE, host, o) {
   apB.onclick = () => { AUTO = !AUTO; try { localStorage.setItem("cp-g3d-autopause", AUTO ? "1" : "0"); } catch (e) {} drawAP(); W.focus({ preventScroll: true }); };
   drawAP();
   onMsg = () => { if (!AUTO || PAUSED || (RP && RP.mode === "ff") || S.t < .4 || S.t - lastYou < .6) return; setPause(true); };
-  W.addEventListener("keydown", (e) => { if (PAUSED && MOVE.includes(e.key.toLowerCase()) && !e.target.matches?.("input")) setPause(false); });
+
   W.addEventListener("keydown", (e) => { if ((e.key === "p" || e.key === "P" || e.key === " ") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("button, input, a, [role=button]")) { e.preventDefault(); setPause(!PAUSED); } });
   drawSpeed();
   const fsBtn = q(".gw-fs"); if (!W.requestFullscreen) fsBtn.hidden = true;
@@ -318,8 +318,8 @@ function engine(THREE, host, o) {
   function frame() {
     if (!alive) return;
     const rawDt = Math.min(clock.getDelta(), .05);
-    if (PAUSED) keys.clear();
-    else if (RP && moving()) endReplay();   // a move key takes over
+    if (PAUSED && moving()) setPause(false);   // walking (keys or joystick) goes on
+    if (RP && moving()) endReplay();   // a move key takes over
     if (PAUSED) {}
     else if (RP && RP.mode === "watch") {   // recorded frames, played back at the chosen speed
       RP.acc = (RP.acc || 0) + rawDt * SPEED;
