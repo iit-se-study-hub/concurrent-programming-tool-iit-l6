@@ -138,7 +138,7 @@ function engine(THREE, host, o) {
     if (last && last.h === h && last.seg === seg.id) Object.assign(last, { sub: clean, kind }); else { LOG.push({ h, sub: clean, kind, step: S.step, seg: seg.id, frame: seg.tape.length }); if (LOG.length > 60) LOG.shift(); }
     const prev = LOG.length > 1 ? LOG[LOG.length - 2] : null;
     m.classList.remove("good", "bad"); if (kind) m.classList.add(kind);
-    m.querySelector(".gw-msg-body").innerHTML = (prev ? `<button type="button" class="gw-prev" title="${tr("All messages")}"><span>${tr("Before:")}</span> ${CODE(prev.h.replace(/<br>/g, " ").replace(/<[^>]+>/g, ""))}</button>` : "") + `<div class="gw-now">${h}</div>` + (sub ? `<small>${sub}</small>` : "") + (acts ? `<div class="gw-acts">${acts}</div>` : "");
+    m.querySelector(".gw-msg-body").innerHTML = (prev ? `<button type="button" class="gw-prev" title="${tr("All messages")}"><span>${tr("Before:")}</span><em>${CODE(prev.h.replace(/<br>/g, " ").replace(/<[^>]+>/g, ""))}</em></button>` : "") + `<div class="gw-now">${h}</div>` + (sub ? `<small>${sub}</small>` : "") + (acts ? `<div class="gw-acts">${acts}</div>` : "");
     if (!RM && !(RP && RP.mode === "ff")) { m.classList.remove("flash"); void m.offsetWidth; m.classList.add("flash"); }
     const pb = m.querySelector(".gw-prev"); if (pb) pb.onclick = toggleLog;
     const lb = m.querySelector(".gw-logb"); lb.hidden = LOG.length < 2; lb.querySelector("b").textContent = LOG.length;

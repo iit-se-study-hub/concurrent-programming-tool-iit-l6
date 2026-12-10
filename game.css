@@ -554,3 +554,6 @@
 .gw-code li.hl-run { background: rgba(255, 210, 122, .3) }
 .gw-code li.hl-ok { background: rgba(15, 157, 107, .45) }
 .gw-code li.hl-err { background: rgba(224, 70, 78, .5) }
+.gw-prev em { flex: 1 1 auto; min-width: 0; font-style: normal; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.gw-prev em code { white-space: nowrap }
+.gw-dock .gw-prev, .gw-dock .gw-prev em { white-space: normal }
