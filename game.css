@@ -509,3 +509,13 @@
 .g-xp .xp-b th { background: var(--surface) }
 .g-xp-sep { border: 0; border-top: 1px dashed var(--line); margin: 12px 0 }
 .gr-pt .g-xp { margin: 10px 0 }
+/* tap a logged message to replay that moment */
+.gw-log li.can { cursor: pointer; border-radius: 8px; position: relative; padding-right: 30px }
+.gw-log li.can:hover, .gw-log li.can:focus-visible { background: rgba(79, 70, 229, .08); outline: none }
+.gw-log li .gw-rp { position: absolute; right: 8px; top: 8px; font-size: 13px; opacity: .45 }
+.gw-log li.can:hover .gw-rp { opacity: 1 }
+.gw-rpbar { position: absolute; z-index: 6; left: 50%; top: 58px; transform: translateX(-50%); font: 700 14px "Segoe UI", sans-serif; color: #3b3486; background: #eef0ff; border-color: #c7c2ff; white-space: nowrap }
+.gw-rpbar small { font-weight: 500; color: #5b6478; margin-left: 6px }
+.gw-rpbar[hidden] { display: none }
+.gw.replaying { box-shadow: inset 0 0 0 3px #6d5bd0 }
+.gw-log-tip { font-weight: 500; color: #7a8296; font-size: 12.5px; margin-left: 6px }

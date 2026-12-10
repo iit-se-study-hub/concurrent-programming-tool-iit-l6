@@ -26,7 +26,7 @@ function engine(THREE, host, o) {
     <div class="gw-top"><div class="gw-pill gw-steps">${stepNames.map((s, i) => `<i>${i + 1}</i><span>${s}</span>`).join("")}</div>
       <div class="gw-pill gw-stat"></div>
       <div class="gw-btns"><button type="button" class="btn sm gw-slow" aria-pressed="false" title="${tr("Half speed: more time to read")}">🐢 ${tr("Slow")}</button><button type="button" class="btn sm gw-restart">↺ ${tr("Restart")}</button><button type="button" class="btn sm gw-fs" aria-label="${tr("Full screen")}" title="${tr("Full screen")}">⛶</button></div></div>
-    <div class="gw-log" hidden><div class="gw-log-h"><b>${tr("Messages so far")}</b><button type="button" class="btn sm gw-log-x" aria-label="${tr("Close")}">✕</button></div><ol></ol></div>
+    <div class="gw-log" hidden><div class="gw-log-h"><b>${tr("Messages so far")} <small class="gw-log-tip">⏪ ${tr("tap one to replay that moment")}</small></b><button type="button" class="btn sm gw-log-x" aria-label="${tr("Close")}">✕</button></div><ol></ol></div>
     <div class="gw-pill gw-msg"><div class="gw-msg-bar" title="${tr("Drag to move this box. Double-click to put it back.")}"><span class="gw-grip" aria-hidden="true">⠿</span><span class="gw-bar-sp"></span><button type="button" class="gw-logb" hidden title="${tr("All messages")}" aria-label="${tr("All messages")}">☰ <b>0</b></button><button type="button" class="gw-dockb" title="${tr("Move this box below the game")}" aria-label="${tr("Move this box below the game")}">⤓</button><button type="button" class="gw-min" aria-expanded="true" title="${tr("Make this box smaller")}" aria-label="${tr("Make this box smaller")}">–</button></div><div class="gw-msg-body" role="status" aria-live="polite"></div></div>
     <div class="gw-joy" aria-hidden="true"><i></i></div></div>`;
   const W = host.querySelector(".gw"), MSG = W.querySelector(".gw-msg"), q = (s) => W.querySelector(s) || MSG.querySelector(s);
@@ -118,18 +118,23 @@ function engine(THREE, host, o) {
   /* messages and the top bar */
   /* the message pill keeps the one before it on show (faded), and every message of the run stays in a log you can open,
      so nothing is lost when the scene moves on quickly */
+  let SEGS = [], seg = { id: 0, step: 1, tape: [] }, segN = 0, RP = null, evq = [];   // replay: see "Replay" below
   const LOG = [], logEl = W.querySelector(".gw-log"), logList = logEl.querySelector("ol");
-  const drawLog = () => { logList.innerHTML = LOG.map((e) => `<li class="${e.kind || ""}">${e.step ? `<i>${e.step}</i>` : ""}<div>${e.h}${e.sub ? `<small>${e.sub}</small>` : ""}</div></li>`).join(""); logList.scrollTop = logList.scrollHeight; };
+  const drawLog = () => {
+    logList.innerHTML = LOG.map((e, i) => { const can = SEGS.some((g) => g.id === e.seg);
+      return `<li class="${e.kind || ""}${can ? " can" : ""}"${can ? ` data-i="${i}" tabindex="0" role="button" title="${tr("Replay this moment")}"` : ""}>${e.step ? `<i>${e.step}</i>` : ""}<div>${e.h}${e.sub ? `<small>${e.sub}</small>` : ""}</div>${can ? `<span class="gw-rp" aria-hidden="true">⏪</span>` : ""}</li>`; }).join("");
+    logList.scrollTop = logList.scrollHeight;
+  };
   const toggleLog = () => { logEl.hidden = !logEl.hidden; if (!logEl.hidden) drawLog(); W.focus({ preventScroll: true }); };
   MSG.querySelector(".gw-logb").onclick = toggleLog;
   const say = (h, sub, kind, acts) => {
     h = CODE(h); sub = CODE(sub || "");
     const m = MSG, clean = sub.trim(), last = LOG[LOG.length - 1];
-    if (last && last.h === h) Object.assign(last, { sub: clean, kind }); else { LOG.push({ h, sub: clean, kind, step: S.step }); if (LOG.length > 40) LOG.shift(); }
+    if (last && last.h === h && last.seg === seg.id) Object.assign(last, { sub: clean, kind }); else { LOG.push({ h, sub: clean, kind, step: S.step, seg: seg.id, frame: seg.tape.length }); if (LOG.length > 60) LOG.shift(); }
     const prev = LOG.length > 1 ? LOG[LOG.length - 2] : null;
     m.classList.remove("good", "bad"); if (kind) m.classList.add(kind);
     m.querySelector(".gw-msg-body").innerHTML = (prev ? `<button type="button" class="gw-prev" title="${tr("All messages")}"><span>${tr("Before:")}</span> ${CODE(prev.h.replace(/<[^>]+>/g, ""))}</button>` : "") + `<div class="gw-now">${h}</div>` + (sub ? `<small>${sub}</small>` : "") + (acts ? `<div class="gw-acts">${acts}</div>` : "");
-    if (!RM) { m.classList.remove("flash"); void m.offsetWidth; m.classList.add("flash"); }
+    if (!RM && !(RP && RP.mode === "ff")) { m.classList.remove("flash"); void m.offsetWidth; m.classList.add("flash"); }
     const pb = m.querySelector(".gw-prev"); if (pb) pb.onclick = toggleLog;
     const lb = m.querySelector(".gw-logb"); lb.hidden = LOG.length < 2; lb.querySelector("b").textContent = LOG.length;
     if (!logEl.hidden) drawLog();
@@ -166,6 +171,8 @@ function engine(THREE, host, o) {
     window.addEventListener("resize", () => { if (m.classList.contains("moved")) { const r = W.getBoundingClientRect(), [fx, fy] = clampF(m.offsetLeft, m.offsetTop); place(fx, fy); } });
   }
   logEl.querySelector(".gw-log-x").onclick = () => { logEl.hidden = true; W.focus({ preventScroll: true }); };
+  const pickLog = (e) => { const li = e.target.closest("li.can"); if (!li) return; if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); replayTo(+li.dataset.i); };
+  logList.addEventListener("click", pickLog); logList.addEventListener("keydown", pickLog);
   const stat = (h) => { const s = q(".gw-stat"); s.innerHTML = h; s.hidden = !h; };
   const setSteps = () => (o.onStep && o.onStep(S.step), q(".gw-steps").querySelectorAll("i")).forEach((el, i) => { const n = i + 1, ok = n < S.step || S.won; el.className = ok ? "ok" : n === S.step ? "on" : ""; el.textContent = ok ? "✓" : n; });
 
@@ -177,20 +184,31 @@ function engine(THREE, host, o) {
   ctx.stepDone = (kind, h, sub) => {
     if (S.step < stepNames.length) {
       say(h, sub, kind, `<button type="button" class="btn primary gw-next">${tr("Next step")} →</button>`);
-      q(".gw-next").onclick = () => { reset(S.step + 1); W.focus({ preventScroll: true }); };
+      q(".gw-next").onclick = () => { endReplay(); reset(S.step + 1); W.focus({ preventScroll: true }); };
     } else {
       S.won = true; setSteps();
       say(h, sub, "good", `<button type="button" class="btn primary gw-again">↺ ${tr("Play again")}</button>`);
-      q(".gw-again").onclick = () => { LOG.length = 0; logEl.hidden = true; reset(1); W.focus({ preventScroll: true }); };
-      if (o.onDone) o.onDone();
+      q(".gw-again").onclick = () => { restart(); W.focus({ preventScroll: true }); };
+      if (o.onDone && !RP) o.onDone();
     }
   };
   ctx.setStep = (n) => { S.step = n; setSteps(); };
-  ctx.walkTo = (x, z) => { if (A.frozen || A.job) return; A.go(x, z, 6); A.goal.tap = true; };
+  /* Replay. Every reset() starts a segment that records, frame by frame, the time step and your input (keys or joystick),
+     plus the few clicks that change the game (tapping a label to walk there, "Change the code"). Everything else in a
+     scene follows from those, so feeding a segment's frames back after the same reset() plays the same moments again.
+     Tapping a message in the log replays its segment: a fast-forward to about 2 s before that message, then normal
+     speed up to the next message, and then you have control again (a move key takes over at any time). */
+  const handlers = {};
+  ctx.on = (name, fn) => { handlers[name] = fn; };
+  ctx.fire = (name, arg) => { if (RP) return; evq.push([name, arg]); if (handlers[name]) handlers[name](arg); };
+  const doWalk = ([x, z]) => { if (A.frozen || A.job) return; A.go(x, z, 6); A.goal.tap = true; };
+  ctx.on("walk", doWalk);
+  ctx.walkTo = (x, z) => ctx.fire("walk", [x, z]);
   ctx.bump = (msg, sub) => { if (S.t - S.blockedAt > 2.5) { S.blockedAt = S.t; say(msg, sub, "bad"); } };
 
   const st = SC.build(ctx);   // the scene's own objects and state
   function reset(step) {
+    seg = { id: ++segN, step, tape: [] }; SEGS.push(seg); if (SEGS.length > 12) SEGS.shift(); evq = [];
     S = { step, t: 0, gen: S.gen + 1, won: false, blockedAt: -9 }; timers = [];
     for (const T of threads) { T.goal = null; T.job = null; T.frozen = false; T.keep = false; T.until = 0; T.fall(false); T.show(true); }
     A.at(...(SC.start || [0, 8])); A.g.rotation.y = Math.PI;
@@ -209,7 +227,8 @@ function engine(THREE, host, o) {
   joy.addEventListener("pointermove", (e) => { if (e.pointerId === jid) joyMove(e); });
   const joyEnd = (e) => { if (e.pointerId !== jid) return; jid = null; jv.x = jv.y = 0; knob.style.transform = ""; };
   joy.addEventListener("pointerup", joyEnd); joy.addEventListener("pointercancel", joyEnd);
-  q(".gw-restart").onclick = () => { LOG.length = 0; logEl.hidden = true; reset(1); W.focus({ preventScroll: true }); };
+  function restart() { endReplay(); LOG.length = 0; SEGS = []; logEl.hidden = true; reset(1); }
+  q(".gw-restart").onclick = () => { restart(); W.focus({ preventScroll: true }); };
   /* half speed: the threads, timers and progress bars slow down; your own walking keeps its pace */
   let SPEED = 1; try { SPEED = localStorage.getItem("cp-g3d-slow") === "1" ? .5 : 1; } catch (e) {}
   const slowBtn = q(".gw-slow"), drawSlow = () => { slowBtn.setAttribute("aria-pressed", SPEED < 1); slowBtn.classList.toggle("on", SPEED < 1); };
@@ -236,13 +255,13 @@ function engine(THREE, host, o) {
   const clock = new THREE.Clock(), camPos = V(0, 19, 9.5), v3 = new THREE.Vector3();
   let raf = 0, alive = true, w = 1, h = 1;
   const scr = (p, y) => { const v = v3.copy(p).setY(y).project(camera); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h, v.z]; };
-  function frame() {
-    if (!alive) return;
-    const rawDt = Math.min(clock.getDelta(), .05), dt = rawDt * SPEED; S.t += dt;
+  /* one step of the world: rc = { r: real seconds, d: game seconds (half in slow mode), x, z: your input, ev: clicks } */
+  function tick(rc, replaying) {
+    if (replaying && rc.ev) for (const [n, a] of rc.ev) if (handlers[n]) handlers[n](a);
+    seg.tape.push(rc);
+    const rawDt = rc.r, dt = rc.d; S.t += dt;
     const gen = S.gen; for (const tm of timers.slice()) if (tm.gen === gen && S.t >= tm.at) { timers.splice(timers.indexOf(tm), 1); tm.fn(); }
-    let ix = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0) + jv.x;
-    let iz = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0) + jv.y;
-    const im = Math.hypot(ix, iz); if (im > 1) { ix /= im; iz /= im; }
+    const ix = rc.x, iz = rc.z, im = Math.hypot(ix, iz);
     const pA = A.g.position;
     for (const T of threads) {
       if (T.job) { T.job.f += dt / T.job.T; const f = Math.min(1, T.job.f); if (T.job.label) { T.tagEl.innerHTML = (T.name ? `<small>${T.name}</small>` : "") + T.job.label(f); T.keep = true; } if (T.job.f >= 1) { const j = T.job; T.job = null; T.keep = false; T.until = S.t + 2.5; if (j.then) j.then(); } }
@@ -255,6 +274,21 @@ function engine(THREE, host, o) {
       } else animate(T, false, dt);
     }
     if (SC.update) SC.update(ctx, st, dt);
+  }
+  const moving = () => keys.size > 0 || Math.hypot(jv.x, jv.y) > .05;
+  function frame() {
+    if (!alive) return;
+    const rawDt = Math.min(clock.getDelta(), .05);
+    if (RP && moving()) endReplay();   // a move key takes over
+    if (RP && RP.mode === "watch") { tick(RP.tape[RP.i++], true); if (RP.i >= RP.end) endReplay(); }
+    else if (!RP) {
+      let ix = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0) + jv.x;
+      let iz = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0) + jv.y;
+      const im = Math.hypot(ix, iz); if (im > 1) { ix /= im; iz /= im; }
+      const rc = { r: rawDt, d: rawDt * SPEED, x: ix, z: iz }; if (evq.length) { rc.ev = evq; evq = []; }
+      tick(rc, false);
+    }
+    const pA = A.g.position;
     for (const Z of zones) if (Z.on) Z.ring.material.opacity = RM ? .8 : .55 + Math.sin(S.t * 4) * .25;
     camPos.lerp(v3.set(pA.x * .9, 9.5, pA.z + 10.5), Math.min(1, rawDt * 4)); camera.position.copy(camPos); camera.lookAt(pA.x * .9, .8, pA.z - 2);
     renderer.render(sc, camera);
@@ -291,7 +325,27 @@ function engine(THREE, host, o) {
   const size = () => { w = Math.max(1, W.clientWidth); h = Math.max(1, W.clientHeight); renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 62 : 50; camera.updateProjectionMatrix(); };
   const ro = new ResizeObserver(size); ro.observe(W); size();
   const io = new IntersectionObserver(([e]) => { if (e.isIntersecting && alive && !raf) { clock.getDelta(); raf = requestAnimationFrame(frame); } else if (!e.isIntersecting && raf) { cancelAnimationFrame(raf); raf = 0; } });
-  reset(Math.max(1, Math.min(stepNames.length, o.step || 1))); io.observe(W);   // after a reload: the step you were on raf = requestAnimationFrame(frame);
+  /* replay a logged message (see "Replay" above) */
+  const rpEl = document.createElement("div"); rpEl.className = "gw-pill gw-rpbar"; rpEl.hidden = true; W.appendChild(rpEl);
+  const mc = new MessageChannel(), macro = () => new Promise((r) => { mc.port1.onmessage = () => r(); mc.port2.postMessage(0); });
+  function endReplay() { if (!RP) return; RP = null; rpEl.hidden = true; W.classList.remove("replaying"); }
+  async function replayTo(idx) {
+    const e = LOG[idx], sg = e && SEGS.find((g) => g.id === e.seg); if (!sg) return;
+    endReplay();
+    const tape = sg.tape.slice(), nx = LOG.slice(idx + 1).find((x) => x.seg === e.seg && x.frame > e.frame);
+    let from = Math.min(e.frame, tape.length), t = 0; while (from > 0 && t < 2) t += tape[--from].d;
+    const end = Math.min(tape.length, Math.max(e.frame + 1, nx ? nx.frame : tape.length));
+    SEGS = SEGS.slice(0, SEGS.indexOf(sg)); const cut = LOG.findIndex((x) => x.seg >= sg.id); if (cut >= 0) LOG.length = cut;
+    logEl.hidden = true; reset(sg.step);
+    const me = RP = { tape, i: 0, end, mode: "ff" };
+    W.classList.add("replaying"); rpEl.hidden = false; rpEl.innerHTML = `⏩ ${tr("Going to that moment…")}`;
+    while (RP === me && me.i < from) { tick(tape[me.i++], true); if (me.i % 4 === 0) await macro(); else await null; }   // let finished promises run between frames, as in live play
+    if (RP !== me) return;
+    me.mode = "watch"; rpEl.innerHTML = `⏪ ${tr("Replaying that moment")} <small>${tr("Press a move key to take over")}</small>`;
+    if (me.i >= me.end) endReplay();
+    W.focus({ preventScroll: true });
+  }
+  reset(Math.max(1, Math.min(stepNames.length, o.step || 1))); io.observe(W); raf = requestAnimationFrame(frame);   // after a reload: the step you were on
   W.focus({ preventScroll: true });
 
   return {
@@ -865,11 +919,12 @@ function buildKit(def) {
         if (v.ok) { st.lines.forEach((_, i) => { st.hl[i] = "ok"; }); this.draw(c, st); c.stepDone("good", v.h, v.sub); return; }
         c.say(v.h, v.sub, "bad", `<button type="button" class="btn primary gw-fix">✎ ${tr("Change the code")}</button>`);
         const fix = document.querySelector(".gw-fix");
-        if (fix) fix.onclick = () => {
+        c.on("fix", () => {
           st.running = false; st.hl = {}; A.frozen = false; A.goal = null; c.setStep(1); def.stageReset(c, st); this.pads(c, st); this.draw(c, st);
           c.say(tr("Take lines back at the red ring, then build it again."), tr("Run it as often as you like."));
           document.querySelector(".gw")?.focus({ preventScroll: true });
-        };
+        });
+        if (fix) fix.onclick = () => c.fire("fix");
       });
     }
   };
