@@ -94,9 +94,9 @@ public class Counting {
             }
         });
         counter.start();
-        // main does not wait: this line prints straight away, before "Count 2" ¦ main බලන් ඉන්නේ නෑ: "Count 2" ට කලින් මේ line එක කෙලින්ම print වෙනවා
+        // main does not wait: this line prints straight away, before "Count 2" ¦ main wait කරන්නේ නෑ: "Count 2" ට කලින් මේ line එක කෙලින්ම print වෙනවා
         System.out.println("Main program continues...");
-        // add counter.join(); here if main must wait for the count to end ¦ count එක ඉවර වෙනකන් main බලන් ඉන්න ඕනේ නම් මෙතනට counter.join(); දාන්න
+        // add counter.join(); here if main must wait for the count to end ¦ count එක ඉවර වෙනකන් main wait කරන්න ඕනේ නම් මෙතනට counter.join(); දාන්න
     }
 }`;
 EXAMPLES["manage:0"] = R`
@@ -153,9 +153,9 @@ public class JoinDemo {
             for (int i = 1; i <= 100; i++) total += i;
         });
         worker.start();
-        worker.join();                   // main waits here until worker has finished ¦ worker ඉවර වෙනකන් main මෙතන බලන් ඉන්නවා
+        worker.join();                   // main waits here until worker has finished ¦ worker ඉවර වෙනකන් main මෙතන wait කරනවා
         System.out.println("total = " + total);   // always 5050, because the work is done ¦ හැමවෙලේම 5050, වැඩේ ඉවර නිසා
-        // worker.join(2000) would wait at most 2 seconds ¦ worker.join(2000) දැම්මොත් වැඩිම උනොත් තත්පර 2ක් බලන් ඉන්නවා
+        // worker.join(2000) would wait at most 2 seconds ¦ worker.join(2000) දැම්මොත් වැඩිම උනොත් තත්පර 2ක් wait කරනවා
     }
 }`;
 EXAMPLES["manage:5"] = R`
@@ -382,7 +382,7 @@ public class Singleton {
     public static Singleton getInstance() {
         if (instance == null) {                    // 1st check, no lock: fast once it exists ¦ පළවෙනි check එක, lock එකක් නෑ: හැදුණට පස්සේ fast
             synchronized (Singleton.class) {
-                if (instance == null) {            // 2nd check: someone may have made it while we waited ¦ දෙවෙනි check එක: අපි බලන් ඉන්න අතරේ වෙන කෙනෙක් ඒක හදලා තියෙන්න පුළුවන්
+                if (instance == null) {            // 2nd check: someone may have made it while we waited ¦ දෙවෙනි check එක: අපි wait කරන අතරේ වෙන කෙනෙක් ඒක හදලා තියෙන්න පුළුවන්
                     instance = new Singleton();
                 }
             }
@@ -447,7 +447,7 @@ class BankAccount {
         synchronized (balanceLock) { balance += amount; }
     }
     public void rename(String newName) {
-        synchronized (nameLock) { name = newName; }    // doesn't make deposits wait ¦ deposits වලට බලන් ඉන්න වෙන්නේ නෑ
+        synchronized (nameLock) { name = newName; }    // doesn't make deposits wait ¦ deposits වලට wait කරන්න වෙන්නේ නෑ
     }
 }`;
 EXAMPLES["lockchoice:4"] = R`
@@ -470,8 +470,8 @@ import java.util.concurrent.locks.*;
 public class BeyondSynchronized {
     public static void main(String[] args) throws InterruptedException {
         ReadWriteLock rw = new ReentrantReadWriteLock();   // readers can share ¦ readers ලට share කරගන්න පුළුවන්
-        ReentrantLock fair = new ReentrantLock(true);      // fair: waiting threads served in order ¦ fair: බලන් ඉන්න threads වලට පිළිවෙලට chance එක හම්බෙනවා
-        if (fair.tryLock(5, TimeUnit.SECONDS)) {           // give up after 5 s instead of waiting forever ¦ දිගටම බලන් ඉන්නේ නැතුව 5 s කින් අතාරිනවා
+        ReentrantLock fair = new ReentrantLock(true);      // fair: waiting threads served in order ¦ fair: wait කරන threads වලට පිළිවෙලට chance එක හම්බෙනවා
+        if (fair.tryLock(5, TimeUnit.SECONDS)) {           // give up after 5 s instead of waiting forever ¦ දිගටම wait කරන්නේ නැතුව 5 s කින් අතාරිනවා
             try { System.out.println("got it"); } finally { fair.unlock(); }
         }
         Semaphore spaces = new Semaphore(3);               // "up to 3 at a time" ¦ "එකපාරට උපරිම 3 යි"
@@ -488,7 +488,7 @@ public class CarPark {
             int car = i;
             new Thread(() -> {
                 try {
-                    spaces.acquire();                     // the 4th car waits here ¦ 4 වෙනි කාර් එක මෙතන බලන් ඉන්නවා
+                    spaces.acquire();                     // the 4th car waits here ¦ 4 වෙනි කාර් එක මෙතන wait කරනවා
                     try {
                         System.out.println("car " + car + " parked");
                         Thread.sleep(1000);
@@ -513,7 +513,7 @@ public class SleepVsWait {
     }
     static void waiter() throws InterruptedException {
         synchronized (lock) {
-            lock.wait(2000);             // RELEASES the lock while waiting: others can get in ¦ බලන් ඉන්න ගමන් lock එක RELEASE කරනවා: අනිත් අයට ඇතුළට එන්න පුළුවන්
+            lock.wait(2000);             // RELEASES the lock while waiting: others can get in ¦ wait කරන ගමන් lock එක RELEASE කරනවා: අනිත් අයට ඇතුළට එන්න පුළුවන්
         }
     }
 }`;
@@ -594,15 +594,15 @@ class Mailbox {
     private boolean available = false;
 
     public synchronized void put(String value) throws InterruptedException {
-        while (available) wait();     // full: producer waits ¦ full: producer බලන් ඉන්නවා
+        while (available) wait();     // full: producer waits ¦ full: producer wait කරනවා
         slot = value;
         available = true;
-        notifyAll();                  // wake the waiting consumers ¦ බලන් ඉන්න consumers ලව ඇහැරවන්න
+        notifyAll();                  // wake the waiting consumers ¦ wait කරන consumers ලව ඇහැරවන්න
     }
     public synchronized String get() throws InterruptedException {
-        while (!available) wait();    // empty: consumer waits ¦ empty: consumer බලන් ඉන්නවා
+        while (!available) wait();    // empty: consumer waits ¦ empty: consumer wait කරනවා
         available = false;
-        notifyAll();                  // wake the waiting producers ¦ බලන් ඉන්න producers ලව ඇහැරවන්න
+        notifyAll();                  // wake the waiting producers ¦ wait කරන producers ලව ඇහැරවන්න
         return slot;
     }
 }`;
@@ -648,8 +648,8 @@ import java.util.concurrent.locks.*;
 
 class Mailbox {
     private final Lock lock = new ReentrantLock();
-    private final Condition notFull = lock.newCondition();    // producers wait here ¦ producers ලා මෙතන බලන් ඉන්නවා
-    private final Condition notEmpty = lock.newCondition();   // consumers wait here ¦ consumers ලා මෙතන බලන් ඉන්නවා
+    private final Condition notFull = lock.newCondition();    // producers wait here ¦ producers ලා මෙතන wait කරනවා
+    private final Condition notEmpty = lock.newCondition();   // consumers wait here ¦ consumers ලා මෙතන wait කරනවා
     private String slot;
 
     public void put(String v) throws InterruptedException {
@@ -679,12 +679,12 @@ public class QueueDemo {
         BlockingQueue<Integer> q = new ArrayBlockingQueue<>(5);   // no manual locking at all ¦ manual locking කොහෙත්ම ඕනේ නෑ
 
         new Thread(() -> {
-            try { for (int i = 1; i <= 10; i++) q.put(i); }        // waits when 5 are queued ¦ queue එකේ 5 ක් පිරුණම බලන් ඉන්නවා
+            try { for (int i = 1; i <= 10; i++) q.put(i); }        // waits when 5 are queued ¦ queue එකේ 5 ක් පිරුණම wait කරනවා
             catch (InterruptedException e) { Thread.currentThread().interrupt(); }
         }).start();
 
         new Thread(() -> {
-            try { for (int i = 1; i <= 10; i++) System.out.println("took " + q.take()); }   // waits when empty ¦ empty වුණාම බලන් ඉන්නවා
+            try { for (int i = 1; i <= 10; i++) System.out.println("took " + q.take()); }   // waits when empty ¦ empty වුණාම wait කරනවා
             catch (InterruptedException e) { Thread.currentThread().interrupt(); }
         }).start();
     }
@@ -700,7 +700,7 @@ public class QueueMethods {
         System.out.println(q.offer("b", 1, TimeUnit.SECONDS));   // waits 1 s, then false ¦ 1 s බලන් ඉඳලා, ඊට පස්සේ false
         System.out.println(q.take());                   // "a"
         System.out.println(q.poll());                   // null at once: empty ¦ එකපාරම null: empty නිසා
-        // q.put(...) on a full queue / q.take() on an empty one would wait ¦ full queue එකකට q.put(...) / empty එකකින් q.take() කළොත් බලන් ඉන්න වෙනවා
+        // q.put(...) on a full queue / q.take() on an empty one would wait ¦ full queue එකකට q.put(...) / empty එකකින් q.take() කළොත් wait කරන්න වෙනවා
     }
 }`;
 EXAMPLES["locks:7"] = R`
@@ -778,7 +778,7 @@ EXAMPLES["rw:4"] = R`
 ReentrantReadWriteLock rw = new ReentrantReadWriteLock();
 
 rw.readLock().lock();
-// rw.writeLock().lock();   // NO: waits forever for its own read lock ¦ rw.writeLock().lock();   // එපා: තමන්ගෙම read lock එක වෙනුවෙන් හැමදාම බලන් ඉන්නවා
+// rw.writeLock().lock();   // NO: waits forever for its own read lock ¦ rw.writeLock().lock();   // එපා: තමන්ගෙම read lock එක වෙනුවෙන් හැමදාම wait කරනවා
 rw.readLock().unlock();     // release the read lock first ¦ මුලින්ම read lock එක release කරන්න
 rw.writeLock().lock();      // then take the write lock ¦ ඊට පස්සේ write lock එක ගන්න
 try { /* re-check the data, then write */ } finally { rw.writeLock().unlock(); }`;
@@ -790,9 +790,9 @@ public class SemMethods {
         Semaphore s = new Semaphore(3);
         s.acquire();                                          // 3 -> 2
         s.acquire(2);                                         // 2 -> 0, both at once ¦ 2 -> 0, දෙකම එකපාර
-        System.out.println(s.tryAcquire());                   // false: none free, never waits ¦ false: එකක්වත් free නෑ, කවදාවත් බලන් ඉන්නේ නෑ
+        System.out.println(s.tryAcquire());                   // false: none free, never waits ¦ false: එකක්වත් free නෑ, කවදාවත් wait කරන්නේ නෑ
         System.out.println(s.tryAcquire(2, TimeUnit.SECONDS));   // waits up to 2 s, then false ¦ 2 s වෙනකම් බලන් ඉඳලා, ඊට පස්සේ false
-        s.release(3);                                         // back to 3, never waits ¦ ආයේ 3 ට, කවදාවත් බලන් ඉන්නේ නෑ
+        s.release(3);                                         // back to 3, never waits ¦ ආයේ 3 ට, කවදාවත් wait කරන්නේ නෑ
         System.out.println(s.availablePermits());             // 3
     }
 }`;
@@ -831,7 +831,7 @@ public class CarPark {
             int car = i;
             new Thread(() -> {
                 try {
-                    spaces.acquire();              // car 6 waits here for a space ¦ car 6 මෙතන ඉඩක් එනකම් බලන් ඉන්නවා
+                    spaces.acquire();              // car 6 waits here for a space ¦ car 6 මෙතන ඉඩක් එනකම් wait කරනවා
                     try {
                         System.out.println("car " + car + " parked, free: " + spaces.availablePermits());
                         Thread.sleep(2000);         // parked ¦ park කරලා
@@ -850,7 +850,7 @@ class ConnectionPool {
     private final Semaphore permits = new Semaphore(10, true);   // at most 10 connections in use, fair ¦ උපරිම connections 10 ක් පාවිච්චියේ, fair
 
     String query(String sql) throws InterruptedException {
-        permits.acquire();                    // the 11th caller waits here ¦ 11 වෙනි caller මෙතන බලන් ඉන්නවා
+        permits.acquire();                    // the 11th caller waits here ¦ 11 වෙනි caller මෙතන wait කරනවා
         try {
             return "result of " + sql;        // use one connection ¦ එක connection එකක් පාවිච්චි කරනවා
         } finally {
@@ -871,7 +871,7 @@ public class Signal {
         }).start();
 
         Thread.sleep(1000);                  // main arrives late on purpose ¦ main හිතලම පරක්කු වෙලා එනවා
-        dataReady.acquire();                 // still passes: the permit is waiting ¦ ඒත් pass වෙනවා: permit එක බලන් ඉන්නවා
+        dataReady.acquire();                 // still passes: the permit is waiting ¦ ඒත් pass වෙනවා: permit එක wait කරනවා
         System.out.println("data is ready");
     }
 }`;
@@ -887,7 +887,7 @@ lock.unlock(); lock.unlock();
 s.acquire(); s.acquire();       // the 2nd call blocks forever: not reentrant ¦ 2 වෙනි call එක හැමදාම block වෙනවා: reentrant නෙවෙයි`;
 EXAMPLES["semuse:4"] = R`
 Semaphore unfair = new Semaphore(1);         // default: a newcomer may barge ahead ¦ default: අලුතින් එන කෙනෙක් ඉස්සරහට පනින්න පුළුවන්
-Semaphore fair = new Semaphore(1, true);     // FIFO: first to wait, first served ¦ FIFO: මුලින්ම බලන් ඉන්න කෙනාට මුලින්ම හම්බෙනවා`;
+Semaphore fair = new Semaphore(1, true);     // FIFO: first to wait, first served ¦ FIFO: මුලින්ම wait කරන කෙනාට මුලින්ම හම්බෙනවා`;
 EXAMPLES["semuse:5"] = R`
 import java.util.concurrent.Semaphore;
 
@@ -924,14 +924,14 @@ class BoundedBuffer {
     private final Semaphore mutex = new Semaphore(1);   // one thread at a time ¦ එක පාරට එක thread එකයි
 
     void produce(int item) throws InterruptedException {
-        empty.acquire();          // wait for a free slot FIRST ¦ මුලින්ම හිස් slot එකක් එනකම් බලන් ඉන්නවා
+        empty.acquire();          // wait for a free slot FIRST ¦ මුලින්ම හිස් slot එකක් එනකම් wait කරනවා
         mutex.acquire();
         items.add(item);
         mutex.release();
         full.release();           // "an item is ready" ¦ "item එකක් ready"
     }
     int consume() throws InterruptedException {
-        full.acquire();           // wait for an item ¦ item එකක් එනකම් බලන් ඉන්නවා
+        full.acquire();           // wait for an item ¦ item එකක් එනකම් wait කරනවා
         mutex.acquire();
         int item = items.remove();
         mutex.release();
@@ -954,7 +954,7 @@ Semaphore readerMutex = new Semaphore(1);
 int activeReaders = 0;
 
 void read() throws InterruptedException {
-    turnstile.acquire(); turnstile.release();     // walk through: blocked if a writer is waiting ¦ හරහා යනවා: writer කෙනෙක් බලන් ඉන්නවා නම් block වෙනවා
+    turnstile.acquire(); turnstile.release();     // walk through: blocked if a writer is waiting ¦ හරහා යනවා: writer කෙනෙක් wait කරනවා නම් block වෙනවා
     readerMutex.acquire();
     if (++activeReaders == 1) roomEmpty.acquire(); // first reader locks writers out ¦ පළවෙනි reader, writers ලාව එළියෙන් lock කරනවා
     readerMutex.release();
@@ -980,13 +980,13 @@ public class Deadlock {
         new Thread(() -> {
             synchronized (lock1) {
                 sleep(100);
-                synchronized (lock2) { System.out.println("A done"); }   // waits for B's lock2 ¦ B ගේ lock2 එක එනකම් බලන් ඉන්නවා
+                synchronized (lock2) { System.out.println("A done"); }   // waits for B's lock2 ¦ B ගේ lock2 එක එනකම් wait කරනවා
             }
         }).start();
         new Thread(() -> {
             synchronized (lock2) {
                 sleep(100);
-                synchronized (lock1) { System.out.println("B done"); }   // waits for A's lock1 ¦ A ගේ lock1 එක එනකම් බලන් ඉන්නවා
+                synchronized (lock1) { System.out.println("B done"); }   // waits for A's lock1 ¦ A ගේ lock1 එක එනකම් wait කරනවා
             }
         }).start();
         // neither line ever prints: both threads BLOCKED forever ¦ එක line එකක්වත් කවදාවත් print වෙන්නේ නෑ: threads දෙකම හැමදාටම BLOCKED
@@ -1000,7 +1000,7 @@ import java.util.concurrent.locks.ReentrantLock;
 boolean transfer(ReentrantLock a, ReentrantLock b) throws InterruptedException {
     if (a.tryLock(1, TimeUnit.SECONDS)) {
         try {
-            if (b.tryLock(1, TimeUnit.SECONDS)) {      // 2nd lock didn't come? give up instead of waiting forever ¦ 2 වෙනි lock එක ආවේ නැද්ද? හැමදාම බලන් ඉන්නේ නැතුව අතාරිනවා
+            if (b.tryLock(1, TimeUnit.SECONDS)) {      // 2nd lock didn't come? give up instead of waiting forever ¦ 2 වෙනි lock එක ආවේ නැද්ද? හැමදාම wait කරන්නේ නැතුව අතාරිනවා
                 try { return true; /* do the transfer */ }
                 finally { b.unlock(); }
             }
@@ -1061,7 +1061,7 @@ while (!done) {
 }`;
 EXAMPLES["liveness:7"] = R`
 ReentrantLock unfair = new ReentrantLock();       // a thread can keep losing the race for it ¦ thread එකකට ඒක ගන්න තියෙන race එක දිගටම පරදින්න පුළුවන්
-ReentrantLock fair = new ReentrantLock(true);     // FIFO: every waiting thread gets its turn ¦ FIFO: බලන් ඉන්න හැම thread එකකටම එයාගේ වාරේ එනවා
+ReentrantLock fair = new ReentrantLock(true);     // FIFO: every waiting thread gets its turn ¦ FIFO: wait කරන හැම thread එකකටම එයාගේ වාරේ එනවා
 Semaphore fairSem = new Semaphore(3, true);       // same idea for semaphores ¦ semaphores වලටත් ඒ idea එකමයි`;
 
 /* ───────────── Week 6–7 ───────────── */
@@ -1084,7 +1084,7 @@ EXAMPLES["pools:3"] = R`
 ExecutorService pool = Executors.newFixedThreadPool(3);   // exactly 3 threads, unbounded queue ¦ හරියටම threads 3 යි, unbounded queue එකක්
 for (int i = 1; i <= 1000; i++) {
     int n = i;
-    pool.submit(() -> System.out.println("task " + n));   // 997 tasks wait in the queue ¦ tasks 997 ක් queue එකේ බලන් ඉන්නවා
+    pool.submit(() -> System.out.println("task " + n));   // 997 tasks wait in the queue ¦ tasks 997 ක් queue එකේ wait කරනවා
 }
 pool.shutdown();
 // risk: if tasks arrive faster than 3 threads finish them, the queue grows until memory runs out ¦ අවදානම: threads 3ක් ඉවර කරනවට වඩා වේගෙන් tasks ආවොත්, memory ඉවර වෙනකම්ම queue එක ලොකු වෙනවා`;
@@ -1120,7 +1120,7 @@ ExecutorService pool = Executors.newFixedThreadPool(4);
 // ... submit tasks ...
 pool.shutdown();                                   // no new tasks; queued ones still finish ¦ අලුත් tasks ගන්නෙ නෑ; queue එකේ තියෙන ඒවා ඉවර වෙනවා
 try {
-    if (!pool.awaitTermination(30, TimeUnit.SECONDS)) {   // wait up to 30 s for them ¦ ඒවා වෙනුවෙන් 30 s වෙනකම් බලන් ඉන්නවා
+    if (!pool.awaitTermination(30, TimeUnit.SECONDS)) {   // wait up to 30 s for them ¦ ඒවා වෙනුවෙන් 30 s වෙනකම් wait කරනවා
         java.util.List<Runnable> never = pool.shutdownNow();   // interrupt running ones, get the unstarted ones back ¦ run වෙන ඒවා interrupt කරලා, පටන් ගත්තෙ නැති ඒවා ආපහු ගන්නවා
         System.out.println(never.size() + " tasks never started");
     }
@@ -1150,14 +1150,14 @@ ThreadPoolExecutor pool = new ThreadPoolExecutor(
     2,                                   // core: kept alive even when idle ¦ core: idle වෙලා හිටියත් alive තියාගන්නවා
     4,                                   // max: never more threads than this ¦ max: මීට වඩා threads කවදාවත් හැදෙන්නෙ නෑ
     30, TimeUnit.SECONDS,                // keepAlive: idle extra threads die after 30 s ¦ keepAlive: idle වෙලා ඉන්න extra threads 30 s වලින් නැති වෙනවා
-    new ArrayBlockingQueue<>(10),        // workQueue: up to 10 tasks wait here ¦ workQueue: මෙතන tasks 10ක් වෙනකම් බලන් ඉන්නවා
+    new ArrayBlockingQueue<>(10),        // workQueue: up to 10 tasks wait here ¦ workQueue: මෙතන tasks 10ක් වෙනකම් wait කරනවා
     Executors.defaultThreadFactory(),
     new ThreadPoolExecutor.AbortPolicy() // what to do when everything is full ¦ ඔක්කොම full වුණාම කරන්න ඕන දේ
 );`;
 EXAMPLES["tpe:1"] = R`
 // core 2, max 4, queue of 2, slow tasks: ¦ core 2, max 4, queue එක 2යි, slow tasks:
 // task 1, 2  -> start on the 2 core threads ¦ task 1, 2 -> core threads 2න් පටන් ගන්නවා
-// task 3, 4  -> wait in the queue (not new threads yet!) ¦ task 3, 4 -> queue එකේ බලන් ඉන්නවා (තාම අලුත් threads නෑ!)
+// task 3, 4  -> wait in the queue (not new threads yet!) ¦ task 3, 4 -> queue එකේ wait කරනවා (තාම අලුත් threads නෑ!)
 // task 5, 6  -> queue full, so extra threads 3 and 4 are made ¦ task 5, 6 -> queue එක full, ඒ නිසා extra threads 3 සහ 4 හැදෙනවා
 // task 7     -> queue full AND max reached: rejected ¦ task 7 -> queue එකත් full, max එකටත් ඇවිත්: reject වෙනවා`;
 EXAMPLES["tpe:3"] = R`
@@ -1211,7 +1211,7 @@ ThreadPoolExecutor kitchen = new ThreadPoolExecutor(
     new ArrayBlockingQueue<>(5),
     new ThreadPoolExecutor.DiscardOldestPolicy());
 // room for 2 (core) + 5 (queue) + 2 (extra threads) = 9 orders ¦ orders 2 (core) + 5 (queue) + 2 (extra threads) = 9 කට ඉඩ තියෙනවා
-// order 10: the oldest order still waiting in the queue is thrown away ¦ order 10: queue එකේ තාම බලන් ඉන්න පරණම order එක අයින් කරනවා`;
+// order 10: the oldest order still waiting in the queue is thrown away ¦ order 10: queue එකේ තාම wait කරන පරණම order එක අයින් කරනවා`;
 EXAMPLES["callable:0"] = R`
 import java.util.concurrent.*;
 
@@ -1240,7 +1240,7 @@ public class FutureMethods {
 
         System.out.println(f.isDone());                       // false: still cooking ¦ false: තාම හදන ගමන්
         try {
-            f.get(1, TimeUnit.SECONDS);                       // wait at most 1 s ¦ උපරිම 1 s ක් බලන් ඉන්නවා
+            f.get(1, TimeUnit.SECONDS);                       // wait at most 1 s ¦ උපරිම 1 s ක් wait කරනවා
         } catch (TimeoutException e) {
             System.out.println("not ready yet");
         }
@@ -1265,7 +1265,7 @@ public class GetErrors {
     }
 }`;
 EXAMPLES["callable:3"] = R`
-// WRONG: get() right after submit(): main waits each time, nothing overlaps ¦ වැරදියි: submit() කළ ගමන් get(): main හැමපාරම බලන් ඉන්නවා, මුකුත් overlap වෙන්නේ නෑ
+// WRONG: get() right after submit(): main waits each time, nothing overlaps ¦ වැරදියි: submit() කළ ගමන් get(): main හැමපාරම wait කරනවා, මුකුත් overlap වෙන්නේ නෑ
 for (Callable<Integer> t : tasks) {
     int r = ex.submit(t).get();
 }
@@ -1342,7 +1342,7 @@ public class TenThousand {
             for (int i = 0; i < 10_000; i++) {
                 ex.submit(() -> { Thread.sleep(1000); return null; });   // 10,000 sleeping threads: no problem ¦ sleep වෙලා ඉන්න threads 10,000 ක්: කිසි ප්‍රශ්නයක් නෑ
             }
-        }   // end of the block: shuts down and waits for every task ¦ block එක ඉවරයි: shut down වෙලා හැම task එකක්ම ඉවර වෙනකම් බලන් ඉන්නවා
+        }   // end of the block: shuts down and waits for every task ¦ block එක ඉවරයි: shut down වෙලා හැම task එකක්ම ඉවර වෙනකම් wait කරනවා
         System.out.println("all done in about 1 s");
     }
 }`;
@@ -1352,7 +1352,7 @@ import java.util.concurrent.locks.ReentrantLock;
 class Cache {
     private final ReentrantLock lock = new ReentrantLock();
 
-    // synchronized (this) { callDatabase(); }   // pinned: the virtual thread holds its carrier while it waits ¦ synchronized (this) { callDatabase(); }   // pinned: virtual thread එක බලන් ඉන්න අතරේ carrier එක අල්ලන් ඉන්නවා
+    // synchronized (this) { callDatabase(); }   // pinned: the virtual thread holds its carrier while it waits ¦ synchronized (this) { callDatabase(); }   // pinned: virtual thread එක wait කරන අතරේ carrier එක අල්ලන් ඉන්නවා
 
     void refresh() throws InterruptedException {
         lock.lock();
@@ -1899,10 +1899,10 @@ public class Kitchen {
         BlockingQueue<String> orders = new ArrayBlockingQueue<>(20);   // at most 20 waiting orders ¦ උපරිම waiting orders 20 යි
         Thread.ofVirtual().start(() -> {
             try {
-                while (true) System.out.println("cooking " + orders.take());   // waits cheaply: unmounts while empty ¦ ලේසියෙන්ම බලන් ඉන්නවා: empty වෙලා ඉන්නකොට unmount වෙනවා
+                while (true) System.out.println("cooking " + orders.take());   // waits cheaply: unmounts while empty ¦ ලේසියෙන්ම wait කරනවා: empty වෙලා ඉන්නකොට unmount වෙනවා
             } catch (InterruptedException e) { }
         });
-        for (int i = 1; i <= 50; i++) orders.put("order " + i);   // operators wait when 20 are queued ¦ 20 ක් queue එකේ තියෙනකොට operators ලා බලන් ඉන්නවා
+        for (int i = 1; i <= 50; i++) orders.put("order " + i);   // operators wait when 20 are queued ¦ 20 ක් queue එකේ තියෙනකොට operators ලා wait කරනවා
         Thread.sleep(500);
     }
 }`;
