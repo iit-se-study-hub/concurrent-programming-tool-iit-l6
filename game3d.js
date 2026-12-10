@@ -25,7 +25,8 @@ function engine(THREE, host, o) {
   host.innerHTML = `<div class="gw" tabindex="0" aria-label="${tr("3D street. Move with WASD or the arrow keys.")}">
     <div class="gw-top"><div class="gw-pill gw-steps">${stepNames.map((s, i) => `<i>${i + 1}</i><span>${s}</span>`).join("")}</div>
       <div class="gw-pill gw-stat"></div>
-      <div class="gw-btns"><div class="gw-speed"><button type="button" class="gw-pp" aria-label="${tr("Pause")}" title="${tr("Pause")} (P)">⏸</button><label title="${tr("Game speed")}"><span class="sr">${tr("Game speed")}</span><input type="range" class="gw-spd" min="0.25" max="2" step="0.25" value="1"></label><b class="gw-spdv">1×</b></div><button type="button" class="btn sm gw-restart">↺ ${tr("Restart")}</button><button type="button" class="btn sm gw-fs" aria-label="${tr("Full screen")}" title="${tr("Full screen")}">⛶</button></div></div>
+      <div class="gw-btns"><div class="gw-speed"><button type="button" class="gw-pp" aria-label="${tr("Pause")}" title="${tr("Pause")} (P)">⏸</button><label title="${tr("Game speed")}"><span class="sr">${tr("Game speed")}</span><input type="range" class="gw-spd" min="0.25" max="2" step="0.25" value="1"></label><b class="gw-spdv">1×</b><button type="button" class="gw-ap" aria-pressed="true" title="${tr("Pause by itself on each new message")}">💬⏸</button></div><button type="button" class="btn sm gw-restart">↺ ${tr("Restart")}</button><button type="button" class="btn sm gw-fs" aria-label="${tr("Full screen")}" title="${tr("Full screen")}">⛶</button></div></div>
+    <div class="gw-code" hidden><button type="button" class="gw-code-h" aria-expanded="true">&lt;/&gt; ${tr("Your code")} <span>–</span></button><ol></ol></div>
     <div class="gw-log" hidden><div class="gw-log-h"><b>${tr("Messages so far")} <small class="gw-log-tip">⏪ ${tr("tap one to replay that moment")}</small></b><button type="button" class="btn sm gw-log-x" aria-label="${tr("Close")}">✕</button></div><ol></ol></div>
     <div class="gw-pill gw-msg"><div class="gw-msg-bar" title="${tr("Drag to move this box. Double-click to put it back.")}"><span class="gw-grip" aria-hidden="true">⠿</span><span class="gw-bar-sp"></span><button type="button" class="gw-logb" hidden title="${tr("All messages")}" aria-label="${tr("All messages")}">☰ <b>0</b></button><button type="button" class="gw-dockb" title="${tr("Move this box below the game")}" aria-label="${tr("Move this box below the game")}">⤓</button><button type="button" class="gw-min" aria-expanded="true" title="${tr("Make this box smaller")}" aria-label="${tr("Make this box smaller")}">–</button></div><div class="gw-msg-body" role="status" aria-live="polite"></div></div>
     <div class="gw-joy" aria-hidden="true"><i></i></div></div>`;
@@ -118,6 +119,8 @@ function engine(THREE, host, o) {
   /* messages and the top bar */
   /* the message pill keeps the one before it on show (faded), and every message of the run stays in a log you can open,
      so nothing is lost when the scene moves on quickly */
+  let onMsg = null;   // set by the auto-pause below
+  let lastYou = -9;
   let SEGS = [], seg = { id: 0, step: 1, tape: [] }, segN = 0, RP = null, evq = [];   // replay: see "Replay" below
   const LOG = [], logEl = W.querySelector(".gw-log"), logList = logEl.querySelector("ol");
   const drawLog = () => {
@@ -138,6 +141,7 @@ function engine(THREE, host, o) {
     const pb = m.querySelector(".gw-prev"); if (pb) pb.onclick = toggleLog;
     const lb = m.querySelector(".gw-logb"); lb.hidden = LOG.length < 2; lb.querySelector("b").textContent = LOG.length;
     if (!logEl.hidden) drawLog();
+    if (onMsg && !acts) onMsg();
   };
   /* the message box can be dragged anywhere in the scene (remembered), put back with a double-click, or shrunk */
   {
@@ -157,16 +161,23 @@ function engine(THREE, host, o) {
     minB.onclick = () => { const on = m.classList.toggle("min"); minB.textContent = on ? "+" : "–"; minB.setAttribute("aria-expanded", !on); const t = on ? tr("Show the whole box") : tr("Make this box smaller"); minB.title = t; minB.setAttribute("aria-label", t); W.focus({ preventScroll: true }); };
     /* dock: move the box (and its log) out of the scene, under the game window, so it covers nothing.
        In full screen it comes back inside, since nothing outside the scene shows there. */
-    const dockEl = document.createElement("div"); dockEl.className = "gw-dock"; W.after(dockEl);
-    const dockB = m.querySelector(".gw-dockb"); let docked = false;
-    try { docked = localStorage.getItem("cp-g3d-msgdock") === "1"; } catch (e) {}
+    /* On a wide screen (tablet, PC) the dock is a column beside the game, and the box starts there; on a narrow one
+       it sits under the game and the box starts inside. Each layout remembers your own choice. */
+    const wrap = document.createElement("div"); wrap.className = "gw-wrap"; W.before(wrap); wrap.append(W);
+    const dockEl = document.createElement("div"); dockEl.className = "gw-dock"; wrap.append(dockEl);
+    const dockB = m.querySelector(".gw-dockb"); let side = false;
+    const wideScreen = () => innerWidth >= 900 && innerWidth > innerHeight;   // tablet in landscape, PC
+    const pref = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v === "1"; } catch (e) { return d; } };
+    let docked = pref("cp-g3d-msgdock", false), sideDocked = pref("cp-g3d-msgside", true);
     const applyDock = () => {
-      const out = docked && document.fullscreenElement !== W;
+      side = wideScreen(); wrap.classList.toggle("side", side && sideDocked);
+      const out = (side ? sideDocked : docked) && document.fullscreenElement !== W;
       if (out && m.parentNode !== dockEl) { dockEl.append(logEl, m); } else if (!out && m.parentNode !== W) { W.append(logEl, m); }
-      m.classList.toggle("docked", out); dockB.textContent = docked ? "⤒" : "⤓";
-      const t = docked ? tr("Put this box back inside the game") : tr("Move this box below the game"); dockB.title = t; dockB.setAttribute("aria-label", t);
+      m.classList.toggle("docked", out); dockB.textContent = out ? "⤒" : side ? "⇥" : "⤓";
+      const t = out ? tr("Put this box back inside the game") : side ? tr("Move this box beside the game") : tr("Move this box below the game"); dockB.title = t; dockB.setAttribute("aria-label", t);
     };
-    dockB.onclick = () => { docked = !docked; try { localStorage.setItem("cp-g3d-msgdock", docked ? "1" : "0"); } catch (e) {} applyDock(); W.focus({ preventScroll: true }); };
+    dockB.onclick = () => { if (side) { sideDocked = !sideDocked; try { localStorage.setItem("cp-g3d-msgside", sideDocked ? "1" : "0"); } catch (e) {} } else { docked = !docked; try { localStorage.setItem("cp-g3d-msgdock", docked ? "1" : "0"); } catch (e) {} } applyDock(); W.focus({ preventScroll: true }); };
+    window.addEventListener("resize", () => { if (wideScreen() !== side) applyDock(); });
     document.addEventListener("fullscreenchange", applyDock); applyDock();
     window.addEventListener("resize", () => { if (m.classList.contains("moved")) { const r = W.getBoundingClientRect(), [fx, fy] = clampF(m.offsetLeft, m.offsetTop); place(fx, fy); } });
   }
@@ -204,7 +215,14 @@ function engine(THREE, host, o) {
   const doWalk = ([x, z]) => { if (A.frozen || A.job) return; A.go(x, z, 6); A.goal.tap = true; };
   ctx.on("walk", doWalk);
   ctx.walkTo = (x, z) => ctx.fire("walk", [x, z]);
-  ctx.bump = (msg, sub) => { if (S.t - S.blockedAt > 2.5) { S.blockedAt = S.t; say(msg, sub, "bad"); } };
+  ctx.bump = (msg, sub) => { if (S.t - S.blockedAt > 2.5) { S.blockedAt = S.t; const h = onMsg; onMsg = null; say(msg, sub, "bad"); onMsg = h; } };
+  /* the readable code panel: build-it scenes pass their lines here as well as onto the board */
+  { const cp = W.querySelector(".gw-code"), hb = cp.querySelector(".gw-code-h"); let shut = false; try { shut = localStorage.getItem("cp-g3d-codeshut") === "1"; } catch (e) {}
+    const drawShut = () => { cp.classList.toggle("shut", shut); hb.setAttribute("aria-expanded", !shut); hb.querySelector("span").textContent = shut ? "+" : "–"; };
+    hb.onclick = () => { shut = !shut; try { localStorage.setItem("cp-g3d-codeshut", shut ? "1" : "0"); } catch (e) {} drawShut(); W.focus({ preventScroll: true }); };
+    drawShut();
+    ctx.codePanel = (rows) => { cp.hidden = false; cp.querySelector("ol").innerHTML = rows.map((r) => `<li class="${r.kind || ""}"><i>${r.n}</i><code>${r.html}</code></li>`).join(""); };
+  }
 
   const st = SC.build(ctx);   // the scene's own objects and state
   function reset(step) {
@@ -242,6 +260,14 @@ function engine(THREE, host, o) {
   spdV.onclick = () => { SPEED = 1; try { localStorage.setItem("cp-g3d-speed", 1); } catch (e) {} drawSpeed(); W.focus({ preventScroll: true }); };
   const setPause = (on) => { PAUSED = on; ppB.textContent = on ? "▶" : "⏸"; const t = on ? tr("Play") : tr("Pause"); ppB.setAttribute("aria-label", t); ppB.title = t + " (P)"; ppB.classList.toggle("on", on); pauseEl.hidden = !on; W.classList.toggle("paused", on); };
   ppB.onclick = () => { setPause(!PAUSED); W.focus({ preventScroll: true }); };
+  /* auto-pause: a message that the scene itself brings up (not one your own step caused, not the step's opening line)
+     pauses the game so you can read it. ▶, P, Space or a move key goes on. Remembered; on by default. */
+  let AUTO = true; try { AUTO = localStorage.getItem("cp-g3d-autopause") !== "0"; } catch (e) {}
+  const apB = q(".gw-ap"), drawAP = () => { apB.setAttribute("aria-pressed", AUTO); apB.classList.toggle("on", AUTO); const t = AUTO ? tr("Pausing on new messages: on") : tr("Pausing on new messages: off"); apB.title = t; apB.setAttribute("aria-label", t); };
+  apB.onclick = () => { AUTO = !AUTO; try { localStorage.setItem("cp-g3d-autopause", AUTO ? "1" : "0"); } catch (e) {} drawAP(); W.focus({ preventScroll: true }); };
+  drawAP();
+  onMsg = () => { if (!AUTO || PAUSED || (RP && RP.mode === "ff") || S.t < .4 || S.t - lastYou < .6) return; setPause(true); };
+  W.addEventListener("keydown", (e) => { if (PAUSED && MOVE.includes(e.key.toLowerCase()) && !e.target.matches?.("input")) setPause(false); });
   W.addEventListener("keydown", (e) => { if ((e.key === "p" || e.key === "P" || e.key === " ") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("button, input, a, [role=button]")) { e.preventDefault(); setPause(!PAUSED); } });
   drawSpeed();
   const fsBtn = q(".gw-fs"); if (!W.requestFullscreen) fsBtn.hidden = true;
@@ -272,6 +298,7 @@ function engine(THREE, host, o) {
     const rawDt = rc.r, dt = rc.d; S.t += dt;
     const gen = S.gen; for (const tm of timers.slice()) if (tm.gen === gen && S.t >= tm.at) { timers.splice(timers.indexOf(tm), 1); tm.fn(); }
     const ix = rc.x, iz = rc.z, im = Math.hypot(ix, iz);
+    if (im > .05 || (A.goal && A.goal.tap) || rc.ev) lastYou = S.t;
     const pA = A.g.position;
     for (const T of threads) {
       if (T.job) { T.job.f += dt / T.job.T; const f = Math.min(1, T.job.f); if (T.job.label) { T.tagEl.innerHTML = (T.name ? `<small>${T.name}</small>` : "") + T.job.label(f); T.keep = true; } if (T.job.f >= 1) { const j = T.job; T.job = null; T.keep = false; T.until = S.t + 2.5; if (j.then) j.then(); } }
@@ -877,6 +904,8 @@ function buildKit(def) {
         if (id) { g.fillStyle = "#fff"; g.font = `600 ${st.code[id].length > 30 ? 31 : 36}px Consolas, monospace`; g.fillText(st.code[id], 100, y); }
         else if (i === st.lines.length && !st.running) { g.fillStyle = "#c7c2ff"; g.font = "italic 600 30px Consolas, monospace"; g.fillText("▍ " + c.tr("next line"), 100, y); }
       }
+      if (c.codePanel) c.codePanel([{ n: "", html: escC(def.head), kind: "head" }].concat(Array.from({ length: n }, (_, i) => { const id = st.lines[i];
+        return id ? { n: i + 1, html: escC(st.code[id]), kind: st.hl[i] ? "hl-" + st.hl[i] : "" } : i === st.lines.length && !st.running ? { n: i + 1, html: "▍ " + c.tr("next line"), kind: "next" } : null; }).filter(Boolean)));
       st.tx.needsUpdate = true;
     },
     pads(c, st) {   // show only the rings that do something right now
