@@ -25,8 +25,9 @@ function engine(THREE, host, o) {
   host.innerHTML = `<div class="gw" tabindex="0" aria-label="${tr("3D street. Move with WASD or the arrow keys.")}">
     <div class="gw-top"><div class="gw-pill gw-steps">${stepNames.map((s, i) => `<i>${i + 1}</i><span>${s}</span>`).join("")}</div>
       <div class="gw-pill gw-stat"></div>
-      <div class="gw-btns"><button type="button" class="btn sm gw-restart">↺ ${tr("Restart")}</button><button type="button" class="btn sm gw-fs" aria-label="${tr("Full screen")}" title="${tr("Full screen")}">⛶</button></div></div>
-    <div class="gw-pill gw-msg" role="status" aria-live="polite"></div>
+      <div class="gw-btns"><button type="button" class="btn sm gw-slow" aria-pressed="false" title="${tr("Half speed: more time to read")}">🐢 ${tr("Slow")}</button><button type="button" class="btn sm gw-restart">↺ ${tr("Restart")}</button><button type="button" class="btn sm gw-fs" aria-label="${tr("Full screen")}" title="${tr("Full screen")}">⛶</button></div></div>
+    <div class="gw-log" hidden><div class="gw-log-h"><b>${tr("Messages so far")}</b><button type="button" class="btn sm gw-log-x" aria-label="${tr("Close")}">✕</button></div><ol></ol></div>
+    <div class="gw-pill gw-msg"><div class="gw-msg-bar"><span class="gw-grip" title="${tr("Drag to move this box. Double-click to put it back.")}" aria-hidden="true">⠿</span><button type="button" class="gw-min" aria-expanded="true" title="${tr("Make this box smaller")}" aria-label="${tr("Make this box smaller")}">–</button></div><div class="gw-msg-body" role="status" aria-live="polite"></div></div>
     <div class="gw-joy" aria-hidden="true"><i></i></div></div>`;
   const W = host.querySelector(".gw"), q = (s) => W.querySelector(s);
 
@@ -115,7 +116,39 @@ function engine(THREE, host, o) {
   const A = thread(0x4f46e5, 0, 8);   // you
 
   /* messages and the top bar */
-  const say = (h, sub, kind) => { const m = q(".gw-msg"); m.className = "gw-pill gw-msg" + (kind ? " " + kind : ""); m.innerHTML = h + (sub ? `<small>${sub}</small>` : ""); };
+  /* the message pill keeps the one before it on show (faded), and every message of the run stays in a log you can open,
+     so nothing is lost when the scene moves on quickly */
+  const LOG = [], logEl = q(".gw-log"), logList = logEl.querySelector("ol");
+  const drawLog = () => { logList.innerHTML = LOG.map((e) => `<li class="${e.kind || ""}">${e.step ? `<i>${e.step}</i>` : ""}<div>${e.h}${e.sub ? `<small>${e.sub}</small>` : ""}</div></li>`).join(""); logList.scrollTop = logList.scrollHeight; };
+  const say = (h, sub, kind, acts) => {
+    const m = q(".gw-msg"), clean = (sub || "").trim(), last = LOG[LOG.length - 1];
+    if (last && last.h === h) Object.assign(last, { sub: clean, kind }); else { LOG.push({ h, sub: clean, kind, step: S.step }); if (LOG.length > 40) LOG.shift(); }
+    const prev = LOG.length > 1 ? LOG[LOG.length - 2] : null;
+    m.classList.remove("good", "bad"); if (kind) m.classList.add(kind);
+    m.querySelector(".gw-msg-body").innerHTML = (prev ? `<button type="button" class="gw-prev" title="${tr("All messages")}"><span>${tr("Before:")}</span> ${prev.h.replace(/<[^>]+>/g, "")}<b>☰ ${LOG.length}</b></button>` : "") + `<div class="gw-now">${h}</div>` + (sub ? `<small>${sub}</small>` : "") + (acts ? `<div class="gw-acts">${acts}</div>` : "");
+    if (!RM) { m.classList.remove("flash"); void m.offsetWidth; m.classList.add("flash"); }
+    const pb = m.querySelector(".gw-prev"); if (pb) pb.onclick = () => { logEl.hidden = !logEl.hidden; if (!logEl.hidden) drawLog(); W.focus({ preventScroll: true }); };
+    if (!logEl.hidden) drawLog();
+  };
+  /* the message box can be dragged anywhere in the scene (remembered), put back with a double-click, or shrunk */
+  {
+    const m = q(".gw-msg"), grip = m.querySelector(".gw-grip"), minB = m.querySelector(".gw-min"); let drag = null;
+    const place = (fx, fy) => { m.classList.add("moved"); m.style.left = fx * 100 + "%"; m.style.top = fy * 100 + "%"; };
+    const home = () => { m.classList.remove("moved"); m.style.left = m.style.top = ""; try { localStorage.removeItem("cp-g3d-msgpos"); } catch (e) {} };
+    try { const v = JSON.parse(localStorage.getItem("cp-g3d-msgpos") || "null"); if (v) place(v[0], v[1]); } catch (e) {}
+    const clampF = (x, y) => { const r = W.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight; return [Math.max(0, Math.min(r.width - mw, x)) / r.width, Math.max(0, Math.min(r.height - mh, y)) / r.height]; };
+    m.addEventListener("pointerdown", (e) => {
+      if (!e.target.closest(".gw-msg-bar") || e.target.closest(".gw-min") || e.button > 0) return;
+      const r = m.getBoundingClientRect(); drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top }; try { m.setPointerCapture(e.pointerId); } catch (x) {} m.classList.add("dragging"); e.preventDefault();
+    });
+    m.addEventListener("pointermove", (e) => { if (!drag || e.pointerId !== drag.id) return; const r = W.getBoundingClientRect(); const [fx, fy] = clampF(e.clientX - r.left - drag.dx, e.clientY - r.top - drag.dy); place(fx, fy); drag.f = [fx, fy]; });
+    const end = (e) => { if (!drag || e.pointerId !== drag.id) return; m.classList.remove("dragging"); if (drag.f) try { localStorage.setItem("cp-g3d-msgpos", JSON.stringify(drag.f)); } catch (x) {} drag = null; W.focus({ preventScroll: true }); };
+    m.addEventListener("pointerup", end); m.addEventListener("pointercancel", end);
+    m.querySelector(".gw-msg-bar").addEventListener("dblclick", home);
+    minB.onclick = () => { const on = m.classList.toggle("min"); minB.textContent = on ? "+" : "–"; minB.setAttribute("aria-expanded", !on); const t = on ? tr("Show the whole box") : tr("Make this box smaller"); minB.title = t; minB.setAttribute("aria-label", t); W.focus({ preventScroll: true }); };
+    window.addEventListener("resize", () => { if (m.classList.contains("moved")) { const r = W.getBoundingClientRect(), [fx, fy] = clampF(m.offsetLeft, m.offsetTop); place(fx, fy); } });
+  }
+  logEl.querySelector(".gw-log-x").onclick = () => { logEl.hidden = true; W.focus({ preventScroll: true }); };
   const stat = (h) => { const s = q(".gw-stat"); s.innerHTML = h; s.hidden = !h; };
   const setSteps = () => q(".gw-steps").querySelectorAll("i").forEach((el, i) => { const n = i + 1, ok = n < S.step || S.won; el.className = ok ? "ok" : n === S.step ? "on" : ""; el.textContent = ok ? "✓" : n; });
 
@@ -126,12 +159,12 @@ function engine(THREE, host, o) {
   const ctx = { THREE, tr, RM, sc, V, mat, add, box, wall, house, tree, WALLS, board, label, zone, thread, A, say, stat, after, get S() { return S; } };
   ctx.stepDone = (kind, h, sub) => {
     if (S.step < stepNames.length) {
-      say(h, (sub || "") + ` <button type="button" class="btn primary sm gw-next">${tr("Next step")} →</button>`, kind);
+      say(h, sub, kind, `<button type="button" class="btn primary gw-next">${tr("Next step")} →</button>`);
       q(".gw-next").onclick = () => { reset(S.step + 1); W.focus({ preventScroll: true }); };
     } else {
       S.won = true; setSteps();
-      say(h, (sub || "") + ` <button type="button" class="btn sm gw-again">${tr("Play again")}</button>`, "good");
-      q(".gw-again").onclick = () => { reset(1); W.focus({ preventScroll: true }); };
+      say(h, sub, "good", `<button type="button" class="btn primary gw-again">↺ ${tr("Play again")}</button>`);
+      q(".gw-again").onclick = () => { LOG.length = 0; logEl.hidden = true; reset(1); W.focus({ preventScroll: true }); };
       if (o.onDone) o.onDone();
     }
   };
@@ -159,7 +192,12 @@ function engine(THREE, host, o) {
   joy.addEventListener("pointermove", (e) => { if (e.pointerId === jid) joyMove(e); });
   const joyEnd = (e) => { if (e.pointerId !== jid) return; jid = null; jv.x = jv.y = 0; knob.style.transform = ""; };
   joy.addEventListener("pointerup", joyEnd); joy.addEventListener("pointercancel", joyEnd);
-  q(".gw-restart").onclick = () => { reset(1); W.focus({ preventScroll: true }); };
+  q(".gw-restart").onclick = () => { LOG.length = 0; logEl.hidden = true; reset(1); W.focus({ preventScroll: true }); };
+  /* half speed: the threads, timers and progress bars slow down; your own walking keeps its pace */
+  let SPEED = 1; try { SPEED = localStorage.getItem("cp-g3d-slow") === "1" ? .5 : 1; } catch (e) {}
+  const slowBtn = q(".gw-slow"), drawSlow = () => { slowBtn.setAttribute("aria-pressed", SPEED < 1); slowBtn.classList.toggle("on", SPEED < 1); };
+  slowBtn.onclick = () => { SPEED = SPEED < 1 ? 1 : .5; try { localStorage.setItem("cp-g3d-slow", SPEED < 1 ? "1" : "0"); } catch (e) {} drawSlow(); W.focus({ preventScroll: true }); };
+  drawSlow();
   const fsBtn = q(".gw-fs"); if (!W.requestFullscreen) fsBtn.hidden = true;
   fsBtn.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else W.requestFullscreen().catch(() => {}); W.focus({ preventScroll: true }); };
 
@@ -183,7 +221,7 @@ function engine(THREE, host, o) {
   const scr = (p, y) => { const v = v3.copy(p).setY(y).project(camera); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h, v.z]; };
   function frame() {
     if (!alive) return;
-    const dt = Math.min(clock.getDelta(), .05); S.t += dt;
+    const rawDt = Math.min(clock.getDelta(), .05), dt = rawDt * SPEED; S.t += dt;
     const gen = S.gen; for (const tm of timers.slice()) if (tm.gen === gen && S.t >= tm.at) { timers.splice(timers.indexOf(tm), 1); tm.fn(); }
     let ix = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0) + jv.x;
     let iz = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0) + jv.y;
@@ -192,16 +230,16 @@ function engine(THREE, host, o) {
     for (const T of threads) {
       if (T.job) { T.job.f += dt / T.job.T; const f = Math.min(1, T.job.f); if (T.job.label) { T.tagEl.innerHTML = (T.name ? `<small>${T.name}</small>` : "") + T.job.label(f); T.keep = true; } if (T.job.f >= 1) { const j = T.job; T.job = null; T.keep = false; T.until = S.t + 2.5; if (j.then) j.then(); } }
       if (T === A && A.goal && A.goal.tap && im > .05) A.goal = null;
-      if (T.goal) stepGoal(T, dt);
+      if (T.goal) stepGoal(T, T === A && T.goal.tap ? rawDt : dt);
       else if (T === A && !A.job && !A.frozen && im > .05) {
-        const prev = pA.clone(); pA.x += ix * 5.2 * dt; pA.z += iz * 5.2 * dt; collide(pA);
+        const prev = pA.clone(); pA.x += ix * 5.2 * rawDt; pA.z += iz * 5.2 * rawDt; collide(pA);
         const why = SC.blocks && SC.blocks(ctx, st, pA, prev); if (why) { pA.copy(prev); ctx.bump(why[0], why[1]); }
-        face(A, ix, iz, dt); animate(A, true, dt);
+        face(A, ix, iz, rawDt); animate(A, true, rawDt);
       } else animate(T, false, dt);
     }
     if (SC.update) SC.update(ctx, st, dt);
     for (const Z of zones) if (Z.on) Z.ring.material.opacity = RM ? .8 : .55 + Math.sin(S.t * 4) * .25;
-    camPos.lerp(v3.set(pA.x * .9, 9.5, pA.z + 10.5), Math.min(1, dt * 4)); camera.position.copy(camPos); camera.lookAt(pA.x * .9, .8, pA.z - 2);
+    camPos.lerp(v3.set(pA.x * .9, 9.5, pA.z + 10.5), Math.min(1, rawDt * 4)); camera.position.copy(camPos); camera.lookAt(pA.x * .9, .8, pA.z - 2);
     renderer.render(sc, camera);
     /* tags and labels: work out where each goes, then keep them from covering each other. Boxes nearer the bottom of
        the screen (nearer the camera) keep their place; one that would land on another moves up just above it. */
@@ -512,7 +550,7 @@ SCENES.W6 = {
   want: (k) => k <= 2 ? "core" : k <= 4 ? "queue" : k === 5 ? "extra" : "reject",
   draw(c, st) {
     st.board.draw("core 2 · queue 2 · max 3", `threads ${st.threads} · queue ${st.queued}`, "task " + Math.min(st.k, 6) + " of 6");
-    st.workers.forEach((w, i) => { w.show(i < st.threads); if (i < st.threads) w.tag(c.tr("Thread-{0}: busy", i), 9999); });
+    st.workers.forEach((w, i) => { w.show(i < st.threads); if (i < st.threads) w.tag(c.tr("pool-1-thread-{0}: busy", i + 1), 9999); });
     st.boxes.forEach((b, i) => b.visible = i < st.queued);
   },
   reset(c, st, step) {
@@ -646,7 +684,7 @@ SCENES.W9 = {
   },
   update(c, st, dt) {
     const { tr, A } = c, p = A.g.position;
-    if (!st.aDown && st.door.has(p)) { st.aDown = true; this.down(c, st, A); if (st.count) c.say(tr("You counted down to {0} and can keep running.", st.count), c.S.step === 2 ? tr("Wait and watch the other students.") : tr("The others are on their way.")); }
+    if (!st.aDown && st.door.has(p)) { st.aDown = true; this.down(c, st, A); const stuck = c.S.step === 2 && st.fallen && !st.fixed && st.count === 1; if (st.count && !stuck) c.say(tr("You counted down to {0} and can keep running.", st.count), c.S.step === 2 ? tr("Wait and watch the other students.") : tr("The others are on their way.")); }
     if (c.S.step === 2 && st.fallen && !st.fixed && st.fix.has(p)) { st.fixed = true; st.fix.show(false); st.lblFix.show = false; st.S2.tag("finally { countDown(); }", 3); this.down(c, st, st.S2); }
     if (st.gone && st.count === 0 && st.bus.position.x < 30) st.bus.position.x += dt * 5;
   }
@@ -808,7 +846,7 @@ function buildKit(def) {
         if (gen !== c.S.gen) return;   // restarted meanwhile
         if (v.err != null) k.hl(v.err, "err");
         if (v.ok) { st.lines.forEach((_, i) => { st.hl[i] = "ok"; }); this.draw(c, st); c.stepDone("good", v.h, v.sub); return; }
-        c.say(v.h, (v.sub || "") + ` <button type="button" class="btn primary sm gw-fix">${tr("Change the code")}</button>`, "bad");
+        c.say(v.h, v.sub, "bad", `<button type="button" class="btn primary gw-fix">✎ ${tr("Change the code")}</button>`);
         const fix = document.querySelector(".gw-fix");
         if (fix) fix.onclick = () => {
           st.running = false; st.hl = {}; A.frozen = false; A.goal = null; c.setStep(1); def.stageReset(c, st); this.pads(c, st); this.draw(c, st);
@@ -915,7 +953,7 @@ SCENES.W4b = buildKit({
   head: "// each car runs (3 bays, 1 free):",
   max: 5,
   crates: [["P", "park();   // may throw"], ["L", "sem.release();"], ["A", "sem.acquire();"], ["F", "} finally { sem.release(); }"], ["T", "try {"]],
-  intro: (tr) => [tr("Build the code each car runs. One bay is free, and another car is already waiting."), tr("On this run park() throws an exception. Make sure the permit still comes back.")],
+  intro: (tr) => [tr("Build the code each car runs. One bay is free, and another car pulls up right behind you."), tr("On this run park() throws an exception. Make sure the permit still comes back.")],
   stage(c) {
     const bays = [-2.6, 0, 2.6].map((x) => c.zone(x, -4.2, .8, 0x9aa3b5)); bays.forEach((z) => z.on = false);
     return { bays, P1: c.thread(0x22c55e, -2.6, -4.2), P2: c.thread(0xef6f6c, 2.6, -4.2), Y: c.thread(0x6d5bd0, -1, -1.4), Wt: c.thread(0xec4899, 4, -1.6) };
@@ -930,17 +968,18 @@ SCENES.W4b = buildKit({
     let permits = 1, have = false, parked = false, threw = false, releases = 0, relWhileParked = false, wtIn = false;
     const show = () => c.stat(`<span>permits = <b>${permits}</b></span>`);
     const letWaiter = async () => { if (wtIn || permits < 1) return; permits--; show(); wtIn = true; Wt.tag("acquire() ✓", 2); await new Promise((r) => Wt.go(0, -4.2, 3.5, r)); };
-    Wt.tag(tr("acquire(): waiting (0 permits)…")); permits = 1; show();
+    Wt.tag(tr("next in line")); permits = 1; show();
     for (let i = 0; i < o.length; i++) {
       const id = o[i]; k.hl(i);
       if (id === "A") { if (permits > 0) { permits--; have = true; show(); Y.tag("acquire() ✓", 2); } Wt.tag(tr("acquire(): waiting (0 permits)…")); await k.wait(1); }
       if (id === "T") await k.wait(.5);
       if (id === "P") {
+        if (!have) await letWaiter();   // parking with no permit: the free one goes to the car behind you
         if (wtIn) relWhileParked = true;   // the permit went back before you parked: the waiting car already took the bay
         await new Promise((r) => Y.go(wtIn ? -1.1 : 0, wtIn ? -5.2 : -4.2, 3.5, r)); parked = true; Y.tag(wtIn ? tr("4 cars in 3 bays!") : tr("parking…"));
         await k.wait(1.2); threw = true; Y.tag("💥 " + tr("park() threw an exception"), 3); k.hl(i, "err"); await k.wait(1.2);
         parked = false; Y.go(-1, -1.4, 3.5);
-        if (sh.f > i && sh.t < i) { i = sh.f - 1; continue; }   // jump to finally
+        if (sh.f > i && sh.t < i) { i = sh.f - 1; continue; }   // jump to finally; after it the exception still leaves the method
         break;   // the exception leaves the method: the lines below never run
       }
       if (id === "L" || id === "F") {
@@ -948,6 +987,7 @@ SCENES.W4b = buildKit({
         await k.wait(.5); await letWaiter(); await k.wait(.6);
       }
       if (!(threw && id === "P")) k.unhl(i);
+      if (threw && id === "F") break;   // finally ran; the exception goes on up, so lines after it never run
     }
     await k.wait(.8);
     const iA = o.indexOf("A"), iP = o.indexOf("P");
@@ -955,7 +995,7 @@ SCENES.W4b = buildKit({
     if (iP >= 0 && iA > iP) return { ok: false, err: iA, h: tr("<b>acquire()</b> came after park(): you were already in a bay without a permit."), sub: tr("acquire() first, then park().") };
     if (sh.t >= 0 && sh.t < iA) return { ok: false, err: iA, h: tr("acquire() is <b>inside</b> try: if acquire() itself fails, finally gives back a permit you never got."), sub: tr("Call acquire() just before try, not inside it.") };
     if (relWhileParked) return { ok: false, err: o.indexOf("L"), h: tr("release() came <b>before</b> park(): the waiting car took the bay, and you squeezed in as a 4th car."), sub: tr("Give the permit back only after the work, in finally.") };
-    if (releases > 1) return { ok: false, h: tr("release() ran <b>twice</b>: permits went above what the semaphore started with."), sub: tr("Release once, in finally.") };
+    if (o.includes("L") && o.includes("F")) return { ok: false, err: o.indexOf("L"), h: tr("Two <b>release()</b> calls: whenever park() doesn't throw, both run and permits go above what the semaphore started with."), sub: tr("Release once, in finally.") };
     if (!releases) return { ok: false, err: iP, h: tr("park() threw, so no release() ran: the permit is <b>leaked</b>. The waiting car waits forever."), sub: tr("Put release() in finally, so it runs even after an exception.") };
     return { ok: true, h: tr("park() threw, but <b>finally</b> still gave the permit back, and the waiting car drove in."), sub: tr("acquire() before try, release() in finally: every way out returns the permit.") };
   }
@@ -966,12 +1006,12 @@ SCENES.W9b = buildKit({
   head: "// each of the 3 workers runs:",
   max: 5,
   crates: [["W", "doWork();   // may throw"], ["F", "} finally { latch.countDown(); }"], ["A", "latch.await();"], ["T", "try {"], ["D", "latch.countDown();"]],
-  intro: (tr) => [tr("Build the code each of 3 workers runs. The teacher waits in <b>await()</b> until the count is 0."), tr("On this run, worker 3's doWork() throws an exception.")],
+  intro: (tr) => [tr("Build the code each of 3 workers runs. <b>main</b> waits in <b>await()</b> until the count is 0."), tr("On this run, worker 3's doWork() throws an exception.")],
   stage(c) { return { ws: [[-3, -3.3], [0, -4.7], [3, -3.3]].map(   // the middle worker stands back, so the name tags don't touch
       ([x, z], i) => c.thread([0x14b8a6, 0xf59e0b, 0xef6f6c][i], x, z, .85)), Te: c.thread(0x6d5bd0, 4.6, -1) }; },
   stageReset(c, st) {
     const { ws, Te } = st.actors; ws.forEach((w, i) => { w.at(...[[-3, -3.3], [0, -4.7], [3, -3.3]][i]); w.fall(false); w.name = tr0(c, "worker {0}", i + 1); w.tag(null); });
-    Te.at(4.6, -1); Te.name = tr0(c, "teacher"); Te.tag("await()"); c.stat("<span>count = <b>3</b></span>");
+    Te.at(4.6, -1); Te.name = "main"; Te.tag("await()"); c.stat("<span>count = <b>3</b></span>");
   },
   async run(c, st, o, k) {
     const { tr } = c, { ws, Te } = st.actors, sh = tryShape(o, "T", "F");
@@ -988,7 +1028,7 @@ SCENES.W9b = buildKit({
           await k.work(w, 1.6, (f) => `doWork() ${Math.round(f * 100)}%`);
           if (n === 2) { w.fall(true); w.tag("💥 " + tr("exception!"), 9999); if (sh.f > i && sh.t < i) { i = sh.f - 1; continue; } return; }
         }
-        if (id === "D" || id === "F") { down(w); await k.wait(.3); }
+        if (id === "D" || id === "F") { down(w); await k.wait(.3); if (n === 2 && id === "F" && sh.f > o.indexOf("W") && w.fallen) return; }
         if (id === "A") { if (count > 0) { w.tag(tr("await(): stuck waiting"), 9999); return; } }
         if (n === 0) k.unhl(i);
       }
@@ -996,12 +1036,12 @@ SCENES.W9b = buildKit({
     await Promise.all(ws.map((w, n) => one(w, n, n * .5)));
     await k.wait(.8);
     const iW = o.indexOf("W"), iD = o.indexOf("D");
-    if (o.includes("A")) return { ok: false, err: o.indexOf("A"), h: tr("A worker called <b>await()</b>: await() is the teacher's call."), sub: count ? tr("Workers that wait for 0 before counting down can block forever.") : tr("Workers count down. The thread that needs everyone finished waits.") };
-    if (!o.includes("D") && !o.includes("F")) return { ok: false, h: tr("No <b>countDown()</b>: the count stays at 3 and the teacher waits forever."), sub: "" };
+    if (o.includes("A")) return { ok: false, err: o.indexOf("A"), h: tr("A worker called <b>await()</b>: await() is main's call."), sub: count ? tr("Workers that wait for 0 before counting down can block forever.") : tr("Workers count down. The thread that needs everyone finished waits.") };
+    if (!o.includes("D") && !o.includes("F")) return { ok: false, h: tr("No <b>countDown()</b>: the count stays at 3 and main waits forever."), sub: "" };
     if (iW < 0) return { ok: false, h: tr("There's no doWork(): the workers counted down without doing anything."), sub: "" };
     if (o.includes("D") && o.includes("F")) return { ok: false, err: iD, h: tr("countDown() <b>twice</b> per worker: the count hit 0 before all the work was done."), sub: tr("Count down once, in finally.") };
-    if (iD >= 0 && iD < iW) return { ok: false, err: iD, h: tr("countDown() came <b>before</b> doWork(): the teacher went on while the work was still running."), sub: tr("Count down after the work, in finally.") };
-    if (count > 0) return { ok: false, err: iD, h: tr("Worker 3 threw before countDown(), so the count is stuck at <b>{0}</b>. The teacher waits forever.", count), sub: tr("Put countDown() in finally, so it runs even after an exception.") };
+    if (iD >= 0 && iD < iW) return { ok: false, err: iD, h: tr("countDown() came <b>before</b> doWork(): main went on while the work was still running."), sub: tr("Count down after the work, in finally.") };
+    if (count > 0) return { ok: false, err: iD, h: tr("Worker 3 threw before countDown(), so the count is stuck at <b>{0}</b>. main waits forever.", count), sub: tr("Put countDown() in finally, so it runs even after an exception.") };
     return { ok: true, h: tr("Worker 3 threw, but <b>finally</b> still counted down: the count reached 0 and await() returned."), sub: tr("Always countDown() in finally.") };
   }
 });
