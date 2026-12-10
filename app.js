@@ -575,7 +575,8 @@ function codeExample(L, p) {
     if (note == null) return row(n, hl);
     return (note ? row(n, "// " + note, true) : "") + (hl.trim() ? row(n, hl) : "");
   }).join("");
-  return `<details class="codex nosay"${si ? ' lang="si"' : ""}><summary>${tr("Code example")}</summary><pre><code>${html}</code></pre></details>`;
+  const open = localStorage.getItem("cp:codex-open") === "1";   /* open one and they all stay open, in every block and lesson */
+  return `<details class="codex nosay"${si ? ' lang="si"' : ""}${open ? " open" : ""}><summary>${tr("Code example")}</summary><pre><code>${html}</code></pre></details>`;
 }
 function explainBox(L, p) {
   if (I18N.lang !== "si") return "";   /* Sinhala mode only */
@@ -584,6 +585,15 @@ function explainBox(L, p) {
   const open = localStorage.getItem("cp:xp-open") === "1";
   return `<details class="xp" lang="si"${open ? " open" : ""}><summary>💡 සරලව</summary><div class="xp-b">${explainHtml(s)}</div></details>`;
 }
+/* Opening or closing one code example does the same to all of them, and is remembered for the next lesson and visit. */
+let codexSync = false;
+document.addEventListener("toggle", (e) => {
+  const d = e.target; if (codexSync || !d.classList || !d.classList.contains("codex")) return;
+  const want = localStorage.getItem("cp:codex-open") === "1"; if (d.open === want) return;
+  localStorage.setItem("cp:codex-open", d.open ? "1" : "0");
+  codexSync = true; document.querySelectorAll("details.codex").forEach((x) => { if (x !== d) x.open = d.open; });
+  setTimeout(() => { codexSync = false; }, 0);   /* the other boxes' toggle events fire after this */
+}, true);
 document.addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("xp")) localStorage.setItem("cp:xp-open", e.target.open ? "1" : "0"); }, true);
 /* A picture inside a lesson block (data-figs.js), like FM Rehearsal's per-point figures. Tap to enlarge. */
 function ptFigure(f, title) {
