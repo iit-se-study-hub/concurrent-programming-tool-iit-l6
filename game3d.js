@@ -27,9 +27,9 @@ function engine(THREE, host, o) {
       <div class="gw-pill gw-stat"></div>
       <div class="gw-btns"><button type="button" class="btn sm gw-slow" aria-pressed="false" title="${tr("Half speed: more time to read")}">🐢 ${tr("Slow")}</button><button type="button" class="btn sm gw-restart">↺ ${tr("Restart")}</button><button type="button" class="btn sm gw-fs" aria-label="${tr("Full screen")}" title="${tr("Full screen")}">⛶</button></div></div>
     <div class="gw-log" hidden><div class="gw-log-h"><b>${tr("Messages so far")}</b><button type="button" class="btn sm gw-log-x" aria-label="${tr("Close")}">✕</button></div><ol></ol></div>
-    <div class="gw-pill gw-msg"><div class="gw-msg-bar"><span class="gw-grip" title="${tr("Drag to move this box. Double-click to put it back.")}" aria-hidden="true">⠿</span><button type="button" class="gw-min" aria-expanded="true" title="${tr("Make this box smaller")}" aria-label="${tr("Make this box smaller")}">–</button></div><div class="gw-msg-body" role="status" aria-live="polite"></div></div>
+    <div class="gw-pill gw-msg"><div class="gw-msg-bar" title="${tr("Drag to move this box. Double-click to put it back.")}"><span class="gw-grip" aria-hidden="true">⠿</span><span class="gw-bar-sp"></span><button type="button" class="gw-logb" hidden title="${tr("All messages")}" aria-label="${tr("All messages")}">☰ <b>0</b></button><button type="button" class="gw-dockb" title="${tr("Move this box below the game")}" aria-label="${tr("Move this box below the game")}">⤓</button><button type="button" class="gw-min" aria-expanded="true" title="${tr("Make this box smaller")}" aria-label="${tr("Make this box smaller")}">–</button></div><div class="gw-msg-body" role="status" aria-live="polite"></div></div>
     <div class="gw-joy" aria-hidden="true"><i></i></div></div>`;
-  const W = host.querySelector(".gw"), q = (s) => W.querySelector(s);
+  const W = host.querySelector(".gw"), MSG = W.querySelector(".gw-msg"), q = (s) => W.querySelector(s) || MSG.querySelector(s);
 
   /* scene, lights, camera */
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -118,27 +118,30 @@ function engine(THREE, host, o) {
   /* messages and the top bar */
   /* the message pill keeps the one before it on show (faded), and every message of the run stays in a log you can open,
      so nothing is lost when the scene moves on quickly */
-  const LOG = [], logEl = q(".gw-log"), logList = logEl.querySelector("ol");
+  const LOG = [], logEl = W.querySelector(".gw-log"), logList = logEl.querySelector("ol");
   const drawLog = () => { logList.innerHTML = LOG.map((e) => `<li class="${e.kind || ""}">${e.step ? `<i>${e.step}</i>` : ""}<div>${e.h}${e.sub ? `<small>${e.sub}</small>` : ""}</div></li>`).join(""); logList.scrollTop = logList.scrollHeight; };
+  const toggleLog = () => { logEl.hidden = !logEl.hidden; if (!logEl.hidden) drawLog(); W.focus({ preventScroll: true }); };
+  MSG.querySelector(".gw-logb").onclick = toggleLog;
   const say = (h, sub, kind, acts) => {
-    const m = q(".gw-msg"), clean = (sub || "").trim(), last = LOG[LOG.length - 1];
+    const m = MSG, clean = (sub || "").trim(), last = LOG[LOG.length - 1];
     if (last && last.h === h) Object.assign(last, { sub: clean, kind }); else { LOG.push({ h, sub: clean, kind, step: S.step }); if (LOG.length > 40) LOG.shift(); }
     const prev = LOG.length > 1 ? LOG[LOG.length - 2] : null;
     m.classList.remove("good", "bad"); if (kind) m.classList.add(kind);
-    m.querySelector(".gw-msg-body").innerHTML = (prev ? `<button type="button" class="gw-prev" title="${tr("All messages")}"><span>${tr("Before:")}</span> ${prev.h.replace(/<[^>]+>/g, "")}<b>☰ ${LOG.length}</b></button>` : "") + `<div class="gw-now">${h}</div>` + (sub ? `<small>${sub}</small>` : "") + (acts ? `<div class="gw-acts">${acts}</div>` : "");
+    m.querySelector(".gw-msg-body").innerHTML = (prev ? `<button type="button" class="gw-prev" title="${tr("All messages")}"><span>${tr("Before:")}</span> ${prev.h.replace(/<[^>]+>/g, "")}</button>` : "") + `<div class="gw-now">${h}</div>` + (sub ? `<small>${sub}</small>` : "") + (acts ? `<div class="gw-acts">${acts}</div>` : "");
     if (!RM) { m.classList.remove("flash"); void m.offsetWidth; m.classList.add("flash"); }
-    const pb = m.querySelector(".gw-prev"); if (pb) pb.onclick = () => { logEl.hidden = !logEl.hidden; if (!logEl.hidden) drawLog(); W.focus({ preventScroll: true }); };
+    const pb = m.querySelector(".gw-prev"); if (pb) pb.onclick = toggleLog;
+    const lb = m.querySelector(".gw-logb"); lb.hidden = LOG.length < 2; lb.querySelector("b").textContent = LOG.length;
     if (!logEl.hidden) drawLog();
   };
   /* the message box can be dragged anywhere in the scene (remembered), put back with a double-click, or shrunk */
   {
-    const m = q(".gw-msg"), grip = m.querySelector(".gw-grip"), minB = m.querySelector(".gw-min"); let drag = null;
+    const m = MSG, grip = m.querySelector(".gw-grip"), minB = m.querySelector(".gw-min"); let drag = null;
     const place = (fx, fy) => { m.classList.add("moved"); m.style.left = fx * 100 + "%"; m.style.top = fy * 100 + "%"; };
     const home = () => { m.classList.remove("moved"); m.style.left = m.style.top = ""; try { localStorage.removeItem("cp-g3d-msgpos"); } catch (e) {} };
     try { const v = JSON.parse(localStorage.getItem("cp-g3d-msgpos") || "null"); if (v) place(v[0], v[1]); } catch (e) {}
     const clampF = (x, y) => { const r = W.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight; return [Math.max(0, Math.min(r.width - mw, x)) / r.width, Math.max(0, Math.min(r.height - mh, y)) / r.height]; };
     m.addEventListener("pointerdown", (e) => {
-      if (!e.target.closest(".gw-msg-bar") || e.target.closest(".gw-min") || e.button > 0) return;
+      if (!e.target.closest(".gw-msg-bar") || e.target.closest("button") || e.button > 0 || m.classList.contains("docked")) return;
       const r = m.getBoundingClientRect(); drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top }; try { m.setPointerCapture(e.pointerId); } catch (x) {} m.classList.add("dragging"); e.preventDefault();
     });
     m.addEventListener("pointermove", (e) => { if (!drag || e.pointerId !== drag.id) return; const r = W.getBoundingClientRect(); const [fx, fy] = clampF(e.clientX - r.left - drag.dx, e.clientY - r.top - drag.dy); place(fx, fy); drag.f = [fx, fy]; });
@@ -146,6 +149,19 @@ function engine(THREE, host, o) {
     m.addEventListener("pointerup", end); m.addEventListener("pointercancel", end);
     m.querySelector(".gw-msg-bar").addEventListener("dblclick", home);
     minB.onclick = () => { const on = m.classList.toggle("min"); minB.textContent = on ? "+" : "–"; minB.setAttribute("aria-expanded", !on); const t = on ? tr("Show the whole box") : tr("Make this box smaller"); minB.title = t; minB.setAttribute("aria-label", t); W.focus({ preventScroll: true }); };
+    /* dock: move the box (and its log) out of the scene, under the game window, so it covers nothing.
+       In full screen it comes back inside, since nothing outside the scene shows there. */
+    const dockEl = document.createElement("div"); dockEl.className = "gw-dock"; W.after(dockEl);
+    const dockB = m.querySelector(".gw-dockb"); let docked = false;
+    try { docked = localStorage.getItem("cp-g3d-msgdock") === "1"; } catch (e) {}
+    const applyDock = () => {
+      const out = docked && document.fullscreenElement !== W;
+      if (out && m.parentNode !== dockEl) { dockEl.append(logEl, m); } else if (!out && m.parentNode !== W) { W.append(logEl, m); }
+      m.classList.toggle("docked", out); dockB.textContent = docked ? "⤒" : "⤓";
+      const t = docked ? tr("Put this box back inside the game") : tr("Move this box below the game"); dockB.title = t; dockB.setAttribute("aria-label", t);
+    };
+    dockB.onclick = () => { docked = !docked; try { localStorage.setItem("cp-g3d-msgdock", docked ? "1" : "0"); } catch (e) {} applyDock(); W.focus({ preventScroll: true }); };
+    document.addEventListener("fullscreenchange", applyDock); applyDock();
     window.addEventListener("resize", () => { if (m.classList.contains("moved")) { const r = W.getBoundingClientRect(), [fx, fy] = clampF(m.offsetLeft, m.offsetTop); place(fx, fy); } });
   }
   logEl.querySelector(".gw-log-x").onclick = () => { logEl.hidden = true; W.focus({ preventScroll: true }); };
