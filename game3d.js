@@ -119,6 +119,8 @@ function engine(THREE, host, o) {
   /* messages and the top bar */
   /* the message pill keeps the one before it on show (faded), and every message of the run stays in a log you can open,
      so nothing is lost when the scene moves on quickly */
+  /* each sentence of a message on its own line: easier to read than one long run of text (code and tags left alone) */
+  const LINES = (html) => String(html).split(/(<code[\s\S]*?<\/code>|<[^>]+>)/).map((p, i) => i % 2 ? p : p.replace(/([.!?…])\s+(?=\S|$)/g, "$1<br>")).join("").replace(/(<br>\s*)+$/, "");
   let onMsg = null;   // set by the auto-pause below
   let lastYou = -9;
   let SEGS = [], seg = { id: 0, step: 1, tape: [] }, segN = 0, RP = null, evq = [];   // replay: see "Replay" below
@@ -131,12 +133,12 @@ function engine(THREE, host, o) {
   const toggleLog = () => { logEl.hidden = !logEl.hidden; if (!logEl.hidden) drawLog(); W.focus({ preventScroll: true }); };
   MSG.querySelector(".gw-logb").onclick = toggleLog;
   const say = (h, sub, kind, acts) => {
-    h = CODE(h); sub = CODE(sub || "");
+    h = LINES(CODE(h)); sub = LINES(CODE(sub || ""));
     const m = MSG, clean = sub.trim(), last = LOG[LOG.length - 1];
     if (last && last.h === h && last.seg === seg.id) Object.assign(last, { sub: clean, kind }); else { LOG.push({ h, sub: clean, kind, step: S.step, seg: seg.id, frame: seg.tape.length }); if (LOG.length > 60) LOG.shift(); }
     const prev = LOG.length > 1 ? LOG[LOG.length - 2] : null;
     m.classList.remove("good", "bad"); if (kind) m.classList.add(kind);
-    m.querySelector(".gw-msg-body").innerHTML = (prev ? `<button type="button" class="gw-prev" title="${tr("All messages")}"><span>${tr("Before:")}</span> ${CODE(prev.h.replace(/<[^>]+>/g, ""))}</button>` : "") + `<div class="gw-now">${h}</div>` + (sub ? `<small>${sub}</small>` : "") + (acts ? `<div class="gw-acts">${acts}</div>` : "");
+    m.querySelector(".gw-msg-body").innerHTML = (prev ? `<button type="button" class="gw-prev" title="${tr("All messages")}"><span>${tr("Before:")}</span> ${CODE(prev.h.replace(/<br>/g, " ").replace(/<[^>]+>/g, ""))}</button>` : "") + `<div class="gw-now">${h}</div>` + (sub ? `<small>${sub}</small>` : "") + (acts ? `<div class="gw-acts">${acts}</div>` : "");
     if (!RM && !(RP && RP.mode === "ff")) { m.classList.remove("flash"); void m.offsetWidth; m.classList.add("flash"); }
     const pb = m.querySelector(".gw-prev"); if (pb) pb.onclick = toggleLog;
     const lb = m.querySelector(".gw-logb"); lb.hidden = LOG.length < 2; lb.querySelector("b").textContent = LOG.length;
