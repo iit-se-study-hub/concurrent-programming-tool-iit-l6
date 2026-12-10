@@ -583,7 +583,7 @@ SCENES.W3 = {
 /* ── Weeks 4–5: the car park ── lesson "semaphore": N permits = at most N threads inside; acquire() takes one or waits
    at 0; release() gives one back and wakes a waiter. A path that skips release() leaks the permit. */
 SCENES.W4 = {
-  steps: (tr) => [tr("acquire() at 0 permits"), tr("Leave with release()")],
+  steps: (tr) => [tr("acquire() at 0 permits"), tr("Leave with release()"), tr("Deadlock: opposite order"), tr("Fix: same lock order")],
   start: [0, 6],
   build(c) {
     const { tr, THREE } = c, fence = 0x9aa3b5;
@@ -596,10 +596,22 @@ SCENES.W4 = {
     c.box(.28, 1.3, .28, 0x3b3486, -1.3, .65, -2.5);
     st.arm = new THREE.Group(); st.arm.position.set(-1.3, 1.1, -2.5); c.sc.add(st.arm);
     for (let i = 0; i < 4; i++) { const seg = new THREE.Mesh(new THREE.BoxGeometry(.62, .14, .14), c.mat(i % 2 ? 0xffffff : 0xe0464e)); seg.position.x = .36 + i * .62; seg.castShadow = true; st.arm.add(seg); }
-    c.label(tr("barrier: acquire()"), 0, 1.7, -2.2); st.lRel = c.label(tr("exit: release() in finally"), 3.4, 1.3, -4.3); st.lLeak = c.label(tr("exit: return early (no release)"), -3.4, 1.3, -4.3, "bad");
+    st.lAcq = c.label(tr("barrier: acquire()"), 0, 1.7, -2.2); st.lRel = c.label(tr("exit: release() in finally"), 3.4, 1.3, -4.3); st.lLeak = c.label(tr("exit: return early (no release)"), -3.4, 1.3, -4.3, "bad");
+    /* steps 3-4, south of the car park: two locks, and Thread B */
+    st.LX = [-1.9, 1.9];
+    st.lockM = st.LX.map((x) => c.box(.9, 1.1, .5, 0x6d5bd0, x, .55, 1.6));
+    st.lz = st.LX.map((x) => c.zone(x, 3, .9, 0x4f46e5));
+    st.ll = st.LX.map((x) => c.label("", x, 1.9, 1.6, "code", () => c.walkTo(x, 3)));
+    st.B = c.thread(0xf59e0b, 1.9, 3); st.B.name = "Thread B";
+    st.lblCycle = c.label(tr("circular wait: deadlock"), 0, 2.6, 3.4, "bad");
     return st;
   },
   draw(st) { st.board.draw("new Semaphore(3)", "permits: " + st.permits, "acquire() · release()"); },
+  ldraw(c, st) {
+    const { tr } = c;
+    st.ll.forEach((L, i) => L.set(tr("Lock {0}", i + 1) + " · " + (st.own[i] === "A" ? tr("you") : st.own[i] === "B" ? "B" : tr("free"))));
+    st.board.draw("synchronized ×2", c.S.step === 3 ? tr("opposite order") : tr("same order"), c.S.step === 3 ? tr("you: 1 → 2 · B: 2 → 1") : tr("you: 1 → 2 · B: 1 → 2"));
+  },
   inPark: (p) => p.x > -5 && p.x < 5 && p.z < -2.6 && p.z > -9,
   reset(c, st, step) {
     const { tr, A } = c;
@@ -607,14 +619,75 @@ SCENES.W4 = {
     st.cars.forEach((t, i) => { t.at([-3, 0, 3][i], -7.6); t.g.rotation.y = Math.PI; });
     st.Wt.show(step === 2); st.Wt.at(1.4, -.4); st.Wt.g.rotation.y = Math.PI;
     st.rel.show(step === 2); st.leak.show(step === 2); st.lRel.show = st.lLeak.show = step === 2; st.arm.rotation.z = 0;
+    const dl = step >= 3; st.acq.show(!dl); st.lAcq.show = !dl; st.lockM.forEach((m) => (m.visible = dl)); st.lz.forEach((z) => z.show(dl)); st.ll.forEach((L) => (L.show = dl));
+    st.B.show(dl); st.lblCycle.show = false;
+    if (dl) return this.lockReset(c, st, step);
     if (step === 2) { st.cars[1].show(false); A.at(0, -7.6); st.Wt.tag(tr("acquire(): waiting (0 permits)")); }
     this.draw(st);
     if (step === 1) c.say(tr("Three cars are inside and <b>permits = 0</b>. Walk to the barrier and call <b>acquire()</b>."), tr("A semaphore with 3 permits lets at most 3 threads in. Move with WASD or the arrow keys, or the joystick on a phone."));
     else c.say(tr("You're parked with a permit, and another car waits at the barrier. Leave by one of the two exits."), tr("Which exit lets the waiting car in?"));
   },
+  /* steps 3-4: two threads, two locks. Step 3: B takes them in the opposite order, so you deadlock.
+     Step 4: both take Lock 1 first, so one simply waits for the other. (Lesson "liveness".) */
+  lockReset(c, st, step) {
+    const { tr, A } = c, B = st.B;
+    Object.assign(st, { aPermit: true, has: [false, false], aWait: false, bWait: false, done: false });
+    A.at(0, 7.5);
+    if (step === 3) {
+      st.own = [null, "B"]; B.at(1.9, 3); B.g.rotation.y = 0; B.tag(tr("holds Lock 2"));
+      c.say(tr("Your code takes <b>Lock 1</b>, then <b>Lock 2</b>. Thread B takes them the other way round, and already holds Lock 2."), tr("Walk to Lock 1, then to Lock 2."));
+    } else {
+      st.own = ["B", null]; B.at(-1.9, 3); B.g.rotation.y = 0;
+      B.work(2.5, (f) => tr("holds Lock 1, working") + ` ${Math.round(f * 100)}%`, () => B.go(1.9, 3, 2.5, () => {
+        st.own[1] = "B"; this.ldraw(c, st);
+        B.work(1.5, () => tr("has both locks"), () => {
+          st.own = [null, null]; this.ldraw(c, st); B.tag(tr("done: released both locks"), 2.5);
+          B.path([[1.9, 6], [8, 7.5]], 3, () => B.show(false));
+          if (st.aWait) { st.aWait = false; this.take(c, st, 0); }
+        });
+      }));
+      c.say(tr("Now both threads take <b>Lock 1</b> first, then <b>Lock 2</b>. Thread B already holds Lock 1."), tr("Walk to Lock 1, then to Lock 2."));
+    }
+    this.ldraw(c, st);
+  },
+  take(c, st, i) {
+    const { tr, A } = c;
+    st.has[i] = true; st.own[i] = "A"; A.frozen = false; this.ldraw(c, st);
+    if (i === 0) {
+      A.tag(tr("holds Lock 1"));
+      if (c.S.step === 3) {
+        c.say(tr("You hold Lock 1. Now walk to Lock 2."), tr("Watch Thread B."));
+        const B = st.B; c.after(.8, () => { B.tag(tr("wants Lock 1")); B.go(-.9, 4.7, 2.5, () => { st.bWait = true; B.tag(tr("waits for Lock 1")); this.dead(c, st); }); });
+      } else c.say(tr("You got Lock 1. Now walk to Lock 2."), "");
+    } else if (!st.done) {
+      st.done = true; A.tag(tr("holds both locks ✓"), 3);
+      c.stepDone("good", tr("No deadlock: both threads take Lock 1 before Lock 2, so no circle can form."), tr("Lock ordering is the usual fix; tryLock(timeout) with back-off is another. Two related problems: in a livelock threads keep reacting to each other and get nowhere; in starvation one thread rarely gets its turn (fix: fair locks)."));
+    }
+  },
+  dead(c, st) {
+    const { tr } = c;
+    if (st.done || !st.aWait || !st.bWait) return;
+    st.done = true; st.lblCycle.show = true;
+    c.after(1, () => c.stepDone("bad", tr("Deadlock: you hold Lock 1 and wait for Lock 2, while B holds Lock 2 and waits for Lock 1. Nobody will ever move."), tr("All four conditions hold: mutual exclusion, hold and wait, no preemption and circular wait. Break one, usually the circle.")));
+  },
+  lockUpdate(c, st) {
+    const { tr, A } = c, p = A.g.position, step = c.S.step;
+    if (st.done || A.job || A.frozen) return;
+    if (!st.has[0] && st.lz[1].has(p)) { c.bump(tr("Your code takes <b>Lock 1</b> first."), step === 3 ? "synchronized (lock1) { synchronized (lock2) { … } }" : tr("Same order as Thread B: Lock 1, then Lock 2.")); return; }
+    if (!st.has[0] && st.lz[0].has(p)) {
+      if (st.own[0] === "B") { st.aWait = true; A.frozen = true; A.tag(tr("waits for Lock 1")); c.say(tr("Thread B holds Lock 1, so you wait."), tr("B will finish and release both locks.")); }
+      else A.work(.6, () => "synchronized (lock1)", () => this.take(c, st, 0));
+      return;
+    }
+    if (st.has[0] && !st.has[1] && st.lz[1].has(p)) {
+      if (st.own[1] === "B") { st.aWait = true; A.frozen = true; A.tag(tr("waits for Lock 2")); c.say(tr("Thread B holds Lock 2, so you wait, still holding Lock 1."), ""); this.dead(c, st); }
+      else A.work(.6, () => "synchronized (lock2)", () => this.take(c, st, 1));
+    }
+  },
   blocks(c, st, p, prev) { if (!this.inPark(prev) && this.inPark(p) && !st.aPermit) return [c.tr("No permit: call <b>acquire()</b> at the barrier first."), c.tr("permits = 0 means wait.")]; },
   update(c, st, dt) {
     const { tr, A } = c, p = A.g.position, step = c.S.step;
+    if (step >= 3) return this.lockUpdate(c, st);
     const open = (st.aPermit && step === 1 && !st.done) || st.freed ? 1.4 : 0, r = st.arm.rotation;
     r.z += Math.max(-dt * 3, Math.min(dt * 3, open - r.z));
     if (step === 1 && !st.aWait && !st.aPermit && st.acq.has(p)) {
@@ -758,7 +831,7 @@ SCENES.W8 = {
 /* ── Week 9: CountDownLatch ── lesson "latch": workers countDown(), the waiter's await() returns at zero;
    a worker can count down and keep running; put countDown() in finally or an exception leaves the count stuck. */
 SCENES.W9 = {
-  steps: (tr) => [tr("Count down to 0"), tr("countDown() in finally")],
+  steps: (tr) => [tr("Count down to 0"), tr("countDown() in finally"), tr("CyclicBarrier: two rounds"), tr("Phaser: one party leaves"), tr("Exchanger: swap")],
   start: [0, 9],
   build(c) {
     const { tr, THREE } = c;
@@ -768,12 +841,18 @@ SCENES.W9 = {
     bus.position.set(0, 0, -7); c.sc.add(bus); c.WALLS.push([0, -7, 3.2, 1.6]);
     const st = { bus, board: c.board(-7, 3.8, -7, 3.8, 1.9), door: c.zone(1.4, -4.8, 1.1, 0x4f46e5), fix: c.zone(5, -1, 1.1, 0x0f9d6b),
       teacher: c.thread(0xef6f6c, -2.6, -4.6), S1: c.thread(0x14b8a6, -9, 3), S2: c.thread(0xf59e0b, 9, 2) };
-    c.label(tr("bus door: countDown()"), 1.4, 1.2, -4.8); st.lblFix = c.label(tr("add finally { countDown(); }"), 5, 1.4, -1);
+    st.lblDoor = c.label(tr("bus door: countDown()"), 1.4, 1.2, -4.8); st.lblFix = c.label(tr("add finally { countDown(); }"), 5, 1.4, -1);
+    /* steps 3-5: one meeting ring in front of the bus */
+    st.ring = c.zone(0, 1.4, 1.1, 0x4f46e5); st.lblRing = c.label("", 0, 1.3, 1.4, "", () => c.walkTo(0, 1.4));
+    st.full = c.box(.6, .5, .5, 0xf97316, 0, .9, 8); st.empty = c.box(.6, .5, .5, 0xd5d9e2, 0, .9, 8);
     return st;
   },
   draw(st) { st.board.draw("new CountDownLatch(3)", "count: " + st.count, st.count ? "teacher: await()" : "await() returns"); },
   reset(c, st, step) {
-    const { tr } = c;
+    const { tr } = c, big = step >= 3;
+    st.teacher.show(!big); st.door.show(!big); st.lblDoor.show = !big; st.ring.show(big); st.lblRing.show = big;
+    st.full.visible = st.empty.visible = false; st.S1.name = st.S2.name = "";
+    if (big) return this.meetReset(c, st, step);
     Object.assign(st, { count: 3, aDown: false, gone: false, fallen: false, fixed: false });
     st.bus.position.set(0, 0, -7); st.teacher.at(-2.6, -4.6); st.teacher.g.rotation.y = 0; st.teacher.tag("await()");
     st.S1.at(-9, 3); st.S2.at(9, 2); st.fix.show(false); st.lblFix.show = false; this.draw(st);
@@ -798,8 +877,83 @@ SCENES.W9 = {
     c.after(1.6, () => c.stepDone("good", c.S.step === 1 ? tr("Count 0: await() returned and the bus left.") : tr("finally ran even after the exception, so the count reached 0."),
       c.S.step === 1 ? tr("You counted down and kept walking: a latch waits for an event, not for a thread to end. It's one-shot: no reset().") : tr("Always countDown() in finally: otherwise one exception leaves await() waiting forever.")));
   },
+  /* steps 3-4: a meeting point that everyone must reach before anyone goes on, used for two rounds.
+     Step 3 is a CyclicBarrier (3 parties, resets itself after each trip); step 4 a Phaser, where worker C
+     leaves in phase 1 with arriveAndDeregister(). Step 5: an Exchanger, two threads swap lists. */
+  HOME: [[-3, -1.4], [3, -1.4]], SPOT: [[-1.7, 2.3], [1.7, 2.3]],
+  bdraw(c, st) {
+    const { tr } = c, step = c.S.step, n = st.arr.size;
+    if (step === 3) st.board.draw("new CyclicBarrier(3, action)", tr("round {0}", st.round + 1) + " · " + n + "/3", "await()");
+    else if (step === 4) st.board.draw("new Phaser(3)", tr("phase {0}", st.round) + " · " + n + "/" + st.reg, tr("registered: {0}", st.reg));
+    else st.board.draw("Exchanger<List>", st.swapped ? tr("swapped") : tr("you: full · consumer: empty"), "exchange(list)");
+  },
+  meetReset(c, st, step) {
+    const { tr, A } = c, [S1, S2] = [st.S1, st.S2];
+    Object.assign(st, { arr: new Set(), reg: 3, round: 0, inRing: false, done: false, cWait: false, aWait: false, swapped: false });
+    A.at(0, 8); S1.at(...this.HOME[0]); S2.at(...this.HOME[1]); S1.g.rotation.y = S2.g.rotation.y = 0;
+    if (step === 5) {
+      S2.show(false); S1.name = tr("consumer"); st.full.visible = st.empty.visible = true; st.hold = { A: st.full, C: st.empty };
+      st.lblRing.set("exchange(list)"); this.bdraw(c, st);
+      S1.work(2.5, (f) => tr("processing") + ` ${Math.round(f * 100)}%`, () => S1.go(...this.SPOT[0], 3, () => {
+        st.cWait = true; S1.tag(tr("exchange(): waiting")); if (st.aWait) this.swap(c, st); }));
+      c.say(tr("You are the producer and your list is <b>full</b>. Walk into the ring to <b>exchange()</b> it with the consumer."), tr("The consumer brings an empty list. Whoever arrives first waits for the other."));
+      return;
+    }
+    S1.name = tr("worker B"); S2.name = tr("worker C");
+    st.lblRing.set(step === 3 ? "await()" : "arriveAndAwaitAdvance()"); this.bdraw(c, st);
+    [S1, S2].forEach((T, i) => this.npc(c, st, T, i));
+    if (step === 3) c.say(tr("Three workers share one <b>CyclicBarrier(3)</b>. Do your part, then walk into the ring to <b>await()</b>."), tr("Nobody gets past the ring until all three have arrived. There will be two rounds."));
+    else c.say(tr("Same idea with a <b>Phaser</b>: three parties are registered. Walk into the ring to arrive."), tr("Watch worker C in the second phase."));
+  },
+  npc(c, st, T, i) {
+    const { tr } = c, step = c.S.step, r = st.round, secs = step === 3 ? [[1.2, 2], [4, 5.5]][r][i] : [[1.5, 2.2], [3, 4.5]][r][i];
+    T.work(secs, (f) => tr("working") + ` ${Math.round(f * 100)}%`, () => T.go(...this.SPOT[i], 3, () => this.arrive(c, st, T)));
+  },
+  arrive(c, st, T) {
+    const { tr, A } = c, step = c.S.step;
+    if (st.done) return;
+    if (step === 4 && st.round === 1 && T === st.S2) {
+      st.reg--; T.tag("arriveAndDeregister()", 3); T.path([[3, -1.4], [10, -1]], 3, () => T.show(false));
+      c.say(tr("Worker C arrived with <b>arriveAndDeregister()</b> and left: it won't wait, and nobody waits for it again."), tr("registered parties: 3 → 2"));
+    } else {
+      st.arr.add(T); T.tag(step === 3 ? tr("await(): waiting") : "arriveAndAwaitAdvance()");
+      if (T === A) { A.frozen = true; if (st.arr.size < st.reg) c.say(tr("You arrived first, so you wait for the others."), tr("{0} of {1} here.", st.arr.size, st.reg)); }
+    }
+    this.bdraw(c, st);
+    if (st.arr.size >= st.reg) this.trip(c, st, T);
+  },
+  trip(c, st, last) {
+    const { tr, A } = c, step = c.S.step;
+    const who = [...st.arr]; st.arr.clear(); st.round++; this.bdraw(c, st);
+    who.forEach((T) => { if (T === A) A.frozen = false; T.tag(tr("released ✓"), 1.5); });
+    if (step === 3) last.tag(tr("last in: action"), 3);
+    if (st.round === 2) {
+      st.done = true;
+      if (step === 3) c.stepDone("good", tr("Two rounds with one barrier: after each trip it reset itself."), tr("The last thread to arrive runs the barrier action, and its await() returns 0. If a waiting thread is interrupted or times out, the barrier breaks and every waiter gets BrokenBarrierException."));
+      else c.stepDone("good", tr("Phase 1 ended with only 2 parties: nobody waited for worker C."), tr("A Phaser is a reusable barrier whose parties can change: register() adds one, arriveAndDeregister() leaves. Put arriveAndDeregister() in finally, or a party that dies leaves the phase stuck forever."));
+      return;
+    }
+    c.say(step === 3 ? tr("All 3 arrived: the barrier tripped and everyone went on. It is ready again for round 2.") : tr("All 3 arrived: phase 0 is over, phase 1 begins."), tr("Step out of the ring, then walk back in for the next round."));
+    who.forEach((T) => { if (T !== A) { const i = T === st.S1 ? 0 : 1; T.go(...this.HOME[i], 3, () => this.npc(c, st, T, i)); } });
+  },
+  swap(c, st) {
+    const { tr, A } = c, C = st.S1;
+    st.swapped = true; st.done = true; A.frozen = false; st.hold = { A: st.empty, C: st.full }; this.bdraw(c, st);
+    A.tag(tr("got: the empty list"), 3); C.tag(tr("got: the full list"), 3);
+    C.go(...this.HOME[0], 3, () => C.work(2, (f) => tr("processing") + ` ${Math.round(f * 100)}%`, () => {}));
+    c.after(1.2, () => c.stepDone("good", tr("Each thread left with the other's list: you got the empty one to fill, the consumer got the full one."), tr("exchange() swaps references, not copies, and pairs exactly two threads. Keep what comes back: buffer = exchanger.exchange(buffer).")));
+  },
+  update2(c, st) {
+    const { tr, A } = c, p = A.g.position, step = c.S.step;
+    if (step === 5) for (const [k, T] of [["A", A], ["C", st.S1]]) { const m = st.hold[k], q = T.g.position; m.position.set(q.x + .55, 1.05, q.z + .3); }
+    const inR = st.ring.has(p), enter = inR && !st.inRing; st.inRing = inR;
+    if (!enter || st.done || A.frozen || A.job) return;
+    if (step === 5) { if (st.cWait) this.swap(c, st); else { st.aWait = true; A.frozen = true; A.tag(tr("exchange(): waiting")); } }
+    else if (!st.arr.has(A)) this.arrive(c, st, A);
+  },
   update(c, st, dt) {
     const { tr, A } = c, p = A.g.position;
+    if (c.S.step >= 3) return this.update2(c, st);
     if (!st.aDown && st.door.has(p)) { st.aDown = true; this.down(c, st, A); const stuck = c.S.step === 2 && st.fallen && !st.fixed && st.count === 1; if (st.count && !stuck) c.say(tr("You counted down to {0} and can keep running.", st.count), c.S.step === 2 ? tr("Wait and watch the other students.") : tr("The others are on their way.")); }
     if (c.S.step === 2 && st.fallen && !st.fixed && st.fix.has(p)) { st.fixed = true; st.fix.show(false); st.lblFix.show = false; st.S2.tag("finally { countDown(); }", 3); this.down(c, st, st.S2); }
     if (st.gone && st.count === 0 && st.bus.position.x < 30) st.bus.position.x += dt * 5;
