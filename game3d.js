@@ -167,7 +167,7 @@ function engine(THREE, host, o) {
   }
   logEl.querySelector(".gw-log-x").onclick = () => { logEl.hidden = true; W.focus({ preventScroll: true }); };
   const stat = (h) => { const s = q(".gw-stat"); s.innerHTML = h; s.hidden = !h; };
-  const setSteps = () => q(".gw-steps").querySelectorAll("i").forEach((el, i) => { const n = i + 1, ok = n < S.step || S.won; el.className = ok ? "ok" : n === S.step ? "on" : ""; el.textContent = ok ? "✓" : n; });
+  const setSteps = () => (o.onStep && o.onStep(S.step), q(".gw-steps").querySelectorAll("i")).forEach((el, i) => { const n = i + 1, ok = n < S.step || S.won; el.className = ok ? "ok" : n === S.step ? "on" : ""; el.textContent = ok ? "✓" : n; });
 
   /* timers that die with a restart */
   let timers = [];
@@ -291,7 +291,7 @@ function engine(THREE, host, o) {
   const size = () => { w = Math.max(1, W.clientWidth); h = Math.max(1, W.clientHeight); renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 62 : 50; camera.updateProjectionMatrix(); };
   const ro = new ResizeObserver(size); ro.observe(W); size();
   const io = new IntersectionObserver(([e]) => { if (e.isIntersecting && alive && !raf) { clock.getDelta(); raf = requestAnimationFrame(frame); } else if (!e.isIntersecting && raf) { cancelAnimationFrame(raf); raf = 0; } });
-  reset(1); io.observe(W); raf = requestAnimationFrame(frame);
+  reset(Math.max(1, Math.min(stepNames.length, o.step || 1))); io.observe(W);   // after a reload: the step you were on raf = requestAnimationFrame(frame);
   W.focus({ preventScroll: true });
 
   return {

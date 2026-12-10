@@ -557,8 +557,29 @@ function mountItem(el, it, mode, onDone, onBad) {
   };
   rr();
 }
+/* The screen you're on (level, card, game and its moves, boss round, 3D scene and step) is kept in sessionStorage,
+   so a refresh or "Refresh" for a new version brings you back to it. A new visit (a new browser tab) starts at the map. */
+const VKEY = "cp:game-view";
+function saveView() { try { sessionStorage.setItem(VKEY, JSON.stringify(view, (k, x) => (k === "dir" ? undefined : x === Infinity ? "Infinity" : x))); } catch (e) {} }
+function loadView() {
+  let v = null; try { v = JSON.parse(sessionStorage.getItem(VKEY) || "null", (k, x) => (x === "Infinity" ? Infinity : x)); } catch (e) {}
+  if (!v || !v.s) return;
+  const okItems = (a) => Array.isArray(a) && a.length && a.every((it) => it && it.g && TYPES[it.g.type] && it.st && LV[it.lv]);
+  if (v.s === "level" && LV[v.id] && okItems(v.items) && ["learn", "play", "review"].includes(v.phase)) view = v;
+  else if (v.s === "run" && okItems(v.items)) view = v;
+  else if (v.s === "walk" && (v.kind === "build" ? BUILDS : WALKS)[v.wk]) view = v;
+}
+let restored = false;
+addEventListener("pagehide", saveView);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveView(); });
 /* re-render the current screen (language switch, returning to the tab) */
-function render(el) { if (el) rootEl = el; if (!rootEl) return; ({ map: renderMap, level: renderLevel, run: renderRun, walk: renderWalk })[view.s](); }
+function render(el) {
+  if (el) rootEl = el; if (!rootEl) return;
+  if (!restored) { restored = true; loadView(); }
+  try { ({ map: renderMap, level: renderLevel, run: renderRun, walk: renderWalk })[view.s](); }
+  catch (e) { if (view.s === "map") throw e; view = { s: "map" }; renderMap(); }   // a saved screen that no longer fits the data
+  saveView();
+}
 function stop() { stopTimer(); stopWalk(); }
 function go(v) { stopTimer(); stopWalk(); if (view.s !== "map" && v.s === "map") lastLv = view.s === "run" ? (view.kind === "boss" ? view.wk : null) : view.id; view = v; scrollTo({ top: 0 }); render(); }
 
@@ -612,7 +633,7 @@ function renderWalk() {
   const host = W().querySelector("#gw-host");
   const fail = () => { if (tok !== walkTok) return; host.innerHTML = `<div class="card gw-fail" role="alert"><p>${tr("The 3D street couldn't start here. It needs WebGL and a connection the first time.")}</p><button type="button" class="btn primary" id="gw-retry">${tr("Retry")}</button></div>`; W().querySelector("#gw-retry").onclick = () => renderWalk(); };
   loadG3d().then(() => window.CP_GAME3D.mount(host, {
-    scene: b ? v.wk + "b" : v.wk, tr, rm: RM(),
+    scene: b ? v.wk + "b" : v.wk, tr, rm: RM(), step: b ? 1 : v.step, onStep: (n) => { v.step = n; saveView(); },
     onDone: () => {
       const gain = award(walkId(v.wk, v.kind), 3, 10), d = W().querySelector("#gw-done"); if (!d) return;
       d.innerHTML = `<div class="g-row g-center gw-donebar"><span class="ok">✓ ${tr("Done")} · +${gain} XP</span><button type="button" class="btn primary" id="gw-map">${tr("Back to the map")}</button></div>`;
