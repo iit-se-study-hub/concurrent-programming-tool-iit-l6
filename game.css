@@ -439,7 +439,17 @@
 .gw-log code, .gw-prev code, .gw-steps code, .gwk .gl-t b code { font: 600 .9em var(--f-mono); background: rgba(109, 91, 208, .12); color: inherit; padding: 0 4px; border-radius: 5px }
 .gw-msg code { color: #3b3486 } .gw-msg.bad code { color: #8a1c22 } .gw-msg.good code { color: #0b6b48 }
 .gwk .gl-t b code { font-size: .92em; padding: 1px 6px }
-.gw-btns .gw-slow.on { background: #4f46e5; color: #fff; border-color: #4f46e5 }
+.gw-speed { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; background: rgba(255,255,255,.94); border: 1px solid #d9dce6; box-shadow: 0 2px 8px rgba(15,23,42,.1) }
+.gw-speed .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
+.gw-pp { width: 30px; height: 30px; border-radius: 50%; border: 0; background: #4f46e5; color: #fff; font-size: 13px; cursor: pointer; display: grid; place-items: center; padding: 0 }
+.gw-pp.on { background: #0f8a5f }
+.gw-spd { width: 92px; accent-color: #4f46e5; cursor: pointer; vertical-align: middle }
+.gw-spdv { font: 700 13px ui-monospace, monospace; color: #3b3486; min-width: 26px; cursor: pointer; text-align: right }
+.gw-spdv.off { color: #b45309 }
+.gw-pausebar { position: absolute; z-index: 6; left: 50%; top: 58px; transform: translateX(-50%); font: 700 14px "Segoe UI", sans-serif; color: #0f5132; background: #e7f6ee; border-color: #a7dcc0; white-space: nowrap }
+.gw-pausebar small { font-weight: 500; color: #5b6478; margin-left: 6px }
+.gw-pausebar[hidden] { display: none }
+.gw.paused canvas { filter: saturate(.55) brightness(.97) }
 .gw-tag { font-size: 14px; padding: 5px 10px }
 .gw-tag small { font-size: 11px }
 .gw-lbl { font-size: 13px }

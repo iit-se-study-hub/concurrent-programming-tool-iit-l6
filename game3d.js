@@ -25,7 +25,7 @@ function engine(THREE, host, o) {
   host.innerHTML = `<div class="gw" tabindex="0" aria-label="${tr("3D street. Move with WASD or the arrow keys.")}">
     <div class="gw-top"><div class="gw-pill gw-steps">${stepNames.map((s, i) => `<i>${i + 1}</i><span>${s}</span>`).join("")}</div>
       <div class="gw-pill gw-stat"></div>
-      <div class="gw-btns"><button type="button" class="btn sm gw-slow" aria-pressed="false" title="${tr("Half speed: more time to read")}">🐢 ${tr("Slow")}</button><button type="button" class="btn sm gw-restart">↺ ${tr("Restart")}</button><button type="button" class="btn sm gw-fs" aria-label="${tr("Full screen")}" title="${tr("Full screen")}">⛶</button></div></div>
+      <div class="gw-btns"><div class="gw-speed"><button type="button" class="gw-pp" aria-label="${tr("Pause")}" title="${tr("Pause")} (P)">⏸</button><label title="${tr("Game speed")}"><span class="sr">${tr("Game speed")}</span><input type="range" class="gw-spd" min="0.25" max="2" step="0.25" value="1"></label><b class="gw-spdv">1×</b></div><button type="button" class="btn sm gw-restart">↺ ${tr("Restart")}</button><button type="button" class="btn sm gw-fs" aria-label="${tr("Full screen")}" title="${tr("Full screen")}">⛶</button></div></div>
     <div class="gw-log" hidden><div class="gw-log-h"><b>${tr("Messages so far")} <small class="gw-log-tip">⏪ ${tr("tap one to replay that moment")}</small></b><button type="button" class="btn sm gw-log-x" aria-label="${tr("Close")}">✕</button></div><ol></ol></div>
     <div class="gw-pill gw-msg"><div class="gw-msg-bar" title="${tr("Drag to move this box. Double-click to put it back.")}"><span class="gw-grip" aria-hidden="true">⠿</span><span class="gw-bar-sp"></span><button type="button" class="gw-logb" hidden title="${tr("All messages")}" aria-label="${tr("All messages")}">☰ <b>0</b></button><button type="button" class="gw-dockb" title="${tr("Move this box below the game")}" aria-label="${tr("Move this box below the game")}">⤓</button><button type="button" class="gw-min" aria-expanded="true" title="${tr("Make this box smaller")}" aria-label="${tr("Make this box smaller")}">–</button></div><div class="gw-msg-body" role="status" aria-live="polite"></div></div>
     <div class="gw-joy" aria-hidden="true"><i></i></div></div>`;
@@ -217,7 +217,7 @@ function engine(THREE, host, o) {
 
   /* input: keys while the scene has focus, joystick on touch screens */
   const keys = new Set(), MOVE = ["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"];
-  W.addEventListener("keydown", (e) => { const k = e.key.toLowerCase(); if (!MOVE.includes(k) || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); keys.add(k); });
+  W.addEventListener("keydown", (e) => { const k = e.key.toLowerCase(); if (!MOVE.includes(k) || e.target.matches?.("input") || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); keys.add(k); });
   W.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
   W.addEventListener("focusout", (e) => { if (!W.contains(e.relatedTarget)) keys.clear(); });
   renderer.domElement.addEventListener("pointerdown", () => W.focus({ preventScroll: true }));
@@ -230,10 +230,20 @@ function engine(THREE, host, o) {
   function restart() { endReplay(); LOG.length = 0; SEGS = []; logEl.hidden = true; reset(1); }
   q(".gw-restart").onclick = () => { restart(); W.focus({ preventScroll: true }); };
   /* half speed: the threads, timers and progress bars slow down; your own walking keeps its pace */
-  let SPEED = 1; try { SPEED = localStorage.getItem("cp-g3d-slow") === "1" ? .5 : 1; } catch (e) {}
-  const slowBtn = q(".gw-slow"), drawSlow = () => { slowBtn.setAttribute("aria-pressed", SPEED < 1); slowBtn.classList.toggle("on", SPEED < 1); };
-  slowBtn.onclick = () => { SPEED = SPEED < 1 ? 1 : .5; try { localStorage.setItem("cp-g3d-slow", SPEED < 1 ? "1" : "0"); } catch (e) {} drawSlow(); W.focus({ preventScroll: true }); };
-  drawSlow();
+  /* speed bar (¼× … 2×, remembered) and play/pause (button, or P / Space). Threads, timers and replays follow the speed;
+     your own walking keeps its pace. Paused, nothing moves, you included. */
+  let SPEED = 1, PAUSED = false;
+  try { const v = parseFloat(localStorage.getItem("cp-g3d-speed")); SPEED = v >= .25 && v <= 2 ? v : localStorage.getItem("cp-g3d-slow") === "1" ? .5 : 1; } catch (e) {}
+  const spd = q(".gw-spd"), spdV = q(".gw-spdv"), ppB = q(".gw-pp");
+  const pauseEl = document.createElement("div"); pauseEl.className = "gw-pill gw-pausebar"; pauseEl.hidden = true; pauseEl.innerHTML = `⏸ ${tr("Paused")} <small>${tr("press P or ▶ to go on")}</small>`; W.appendChild(pauseEl);
+  const drawSpeed = () => { spd.value = SPEED; spdV.textContent = (SPEED === .25 ? "¼" : SPEED === .75 ? "¾" : SPEED === .5 ? "½" : SPEED) + "×"; spd.setAttribute("aria-valuetext", SPEED + "×"); spdV.classList.toggle("off", SPEED !== 1); };
+  spd.addEventListener("input", () => { SPEED = +spd.value; try { localStorage.setItem("cp-g3d-speed", SPEED); } catch (e) {} drawSpeed(); });
+  spd.addEventListener("change", () => W.focus({ preventScroll: true }));
+  spdV.onclick = () => { SPEED = 1; try { localStorage.setItem("cp-g3d-speed", 1); } catch (e) {} drawSpeed(); W.focus({ preventScroll: true }); };
+  const setPause = (on) => { PAUSED = on; ppB.textContent = on ? "▶" : "⏸"; const t = on ? tr("Play") : tr("Pause"); ppB.setAttribute("aria-label", t); ppB.title = t + " (P)"; ppB.classList.toggle("on", on); pauseEl.hidden = !on; W.classList.toggle("paused", on); };
+  ppB.onclick = () => { setPause(!PAUSED); W.focus({ preventScroll: true }); };
+  W.addEventListener("keydown", (e) => { if ((e.key === "p" || e.key === "P" || e.key === " ") && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("button, input, a, [role=button]")) { e.preventDefault(); setPause(!PAUSED); } });
+  drawSpeed();
   const fsBtn = q(".gw-fs"); if (!W.requestFullscreen) fsBtn.hidden = true;
   fsBtn.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else W.requestFullscreen().catch(() => {}); W.focus({ preventScroll: true }); };
 
@@ -279,8 +289,14 @@ function engine(THREE, host, o) {
   function frame() {
     if (!alive) return;
     const rawDt = Math.min(clock.getDelta(), .05);
-    if (RP && moving()) endReplay();   // a move key takes over
-    if (RP && RP.mode === "watch") { tick(RP.tape[RP.i++], true); if (RP.i >= RP.end) endReplay(); }
+    if (PAUSED) keys.clear();
+    else if (RP && moving()) endReplay();   // a move key takes over
+    if (PAUSED) {}
+    else if (RP && RP.mode === "watch") {   // recorded frames, played back at the chosen speed
+      RP.acc = (RP.acc || 0) + rawDt * SPEED;
+      while (RP && RP.i < RP.end && RP.acc >= RP.tape[RP.i].r) { RP.acc -= RP.tape[RP.i].r; tick(RP.tape[RP.i++], true); }
+      if (RP && RP.i >= RP.end) endReplay();
+    }
     else if (!RP) {
       let ix = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0) + jv.x;
       let iz = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0) + jv.y;
