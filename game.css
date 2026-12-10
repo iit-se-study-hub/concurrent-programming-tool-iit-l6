@@ -434,6 +434,9 @@
 .gw-dock .gw-msg-bar { cursor: default }
 .gw-dock .gw-grip { visibility: hidden }
 .gw-dock .gw-log { position: relative; left: auto; bottom: auto; top: auto; transform: none; width: auto; max-height: 320px; order: -1 }
+.gw-log code, .gw-prev code, .gw-steps code, .gwk .gl-t b code { font: 600 .9em var(--f-mono); background: rgba(109, 91, 208, .12); color: inherit; padding: 0 4px; border-radius: 5px }
+.gw-msg code { color: #3b3486 } .gw-msg.bad code { color: #8a1c22 } .gw-msg.good code { color: #0b6b48 }
+.gwk .gl-t b code { font-size: .92em; padding: 1px 6px }
 .gw-btns .gw-slow.on { background: #4f46e5; color: #fff; border-color: #4f46e5 }
 .gw-tag { font-size: 14px; padding: 5px 10px }
 .gw-tag small { font-size: 11px }

@@ -563,6 +563,24 @@ function stop() { stopTimer(); stopWalk(); }
 function go(v) { stopTimer(); stopWalk(); if (view.s !== "map" && v.s === "map") lastLv = view.s === "run" ? (view.kind === "boss" ? view.wk : null) : view.id; view = v; scrollTo({ top: 0 }); render(); }
 
 /* ── Walk it in 3D (game3d.js + vendor/three, loaded only when opened) ── */
+/* Code in the 3D games' text (titles, steps, messages) goes into <code> on its own: method calls like t.run() or
+   put(apple), count++, synchronized (lock) { … }, and Java type or keyword names. Text already inside a tag pair
+   such as <code> or <button> is left alone. Takes and returns HTML. */
+const CODE_RE = new RegExp([
+  String.raw`\b(?:synchronized|try|finally) ?(?:\(\w+\) )?\{[^<{}]*(?:\{[^<{}]*\}[^<{}]*)*\}`,
+  String.raw`\bwhile \(\w+\) \w+\(\);`,
+  String.raw`\b[A-Za-z_]\w*(?:\.\w+)*\([^()<>]*\)`,
+  String.raw`\b\w+\+\+`,
+  String.raw`\b(?:count|permits) = \d+`,
+  String.raw`\b(?:synchronized|finally|volatile|ReentrantLock|ConcurrentHashMap|Hashtable|CountDownLatch|Semaphore|IllegalThreadStateException|RejectedExecutionException|Collections\.synchronizedMap|ThreadLocal)\b`
+].join("|"), "g");
+window.CP_CODEIFY = (html) => {
+  let skip = 0;
+  return String(html).split(/(<[^>]+>)/).map((part) => {
+    if (part[0] === "<") { const m = /^<(\/?)(code|button|kbd)\b/i.exec(part); if (m) skip += m[1] ? -1 : 1; return part; }
+    return skip > 0 ? part : part.replace(CODE_RE, (c) => `<code>${c}</code>`);
+  }).join("");
+};
 const WALKS = {
   W1: { title: "run() or start(): who does the work?" }, W2: { title: "The lost update, on foot" }, W3: { title: "The mailbox: wait() and notifyAll()" },
   W4: { title: "The car park: acquire() and release()" }, W6: { title: "Run the thread pool" }, W8: { title: "Virtual threads and carriers" },
@@ -586,7 +604,7 @@ const loadG3d = () => g3dP || (g3dP = new Promise((ok, no) => {
 function renderWalk() {
   stopWalk();
   const v = view, tok = walkTok, b = v.kind === "build", X = (b ? BUILDS : WALKS)[v.wk];
-  W().innerHTML = `<div class="gm gl gwk g-enter"><div class="gl-head"><button type="button" class="btn gl-x" id="gl-back" aria-label="${esc(tr("Back to the map"))}" title="${esc(tr("Back to the map"))}">←</button><div class="gl-t"><span class="eyebrow">${esc(WEEKS[v.wk])} · ${b ? tr("Build it in 3D") : tr("Walk it in 3D")}</span><b>${esc(tr(X.title))}</b></div></div>
+  W().innerHTML = `<div class="gm gl gwk g-enter"><div class="gl-head"><button type="button" class="btn gl-x" id="gl-back" aria-label="${esc(tr("Back to the map"))}" title="${esc(tr("Back to the map"))}">←</button><div class="gl-t"><span class="eyebrow">${esc(WEEKS[v.wk])} · ${b ? tr("Build it in 3D") : tr("Walk it in 3D")}</span><b>${CP_CODEIFY(esc(tr(X.title)))}</b></div></div>
     <div class="gw-host" id="gw-host"><p class="note gw-load" role="status">${tr("Loading the 3D street…")}</p></div>
     <p class="note gw-help">${b ? tr("Walk into a code crate to pick it up, then into the blue ring to add it as the next line. Move with WASD or the arrow keys (click the street first), or the joystick on a phone. You can also tap a crate or a ring to walk there.") : tr("Move with WASD or the arrow keys (click the street first), or the joystick on a phone. You act by walking into places: there are no menus.")}</p>
     <div id="gw-done"></div></div>`;

@@ -21,7 +21,7 @@ window.CP_GAME3D = {
 function engine(THREE, host, o) {
   const tr = o.tr, RM = !!o.rm, SC = SCENES[o.scene];
   if (!SC) throw new Error("no 3D scene " + o.scene);
-  const stepNames = SC.steps(tr);
+  const CODE = window.CP_CODEIFY || ((x) => x), stepNames = SC.steps(tr).map(CODE);
   host.innerHTML = `<div class="gw" tabindex="0" aria-label="${tr("3D street. Move with WASD or the arrow keys.")}">
     <div class="gw-top"><div class="gw-pill gw-steps">${stepNames.map((s, i) => `<i>${i + 1}</i><span>${s}</span>`).join("")}</div>
       <div class="gw-pill gw-stat"></div>
@@ -123,11 +123,12 @@ function engine(THREE, host, o) {
   const toggleLog = () => { logEl.hidden = !logEl.hidden; if (!logEl.hidden) drawLog(); W.focus({ preventScroll: true }); };
   MSG.querySelector(".gw-logb").onclick = toggleLog;
   const say = (h, sub, kind, acts) => {
-    const m = MSG, clean = (sub || "").trim(), last = LOG[LOG.length - 1];
+    h = CODE(h); sub = CODE(sub || "");
+    const m = MSG, clean = sub.trim(), last = LOG[LOG.length - 1];
     if (last && last.h === h) Object.assign(last, { sub: clean, kind }); else { LOG.push({ h, sub: clean, kind, step: S.step }); if (LOG.length > 40) LOG.shift(); }
     const prev = LOG.length > 1 ? LOG[LOG.length - 2] : null;
     m.classList.remove("good", "bad"); if (kind) m.classList.add(kind);
-    m.querySelector(".gw-msg-body").innerHTML = (prev ? `<button type="button" class="gw-prev" title="${tr("All messages")}"><span>${tr("Before:")}</span> ${prev.h.replace(/<[^>]+>/g, "")}</button>` : "") + `<div class="gw-now">${h}</div>` + (sub ? `<small>${sub}</small>` : "") + (acts ? `<div class="gw-acts">${acts}</div>` : "");
+    m.querySelector(".gw-msg-body").innerHTML = (prev ? `<button type="button" class="gw-prev" title="${tr("All messages")}"><span>${tr("Before:")}</span> ${CODE(prev.h.replace(/<[^>]+>/g, ""))}</button>` : "") + `<div class="gw-now">${h}</div>` + (sub ? `<small>${sub}</small>` : "") + (acts ? `<div class="gw-acts">${acts}</div>` : "");
     if (!RM) { m.classList.remove("flash"); void m.offsetWidth; m.classList.add("flash"); }
     const pb = m.querySelector(".gw-prev"); if (pb) pb.onclick = toggleLog;
     const lb = m.querySelector(".gw-logb"); lb.hidden = LOG.length < 2; lb.querySelector("b").textContent = LOG.length;
@@ -466,7 +467,7 @@ SCENES.W3 = {
     if (!A.frozen && !A.job && !A.goal && st.ring.has(p) && !st.aWait) {
       if (st.full) {
         st.aWait = true; A.frozen = true;
-        if (c.S.step === 2 && st.rivalUsed && !st.warned) { st.warned = true; c.say(tr("Full again! The other producer got the lock first and filled the box."), tr("With <b>if</b> you would now push a second letter into a full box. <b>while (full) wait();</b> sends you back to sleep."), "bad"); }
+        if (c.S.step === 2 && st.rivalUsed && !st.warned) { st.warned = true; c.say(tr("Full again! The other producer got the lock first and filled the box."), tr("With <b><code>if</code></b> you would now push a second letter into a full box. <b>while (full) wait();</b> sends you back to sleep."), "bad"); }
         else c.say(tr("The box is full, so you call <b>wait()</b>: you release the lock and sleep in the wait set."), tr("You can't post until someone empties the box and notifies you."));
         A.tag("wait() … zzz"); A.go(-5.6, -2.6, 5);
       } else {
@@ -883,7 +884,7 @@ const tryShape = (o, T, F) => {
   if (f < t) return { err: f, why: "order" };
   return { ok: true, t, f };
 };
-const tryMsg = (tr, why) => why === "finally" ? tr("Won't compile: <b>finally</b> with no <b>try</b> before it.") : why === "try" ? tr("Won't compile: a <b>try</b> needs a <b>finally</b> (or catch) after it.") : tr("Won't compile: <b>finally</b> must come after <b>try</b>.");
+const tryMsg = (tr, why) => why === "finally" ? tr("Won't compile: <b>finally</b> with no <b><code>try</code></b> before it.") : why === "try" ? tr("Won't compile: a <b><code>try</code></b> needs a <b>finally</b> (or <code>catch</code>) after it.") : tr("Won't compile: <b>finally</b> must come after <b><code>try</code></b>.");
 
 /* ── Week 1 build: start(), main's own work, join() ── lesson "create" (start vs run) and "join". */
 SCENES.W1b = buildKit({
@@ -944,9 +945,9 @@ SCENES.W2b = buildKit({
   stageReset(c, st) { const { A2, B } = st.actors; A2.at(-2.4, -3.4); B.at(2.4, -3.4); A2.name = "Thread A"; B.name = "Thread B"; A2.tag(null); B.tag(null); c.stat("<span>count = <b>0</b></span>"); },
   async run(c, st, o, k) {
     const { tr } = c, { A2, B } = st.actors, iY = o.indexOf("Y"), iC = o.indexOf("C"), iI = o.indexOf("I");
-    if (iY < 0 && iC >= 0) return { ok: false, err: iC, h: tr("Won't compile: a <b>}</b> with no <b>{</b> to close."), sub: tr("synchronized (lock) { … } comes as a pair.") };
-    if (iY >= 0 && iC < 0) return { ok: false, err: iY, h: tr("Won't compile: the <b>{</b> is never closed."), sub: tr("synchronized (lock) { … } comes as a pair.") };
-    if (iC >= 0 && iC < iY) return { ok: false, err: iC, h: tr("Won't compile: the <b>}</b> comes before its <b>{</b>."), sub: tr("synchronized (lock) { … } comes as a pair.") };
+    if (iY < 0 && iC >= 0) return { ok: false, err: iC, h: tr("Won't compile: a <b><code>}</code></b> with no <b><code>{</code></b> to close."), sub: tr("synchronized (lock) { … } comes as a pair.") };
+    if (iY >= 0 && iC < 0) return { ok: false, err: iY, h: tr("Won't compile: the <b><code>{</code></b> is never closed."), sub: tr("synchronized (lock) { … } comes as a pair.") };
+    if (iC >= 0 && iC < iY) return { ok: false, err: iC, h: tr("Won't compile: the <b><code>}</code></b> comes before its <b><code>{</code></b>."), sub: tr("synchronized (lock) { … } comes as a pair.") };
     if (iI < 0) return { ok: false, h: tr("Nothing to count: there's no count++."), sub: "" };
     let count = 0; const show = () => c.stat(`<span>count = <b>${count}</b></span>`);
     const inc = (T, name) => { const r = count; return k.work(T, 1.8, (f) => f < .5 ? `read count → ${r}` : `add 1 → ${r + 1}`).then(() => { count = r + 1; T.tag(`write count = ${count}`, 3); show(); }); };
@@ -959,7 +960,7 @@ SCENES.W2b = buildKit({
       return { ok: true, h: tr("<b>count = 2</b>. Thread B waited for the lock, so it read 1, not 0."), sub: tr("synchronized makes read, add and write one step that no other thread can cut into.") };
     }
     await Promise.all([inc(A2, "A"), inc(B, "B")]); await k.wait(.6);
-    const where = iY < 0 ? tr("There's no lock at all.") : iI < iY ? tr("count++ runs <b>before</b> synchronized starts: the lock protects nothing.") : tr("count++ is <b>after</b> the closing }: outside the lock.");
+    const where = iY < 0 ? tr("There's no lock at all.") : iI < iY ? tr("count++ runs <b>before</b> synchronized starts: the lock protects nothing.") : tr("count++ is <b>after</b> the closing <code>}</code>: outside the lock.");
     return { ok: false, err: iI, h: tr("<b>Lost update:</b> both threads read 0, so count = 1, not 2.") + " " + where, sub: tr("count++ must sit inside synchronized (lock) { … }.") };
   }
 });
@@ -1009,11 +1010,11 @@ SCENES.W4b = buildKit({
     const iA = o.indexOf("A"), iP = o.indexOf("P");
     if (iA < 0) return { ok: false, h: tr("No <b>acquire()</b>: you parked without a permit."), sub: tr("A semaphore only works if every car calls acquire() before it parks.") };
     if (iP >= 0 && iA > iP) return { ok: false, err: iA, h: tr("<b>acquire()</b> came after park(): you were already in a bay without a permit."), sub: tr("acquire() first, then park().") };
-    if (sh.t >= 0 && sh.t < iA) return { ok: false, err: iA, h: tr("acquire() is <b>inside</b> try: if acquire() itself fails, finally gives back a permit you never got."), sub: tr("Call acquire() just before try, not inside it.") };
+    if (sh.t >= 0 && sh.t < iA) return { ok: false, err: iA, h: tr("acquire() is <b>inside</b> <code>try</code>: if acquire() itself fails, finally gives back a permit you never got."), sub: tr("Call acquire() just before <code>try</code>, not inside it.") };
     if (relWhileParked) return { ok: false, err: o.indexOf("L"), h: tr("release() came <b>before</b> park(): the waiting car took the bay, and you squeezed in as a 4th car."), sub: tr("Give the permit back only after the work, in finally.") };
     if (o.includes("L") && o.includes("F")) return { ok: false, err: o.indexOf("L"), h: tr("Two <b>release()</b> calls: whenever park() doesn't throw, both run and permits go above what the semaphore started with."), sub: tr("Release once, in finally.") };
     if (!releases) return { ok: false, err: iP, h: tr("park() threw, so no release() ran: the permit is <b>leaked</b>. The waiting car waits forever."), sub: tr("Put release() in finally, so it runs even after an exception.") };
-    return { ok: true, h: tr("park() threw, but <b>finally</b> still gave the permit back, and the waiting car drove in."), sub: tr("acquire() before try, release() in finally: every way out returns the permit.") };
+    return { ok: true, h: tr("park() threw, but <b>finally</b> still gave the permit back, and the waiting car drove in."), sub: tr("acquire() before <code>try</code>, release() in finally: every way out returns the permit.") };
   }
 });
 
