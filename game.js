@@ -402,7 +402,7 @@ TYPES.state = {
       <div class="g-tray g-toktray">${st.ok ? "" : `<button type="button" class="g-chip g-thread" data-chip="t">🧵 ${tr("thread")}</button>`}<span class="note">${tr("Drag the thread to its next state.")}</span></div>
       <div class="g-states">${statesSvg(st.ok ? (nx.bad ? R.from : nx.to) : R.from, "gs" + st.r)}<div class="g-zones">${STATES.map(zone).join("")}</div></div>
       <button type="button" class="g-exc${st.tried.includes("EXC") ? " no" : ""}${st.ok && nx.bad ? " ok" : ""}" data-drop="EXC">💥 ${tr("Exception: the state doesn't change")}</button>
-      ${st.ok && st.r + 1 < g.rounds.length ? `<div class="g-row"><button type="button" class="btn primary" data-act="next">${tr("Next round")} →</button></div>` : ""}`;
+      ${st.ok && st.r + 1 < g.rounds.length ? `<div class="g-row g-row-end"><button type="button" class="btn primary" data-act="next">${tr("Next round")}</button></div>` : ""}`;
   },
   wire(root, g, st, api, rr) {
     dnd(root, {
@@ -433,7 +433,7 @@ TYPES.pool = {
       <p class="g-prompt">${tr("{0} slow tasks are submitted one after another, and none finishes yet. Where does each go?", R.n)}</p>
       <div class="g-tray">${all ? "" : `<button type="button" class="g-chip g-task" data-chip="t${k + 1}">${tr("task {0}", k + 1)}</button>`}<span class="note">${all ? tr("Every task placed.") : tr("{0} more to place", R.n - k)}</span></div>
       <div class="g-bins">${bins}</div>
-      ${all ? `<div class="g-play">${st.play ? this.playView(R, st) : ""}</div><div class="g-row">${st.play ? (st.r + 1 < g.rounds.length ? `<button type="button" class="btn primary" data-act="next">${tr("Next round")} →</button>` : "") : `<button type="button" class="btn primary" data-act="run">${tr("Run it")}</button>`}</div>` : ""}`;
+      ${all ? `<div class="g-play">${st.play ? this.playView(R, st) : ""}</div><div class="g-row${st.play ? " g-row-end" : ""}">${st.play ? (st.r + 1 < g.rounds.length ? `<button type="button" class="btn primary" data-act="next">${tr("Next round")}</button>` : "") : `<button type="button" class="btn primary" data-act="run">${tr("Run it")}</button>`}</div>` : ""}`;
   },
   playView(R, st) {
     const P = st.play;
