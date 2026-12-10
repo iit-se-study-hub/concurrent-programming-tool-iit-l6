@@ -25,6 +25,10 @@
   paintTheme();
   new MutationObserver(paintTheme).observe(d.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
+  /* Ask the browser to keep this site's saved data (last topic, "seen" popups, progress) instead of clearing it
+     when space runs low or the site hasn't been opened for a while. Granted silently where the browser allows it. */
+  try { if (nav.storage && nav.storage.persist) nav.storage.persisted().then(function (on) { if (!on) nav.storage.persist(); }); } catch (e) {}
+
   if (!("serviceWorker" in nav)) return;
   var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   if (location.protocol !== "https:" && !local) return;

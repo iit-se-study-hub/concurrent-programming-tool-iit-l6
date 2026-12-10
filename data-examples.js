@@ -1,0 +1,1930 @@
+/* Code examples folded under lesson points ("</> Code example"). Key = "<lesson id>:<point index in L.pts>".
+   Each is a small Java program or fragment. Comments are written "// English ¦ casual Sinhala": app.js (codeExample)
+   shows the side for the current language. The code itself is the same in both languages. Printed text stays English. */
+const EXAMPLES = {};
+if (typeof SI_UI !== "undefined") SI_UI["Code example"] = "Code උදාහරණය";
+
+/* ───────────── Week 1 ───────────── */
+EXAMPLES["why:4"] = R`
+public class SharedHeap {
+    static int shared = 0;               // on the heap: every thread sees this one ¦ heap එකේ තියෙන්නේ: හැම thread එකක්ම බලන්නේ මේ එකම variable එක
+
+    public static void main(String[] args) throws InterruptedException {
+        Runnable job = () -> {
+            int local = 0;               // on this thread's own stack: a private copy ¦ මේක thread එකේම stack එකේ: එයාටම විතරක් අයිති copy එකක්
+            local++;
+            shared++;                    // both threads touch the same field ¦ thread දෙකම අල්ලන්නේ එකම field එක
+            System.out.println(Thread.currentThread().getName() + " local=" + local);
+        };
+        Thread a = new Thread(job, "A"), b = new Thread(job, "B");
+        a.start(); b.start();
+        a.join(); b.join();
+        System.out.println("shared=" + shared);   // usually 2: both changed one shared copy ¦ සාමාන්‍යයෙන් 2යි: දෙන්නම වෙනස් කළේ එකම copy එක
+    }
+}`;
+EXAMPLES["why:5"] = R`
+public class WhoAmI {
+    public static void main(String[] args) {
+        // Java already started one thread for you before main() ran ¦ main() එක run වෙන්න කලින්ම Java එක thread එකක් start කරලා තියෙන්නේ
+        System.out.println(Thread.currentThread().getName());   // prints: main ¦ print වෙන්නේ: main
+    }
+}`;
+EXAMPLES["why:6"] = R`
+public class RandomOrder {
+    public static void main(String[] args) {
+        for (int i = 0; i < 3; i++) {
+            int n = i;
+            new Thread(() -> System.out.println("Worker-" + n), "Worker-" + n).start();
+        }
+        // Run it a few times: the order can be 0 1 2, 2 0 1, 1 2 0 ... ¦ කිහිප පාරක් run කරලා බලපන්: order එක 0 1 2, 2 0 1, 1 2 0 ... වගේ මාරු වෙනවා
+        // The scheduler decides, not the order you called start() ¦ තීරණය කරන්නේ scheduler එක, ඔයා start() කරපු පිළිවෙළ නෙවෙයි
+    }
+}`;
+EXAMPLES["create:1"] = R`
+// 1. Extend Thread and override run() ¦ 1. Thread එක extend කරලා run() override කරනවා
+class MyThread extends Thread {
+    @Override public void run() { System.out.println("extends Thread: " + getName()); }
+}
+// 2. Implement Runnable (the job), then hand it to a Thread ¦ 2. Runnable implement කරලා (වැඩේ), ඒක Thread එකකට බාර දෙනවා
+class MyRunnable implements Runnable {
+    @Override public void run() { System.out.println("implements Runnable"); }
+}
+public class FourWays {
+    public static void main(String[] args) {
+        new MyThread().start();
+        new Thread(new MyRunnable(), "Thread-02").start();
+        // 3. Lambda (Java 8+): the shortest way to write a Runnable ¦ 3. Lambda (Java 8+): Runnable එකක් ලියන්න තියෙන කෙටිම විදිය
+        new Thread(() -> System.out.println("lambda"), "Thread-03").start();
+        // 4. Anonymous class: a nameless Runnable made on the spot ¦ 4. Anonymous class: නමක් නැති Runnable එකක් එතනම හදනවා
+        new Thread(new Runnable() {
+            @Override public void run() { System.out.println("anonymous class"); }
+        }).start();
+    }
+}`;
+EXAMPLES["create:4"] = R`
+public class StartVsRun {
+    public static void main(String[] args) {
+        Thread t = new Thread(() -> System.out.println("running on " + Thread.currentThread().getName()));
+
+        t.run();     // plain method call: prints "running on main", no new thread ¦ සාමාන්‍ය method call එකක් විතරයි: "running on main" කියලා print වෙනවා, අලුත් thread එකක් නෑ
+        t.start();   // asks the JVM for a new thread: prints "running on Thread-0" ¦ JVM එකෙන් අලුත් thread එකක් ඉල්ලනවා: "running on Thread-0" print වෙනවා
+    }
+}`;
+EXAMPLES["create:5"] = R`
+public class StartTwice {
+    public static void main(String[] args) throws InterruptedException {
+        Thread t = new Thread(() -> System.out.println("job done"));
+        t.start();
+        t.join();                    // t has finished now ¦ දැන් t ඉවරයි
+        try {
+            t.start();               // a Thread object can be started only once ¦ එක Thread object එකක් start කරන්න පුළුවන් එක පාරයි
+        } catch (IllegalThreadStateException e) {
+            System.out.println("can't start it again");
+        }
+        new Thread(() -> System.out.println("job done again")).start();   // run it again = make a new Thread ¦ ආයේ run කරන්න ඕන නම් අලුත් Thread එකක් හදපන්
+    }
+}`;
+EXAMPLES["create:6"] = R`
+public class Counting {
+    public static void main(String[] args) {
+        Thread counter = new Thread(() -> {
+            for (int i = 1; i <= 5; i++) {
+                System.out.println("Count " + i);
+                try { Thread.sleep(1000); } catch (InterruptedException e) { return; }   // one second between counts ¦ count එකක් අතරට තත්පරයක්
+            }
+        });
+        counter.start();
+        // main does not wait: this line prints straight away, before "Count 2" ¦ main බලන් ඉන්නේ නෑ: මේ line එක "Count 2" එන්නත් කලින් print වෙනවා
+        System.out.println("Main program continues...");
+        // add counter.join(); here if main must wait for the count to end ¦ count එක ඉවර වෙනකම් main බලන් ඉන්න ඕන නම් මෙතනට counter.join(); දාපන්
+    }
+}`;
+EXAMPLES["manage:0"] = R`
+public class Names {
+    public static void main(String[] args) {
+        Runnable task = () -> System.out.println("I am " + Thread.currentThread().getName());
+
+        Thread t1 = new Thread(task, "Task Worker");   // name given in the constructor ¦ constructor එකේදීම නම දෙනවා
+        Thread t2 = new Thread(task);
+        t2.setName("Helper");                           // or set it later, before start() ¦ නැත්නම් පස්සේ, start() එකට කලින් set කරනවා
+        t1.start(); t2.start();
+        System.out.println(t1.getName());               // reads the name back: Task Worker ¦ නම ආයේ කියවනවා: Task Worker
+    }
+}`;
+EXAMPLES["manage:1"] = R`
+public class Nap {
+    public static void main(String[] args) {
+        System.out.println("going to sleep");
+        try {
+            Thread.sleep(3000);          // pauses the CURRENT thread (main) for 3 seconds ¦ දැනට run වෙන thread එක (main) තත්පර 3ක් නවත්තනවා
+        } catch (InterruptedException e) {
+            // another thread woke us early: decide what to do ¦ වෙන thread එකක් අපිව කලින් ඇහැරෙව්වා: මොකද කරන්නේ කියලා තීරණය කරපන්
+            Thread.currentThread().interrupt();
+            return;
+        }
+        System.out.println("awake after 3 s");
+    }
+}`;
+EXAMPLES["manage:3"] = R`
+public class KeepTheInterrupt {
+    static void waitForData() throws InterruptedException {
+        Thread.sleep(10_000);
+    }
+    public static void main(String[] args) throws InterruptedException {
+        Thread worker = new Thread(() -> {
+            try {
+                waitForData();
+            } catch (InterruptedException e) {
+                // Java cleared the flag when it threw: set it again ¦ exception එක throw කරද්දී Java flag එක clear කළා: ආයේ set කරපන්
+                Thread.currentThread().interrupt();
+                System.out.println("stopping, flag = " + Thread.currentThread().isInterrupted());   // true
+            }
+        });
+        worker.start();
+        Thread.sleep(500);
+        worker.interrupt();              // politely ask the worker to stop ¦ worker ට ලස්සනට "නවතින්න" කියලා ඉල්ලනවා
+    }
+}`;
+EXAMPLES["manage:4"] = R`
+public class JoinDemo {
+    static int total = 0;
+    public static void main(String[] args) throws InterruptedException {
+        Thread worker = new Thread(() -> {
+            for (int i = 1; i <= 100; i++) total += i;
+        });
+        worker.start();
+        worker.join();                   // main waits here until worker has finished ¦ worker ඉවර වෙනකම් main මෙතන බලන් ඉන්නවා
+        System.out.println("total = " + total);   // always 5050, because the work is done ¦ හැමවෙලේම 5050යි, මොකද වැඩේ ඉවරයි
+        // worker.join(2000) would wait at most 2 seconds ¦ worker.join(2000) නම් උපරිම තත්පර 2යි බලන් ඉන්නේ
+    }
+}`;
+EXAMPLES["manage:5"] = R`
+class Downloader implements Runnable {
+    public void run() {
+        // check the interrupt flag and leave on your own: a cooperative stop ¦ interrupt flag එක check කරලා තමන්ම එළියට යනවා: මේක තමයි cooperative stop එක
+        while (!Thread.currentThread().isInterrupted()) {
+            System.out.println("downloading a chunk...");
+            try { Thread.sleep(200); } catch (InterruptedException e) { break; }
+        }
+        System.out.println("saved the file properly, then stopped");   // shared data left in a good state ¦ shared data හොඳ තත්වෙකින්ම තියලා යනවා
+    }
+}
+public class StopNicely {
+    public static void main(String[] args) throws InterruptedException {
+        Thread t = new Thread(new Downloader());
+        t.start();
+        Thread.sleep(700);
+        t.interrupt();                   // never t.stop(): ask, don't kill ¦ කවදාවත් t.stop() එපා: මරන්නේ නැතුව ඉල්ලපන්
+    }
+}`;
+EXAMPLES["manage:6"] = R`
+class Worker implements Runnable {
+    private volatile boolean running = true;   // volatile: the worker sees the change at once ¦ volatile: වෙනස worker ට එකපාරම පේනවා
+
+    public void run() {
+        while (running) {
+            System.out.println("working...");
+            try { Thread.sleep(300); } catch (InterruptedException e) { return; }
+        }
+        System.out.println("worker stopped");
+    }
+    public void shutdown() { running = false; }   // called from another thread ¦ වෙන thread එකකින් call කරන්නේ
+}
+public class StopFlag {
+    public static void main(String[] args) throws InterruptedException {
+        Worker w = new Worker();
+        new Thread(w).start();
+        Thread.sleep(1000);
+        w.shutdown();                    // main flips the flag; the loop ends on its own ¦ main flag එක මාරු කරනවා; loop එක තනියම ඉවර වෙනවා
+    }
+}`;
+EXAMPLES["manage:8"] = R`
+public class DaemonDemo {
+    public static void main(String[] args) {
+        Thread logger = new Thread(() -> {
+            while (true) {
+                System.out.println("background log...");
+                try { Thread.sleep(500); } catch (InterruptedException e) { return; }
+            }
+        });
+        logger.setDaemon(true);          // must be BEFORE start(), or IllegalThreadStateException ¦ start() එකට කලින්ම ඕනේ, නැත්නම් IllegalThreadStateException
+        logger.start();
+        System.out.println("daemon? " + logger.isDaemon());   // true
+
+        try { Thread.sleep(1200); } catch (InterruptedException e) {}
+        System.out.println("main ends");
+        // no user threads left, so the JVM exits and the daemon is cut off mid-loop ¦ user threads කවුරුත් නැති නිසා JVM එක exit වෙනවා, daemon එක loop එක මැද්දෙම නතර වෙනවා
+    }
+}`;
+EXAMPLES["priority:0"] = R`
+public class Priorities {
+    public static void main(String[] args) {
+        Thread low = new Thread(() -> System.out.println("low"));
+        Thread high = new Thread(() -> System.out.println("high"));
+
+        System.out.println(low.getPriority());       // 5: same as its creator (main) ¦ 5යි: හදපු කෙනාගේම (main) priority එක
+        low.setPriority(Thread.MIN_PRIORITY);        // 1
+        high.setPriority(Thread.MAX_PRIORITY);       // 10
+        low.start(); high.start();
+        // "high" is NOT guaranteed to print first: priority is only a hint ¦ "high" මුලින්ම print වෙනවා කියලා sure නෑ: priority කියන්නේ ඉඟියක් විතරයි
+    }
+}`;
+EXAMPLES["priority:4"] = R`
+public class ThreadPriority {
+    public static void main(String[] args) {
+        for (int p = 1; p <= 10; p++) {
+            Thread t = new Thread(() -> {
+                Thread me = Thread.currentThread();
+                System.out.println(me.getName() + " priority " + me.getPriority());
+            }, "T" + p);
+            t.setPriority(p);
+            t.start();
+        }
+        // Run it twice: the order changes, and T10 is not reliably first ¦ දෙපාරක් run කරපන්: order එක මාරු වෙනවා, T10 හැමවෙලේම මුලින් එන්නේ නෑ
+    }
+}`;
+
+/* ───────────── Week 2 ───────────── */
+EXAMPLES["race:2"] = R`
+class Counter {
+    private int count = 0;
+
+    // only one thread at a time can be inside add() on this object ¦ මේ object එකේ add() ඇතුළේ එක පාරකට ඉන්න පුළුවන් එක thread එකයි
+    public synchronized void add(int value) {
+        count += value;                  // read, add, write now happen as one step ¦ read, add, write තුනම දැන් එක පියවරක් වගේ වෙනවා
+    }
+    public synchronized int getCount() { return count; }
+}`;
+EXAMPLES["race:3"] = R`
+class Forms {
+    private static int total;
+    private int count;
+
+    public synchronized void a() { count++; }          // instance method: locks this ¦ instance method: lock වෙන්නේ this
+    public static synchronized void b() { total++; }   // static method: locks Forms.class ¦ static method: lock වෙන්නේ Forms.class
+
+    private final Object lock = new Object();
+    public void c() {
+        synchronized (lock) { count++; }               // instance block: locks the object in brackets ¦ instance block: වරහන් ඇතුළේ දාන object එක lock වෙනවා
+    }
+    public static void d() {
+        synchronized (Forms.class) { total++; }        // static block: locks the class ¦ static block: class එක lock වෙනවා
+    }
+}`;
+EXAMPLES["race:4"] = R`
+class Counter {
+    private int count;
+    public synchronized void add()      { count++; }
+    public synchronized void subtract() { count--; }
+}
+public class OneLockPerObject {
+    public static void main(String[] args) {
+        Counter shared = new Counter();
+        // A in add() and B in subtract() on the SAME object: B waits for A ¦ එකම object එකේ A add() එකේ, B subtract() එකේ: B, A ඉවර වෙනකම් බලන් ඉන්නවා
+        new Thread(shared::add).start();
+        new Thread(shared::subtract).start();
+
+        Counter c1 = new Counter(), c2 = new Counter();
+        // different objects = different locks: these never block each other ¦ වෙනස් objects = වෙනස් locks: මේවා එකිනෙකාව block කරන්නේ නෑ
+        new Thread(c1::add).start();
+        new Thread(c2::add).start();
+    }
+}`;
+EXAMPLES["race:6"] = R`
+class Account {
+    private int balance;
+    public void deposit(int amount) {
+        System.out.println("checking the request...");   // not shared: no lock needed ¦ share වෙන්නේ නෑ: lock ඕනේ නෑ
+        synchronized (this) {
+            balance += amount;                             // only the shared part is locked ¦ lock කරන්නේ share වෙන කෑල්ල විතරයි
+        }
+        System.out.println("sending a receipt...");       // runs freely again ¦ ආයේ නිදහසේ run වෙනවා
+    }
+}`;
+EXAMPLES["race:7"] = R`
+public class LostUpdates {
+    static int count = 0;
+    static void increment() { count++; }                  // add "synchronized" here to fix it ¦ හදන්න මෙතනට "synchronized" දාපන්
+
+    public static void main(String[] args) throws InterruptedException {
+        Runnable job = () -> { for (int i = 0; i < 10_000; i++) increment(); };
+        Thread a = new Thread(job), b = new Thread(job);
+        a.start(); b.start();
+        a.join(); b.join();
+        // without synchronized: usually less than 20000 (lost updates) ¦ synchronized නැත්නම්: ගොඩක් වෙලාවට 20000ට අඩුයි (updates නැති වෙනවා)
+        // with "static synchronized void increment()": always exactly 20000 ¦ "static synchronized void increment()" දැම්මම: හැමවෙලේම හරියටම 20000යි
+        System.out.println(count);
+    }
+}`;
+EXAMPLES["race:8"] = R`
+class Settings {
+    private int volume;
+    public synchronized void setVolume(int v) { volume = v; }
+    // the getter needs synchronized too, or a reader may see an old value ¦ getter එකටත් synchronized ඕනේ, නැත්නම් කියවන කෙනාට පරණ value එකක් පේන්න පුළුවන්
+    public synchronized int getVolume() { return volume; }
+}`;
+EXAMPLES["race:9"] = R`
+class TicketCounter {
+    private int available = 1;
+
+    // check AND book in one synchronized method: nobody can slip in between ¦ check කරන එකයි book කරන එකයි එකම synchronized method එකේ: මැද්දට කාටවත් රිංගන්න බෑ
+    public synchronized boolean book(String who) {
+        if (available > 0) {
+            available--;
+            System.out.println(who + " got the ticket");
+            return true;
+        }
+        System.out.println(who + ": sold out");
+        return false;
+    }
+}`;
+EXAMPLES["visibility:1"] = R`
+public class Reentrant {
+    public synchronized void outer() {
+        System.out.println("in outer");
+        inner();                          // same lock again: allowed, the counter goes to 2 ¦ ආයේ එකම lock එක: අවසරයි, counter එක 2 වෙනවා
+    }
+    public synchronized void inner() {
+        System.out.println("in inner");   // no self-deadlock ¦ තමන්ම තමන්ව deadlock කරගන්නේ නෑ
+    }                                     // leaving inner: counter 1; leaving outer: 0, lock released ¦ inner එකෙන් යද්දී counter 1යි; outer එකෙන් යද්දී 0යි, lock එක නිදහස් වෙනවා
+    public static void main(String[] args) { new Reentrant().outer(); }
+}`;
+EXAMPLES["visibility:4"] = R`
+class Flags {
+    private volatile boolean stopRequested;    // fine: one thread writes, others only read ¦ හරි: එක thread එකක් ලියනවා, අනිත් අය කියවනවා විතරයි
+    void stop() { stopRequested = true; }
+    boolean shouldStop() { return stopRequested; }
+
+    private volatile int count;
+    void inc() { count++; }                     // STILL a race: read, add, write are separate ¦ තාමත් race එකක්: read, add, write වෙන වෙනම වෙන්නේ
+}`;
+EXAMPLES["visibility:5"] = R`
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class AtomicCounter {
+    static final AtomicInteger count = new AtomicInteger();   // a counter with no lock ¦ lock එකක් නැති counter එකක්
+
+    public static void main(String[] args) throws InterruptedException {
+        Runnable job = () -> { for (int i = 0; i < 10_000; i++) count.incrementAndGet(); };   // atomic ++ ¦ atomic විදියට ++ කරනවා
+        Thread a = new Thread(job), b = new Thread(job);
+        a.start(); b.start();
+        a.join(); b.join();
+        System.out.println(count.get());   // always 20000 ¦ හැමවෙලේම 20000යි
+    }
+}`;
+EXAMPLES["visibility:6"] = R`
+public class Singleton {
+    // volatile: nobody can see a half-built object ¦ volatile: බාගෙට හැදුණු object එකක් කාටවත් පේන්නේ නෑ
+    private static volatile Singleton instance;
+
+    private Singleton() {}
+
+    public static Singleton getInstance() {
+        if (instance == null) {                    // 1st check, no lock: fast once it exists ¦ 1 වෙනි check එක, lock නැතුව: හැදුවට පස්සේ වේගවත්
+            synchronized (Singleton.class) {
+                if (instance == null) {            // 2nd check: someone may have made it while we waited ¦ 2 වෙනි check එක: අපි බලන් ඉද්දී කවුරුහරි හදලා ඇති
+                    instance = new Singleton();
+                }
+            }
+        }
+        return instance;
+    }
+}`;
+EXAMPLES["visibility:7"] = R`
+public class VolatileVariable {
+    static volatile boolean running = true;   // remove volatile and the loop may never see the change ¦ volatile අයින් කළොත් loop එකට වෙනස කවදාවත් නොපේන්න පුළුවන්
+
+    public static void main(String[] args) throws InterruptedException {
+        Thread t = new Thread(() -> {
+            long n = 0;
+            while (running) n++;
+            System.out.println("stopped after " + n + " loops");
+        });
+        t.start();
+        Thread.sleep(1000);
+        running = false;                       // main's write is visible to t at once ¦ main ලියපු එක t ට එකපාරම පේනවා
+    }
+}`;
+EXAMPLES["lockchoice:0"] = R`
+class BadLocks {
+    void a() {
+        synchronized ("Alice") { }           // BAD: every "Alice" literal in the program is the same object ¦ නරකයි: program එකේ හැම "Alice" literal එකක්ම එකම object එක
+    }
+    Integer id = 100;
+    void b() {
+        synchronized (id) { }                // BAD: Integers -128..127 are cached and shared ¦ නරකයි: -128..127 Integers cache වෙලා share වෙනවා
+    }
+}`;
+EXAMPLES["lockchoice:1"] = R`
+class Example {
+    public final Object lock = new Object();     // BAD: public, so anyone can grab it ¦ නරකයි: public නිසා ඕන කෙනෙක්ට අල්ලගන්න පුළුවන්
+    public void work() { synchronized (lock) { System.out.println("working"); } }
+}
+class Stranger {
+    void annoy(Example e) throws InterruptedException {
+        synchronized (e.lock) {
+            Thread.sleep(60_000);                // Example.work() is now stuck for a minute ¦ දැන් Example.work() විනාඩියක් හිර වෙනවා
+        }
+    }
+}`;
+EXAMPLES["lockchoice:2"] = R`
+class SafeCounter {
+    private final Object lock = new Object();   // private: only this class can lock it ¦ private: මේ class එකට විතරයි lock කරන්න පුළුවන්
+    private int count;
+
+    public void increment() {
+        synchronized (lock) { count++; }
+    }
+}`;
+EXAMPLES["lockchoice:3"] = R`
+class BankAccount {
+    private final Object balanceLock = new Object();   // one lock per independent piece of data ¦ වෙනම data කෑල්ලකට වෙනම lock එකක්
+    private final Object nameLock = new Object();
+    private double balance;
+    private String name;
+
+    public void deposit(double amount) {
+        synchronized (balanceLock) { balance += amount; }
+    }
+    public void rename(String newName) {
+        synchronized (nameLock) { name = newName; }    // doesn't make deposits wait ¦ deposits ලට බලන් ඉන්න වෙන්නේ නෑ
+    }
+}`;
+EXAMPLES["lockchoice:4"] = R`
+class Shop {
+    private final Object lock = new Object();
+    private double balance;
+
+    void pay(double amount) {
+        synchronized (lock) {
+            balance += amount;                   // fast, shared: inside the lock ¦ වේගවත්, share වෙන දෙයක්: lock එක ඇතුළේ
+        }
+        sendEmailReceipt();                      // slow I/O (3 s): OUTSIDE the lock ¦ හෙමින් යන I/O (තත්පර 3): lock එකෙන් එළියේ
+    }
+    void sendEmailReceipt() { /* network call */ }
+}`;
+EXAMPLES["lockchoice:5"] = R`
+import java.util.concurrent.*;
+import java.util.concurrent.locks.*;
+
+public class BeyondSynchronized {
+    public static void main(String[] args) throws InterruptedException {
+        ReadWriteLock rw = new ReentrantReadWriteLock();   // readers can share ¦ readers ලට එකට ඉන්න පුළුවන්
+        ReentrantLock fair = new ReentrantLock(true);      // fair: waiting threads served in order ¦ fair: බලන් ඉන්න අයට පිළිවෙළට සේවය
+        if (fair.tryLock(5, TimeUnit.SECONDS)) {           // give up after 5 s instead of waiting forever ¦ සදාකාලිකව බලන් නොඉඳ තත්පර 5කින් අත අරිනවා
+            try { System.out.println("got it"); } finally { fair.unlock(); }
+        }
+        Semaphore spaces = new Semaphore(3);               // "up to 3 at a time" ¦ "එක පාරකට 3 දෙනෙක් දක්වා"
+    }
+}`;
+EXAMPLES["lockchoice:7"] = R`
+import java.util.concurrent.Semaphore;
+
+public class CarPark {
+    static final Semaphore spaces = new Semaphore(3);      // exactly 3 cars inside at once ¦ එක පාරකට ඇතුළේ හරියටම කාර් 3යි
+
+    public static void main(String[] args) {
+        for (int i = 1; i <= 5; i++) {
+            int car = i;
+            new Thread(() -> {
+                try {
+                    spaces.acquire();                     // the 4th car waits here ¦ 4 වෙනි කාර් එක මෙතන බලන් ඉන්නවා
+                    try {
+                        System.out.println("car " + car + " parked");
+                        Thread.sleep(1000);
+                    } finally {
+                        spaces.release();                 // leaving frees a space ¦ යද්දී ඉඩක් නිදහස් වෙනවා
+                    }
+                } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            }).start();
+        }
+    }
+}`;
+
+/* ───────────── Week 3 ───────────── */
+EXAMPLES["states:5"] = R`
+public class SleepVsWait {
+    static final Object lock = new Object();
+
+    static void sleeper() throws InterruptedException {
+        synchronized (lock) {
+            Thread.sleep(2000);          // KEEPS the lock: others are BLOCKED for 2 s ¦ lock එක තියාගෙනම ඉන්නවා: අනිත් අය තත්පර 2ක් BLOCKED
+        }
+    }
+    static void waiter() throws InterruptedException {
+        synchronized (lock) {
+            lock.wait(2000);             // RELEASES the lock while waiting: others can get in ¦ බලන් ඉද්දී lock එක අතාරිනවා: අනිත් අයට ඇතුළට එන්න පුළුවන්
+        }
+    }
+}`;
+EXAMPLES["states:6"] = R`
+public class AfterNotify {
+    static final Object lock = new Object();
+    public static void main(String[] args) throws InterruptedException {
+        Thread waiter = new Thread(() -> {
+            synchronized (lock) {
+                try { lock.wait(); } catch (InterruptedException e) { return; }
+                System.out.println("got the lock back, carrying on");
+            }
+        });
+        waiter.start();
+        Thread.sleep(200);
+        synchronized (lock) {
+            lock.notify();
+            Thread.sleep(100);
+            // woken, but main still holds the lock: ¦ ඇහැරුණා, හැබැයි lock එක තාම main ළඟ:
+            System.out.println(waiter.getState());   // BLOCKED
+        }                                            // now main leaves and the waiter wins the lock ¦ දැන් main යනවා, waiter ට lock එක ලැබෙනවා
+    }
+}`;
+EXAMPLES["states:7"] = R`
+public class ThreadLifeCycle {
+    static final Object lock = new Object();
+    public static void main(String[] args) throws InterruptedException {
+        Thread t = new Thread(() -> {
+            try {
+                Thread.sleep(2000);
+                synchronized (lock) { lock.wait(); }
+            } catch (InterruptedException e) { }
+        });
+        System.out.println(t.getState());   // NEW: made, not started ¦ NEW: හැදුවා, start කළේ නෑ
+        t.start();
+        System.out.println(t.getState());   // RUNNABLE
+        Thread.sleep(500);
+        System.out.println(t.getState());   // TIMED_WAITING: inside sleep(2000) ¦ TIMED_WAITING: sleep(2000) එක ඇතුළේ
+        Thread.sleep(2000);
+        System.out.println(t.getState());   // WAITING: inside lock.wait() ¦ WAITING: lock.wait() එක ඇතුළේ
+        synchronized (lock) { lock.notify(); }
+        t.join();
+        System.out.println(t.getState());   // TERMINATED: run() is over, can never restart ¦ TERMINATED: run() ඉවරයි, ආයේ start කරන්න බෑ
+    }
+}`;
+EXAMPLES["waitnotify:3"] = R`
+class Box {
+    private Integer item;
+
+    public synchronized Integer take() throws InterruptedException {
+        // while, not if: re-check after EVERY wake-up ¦ if නෙවෙයි while: ඇහැරෙන හැම පාරම ආයේ check කරනවා
+        while (item == null) {
+            wait();          // may wake with no notify, or someone else took the item first ¦ notify නැතුවත් ඇහැරෙන්න පුළුවන්, නැත්නම් වෙන කෙනෙක් item එක කලින් අරන්
+        }
+        Integer x = item;
+        item = null;
+        notifyAll();
+        return x;
+    }
+}`;
+EXAMPLES["waitnotify:4"] = R`
+public class WrongMonitor {
+    public static void main(String[] args) throws InterruptedException {
+        Object lock = new Object();
+        try {
+            lock.wait();                     // no lock held: throws IllegalMonitorStateException ¦ lock එක අතේ නෑ: IllegalMonitorStateException එනවා
+        } catch (IllegalMonitorStateException e) {
+            System.out.println("must hold lock's monitor first");
+        }
+        synchronized (lock) {
+            lock.wait(100);                  // correct: inside synchronized on the SAME object ¦ හරි: එකම object එකේ synchronized එක ඇතුළේ
+        }
+    }
+}`;
+EXAMPLES["waitnotify:6"] = R`
+class Mailbox {
+    private String slot;
+    private boolean available = false;
+
+    public synchronized void put(String value) throws InterruptedException {
+        while (available) wait();     // full: producer waits ¦ පිරිලා: producer බලන් ඉන්නවා
+        slot = value;
+        available = true;
+        notifyAll();                  // wake the waiting consumers ¦ බලන් ඉන්න consumers ලව ඇහැරවනවා
+    }
+    public synchronized String get() throws InterruptedException {
+        while (!available) wait();    // empty: consumer waits ¦ හිස්: consumer බලන් ඉන්නවා
+        available = false;
+        notifyAll();                  // wake the waiting producers ¦ බලන් ඉන්න producers ලව ඇහැරවනවා
+        return slot;
+    }
+}`;
+EXAMPLES["locks:0"] = R`
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
+
+public class TryLockDemo {
+    static final ReentrantLock lock = new ReentrantLock(true);   // true = fair, FIFO order ¦ true = fair, FIFO පිළිවෙළට
+
+    static void work() throws InterruptedException {
+        if (lock.tryLock(2, TimeUnit.SECONDS)) {                 // wait at most 2 s, then give up ¦ උපරිම තත්පර 2යි බලන්නේ, ඊට පස්සේ අත අරිනවා
+            try {
+                System.out.println("got the lock");
+            } finally {
+                lock.unlock();
+            }
+        } else {
+            System.out.println("busy, try later");               // synchronized can't do this ¦ synchronized වලට මේක කරන්න බෑ
+        }
+    }
+}`;
+EXAMPLES["locks:1"] = R`
+import java.util.concurrent.locks.ReentrantLock;
+
+class Account {
+    private final ReentrantLock lock = new ReentrantLock();
+    private int balance;
+
+    void withdraw(int amount) {
+        lock.lock();
+        try {
+            if (amount > balance) throw new IllegalArgumentException("not enough");
+            balance -= amount;
+        } finally {
+            lock.unlock();     // runs even when the exception is thrown ¦ exception එක ආවත් මේක run වෙනවා
+        }
+        // without finally, the exception would leave the lock held forever ¦ finally නැත්නම්, exception එකෙන් lock එක සදහටම අල්ලගෙන ඉන්නවා
+    }
+}`;
+EXAMPLES["locks:3"] = R`
+import java.util.concurrent.locks.*;
+
+class Mailbox {
+    private final Lock lock = new ReentrantLock();
+    private final Condition notFull = lock.newCondition();    // producers wait here ¦ producers බලන් ඉන්නේ මෙතන
+    private final Condition notEmpty = lock.newCondition();   // consumers wait here ¦ consumers බලන් ඉන්නේ මෙතන
+    private String slot;
+
+    public void put(String v) throws InterruptedException {
+        lock.lock();
+        try {
+            while (slot != null) notFull.await();
+            slot = v;
+            notEmpty.signal();        // wake a consumer only ¦ consumer කෙනෙක්ව විතරක් ඇහැරවනවා
+        } finally { lock.unlock(); }
+    }
+    public String get() throws InterruptedException {
+        lock.lock();
+        try {
+            while (slot == null) notEmpty.await();
+            String v = slot;
+            slot = null;
+            notFull.signal();         // wake a producer only ¦ producer කෙනෙක්ව විතරක් ඇහැරවනවා
+            return v;
+        } finally { lock.unlock(); }
+    }
+}`;
+EXAMPLES["locks:4"] = R`
+import java.util.concurrent.*;
+
+public class QueueDemo {
+    public static void main(String[] args) {
+        BlockingQueue<Integer> q = new ArrayBlockingQueue<>(5);   // no manual locking at all ¦ අතින් lock කරන්න කිසිම දෙයක් නෑ
+
+        new Thread(() -> {
+            try { for (int i = 1; i <= 10; i++) q.put(i); }        // waits when 5 are queued ¦ 5ක් පිරුණාම බලන් ඉන්නවා
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        }).start();
+
+        new Thread(() -> {
+            try { for (int i = 1; i <= 10; i++) System.out.println("took " + q.take()); }   // waits when empty ¦ හිස් නම් බලන් ඉන්නවා
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        }).start();
+    }
+}`;
+EXAMPLES["locks:5"] = R`
+import java.util.concurrent.*;
+
+public class QueueMethods {
+    public static void main(String[] args) throws InterruptedException {
+        BlockingQueue<String> q = new ArrayBlockingQueue<>(1);
+        q.put("a");                                     // fits ¦ ඉඩ තියෙනවා
+        System.out.println(q.offer("b"));               // false at once: full ¦ එකපාරම false: පිරිලා
+        System.out.println(q.offer("b", 1, TimeUnit.SECONDS));   // waits 1 s, then false ¦ තත්පරයක් බලලා false
+        System.out.println(q.take());                   // "a"
+        System.out.println(q.poll());                   // null at once: empty ¦ එකපාරම null: හිස්
+        // q.put(...) on a full queue / q.take() on an empty one would wait ¦ පිරුණු queue එකක put(...) / හිස් එකක take() නම් බලන් ඉන්නවා
+    }
+}`;
+EXAMPLES["locks:7"] = R`
+// One Condition for both sides (works, but wakes everyone): ¦ දෙපැත්තටම එකම Condition එක (වැඩ කරනවා, හැබැයි හැමෝම ඇහැරෙනවා):
+Condition changed = lock.newCondition();
+//   put:  while (full)  changed.await();  ...  changed.signalAll();
+//   get:  while (empty) changed.await();  ...  changed.signalAll();
+
+// Two Conditions: each side wakes only the side that can move on ¦ Conditions දෙකක්: එක පැත්තක් ඇහැරවන්නේ ඉස්සරහට යන්න පුළුවන් පැත්ත විතරයි
+Condition notFull = lock.newCondition(), notEmpty = lock.newCondition();
+//   put:  while (full)  notFull.await();   ...  notEmpty.signal();
+//   get:  while (empty) notEmpty.await();  ...  notFull.signal();`;
+EXAMPLES["multislot:1"] = R`
+class Buffer {
+    private final int[] buffer = new int[3];
+    private int putIndex = 0, takeIndex = 0, count = 0;
+
+    public synchronized void put(int v) throws InterruptedException {
+        while (count == buffer.length) wait();          // full ¦ පිරිලා
+        buffer[putIndex] = v;
+        putIndex = (putIndex + 1) % buffer.length;      // 0, 1, 2, then back to 0 ¦ 0, 1, 2, ඊට පස්සේ ආයේ 0
+        count++;
+        notifyAll();
+    }
+    public synchronized int take() throws InterruptedException {
+        while (count == 0) wait();                      // empty ¦ හිස්
+        int v = buffer[takeIndex];
+        takeIndex = (takeIndex + 1) % buffer.length;
+        count--;
+        notifyAll();
+        return v;
+    }
+}`;
+EXAMPLES["multislot:2"] = R`
+class Buffer {
+    private final java.util.LinkedList<Integer> items = new java.util.LinkedList<>();
+    private int activeProducers;
+
+    Buffer(int producers) { activeProducers = producers; }
+
+    public synchronized void producerDone() {
+        activeProducers--;
+        notifyAll();                              // sleeping consumers re-check ¦ නිදාගෙන ඉන්න consumers ආයේ check කරනවා
+    }
+    public synchronized Integer take() throws InterruptedException {
+        while (items.isEmpty()) {
+            if (activeProducers == 0) return null;  // nothing left and nobody making more: stop ¦ ඉතුරු නෑ, හදන්නත් කවුරුත් නෑ: නවතින්න
+            wait();
+        }
+        return items.removeFirst();
+    }
+}
+// consumer: Integer x; while ((x = buf.take()) != null) process(x); ¦ consumer: null එනකම් අරන් process කරනවා`;
+
+/* ───────────── Week 4–5 ───────────── */
+EXAMPLES["rw:2"] = R`
+import java.util.concurrent.locks.*;
+
+class BankAccount {
+    private final ReadWriteLock rw = new ReentrantReadWriteLock(true);
+    private double balance;
+
+    public double getBalance() {
+        rw.readLock().lock();            // many readers can be inside together ¦ readers ලා ගොඩක් එකට ඇතුළේ ඉන්න පුළුවන්
+        try { return balance; }
+        finally { rw.readLock().unlock(); }
+    }
+    public void deposit(double amount) {
+        rw.writeLock().lock();           // a writer is alone: no readers, no writers ¦ writer තනියම: readers ලාවත් writers ලාවත් නෑ
+        try { balance += amount; }
+        finally { rw.writeLock().unlock(); }
+    }
+}`;
+EXAMPLES["rw:4"] = R`
+ReentrantReadWriteLock rw = new ReentrantReadWriteLock();
+
+rw.readLock().lock();
+// rw.writeLock().lock();   // NO: waits forever for its own read lock ¦ එපා: තමන්ගේම read lock එක නිසා සදහටම බලන් ඉන්නවා
+rw.readLock().unlock();     // release the read lock first ¦ මුලින්ම read lock එක අතාරින්න
+rw.writeLock().lock();      // then take the write lock ¦ ඊට පස්සේ write lock එක ගන්න
+try { /* re-check the data, then write */ } finally { rw.writeLock().unlock(); }`;
+EXAMPLES["semaphore:3"] = R`
+import java.util.concurrent.*;
+
+public class SemMethods {
+    public static void main(String[] args) throws InterruptedException {
+        Semaphore s = new Semaphore(3);
+        s.acquire();                                          // 3 -> 2
+        s.acquire(2);                                         // 2 -> 0, both at once ¦ දෙකම එකපාර
+        System.out.println(s.tryAcquire());                   // false: none free, never waits ¦ false: නිදහස් ඒවා නෑ, බලන් ඉන්නේ නෑ
+        System.out.println(s.tryAcquire(2, TimeUnit.SECONDS));   // waits up to 2 s, then false ¦ තත්පර 2ක් බලලා false
+        s.release(3);                                         // back to 3, never waits ¦ ආයේ 3යි, කවදාවත් බලන් ඉන්නේ නෑ
+        System.out.println(s.availablePermits());             // 3
+    }
+}`;
+EXAMPLES["semaphore:4"] = R`
+Semaphore sem = new Semaphore(2);
+
+void useResource() throws InterruptedException {
+    sem.acquire();                 // before try: if this fails we hold nothing to give back ¦ try එකට කලින්: මේක fail වුණොත් ආපහු දෙන්න දෙයක් නෑ
+    try {
+        print();                   // might throw ¦ exception එකක් එන්න පුළුවන්
+    } finally {
+        sem.release();             // the permit ALWAYS goes back ¦ permit එක හැමවෙලේම ආපහු යනවා
+    }
+}`;
+EXAMPLES["semaphore:5"] = R`
+void leaky(boolean bad) throws InterruptedException {
+    sem.acquire();
+    if (bad) return;               // BUG: returns without release(): one permit lost for good ¦ BUG: release() නැතුව return වෙනවා: permit එකක් සදහටම නැති වෙනවා
+    sem.release();
+}
+void extra() {
+    sem.release();                 // BUG: no acquire first: the count grows past N ¦ BUG: acquire කරලා නෑ: count එක N ට වඩා වැඩි වෙනවා
+}
+void mismatch() throws InterruptedException {
+    sem.acquire(3);
+    sem.release(1);                // BUG: 2 permits leak each time ¦ BUG: හැම පාරම permits 2ක් නැති වෙනවා
+}`;
+EXAMPLES["semaphore:7"] = R`
+import java.util.concurrent.Semaphore;
+
+public class CarPark {
+    static final Semaphore spaces = new Semaphore(5);
+
+    public static void main(String[] args) {
+        for (int i = 1; i <= 6; i++) {
+            int car = i;
+            new Thread(() -> {
+                try {
+                    spaces.acquire();              // car 6 waits here for a space ¦ 6 වෙනි කාර් එක ඉඩක් එනකම් මෙතන බලන් ඉන්නවා
+                    try {
+                        System.out.println("car " + car + " parked, free: " + spaces.availablePermits());
+                        Thread.sleep(2000);         // parked ¦ park කරලා
+                    } finally {
+                        spaces.release();           // leaves: one space free again ¦ යනවා: ආයේ ඉඩක් නිදහස්
+                    }
+                } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            }).start();
+        }
+    }
+}`;
+EXAMPLES["semuse:0"] = R`
+import java.util.concurrent.Semaphore;
+
+class ConnectionPool {
+    private final Semaphore permits = new Semaphore(10, true);   // at most 10 connections in use, fair ¦ එක පාරකට connections 10යි, fair
+
+    String query(String sql) throws InterruptedException {
+        permits.acquire();                    // the 11th caller waits here ¦ 11 වෙනි කෙනා මෙතන බලන් ඉන්නවා
+        try {
+            return "result of " + sql;        // use one connection ¦ connection එකක් පාවිච්චි කරනවා
+        } finally {
+            permits.release();
+        }
+    }
+}`;
+EXAMPLES["semuse:1"] = R`
+import java.util.concurrent.Semaphore;
+
+public class Signal {
+    static final Semaphore dataReady = new Semaphore(0);   // 0 permits: "not yet" ¦ permits 0යි: "තාම නෑ"
+
+    public static void main(String[] args) throws InterruptedException {
+        new Thread(() -> {
+            System.out.println("loading data...");
+            dataReady.release();             // signal; remembered even if nobody waits yet ¦ signal එක දෙනවා; කවුරුත් බලන් නැතත් මතක තියාගන්නවා
+        }).start();
+
+        Thread.sleep(1000);                  // main arrives late on purpose ¦ main හිතාමතාම පරක්කු වෙලා එනවා
+        dataReady.acquire();                 // still passes: the permit is waiting ¦ තාමත් pass වෙනවා: permit එක බලන් ඉන්නවා
+        System.out.println("data is ready");
+    }
+}`;
+EXAMPLES["semuse:3"] = R`
+Semaphore s = new Semaphore(1);
+ReentrantLock lock = new ReentrantLock();
+
+// Thread A: s.acquire();   Thread B: s.release();   // allowed: a semaphore has no owner ¦ අවසරයි: semaphore එකට අයිතිකාරයෙක් නෑ
+// Thread A: lock.lock();   Thread B: lock.unlock(); // IllegalMonitorStateException: only the owner unlocks ¦ IllegalMonitorStateException: unlock කරන්න පුළුවන් අයිතිකාරයාට විතරයි
+
+lock.lock(); lock.lock();       // fine: reentrant, count 2 ¦ හරි: reentrant, count එක 2යි
+lock.unlock(); lock.unlock();
+s.acquire(); s.acquire();       // the 2nd call blocks forever: not reentrant ¦ 2 වෙනි call එක සදහටම block වෙනවා: reentrant නෑ`;
+EXAMPLES["semuse:4"] = R`
+Semaphore unfair = new Semaphore(1);         // default: a newcomer may barge ahead ¦ default: අලුතින් එන කෙනෙක්ට පෝලිම පනින්න පුළුවන්
+Semaphore fair = new Semaphore(1, true);     // FIFO: first to wait, first served ¦ FIFO: මුලින් බලන් හිටපු කෙනාට මුලින්`;
+EXAMPLES["semuse:5"] = R`
+import java.util.concurrent.Semaphore;
+
+public class Starve {
+    static final Semaphore sem = new Semaphore(1);          // try new Semaphore(1, true) and compare ¦ new Semaphore(1, true) දාලා සසඳලා බලපන්
+    static volatile boolean on = true;
+
+    static Thread worker(String name, int workMs, int[] turns) {
+        return new Thread(() -> {
+            while (on) {
+                try {
+                    sem.acquire();
+                    try { turns[0]++; Thread.sleep(workMs); } finally { sem.release(); }
+                } catch (InterruptedException e) { return; }
+            }
+            System.out.println(name + " turns: " + turns[0]);
+        });
+    }
+    public static void main(String[] args) throws InterruptedException {
+        worker("fast", 1, new int[1]).start();
+        worker("slow", 10, new int[1]).start();
+        Thread.sleep(2000);
+        on = false;              // unfair: fast gets far more turns than slow ¦ unfair: fast ට slow ට වඩා ගොඩක් වැඩි වාර ලැබෙනවා
+    }
+}`;
+EXAMPLES["sempc:1"] = R`
+import java.util.*;
+import java.util.concurrent.Semaphore;
+
+class BoundedBuffer {
+    private final Queue<Integer> items = new LinkedList<>();
+    private final Semaphore empty = new Semaphore(5);   // free slots ¦ හිස් slots
+    private final Semaphore full = new Semaphore(0);    // filled slots ¦ පිරුණු slots
+    private final Semaphore mutex = new Semaphore(1);   // one thread at a time ¦ එක පාරකට එක thread එකයි
+
+    void produce(int item) throws InterruptedException {
+        empty.acquire();          // wait for a free slot FIRST ¦ මුලින්ම හිස් slot එකක් එනකම් බලන්න
+        mutex.acquire();
+        items.add(item);
+        mutex.release();
+        full.release();           // "an item is ready" ¦ "item එකක් ලෑස්තියි"
+    }
+    int consume() throws InterruptedException {
+        full.acquire();           // wait for an item ¦ item එකක් එනකම් බලන්න
+        mutex.acquire();
+        int item = items.remove();
+        mutex.release();
+        empty.release();          // "a slot is free" ¦ "slot එකක් නිදහස්"
+        return item;
+    }
+}`;
+EXAMPLES["sempc:2"] = R`
+void produceWRONG(int item) throws InterruptedException {
+    mutex.acquire();              // took the buffer lock first... ¦ මුලින්ම buffer lock එක ගත්තා...
+    empty.acquire();              // buffer full: sleeps HOLDING the mutex ¦ buffer එක පිරිලා: mutex එක අතේ තියාගෙනම නිදාගන්නවා
+    items.add(item);              // no consumer can get the mutex to make space: deadlock ¦ ඉඩ හදන්න කිසිම consumer කෙනෙක්ට mutex එක ගන්න බෑ: deadlock
+    mutex.release();
+    full.release();
+}`;
+EXAMPLES["sempc:4"] = R`
+Semaphore turnstile = new Semaphore(1, true);
+Semaphore roomEmpty = new Semaphore(1);
+Semaphore readerMutex = new Semaphore(1);
+int activeReaders = 0;
+
+void read() throws InterruptedException {
+    turnstile.acquire(); turnstile.release();     // walk through: blocked if a writer is waiting ¦ ඇතුළට යනවා: writer කෙනෙක් බලන් ඉන්නවා නම් හිර වෙනවා
+    readerMutex.acquire();
+    if (++activeReaders == 1) roomEmpty.acquire(); // first reader locks writers out ¦ මුල්ම reader writers ලව එළියේ තියනවා
+    readerMutex.release();
+
+    System.out.println("reading");
+
+    readerMutex.acquire();
+    if (--activeReaders == 0) roomEmpty.release(); // last reader lets writers in ¦ අන්තිම reader writers ලට ඇතුළට එන්න දෙනවා
+    readerMutex.release();
+}
+void write() throws InterruptedException {
+    turnstile.acquire();                           // holds the gate: new readers queue behind ¦ ගේට්ටුව අල්ලගන්නවා: අලුත් readers ලා පිටිපස්සෙන් පෝලිමේ
+    roomEmpty.acquire();
+    System.out.println("writing");
+    roomEmpty.release();
+    turnstile.release();
+}`;
+EXAMPLES["liveness:1"] = R`
+public class Deadlock {
+    static final Object lock1 = new Object(), lock2 = new Object();
+
+    public static void main(String[] args) {
+        new Thread(() -> {
+            synchronized (lock1) {
+                sleep(100);
+                synchronized (lock2) { System.out.println("A done"); }   // waits for B's lock2 ¦ B ගේ lock2 එකට බලන් ඉන්නවා
+            }
+        }).start();
+        new Thread(() -> {
+            synchronized (lock2) {
+                sleep(100);
+                synchronized (lock1) { System.out.println("B done"); }   // waits for A's lock1 ¦ A ගේ lock1 එකට බලන් ඉන්නවා
+            }
+        }).start();
+        // neither line ever prints: both threads BLOCKED forever ¦ කිසිම line එකක් print වෙන්නේ නෑ: thread දෙකම සදහටම BLOCKED
+    }
+    static void sleep(int ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { } }
+}`;
+EXAMPLES["liveness:3"] = R`
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
+
+boolean transfer(ReentrantLock a, ReentrantLock b) throws InterruptedException {
+    if (a.tryLock(1, TimeUnit.SECONDS)) {
+        try {
+            if (b.tryLock(1, TimeUnit.SECONDS)) {      // 2nd lock didn't come? give up instead of waiting forever ¦ 2 වෙනි lock එක ආවේ නැද්ද? සදහටම බලන් නොඉඳ අත අරිනවා
+                try { return true; /* do the transfer */ }
+                finally { b.unlock(); }
+            }
+        } finally {
+            a.unlock();                               // release what we hold, so others can go on ¦ අතේ තියෙන එක අතාරිනවා, අනිත් අයට යන්න පුළුවන් වෙන්න
+        }
+    }
+    return false;                                     // caller retries later ¦ call කරපු කෙනා පස්සේ ආයේ try කරනවා
+}`;
+EXAMPLES["liveness:4"] = R`
+class Philosopher implements Runnable {
+    private final Object[] forks;
+    private final int left, right;
+
+    Philosopher(Object[] forks, int id) {
+        this.forks = forks;
+        left = id;
+        right = (id + 1) % forks.length;
+    }
+    public void run() {
+        int first = Math.min(left, right), second = Math.max(left, right);   // lower number first ¦ අඩු අංකය මුලින්
+        synchronized (forks[first]) {
+            synchronized (forks[second]) {
+                System.out.println("philosopher " + left + " eats");
+            }
+        }
+        // philosopher 4 takes fork 0 before fork 4, so the circle can't close ¦ philosopher 4 fork 4 ට කලින් fork 0 ගන්නවා, ඒ නිසා රවුම වැහෙන්නේ නෑ
+    }
+}`;
+EXAMPLES["liveness:5"] = R`
+class Account {
+    final int id;
+    int balance;
+    Account(int id, int balance) { this.id = id; this.balance = balance; }
+}
+
+static void transfer(Account from, Account to, int amount) {
+    // always lock the lower account number first, whichever way the money goes ¦ සල්ලි කොයි පැත්තට ගියත් හැමවෙලේම අඩු account අංකය මුලින් lock කරනවා
+    Account first = from.id < to.id ? from : to;
+    Account second = from.id < to.id ? to : from;
+    synchronized (first) {
+        synchronized (second) {
+            from.balance -= amount;
+            to.balance += amount;
+        }
+    }
+}`;
+EXAMPLES["liveness:6"] = R`
+// Livelock: both are polite forever, nobody gets through ¦ Livelock: දෙන්නම සදහටම ආචාරශීලීයි, කවුරුත් යන්නේ නෑ
+while (!done) {
+    if (other.isMovingSameWay()) {
+        stepAside();                                    // the other one also steps aside... ¦ අනිත් කෙනත් පැත්තකට වෙනවා...
+        Thread.sleep(ThreadLocalRandom.current().nextInt(10, 100));   // fix: random back-off breaks the mirror ¦ හදන විදිය: random back-off එකෙන් කැඩපත් වගේ හැසිරීම කැඩෙනවා
+        continue;
+    }
+    walkThrough();
+    done = true;
+}`;
+EXAMPLES["liveness:7"] = R`
+ReentrantLock unfair = new ReentrantLock();       // a thread can keep losing the race for it ¦ thread එකකට දිගටම තරගෙන් පරදින්න පුළුවන්
+ReentrantLock fair = new ReentrantLock(true);     // FIFO: every waiting thread gets its turn ¦ FIFO: බලන් ඉන්න හැම thread එකකටම වාරයක් ලැබෙනවා
+Semaphore fairSem = new Semaphore(3, true);       // same idea for semaphores ¦ semaphores වලටත් එකම අදහස`;
+
+/* ───────────── Week 6–7 ───────────── */
+EXAMPLES["pools:2"] = R`
+import java.util.concurrent.*;
+
+public class ExecuteVsSubmit {
+    public static void main(String[] args) throws Exception {
+        Executor plain = Executors.newFixedThreadPool(2);         // Executor: only execute() ¦ Executor: තියෙන්නේ execute() විතරයි
+        plain.execute(() -> System.out.println("fire and forget"));
+
+        ExecutorService ex = Executors.newFixedThreadPool(2);     // ExecutorService: submit, shutdown, invokeAll... ¦ ExecutorService: submit, shutdown, invokeAll...
+        Future<Integer> f = ex.submit(() -> 6 * 7);               // submit gives back a Future ¦ submit කළාම Future එකක් ලැබෙනවා
+        System.out.println(f.get());                              // 42
+        ex.shutdown();
+        ((ExecutorService) plain).shutdown();
+    }
+}`;
+EXAMPLES["pools:3"] = R`
+ExecutorService pool = Executors.newFixedThreadPool(3);   // exactly 3 threads, unbounded queue ¦ හරියටම threads 3යි, සීමාවක් නැති queue එකක්
+for (int i = 1; i <= 1000; i++) {
+    int n = i;
+    pool.submit(() -> System.out.println("task " + n));   // 997 tasks wait in the queue ¦ tasks 997ක් queue එකේ බලන් ඉන්නවා
+}
+pool.shutdown();
+// risk: if tasks arrive faster than 3 threads finish them, the queue grows until memory runs out ¦ අවදානම: threads 3ට ඉවර කරන්න බැරි තරම් වේගෙන් tasks ආවොත් memory ඉවර වෙනකම් queue එක ලොකු වෙනවා`;
+EXAMPLES["pools:4"] = R`
+ExecutorService cached = Executors.newCachedThreadPool();
+for (int i = 0; i < 5; i++) {
+    cached.submit(() -> System.out.println(Thread.currentThread().getName()));
+}
+// a new thread whenever all are busy (no limit); idle threads die after 60 s ¦ හැමෝම busy නම් අලුත් thread එකක් (සීමාවක් නෑ); වැඩ නැති threads තත්පර 60කින් මැරෙනවා
+cached.shutdown();`;
+EXAMPLES["pools:5"] = R`
+ExecutorService bank = Executors.newSingleThreadExecutor();   // one thread, FIFO order ¦ එක thread එකයි, FIFO පිළිවෙළට
+bank.submit(() -> System.out.println("1. deposit 100"));
+bank.submit(() -> System.out.println("2. withdraw 50"));
+bank.submit(() -> System.out.println("3. check balance"));
+bank.shutdown();
+// always prints 1, 2, 3: the order is kept with no extra locking ¦ හැමවෙලේම 1, 2, 3 print වෙනවා: වැඩිපුර lock කරන්නේ නැතුවම order එක රැකෙනවා`;
+EXAMPLES["pools:6"] = R`
+import java.util.concurrent.*;
+
+public class Timers {
+    public static void main(String[] args) throws InterruptedException {
+        ScheduledExecutorService s = Executors.newScheduledThreadPool(2);
+        s.schedule(() -> System.out.println("once, after 2 s"), 2, TimeUnit.SECONDS);   // run once later ¦ පස්සේ එක පාරක් run කරනවා
+        s.scheduleAtFixedRate(() -> System.out.println("tick"), 0, 1, TimeUnit.SECONDS);   // every 1 s from each START ¦ හැම START එකේ ඉඳන් තත්පරයකට සැරයක්
+        s.scheduleWithFixedDelay(() -> System.out.println("tock"), 0, 1, TimeUnit.SECONDS); // 1 s after each END ¦ හැම END එකෙන් පස්සේ තත්පරයක්
+        Thread.sleep(5000);
+        s.shutdown();
+    }
+}`;
+EXAMPLES["pools:7"] = R`
+ExecutorService pool = Executors.newFixedThreadPool(4);
+// ... submit tasks ...
+pool.shutdown();                                   // no new tasks; queued ones still finish ¦ අලුත් tasks නෑ; queue එකේ ඒවා ඉවර වෙනවා
+try {
+    if (!pool.awaitTermination(30, TimeUnit.SECONDS)) {   // wait up to 30 s for them ¦ ඒවට තත්පර 30ක් දක්වා බලන් ඉන්නවා
+        java.util.List<Runnable> never = pool.shutdownNow();   // interrupt running ones, get the unstarted ones back ¦ run වෙන ඒවා interrupt කරලා, පටන් නොගත්ත ඒවා ආපහු ගන්නවා
+        System.out.println(never.size() + " tasks never started");
+    }
+} catch (InterruptedException e) {
+    pool.shutdownNow();
+    Thread.currentThread().interrupt();
+}
+// forget shutdown() and the pool's threads keep the JVM alive ¦ shutdown() අමතක වුණොත් pool එකේ threads JVM එක දිගටම දුවවනවා`;
+EXAMPLES["pools:8"] = R`
+import java.util.concurrent.*;
+
+public class Reuse {
+    public static void main(String[] args) {
+        ExecutorService pool = Executors.newFixedThreadPool(3);
+        for (int e = 1; e <= 4; e++) {
+            int emp = e;
+            pool.execute(() -> System.out.println("employee " + emp + " on " + Thread.currentThread().getName()));
+        }
+        pool.shutdown();
+        // employee 4 runs on a thread that already did a job (e.g. pool-1-thread-1): no 4th thread ¦ employee 4 run වෙන්නේ කලින් වැඩක් කරපු thread එකක (උදා: pool-1-thread-1): 4 වෙනි thread එකක් හැදෙන්නේ නෑ
+    }
+}`;
+EXAMPLES["tpe:0"] = R`
+import java.util.concurrent.*;
+
+ThreadPoolExecutor pool = new ThreadPoolExecutor(
+    2,                                   // core: kept alive even when idle ¦ core: වැඩ නැතත් තියාගන්නවා
+    4,                                   // max: never more threads than this ¦ max: මීට වඩා threads කවදාවත් නෑ
+    30, TimeUnit.SECONDS,                // keepAlive: idle extra threads die after 30 s ¦ keepAlive: වැඩිපුර threads තත්පර 30ක් වැඩ නැත්නම් මැරෙනවා
+    new ArrayBlockingQueue<>(10),        // workQueue: up to 10 tasks wait here ¦ workQueue: tasks 10ක් දක්වා මෙතන බලන් ඉන්නවා
+    Executors.defaultThreadFactory(),
+    new ThreadPoolExecutor.AbortPolicy() // what to do when everything is full ¦ ඔක්කොම පිරුණාම මොකද කරන්නේ
+);`;
+EXAMPLES["tpe:1"] = R`
+// core 2, max 4, queue of 2, slow tasks: ¦ core 2, max 4, queue එක 2, හෙමින් යන tasks:
+// task 1, 2  -> start on the 2 core threads ¦ task 1, 2 -> core threads 2 මත පටන් ගන්නවා
+// task 3, 4  -> wait in the queue (not new threads yet!) ¦ task 3, 4 -> queue එකේ බලන් ඉන්නවා (තාම අලුත් threads නෑ!)
+// task 5, 6  -> queue full, so extra threads 3 and 4 are made ¦ task 5, 6 -> queue එක පිරිලා, ඒ නිසා extra threads 3 සහ 4 හැදෙනවා
+// task 7     -> queue full AND max reached: rejected ¦ task 7 -> queue එකත් පිරිලා max එකත් ඉවරයි: reject වෙනවා`;
+EXAMPLES["tpe:3"] = R`
+import java.util.concurrent.*;
+
+public class Rejections {
+    public static void main(String[] args) {
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(3, 3, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(100));
+        int rejected = 0;
+        for (int i = 1; i <= 200; i++) {
+            try {
+                pool.execute(() -> { try { Thread.sleep(1000); } catch (InterruptedException e) { } });
+            } catch (RejectedExecutionException e) {
+                rejected++;                  // 3 running + 100 queued = 103 fit ¦ run වෙන 3යි queue එකේ 100යි = 103ක් ඉඩ තියෙනවා
+            }
+        }
+        System.out.println("rejected: " + rejected);   // 97
+        pool.shutdown();
+    }
+}`;
+EXAMPLES["tpe:4"] = R`
+new ThreadPoolExecutor.AbortPolicy();          // default: throws RejectedExecutionException ¦ default: RejectedExecutionException එකක් throw කරනවා
+new ThreadPoolExecutor.CallerRunsPolicy();     // the submitting thread runs it: slows the producer down ¦ submit කරපු thread එකම run කරනවා: producer හෙමින් වෙනවා
+new ThreadPoolExecutor.DiscardPolicy();        // silently drops the new task ¦ අලුත් task එක කිසි සද්දයක් නැතුව අයින් කරනවා
+new ThreadPoolExecutor.DiscardOldestPolicy();  // drops the oldest queued task, retries ¦ queue එකේ පරණම task එක අයින් කරලා ආයේ try කරනවා
+
+ThreadPoolExecutor pool = new ThreadPoolExecutor(2, 2, 0, TimeUnit.SECONDS,
+        new ArrayBlockingQueue<>(5), new ThreadPoolExecutor.CallerRunsPolicy());`;
+EXAMPLES["tpe:5"] = R`
+import java.util.concurrent.*;
+
+class CustomThreadFactory implements ThreadFactory {
+    private int n = 0;
+    @Override
+    public Thread newThread(Runnable r) {
+        Thread t = new Thread(r, "Worker Thread-" + (++n));   // your own name ¦ ඔයාගේම නමක්
+        t.setPriority(Thread.MAX_PRIORITY);
+        t.setDaemon(false);
+        return t;
+    }
+}
+// ExecutorService ex = Executors.newFixedThreadPool(3, new CustomThreadFactory()); ¦ pool එකට factory එක දෙන විදිය`;
+EXAMPLES["tpe:6"] = R`
+ThreadPoolExecutor pool = new ThreadPoolExecutor(2, 2, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
+pool.getQueue().add(() -> System.out.println("queued directly"));   // put straight into the queue ¦ කෙලින්ම queue එකට දානවා
+pool.prestartAllCoreThreads();   // core threads start now and pick it up ¦ core threads දැන්ම පටන් අරන් ඒක ගන්නවා
+pool.shutdown();`;
+EXAMPLES["tpe:7"] = R`
+ThreadPoolExecutor kitchen = new ThreadPoolExecutor(
+    2, 4, 10, TimeUnit.SECONDS,
+    new ArrayBlockingQueue<>(5),
+    new ThreadPoolExecutor.DiscardOldestPolicy());
+// room for 2 (core) + 5 (queue) + 2 (extra threads) = 9 orders ¦ ඕඩර් 9කට ඉඩ: 2 (core) + 5 (queue) + 2 (extra threads)
+// order 10: the oldest order still waiting in the queue is thrown away ¦ ඕඩර් 10: queue එකේ තාම බලන් ඉන්න පරණම ඕඩර් එක අයින් කරනවා`;
+EXAMPLES["callable:0"] = R`
+import java.util.concurrent.*;
+
+public class RunnableVsCallable {
+    public static void main(String[] args) throws Exception {
+        ExecutorService ex = Executors.newFixedThreadPool(2);
+
+        Runnable r = () -> System.out.println("no result");        // void run(), no checked exceptions ¦ void run(), checked exceptions දාන්න බෑ
+        Callable<Integer> c = () -> {                               // V call() throws Exception ¦ V call() throws Exception
+            Thread.sleep(500);                                      // allowed: call() may throw ¦ අවසරයි: call() එකට throw කරන්න පුළුවන්
+            return 42;
+        };
+        ex.submit(r);
+        Future<Integer> f = ex.submit(c);
+        System.out.println(f.get());                                // 42
+        ex.shutdown();
+    }
+}`;
+EXAMPLES["callable:1"] = R`
+import java.util.concurrent.*;
+
+public class FutureMethods {
+    public static void main(String[] args) throws Exception {
+        ExecutorService ex = Executors.newSingleThreadExecutor();
+        Future<String> f = ex.submit(() -> { Thread.sleep(3000); return "pizza"; });
+
+        System.out.println(f.isDone());                       // false: still cooking ¦ false: තාම හදනවා
+        try {
+            f.get(1, TimeUnit.SECONDS);                       // wait at most 1 s ¦ උපරිම තත්පරයයි බලන්නේ
+        } catch (TimeoutException e) {
+            System.out.println("not ready yet");
+        }
+        System.out.println(f.get());                          // blocks until done: pizza ¦ ඉවර වෙනකම් block වෙනවා: pizza
+        ex.shutdown();
+        // f.cancel(true) would interrupt it; then f.isCancelled() is true ¦ f.cancel(true) කළා නම් interrupt වෙනවා; එතකොට f.isCancelled() true
+    }
+}`;
+EXAMPLES["callable:2"] = R`
+import java.util.concurrent.*;
+
+public class GetErrors {
+    public static void main(String[] args) throws InterruptedException {
+        ExecutorService ex = Executors.newSingleThreadExecutor();
+        Future<Integer> f = ex.submit(() -> 10 / 0);          // the task throws ArithmeticException ¦ task එක ArithmeticException එකක් throw කරනවා
+        try {
+            f.get();
+        } catch (ExecutionException e) {
+            System.out.println("real error: " + e.getCause());   // getCause() = the original ArithmeticException ¦ getCause() = මුල් ArithmeticException එක
+        }
+        ex.shutdown();
+    }
+}`;
+EXAMPLES["callable:3"] = R`
+// WRONG: get() right after submit(): main waits each time, nothing overlaps ¦ වැරදියි: submit() කරපු ගමන් get(): main හැම පාරම බලන් ඉන්නවා, කිසිම දෙයක් එකට වෙන්නේ නෑ
+for (Callable<Integer> t : tasks) {
+    int r = ex.submit(t).get();
+}
+
+// RIGHT: submit everything first, then collect ¦ හරි: මුලින්ම ඔක්කොම submit කරලා, ඊට පස්සේ උත්තර එකතු කරනවා
+List<Future<Integer>> futures = new ArrayList<>();
+for (Callable<Integer> t : tasks) futures.add(ex.submit(t));
+doOtherWork();                                     // main is free meanwhile ¦ මේ අතරේ main නිදහස්
+for (Future<Integer> f : futures) System.out.println(f.get());`;
+EXAMPLES["callable:4"] = R`
+import java.util.*;
+import java.util.concurrent.*;
+
+public class Batch {
+    public static void main(String[] args) throws Exception {
+        ExecutorService ex = Executors.newFixedThreadPool(3);
+        List<Callable<Integer>> tasks = List.of(() -> 70, () -> 85, () -> 60);   // three student totals ¦ ශිෂ්‍යයන් තුන්දෙනෙක්ගේ totals
+
+        List<Future<Integer>> results = ex.invokeAll(tasks);   // blocks until ALL are done ¦ ඔක්කොම ඉවර වෙනකම් block වෙනවා
+        for (Future<Integer> f : results) System.out.println(f.get());   // same order as the tasks: 70 85 60 ¦ tasks වල පිළිවෙළටම: 70 85 60
+        ex.shutdown();
+    }
+}`;
+EXAMPLES["callable:5"] = R`
+import java.util.*;
+import java.util.concurrent.*;
+
+public class FirstAnswer {
+    static Callable<String> search(String where, int ms) {
+        return () -> { Thread.sleep(ms); return "Data found in " + where; };
+    }
+    public static void main(String[] args) throws Exception {
+        ExecutorService ex = Executors.newFixedThreadPool(3);
+        String r = ex.invokeAny(List.of(search("Database", 3000), search("Cache", 1000), search("WebService", 5000)));
+        System.out.println(r);   // "Data found in Cache" after ~1 s; the others are cancelled ¦ තත්පරයකින් විතර "Data found in Cache"; අනිත් ඒවා cancel වෙනවා
+        ex.shutdown();
+    }
+}`;
+EXAMPLES["callable:7"] = R`
+import java.util.concurrent.*;
+
+class SumCalculation implements Callable<Double> {
+    public Double call() {
+        double sum = 0;
+        for (int i = 0; i <= 9; i++) sum += i;
+        return sum;                                       // 45.0
+    }
+}
+public class CallableMain {
+    public static void main(String[] args) throws Exception {
+        ExecutorService ex = Executors.newSingleThreadExecutor();
+        Future<Double> future = ex.submit(new SumCalculation());
+        System.out.println("Sum " + future.get());        // Sum 45.0
+        ex.shutdown();
+    }
+}`;
+
+/* ───────────── Week 8 ───────────── */
+EXAMPLES["virtual:3"] = R`
+Runnable task = () -> System.out.println("hi from " + Thread.currentThread());
+
+Thread a = Thread.ofVirtual().start(task);                          // builder ¦ builder එකෙන්
+Thread b = Thread.ofVirtual().name("worker-", 0).start(task);       // named worker-0, worker-1, ... ¦ නම් worker-0, worker-1, ...
+Thread c = Thread.startVirtualThread(task);                         // shortcut ¦ කෙටි ක්‍රමය
+ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor();   // one new virtual thread per task ¦ task එකකට අලුත් virtual thread එකක්
+ex.submit(task);
+ex.close();`;
+EXAMPLES["virtual:4"] = R`
+import java.util.concurrent.*;
+
+public class TenThousand {
+    public static void main(String[] args) {
+        try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < 10_000; i++) {
+                ex.submit(() -> { Thread.sleep(1000); return null; });   // 10,000 sleeping threads: no problem ¦ නිදාගන්න threads 10,000ක්: කිසි අවුලක් නෑ
+            }
+        }   // end of the block: shuts down and waits for every task ¦ block එකේ අන්තිමට: shutdown කරලා හැම task එකකටම බලන් ඉන්නවා
+        System.out.println("all done in about 1 s");
+    }
+}`;
+EXAMPLES["virtual:6"] = R`
+import java.util.concurrent.locks.ReentrantLock;
+
+class Cache {
+    private final ReentrantLock lock = new ReentrantLock();
+
+    // synchronized (this) { callDatabase(); }   // pinned: the virtual thread holds its carrier while it waits ¦ pinned: බලන් ඉද්දී virtual thread එක carrier එකත් අල්ලගෙන ඉන්නවා
+
+    void refresh() throws InterruptedException {
+        lock.lock();
+        try {
+            Thread.sleep(500);     // stands in for slow I/O; it can unmount here ¦ හෙමින් යන I/O එකක් වෙනුවට; මෙතනදී unmount වෙන්න පුළුවන්
+        } finally {
+            lock.unlock();
+        }
+    }
+}`;
+EXAMPLES["virtual:8"] = R`
+public class JoinVirtual {
+    static int result;
+    public static void main(String[] args) throws InterruptedException {
+        Thread vt = Thread.ofVirtual().start(() -> result = 6 * 7);
+        System.out.println(vt.isDaemon());   // true: always a daemon ¦ true: හැමවෙලේම daemon
+        vt.join();                           // without this, main may print 0 or exit first ¦ මේක නැත්නම් main 0 print කරන්න හෝ කලින් exit වෙන්න පුළුවන්
+        System.out.println(result);          // 42
+    }
+}`;
+
+/* ───────────── Java basics (Week 0) ───────────── */
+EXAMPLES["b-classes:1"] = R`
+public class Employee {
+    private int id;                              // fields: the object's data ¦ fields: object එකේ data
+    private String name;
+    private double basicSalary;
+
+    public Employee(int id, String name, double basicSalary) {   // constructor: class name, no return type ¦ constructor: class එකේ නම, return type එකක් නෑ
+        this.id = id;
+        this.name = name;
+        this.basicSalary = basicSalary;
+    }
+    public double calculateSalary() { return basicSalary * 1.1; }   // a method: what it can do ¦ method එකක්: ඒකට කරන්න පුළුවන් දේ
+}
+// Employee e = new Employee(1, "Karthik", 10000);   // the constructor runs once here ¦ constructor එක මෙතන එක පාරක් run වෙනවා`;
+EXAMPLES["b-classes:2"] = R`
+class Point {
+    private int x;
+    Point(int x) {
+        this.x = x;      // this.x = the field, x = the parameter ¦ this.x = field එක, x = parameter එක
+    }
+}`;
+EXAMPLES["b-classes:4"] = R`
+class Counter {
+    int count;               // one per object ¦ object එකකට එකක්
+    static int total;        // one for the whole class, shared ¦ මුළු class එකටම එකයි, share වෙනවා
+
+    void inc() { count++; total++; }
+
+    public static void main(String[] args) {
+        Counter a = new Counter(), b = new Counter();
+        a.inc(); b.inc(); b.inc();
+        System.out.println(a.count + " " + b.count + " " + Counter.total);   // 1 2 3
+    }
+}`;
+EXAMPLES["b-classes:6"] = R`
+class Safe {
+    private final Object lock = new Object();   // final: always the same lock object ¦ final: හැමවෙලේම එකම lock object එක
+    // lock = new Object();   // compile error: can't re-point a final field ¦ compile error: final field එකක් වෙන දේකට යොමු කරන්න බෑ
+}`;
+EXAMPLES["b-interfaces:1"] = R`
+class MyThread extends Thread {
+    @Override
+    public void run() {                      // replaces Thread's run() ¦ Thread එකේ run() එක වෙනුවට මේක
+        System.out.println("my own run()");
+    }
+    // @Override public void Run() { }       // compile error: no Run() to override (typo caught) ¦ compile error: override කරන්න Run() එකක් නෑ (typo එක අල්ලගන්නවා)
+}`;
+EXAMPLES["b-interfaces:2"] = R`
+class Report extends Document implements Runnable {   // one parent class + an interface ¦ එක parent class එකක් + interface එකක්
+    @Override
+    public void run() { System.out.println("printing the report"); }   // must provide run() ¦ run() එක දෙන්නම ඕනේ
+}
+// new Thread(new Report()).start();`;
+EXAMPLES["b-interfaces:5"] = R`
+class MyThread extends Thread {
+    @Override public void run() { System.out.println("MyThread's run"); }
+}
+public class Poly {
+    public static void main(String[] args) {
+        Thread t = new MyThread();   // variable type Thread, real object MyThread ¦ variable එකේ type එක Thread, ඇත්ත object එක MyThread
+        t.start();                   // runs MyThread's run(): the real class decides ¦ MyThread ගේ run() එක run වෙනවා: තීරණය කරන්නේ ඇත්ත class එක
+    }
+}`;
+EXAMPLES["b-lambdas:0"] = R`
+Runnable task = new Runnable() {             // a class with no name, made on the spot ¦ නමක් නැති class එකක්, එතනම හදනවා
+    @Override
+    public void run() { System.out.println("anonymous"); }
+};
+new Thread(task).start();`;
+EXAMPLES["b-lambdas:1"] = R`
+Runnable one = () -> System.out.println("hi");   // no parameters -> one statement ¦ parameters නෑ -> එක statement එකයි
+Runnable many = () -> {                           // several statements need { } ¦ statements කිහිපයක් නම් { } ඕනේ
+    System.out.println("step 1");
+    System.out.println("step 2");
+};
+new Thread(one).start();
+new Thread(many).start();`;
+EXAMPLES["b-lambdas:3"] = R`
+ExecutorService ex = Executors.newSingleThreadExecutor();
+Future<Integer> f = ex.submit(() -> 6 * 7);              // returns a value: treated as a Callable ¦ value එකක් return කරනවා: Callable එකක් විදියට ගන්නවා
+ex.submit(() -> System.out.println("no value"));         // no value: treated as a Runnable ¦ value එකක් නෑ: Runnable එකක් විදියට ගන්නවා
+System.out.println(f.get());                             // 42
+ex.shutdown();`;
+EXAMPLES["b-lambdas:4"] = R`
+for (int i = 0; i < 3; i++) {
+    // new Thread(() -> System.out.println(i)).start();   // compile error: i keeps changing ¦ compile error: i දිගටම වෙනස් වෙනවා
+    final int n = i;                                       // a fresh copy that never changes ¦ කවදාවත් වෙනස් නොවෙන අලුත් copy එකක්
+    new Thread(() -> System.out.println(n)).start();
+}`;
+EXAMPLES["b-exceptions:0"] = R`
+try {
+    System.out.println("before");
+    Thread.sleep(1000);                       // if this throws... ¦ මේකෙන් exception එකක් ආවොත්...
+    System.out.println("after");              // ...this line is skipped ¦ ...මේ line එක skip වෙනවා
+} catch (InterruptedException e) {
+    System.out.println("woken early");        // ...and Java jumps here ¦ ...Java කෙලින්ම මෙතනට පනිනවා
+}`;
+EXAMPLES["b-exceptions:1"] = R`
+void work() throws InterruptedException {     // checked: declare it (or catch it) ¦ checked: declare කරන්න (නැත්නම් catch කරන්න)
+    Thread.sleep(100);
+}
+void check(int x) {
+    if (x < 0) throw new IllegalStateException("negative");   // unchecked: no throws needed ¦ unchecked: throws ඕනේ නෑ
+}`;
+EXAMPLES["b-exceptions:2"] = R`
+int test() {
+    try {
+        return 1;                              // even returning early... ¦ කලින් return වුණත්...
+    } finally {
+        System.out.println("finally runs");    // ...finally still runs first ¦ ...finally එක මුලින්ම run වෙනවා
+    }
+}`;
+EXAMPLES["b-exceptions:4"] = R`
+Future<Integer> f = ex.submit(() -> { throw new IllegalStateException("bad data"); });
+try {
+    f.get();
+} catch (ExecutionException e) {              // the task's exception arrives wrapped ¦ task එකේ exception එක එන්නේ ඔතලා
+    System.out.println(e.getCause());         // java.lang.IllegalStateException: bad data
+}`;
+EXAMPLES["b-exceptions:5"] = R`
+try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) {
+    ex.submit(() -> System.out.println("task"));
+}   // closed here automatically, even after an exception ¦ exception එකක් ආවත් මෙතනදී තනියම close වෙනවා`;
+EXAMPLES["b-generics:0"] = R`
+BlockingQueue<Integer> queue = new ArrayBlockingQueue<>(10);   // <> lets Java fill in Integer ¦ <> දැම්මම Java තනියම Integer දාගන්නවා
+queue.offer(5);
+// queue.offer("five");   // compile error: only Integers allowed ¦ compile error: Integers විතරයි දාන්න පුළුවන්`;
+EXAMPLES["b-generics:1"] = R`
+class Mailbox<T> {                       // T = whatever type you choose later ¦ T = පස්සේ ඔයා තෝරන ඕනම type එකක්
+    private T item;
+    public synchronized void put(T x) { item = x; }
+    public synchronized T get() { return item; }
+}
+// Mailbox<String> m = new Mailbox<>(); m.put("hello");   // now only Strings ¦ දැන් Strings විතරයි`;
+EXAMPLES["b-generics:3"] = R`
+java.util.List<Integer> nums = new java.util.ArrayList<>();
+nums.add(7);                  // int 7 is boxed into an Integer for you ¦ int 7 තනියම Integer එකකට box වෙනවා
+int x = nums.get(0);          // and unboxed back to int ¦ ආයේ int එකකට unbox වෙනවා
+Callable<Integer> c = () -> 42;   // returns an Integer, not an int ¦ return කරන්නේ Integer එකක්, int එකක් නෙවෙයි`;
+EXAMPLES["b-generics:4"] = R`
+Integer a = 127, b = 127;
+Integer c = 128, d = 128;
+System.out.println(a == b);        // true: both from the shared cache ¦ true: දෙකම share වෙන cache එකෙන්
+System.out.println(c == d);        // false: two different objects ¦ false: වෙනස් objects දෙකක්
+System.out.println(c.equals(d));   // true: compare values with equals() ¦ true: values සසඳන්න equals() පාවිච්චි කරන්න`;
+EXAMPLES["b-memory:1"] = R`
+Counter a = new Counter();   // one object on the heap ¦ heap එකේ එක object එකක්
+Counter b = a;               // a second reference to the SAME object ¦ එකම object එකට දෙවෙනි reference එකක්
+b.count = 5;
+System.out.println(a.count); // 5: a and b point at one object ¦ 5: a යි b යි පෙන්නන්නේ එකම object එක`;
+EXAMPLES["b-memory:2"] = R`
+class Work {
+    int shared;                              // a field two threads can reach: needs a lock ¦ threads දෙකකට අල්ලන්න පුළුවන් field එකක්: lock එකක් ඕනේ
+    void run() {
+        int local = 0;                       // local, on this thread's stack: safe ¦ local, මේ thread එකේ stack එකේ: safe
+        local++;
+        synchronized (this) { shared++; }
+    }
+}`;
+
+/* ───────────── Week 9 ───────────── */
+EXAMPLES["vtdeep:3"] = R`
+Runnable r = () -> System.out.println(Thread.currentThread());
+
+Thread.startVirtualThread(r);                                  // 1. starts at once ¦ 1. එකපාරම start වෙනවා
+Thread.ofVirtual().start(r);                                   // 2. starts at once ¦ 2. එකපාරම start වෙනවා
+Thread t = Thread.ofVirtual().unstarted(r);                    // 3. only created... ¦ 3. හැදුවා විතරයි...
+t.start();                                                     //    ...started here ¦ ...start වෙන්නේ මෙතන
+try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) {
+    ex.submit(r);                                              // 4. one new virtual thread per submit ¦ 4. submit එකකට අලුත් virtual thread එකක්
+}
+ThreadFactory f = Thread.ofVirtual().factory();                // 5. a ThreadFactory ¦ 5. ThreadFactory එකක්
+f.newThread(r).start();                                        //    newThread only creates; start it yourself ¦ newThread හදනවා විතරයි; start කරන්න ඕනේ ඔයා`;
+EXAMPLES["vtdeep:5"] = R`
+Thread a = Thread.startVirtualThread(() -> System.out.println("[" + Thread.currentThread().getName() + "]"));
+// prints "[]": a virtual thread has no name by default ¦ "[]" print වෙනවා: virtual thread එකකට default නමක් නෑ
+
+Thread b = Thread.ofVirtual().name("VT-1").start(() -> System.out.println(Thread.currentThread().getName()));
+// prints "VT-1": named BEFORE it started ¦ "VT-1" print වෙනවා: start වෙන්න කලින්ම නම දුන්නා`;
+EXAMPLES["vtdeep:6"] = R`
+Thread.ofVirtual().start(() -> System.out.println(Thread.currentThread().isVirtual()));   // true
+Thread.ofPlatform().name("Platform").start(() -> System.out.println(Thread.currentThread().isVirtual()));   // false
+System.out.println(Thread.currentThread().isVirtual());   // false: main is a platform thread ¦ false: main කියන්නේ platform thread එකක්`;
+EXAMPLES["vtdeep:8"] = R`
+import java.util.*;
+import java.util.concurrent.*;
+
+public class Waves {
+    static long time(ExecutorService ex) throws Exception {
+        long t0 = System.currentTimeMillis();
+        List<Future<?>> fs = new ArrayList<>();
+        for (int i = 0; i < 24; i++) fs.add(ex.submit(() -> { Thread.sleep(250); return null; }));   // a 250 ms "API check" ¦ 250 ms "API check" එකක්
+        for (Future<?> f : fs) f.get();
+        ex.shutdown();
+        return System.currentTimeMillis() - t0;
+    }
+    public static void main(String[] args) throws Exception {
+        System.out.println(time(Executors.newFixedThreadPool(4)));            // ~1500: 6 waves of 4 ¦ ~1500: 4 ගානේ waves 6යි
+        System.out.println(time(Executors.newVirtualThreadPerTaskExecutor())); // ~250: all 24 wait together ¦ ~250: 24ම එකට බලන් ඉන්නවා
+    }
+}`;
+EXAMPLES["vtdeep:9"] = R`
+import java.util.concurrent.*;
+
+public class Limited {
+    static final Semaphore calls = new Semaphore(3);    // the service allows 3 calls at once ¦ service එක එකපාරකට calls 3යි ඉඩ දෙන්නේ
+
+    static String check(int order) throws InterruptedException {
+        calls.acquire();                                // before the try ¦ try එකට කලින්
+        try {
+            Thread.sleep(250);                          // the slow API call ¦ හෙමින් යන API call එක
+            return "order " + order + " ok";
+        } finally {
+            calls.release();
+        }
+    }
+    public static void main(String[] args) {
+        try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 1; i <= 24; i++) { int n = i; ex.submit(() -> check(n)); }   // 24 threads, but only 3 calls at a time ¦ threads 24යි, හැබැයි එකපාරකට calls 3යි
+        }   // ~2000 ms: 8 waves of 3 ¦ ~2000 ms: 3 ගානේ waves 8යි
+    }
+}`;
+EXAMPLES["latch:2"] = R`
+CountDownLatch latch = new CountDownLatch(3);   // start at 3 ¦ 3 න් පටන් ගන්නවා
+latch.countDown();                              // 2, never waits ¦ 2යි, කවදාවත් බලන් ඉන්නේ නෑ
+System.out.println(latch.getCount());          // 2
+boolean opened = latch.await(5, TimeUnit.SECONDS);   // false if 5 s pass before 0 ¦ 0 වෙන්න කලින් තත්පර 5ක් ගියොත් false
+// latch.await();                               // waits until 0 (returns at once if already 0) ¦ 0 වෙනකම් බලන් ඉන්නවා (දැනටමත් 0 නම් එකපාරම යනවා)`;
+EXAMPLES["latch:4"] = R`
+for (int i = 0; i < 3; i++) {
+    new Thread(() -> {
+        try {
+            doReview();                        // might throw ¦ exception එකක් එන්න පුළුවන්
+        } finally {
+            latch.countDown();                 // counts down even after an exception ¦ exception එකක් ආවත් count down කරනවා
+        }
+    }).start();
+}
+latch.await();                                 // can't get stuck waiting for a crashed worker ¦ crash වුණු worker කෙනෙක් නිසා හිර වෙන්නේ නෑ`;
+EXAMPLES["latch:6"] = R`
+import java.util.concurrent.CountDownLatch;
+
+public class Race {
+    public static void main(String[] args) throws InterruptedException {
+        CountDownLatch ready = new CountDownLatch(5);   // official waits for 5 runners ¦ official runners 5 දෙනාට බලන් ඉන්නවා
+        CountDownLatch start = new CountDownLatch(1);   // the starting gun ¦ start වෙඩිල්ල
+        for (int i = 1; i <= 5; i++) {
+            int r = i;
+            new Thread(() -> {
+                ready.countDown();                      // "I'm on the line" ¦ "මම line එකේ ලෑස්තියි"
+                try { start.await(); } catch (InterruptedException e) { return; }   // all wait for the gun ¦ හැමෝම වෙඩිල්ලට බලන් ඉන්නවා
+                System.out.println("runner " + r + " off!");
+            }).start();
+        }
+        ready.await();                                  // everyone is ready ¦ හැමෝම ලෑස්තියි
+        start.countDown();                              // bang: all 5 go together ¦ බෑං: 5 දෙනාම එකට දුවනවා
+    }
+}`;
+EXAMPLES["latch:7"] = R`
+import java.util.concurrent.CountDownLatch;
+
+public class Approval {
+    public static void main(String[] args) {
+        CountDownLatch reviews = new CountDownLatch(3);
+        for (int i = 1; i <= 3; i++) {
+            int emp = i;
+            new Thread(() -> {
+                try { Thread.sleep(1000); } catch (InterruptedException e) { }
+                System.out.println("employee " + emp + " reviewed");
+                reviews.countDown();
+            }).start();
+        }
+        new Thread(() -> {
+            try {
+                reviews.await();                 // the manager waits for all 3 reviews ¦ manager reviews 3ටම බලන් ඉන්නවා
+                System.out.println("Approved the project");
+            } catch (InterruptedException e) { }
+        }).start();
+    }
+}`;
+EXAMPLES["latch:8"] = R`
+ExecutorService pool = Executors.newFixedThreadPool(3);
+CountDownLatch done = new CountDownLatch(10);
+for (int i = 0; i < 10; i++) {
+    pool.submit(() -> {
+        try { work(); } finally { done.countDown(); }   // an event, not the thread ending ¦ event එකක්, thread එක ඉවර වෙන එක නෙවෙයි
+    });
+}
+done.await();        // works even though the pool threads never end ¦ pool threads කවදාවත් ඉවර නොවුණත් මේක වැඩ කරනවා
+pool.shutdown();`;
+EXAMPLES["barrier:2"] = R`
+import java.util.concurrent.*;
+
+public class Rounds {
+    public static void main(String[] args) {
+        CyclicBarrier barrier = new CyclicBarrier(3,
+            () -> System.out.println("round done (by " + Thread.currentThread().getName() + ")"));   // run by the LAST to arrive ¦ අන්තිමට ආපු කෙනා run කරනවා
+        for (int i = 1; i <= 3; i++) {
+            new Thread(() -> {
+                try {
+                    for (int round = 1; round <= 3; round++) {
+                        Thread.sleep((long) (Math.random() * 500));   // do this round's part ¦ මේ round එකේ කොටස කරනවා
+                        barrier.await();                             // wait for the other two ¦ අනිත් දෙන්නට බලන් ඉන්නවා
+                    }
+                } catch (InterruptedException | BrokenBarrierException e) { }
+            }, "W" + i).start();
+        }
+        // "round done" prints 3 times: once per round ¦ "round done" 3 පාරක් print වෙනවා: round එකකට එක පාරයි
+    }
+}`;
+EXAMPLES["barrier:3"] = R`
+int i = barrier.await();             // party 3: first to arrive gets 2, the last gets 0 ¦ parties 3: මුලින්ම එන කෙනාට 2, අන්තිම කෙනාට 0
+if (i == 0) System.out.println("I was last in");
+barrier.getParties();                // 3
+barrier.getNumberWaiting();          // how many are waiting right now ¦ දැන් බලන් ඉන්නේ කී දෙනාද
+barrier.await(5, TimeUnit.SECONDS);  // TimeoutException if not everyone comes ¦ හැමෝම ආවේ නැත්නම් TimeoutException`;
+EXAMPLES["barrier:4"] = R`
+CyclicBarrier line = new CyclicBarrier(3);       // one barrier, used 4 times ¦ එක barrier එකක්, 4 පාරක් පාවිච්චි කරනවා
+Runnable racer = () -> {
+    try {
+        line.await();                             // 1: line up at the start ¦ 1: start එකේ පෝලිමට
+        for (int lap = 1; lap <= 3; lap++) {
+            Thread.sleep(300);
+            line.await();                         // 2, 3, 4: end of each lap; it resets itself ¦ 2, 3, 4: හැම lap එකේ අන්තිමට; ඒක තනියම reset වෙනවා
+        }
+    } catch (InterruptedException | BrokenBarrierException e) { }
+};`;
+EXAMPLES["barrier:5"] = R`
+try {
+    barrier.await(2, TimeUnit.SECONDS);
+} catch (TimeoutException e) {
+    System.out.println("I timed out: the barrier is now broken");   // ¦ මට time out වුණා: දැන් barrier එක කැඩිලා
+} catch (BrokenBarrierException e) {
+    System.out.println("someone else broke it: don't use half a round");   // ¦ වෙන කෙනෙක් කැඩුවා: බාගෙට ඉවර වුණු round එකක data පාවිච්චි කරන්න එපා
+} catch (InterruptedException e) {
+    Thread.currentThread().interrupt();
+}
+// barrier.isBroken() is true until barrier.reset() ¦ barrier.reset() කරනකම් barrier.isBroken() true`;
+EXAMPLES["phaser:3"] = R`
+Phaser p = new Phaser(1);      // 1 party: main itself ¦ party 1යි: main ම
+for (int i = 0; i < 3; i++) {
+    p.register();              // register BEFORE starting the worker ¦ worker start කරන්න කලින් register කරන්න
+    new Thread(() -> {
+        System.out.println("phase " + p.getPhase());
+        p.arriveAndDeregister();
+    }).start();
+}
+p.arriveAndDeregister();       // main leaves too ¦ main ත් යනවා`;
+EXAMPLES["phaser:4"] = R`
+p.arrive();                    // "I'm here", don't wait (just report progress) ¦ "මම ආවා", බලන් ඉන්නේ නෑ (progress එක කියනවා විතරයි)
+p.arriveAndAwaitAdvance();     // like barrier.await(): wait for the others ¦ barrier.await() වගේ: අනිත් අයට බලන් ඉන්නවා
+p.arriveAndDeregister();       // arrive and leave for good ¦ ඇවිත් සදහටම යනවා
+System.out.println(p.getPhase() + " " + p.getRegisteredParties() + " " + p.getUnarrivedParties());`;
+EXAMPLES["phaser:5"] = R`
+Phaser p = new Phaser(3) {
+    @Override
+    protected boolean onAdvance(int phase, int registeredParties) {
+        System.out.println("phase " + phase + " finished");
+        return phase >= 2 || registeredParties == 0;     // true = terminate after phase 2 ¦ true = phase 2 න් පස්සේ නවත්තනවා
+    }
+};`;
+EXAMPLES["phaser:6"] = R`
+import java.util.concurrent.Phaser;
+
+public class Team {
+    public static void main(String[] args) {
+        Phaser p = new Phaser(3);
+        for (String w : new String[] { "A", "B", "C" }) {
+            new Thread(() -> {
+                p.arriveAndAwaitAdvance();                  // phase 0: all three ¦ phase 0: තුන්දෙනාම
+                if (w.equals("C")) { p.arriveAndDeregister(); return; }   // C leaves after phase 1's work ¦ phase 1 වැඩෙන් පස්සේ C යනවා
+                p.arriveAndAwaitAdvance();                  // phase 1: A, B (C already left) ¦ phase 1: A, B (C කලින්ම ගියා)
+                p.arriveAndDeregister();                    // phase 2: A and B leave, parties reach 0 ¦ phase 2: A, B යනවා, parties 0 වෙනවා
+            }).start();
+        }
+    }
+}`;
+EXAMPLES["phaser:7"] = R`
+phaser.register();
+new Thread(() -> {
+    try {
+        doRiskyWork();             // might throw ¦ exception එකක් එන්න පුළුවන්
+        phaser.arriveAndAwaitAdvance();
+    } finally {
+        phaser.arriveAndDeregister();   // the phase never gets stuck waiting for us ¦ phase එක අපි නිසා හිර වෙන්නේ නෑ
+    }
+}).start();`;
+EXAMPLES["phaser:10"] = R`
+import java.util.concurrent.Phaser;
+
+public class GroupProject {
+    public static void main(String[] args) {
+        Phaser p = new Phaser(4);
+        for (int s = 1; s <= 4; s++) {
+            int id = s;
+            new Thread(() -> {
+                System.out.println("student " + id + " collects data");
+                p.arriveAndAwaitAdvance();                 // nobody prepares slides early ¦ කවුරුත් කලින් slides හදන්නේ නෑ
+                System.out.println("student " + id + " prepares slides");
+                p.arriveAndAwaitAdvance();
+                if (id == 1) { p.arriveAndDeregister(); return; }   // student 1 leaves the group ¦ student 1 group එකෙන් යනවා
+                System.out.println("student " + id + " presents");
+                p.arriveAndDeregister();                   // last one out: parties 0, phaser ends ¦ අන්තිම කෙනා යද්දී parties 0යි, phaser ඉවරයි
+            }).start();
+        }
+    }
+}`;
+EXAMPLES["exchanger:2"] = R`
+import java.util.concurrent.*;
+
+public class Swap {
+    public static void main(String[] args) {
+        Exchanger<String> ex = new Exchanger<>();
+        new Thread(() -> {
+            try { System.out.println("A got " + ex.exchange("card A")); }   // waits for a partner ¦ partner කෙනෙක් එනකම් බලන් ඉන්නවා
+            catch (InterruptedException e) { }
+        }).start();
+        new Thread(() -> {
+            try { System.out.println("B got " + ex.exchange("card B", 5, TimeUnit.SECONDS)); }   // or TimeoutException after 5 s ¦ නැත්නම් තත්පර 5කින් TimeoutException
+            catch (InterruptedException | TimeoutException e) { }
+        }).start();
+        // prints: A got card B / B got card A ¦ print වෙන්නේ: A got card B / B got card A
+    }
+}`;
+EXAMPLES["exchanger:5"] = R`
+List<Integer> buffer = new ArrayList<>();
+while (true) {
+    for (int i = 0; i < 10; i++) buffer.add(i);
+    // exchanger.exchange(buffer);          // BUG: throws away the list that comes back ¦ BUG: ආපහු එන list එක විසි කරනවා
+    buffer = exchanger.exchange(buffer);    // FIX: keep the empty list we got back ¦ හදන විදිය: ආපහු ලැබුණු හිස් list එක තියාගන්නවා
+}`;
+EXAMPLES["exchanger:9"] = R`
+import java.util.concurrent.Exchanger;
+
+public class Packages {
+    public static void main(String[] args) {
+        Exchanger<String> ex = new Exchanger<>();       // <> avoids the unchecked warning ¦ <> දැම්මම unchecked warning එක එන්නේ නෑ
+        new Thread(() -> {
+            try { System.out.println("Worker 1 received " + ex.exchange("Package B")); } catch (InterruptedException e) { }
+        }).start();
+        new Thread(() -> {
+            try { System.out.println("Worker 2 received " + ex.exchange("Package A")); } catch (InterruptedException e) { }
+        }).start();
+        // Worker 1 received Package A, Worker 2 received Package B ¦ Worker 1 ට Package A, Worker 2 ට Package B ලැබෙනවා
+    }
+}`;
+
+/* ───────────── Week 10 ───────────── */
+EXAMPLES["chm:0"] = R`
+import java.util.*;
+
+public class NotSafe {
+    public static void main(String[] args) throws InterruptedException {
+        List<Integer> list = new ArrayList<>();          // not thread-safe ¦ thread-safe නෑ
+        Runnable add = () -> { for (int i = 0; i < 10_000; i++) list.add(i); };
+        Thread a = new Thread(add), b = new Thread(add);
+        a.start(); b.start(); a.join(); b.join();
+        System.out.println(list.size());                 // often less than 20000, or an exception ¦ ගොඩක් වෙලාවට 20000ට අඩුයි, නැත්නම් exception එකක්
+    }
+}`;
+EXAMPLES["chm:1"] = R`
+Map<String, Integer> map = new ConcurrentHashMap<>();
+// each call is safe, but the three together are not: ¦ හැම call එකක්ම safe, හැබැයි තුනම එකට ගත්තම නෑ:
+if (!map.containsKey("count")) map.put("count", 0);
+map.put("count", map.get("count") + 1);   // two threads read 5, both write 6 ¦ threads දෙකම 5 කියවලා දෙන්නම 6 ලියනවා`;
+EXAMPLES["chm:2"] = R`
+ConcurrentHashMap<String, Integer> map = new ConcurrentHashMap<>();
+map.merge("count", 1, Integer::sum);                     // best for counters: one atomic call ¦ counters වලට හොඳම: එක atomic call එකක්
+map.putIfAbsent("users", 0);                             // adds only if missing ¦ නැත්නම් විතරක් දානවා
+map.compute("count", (k, v) -> v == null ? 1 : v + 1);   // handles the missing key itself ¦ නැති key එක තනියම handle කරනවා
+map.computeIfPresent("count", (k, v) -> v + 1);          // only if it's there ¦ තියෙනවා නම් විතරයි
+System.out.println(map);`;
+EXAMPLES["chm:5"] = R`
+ConcurrentHashMap<String, UserSession> sessions = new ConcurrentHashMap<>();
+
+void login(String userId) {
+    UserSession old = sessions.putIfAbsent(userId, new UserSession(userId));
+    if (old != null) throw new IllegalStateException("already logged in");   // checked and added in one step ¦ check කරලා දාන එක එකම පියවරකින්
+}
+void touch(String userId) {
+    sessions.computeIfPresent(userId, (id, s) -> { s.touch(); return s; });  // no other thread can change it meanwhile ¦ මේ අතරේ වෙන thread එකකට ඒක වෙනස් කරන්න බෑ
+}`;
+EXAMPLES["chm:6"] = R`
+ConcurrentHashMap<String, String> m = new ConcurrentHashMap<>();
+// m.put("k", null);        // NullPointerException: no null values (or keys) ¦ NullPointerException: null values (keys ත්) දාන්න බෑ
+System.out.println(m.get("missing"));   // null always means "not there" ¦ null කියන්නේ හැමවෙලේම "නෑ" කියන එක
+System.out.println(m.size());           // only an estimate while others write ¦ අනිත් අය ලියද්දී මේක ඇස්තමේන්තුවක් විතරයි`;
+EXAMPLES["chm:7"] = R`
+ConcurrentHashMap<String, Integer> m = new ConcurrentHashMap<>();
+// m.compute("count", (k, v) -> v + 1);     // NullPointerException: v is null the first time ¦ NullPointerException: මුල් පාර v null
+m.putIfAbsent("count", 0);                  // the notes' way: make sure it exists first ¦ notes වල විදිය: මුලින්ම ඒක තියෙනවා කියලා sure කරනවා
+m.compute("count", (k, v) -> v + 1);
+m.merge("count", 1, Integer::sum);          // simpler: merge handles a missing key ¦ ලේසියි: merge නැති key එක handle කරනවා`;
+EXAMPLES["chm:8"] = R`
+ConcurrentHashMap<String, Integer> m = new ConcurrentHashMap<>(Map.of("a", 1, "b", 2));
+for (String k : m.keySet()) {
+    m.put("c", 3);              // changing it mid-loop: no ConcurrentModificationException ¦ loop එක මැද්දේ වෙනස් කළත්: ConcurrentModificationException එන්නේ නෑ
+    System.out.println(k);      // "c" may or may not show up in this loop ¦ මේ loop එකේ "c" පේන්නත් පුළුවන් නොපේන්නත් පුළුවන්
+}`;
+EXAMPLES["cqueues:3"] = R`
+ConcurrentLinkedQueue<String> q = new ConcurrentLinkedQueue<>();
+q.offer("event");                       // lock-free, never waits ¦ lock නැහැ, කවදාවත් බලන් ඉන්නේ නෑ
+while (running) {
+    String e = q.poll();                // null when empty: there is no take() ¦ හිස් නම් null: take() එකක් නෑ
+    if (e == null) { Thread.sleep(10); continue; }   // so the consumer loops and sleeps ¦ ඒ නිසා consumer loop එකේ නිදාගනිමින් ඉන්නවා
+    System.out.println(e);
+}`;
+EXAMPLES["cqueues:5"] = R`
+ArrayBlockingQueue<Integer> q = new ArrayBlockingQueue<>(1);
+q.add(1);
+System.out.println(q.offer(2));   // false ¦ false
+// q.add(2);                      // IllegalStateException: Queue full ¦ IllegalStateException: Queue full
+System.out.println(q.peek());     // 1, not removed ¦ 1, අයින් කරන්නේ නෑ
+q.poll();
+System.out.println(q.poll());     // null on empty ¦ හිස් නම් null
+// q.remove(); q.element();       // NoSuchElementException on empty ¦ හිස් නම් NoSuchElementException`;
+EXAMPLES["cqueues:7"] = R`
+import java.util.concurrent.*;
+
+public class Kitchen {
+    public static void main(String[] args) throws InterruptedException {
+        BlockingQueue<String> orders = new ArrayBlockingQueue<>(20);   // at most 20 waiting orders ¦ බලන් ඉන්න ඕඩර් උපරිම 20යි
+        Thread.ofVirtual().start(() -> {
+            try {
+                while (true) System.out.println("cooking " + orders.take());   // waits cheaply: unmounts while empty ¦ ලාභෙට බලන් ඉන්නවා: හිස් වෙලාවට unmount වෙනවා
+            } catch (InterruptedException e) { }
+        });
+        for (int i = 1; i <= 50; i++) orders.put("order " + i);   // operators wait when 20 are queued ¦ ඕඩර් 20ක් පිරුණාම operators ලා බලන් ඉන්නවා
+        Thread.sleep(500);
+    }
+}`;
+EXAMPLES["cow:4"] = R`
+CopyOnWriteArrayList<String> list = new CopyOnWriteArrayList<>(List.of("a", "b"));
+list.add("c");              // copies the whole array ¦ මුළු array එකම copy කරනවා
+list.set(0, "x");           // another full copy ¦ ආයේ මුළු copy එකක්
+System.out.println(list.get(0));   // reads take no lock ¦ කියවන්න lock ඕනේ නෑ
+Iterator<String> it = list.iterator();
+it.next();
+// it.remove();             // UnsupportedOperationException ¦ UnsupportedOperationException`;
+EXAMPLES["cow:5"] = R`
+import java.util.concurrent.CopyOnWriteArrayList;
+
+public class Catalog {
+    public static void main(String[] args) {
+        CopyOnWriteArrayList<String> books = new CopyOnWriteArrayList<>();
+        books.add("Dune"); books.add("Emma"); books.add("Ulysses");
+        for (String b : books) {          // the loop holds a snapshot of 3 books ¦ loop එක අල්ලගෙන ඉන්නේ පොත් 3ක snapshot එකක්
+            books.add("New book");        // no exception, and not seen by this loop ¦ exception නෑ, මේ loop එකට පේන්නෙත් නෑ
+            System.out.println(b);
+        }
+        System.out.println(books.size()); // 6: the next print shows them ¦ 6යි: ඊළඟ print එකේ පේනවා
+    }
+}`;

@@ -9,7 +9,7 @@ Open `index.html` through any local web server (for example `python -m http.serv
 
 | Mode | What it does |
 |---|---|
-| Lessons / Recall | 29 topics, 294 points at Simple / Lecture / Exam depth. Every point links to the PDF page it comes from. Recall hides each point until you've said it. A search box in the top bar (press `/`, works from any tab) finds any keyword across all lessons and jumps to the matching point (`search.js`, shared with FM Rehearsal). |
+| Lessons / Recall | 35 topics, 296 points. Every point links to the PDF page it comes from, and 151 of them have a folding **Code example** (a small Java program with comments in English, or casual Sinhala in සිං mode). Recall hides each point until you've said it. A search box in the top bar (press `/`, works from any tab) finds any keyword across all lessons and jumps to the matching point (`search.js`, shared with FM Rehearsal). |
 | Cheat sheets | 10 reference posters (Weeks 1–10) plus a "big picture" map of how they connect (`tools/mapcheat.py`), in a gallery. Each lesson and drill question also has a "Show cheat sheet" button. The posters are drawn in code: `tools/<name>cheat.py` (shared layout in `tools/cheatlib.py`) → `img/cheat/<name>.webp`. |
 | Practice drill | 65 questions from the tutorials, revision Q&As and exam sheets, with a typing + sketch pad per question. Mark each *Nailed it* or *Practise again*. |
 | Code walkthroughs | 9 programs from your week-code folders, explained piece by piece. Red pieces are real bugs in the files. |
@@ -24,6 +24,8 @@ The header has three themes (white, blue, OLED), read-aloud, a study timer and a
 - `data-lessons.js`, `data-lessons-2.js`, `data-drill.js`, `data-code.js`, `data-exam.js`, `data-words.js`: all the English content.
   `FLAGS` in `data-lessons.js` lists six pages with mistakes; the viewer shows the note on those pages.
 - `data-w9-10.js`: everything added for the extra Week 8 notes/exercise/code, Week 9 (synchronizers, virtual threads tutorial) and Week 10 (concurrent collections). It only appends to the arrays, so existing Sinhala paths keep their numbers. No Sinhala yet for these items: they show in English in සිං mode.
+- `data-examples.js`: the code examples, keyed `"<lesson id>:<point index>"`. Comments are written `// English ¦ Sinhala`; the code is the same in both languages, so no translation step is needed. Add a point's example there, not in the lesson files.
+- `dup: true` on a lesson point hides it (it repeated another point). Points are never deleted, because the Sinhala text, bookmarks, the casual explainers and the game all refer to points by their index.
 - `data-si.js`: Sinhala text (generated, don't edit by hand).
 - `app.js`, `play.js`, `i18n.js`, `index.html`: the app.
 - `slides/`: every PDF page as an image (`<deck>-<page>.webp`). `text/`: the extracted text the content was written from.

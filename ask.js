@@ -178,7 +178,7 @@ function build() {
   const L = typeof LESSONS !== "undefined" ? LESSONS : [], D = typeof DRILL !== "undefined" ? DRILL : [];
   L.forEach((l) => {
     if (l.key) corpus.push({ t: `[Lesson: ${l.title}] Key idea: ${strip(l.key)}` });
-    (l.pts || []).forEach((p) => corpus.push({ t: `[Lesson: ${l.title}${p.src ? ", page " + p.src : ""}] ${strip(p.t)}` }));
+    (l.pts || []).filter((p) => !p.dup).forEach((p) => corpus.push({ t: `[Lesson: ${l.title}${p.src ? ", page " + p.src : ""}] ${strip(p.t)}` }));
   });
   D.forEach((q) => corpus.push({ t: `[Practice question${q.src ? " " + q.src : ""}] ${strip(q.q)} — Model answer: ${strip(q.a)}` }));
   const df = new Map();

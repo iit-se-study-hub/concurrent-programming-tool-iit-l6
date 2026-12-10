@@ -449,6 +449,10 @@ function setTrack(t) {
   if (TL.length && LESSONS.includes(TL[ti])) store.set("topic-" + track, ti);
   track = t; store.set("track", t); TL = LESSONS.filter((L) => trackOf(L) === t);
   ti = Math.min(store.get("topic-" + t, t === "core" ? store.get("topic", 0) : 0), TL.length - 1);
+  /* "at-<track>" = the lesson id and point you were on. Found by id, so an update that adds or moves lessons
+     still reopens the same lesson at the same point after a refresh. */
+  const at = store.get("at-" + t, null), k = at ? TL.findIndex((L) => L.id === at.id) : -1;
+  if (k >= 0) { ti = k; const p = TL[k].pts[at.pt]; pi = p ? Math.max(0, points(TL[k]).indexOf(p)) : 0; } else pi = 0;
   buildStrip(); paintStrip();   /* a rebuilt strip has no current or visited marks until painted */
 }
 const visited = new Set(store.get("visited", []));
@@ -460,7 +464,8 @@ window.REHEARSAL_VISITED = {
 };
 let mode = store.get("mode", "learn");
 /* The Simple / Lecture / Exam switch is gone: every point shows (p.lv tags are kept in the data but ignored). */
-const points = (L) => L.pts;
+/* dup = a point that repeats one shown elsewhere: kept in the data (Sinhala, bookmarks and the game refer to points by index) but not shown. */
+const points = (L) => L.pts.filter((p) => !p.dup);
 
 function buildStrip() {
   let prevWk = null;
@@ -499,6 +504,7 @@ function renderTopic() {
 function renderSteps() {
   const L = TL[ti], P = points(L);
   pi = Math.max(0, Math.min(pi, P.length - 1));
+  store.set("at-" + track, { id: L.id, pt: L.pts.indexOf(P[pi]) });
   const recall = mode === "recall";
   $("recall-note").hidden = !recall;
   $("s-budget").textContent = tr("point {0} of {1}", pi + 1, P.length);
@@ -507,12 +513,12 @@ function renderSteps() {
     /* setup = the scenario a tutorial/program block depends on; why = one line on why the point matters. Both optional. */
     const setup = p.setup ? `<div class="setup"><b>${tr("The situation")}</b>${mdl(p.setup)}</div>` : "";
     const why = p.why ? `<div class="why"><b>${tr("Why it matters")}</b>${md(autolink(p.why))}</div>` : "";
-    const body = setup + (p.k === "chk" ? `<div>${mdl(p.q)}</div><div class="ans" hidden>${mdl(p.a)}</div><button class="btn sm reveal" style="margin-top:8px">${tr("Show answer")}</button>` : mdl(p.t)) + why;
-    return `<article class="${cls}" data-i="${i}" data-say><div class="sh"><span class="chip layer">${tr(LAYER[p.k])}</span>${p.extra ? `<span class="extra" title="${tr("My own explanation or trick. Not printed on the slide, but the linked page backs the idea.")}">${tr("extra")}</span>` : ""}<span class="srcwrap">${srcBtns(p.src)}</span>${ttsBtn()}${bmBtn(L, i)}</div><div class="body">${body}${explainBox(L, p)}${ptFigure(p.fig, L.title)}</div></article>`;
+    const body = setup + (p.k === "chk" ? `<div>${mdl(p.q)}</div><div class="ans" hidden>${mdl(p.a)}${codeExample(L, p)}</div><button class="btn sm reveal" style="margin-top:8px">${tr("Show answer")}</button>` : mdl(p.t)) + why;
+    return `<article class="${cls}" data-i="${i}" data-say><div class="sh"><span class="chip layer">${tr(LAYER[p.k])}</span>${p.extra ? `<span class="extra" title="${tr("My own explanation or trick. Not printed on the slide, but the linked page backs the idea.")}">${tr("extra")}</span>` : ""}<span class="srcwrap">${srcBtns(p.src)}</span>${ttsBtn()}${bmBtn(L, L.pts.indexOf(p))}</div><div class="body">${body}${p.k === "chk" ? "" : codeExample(L, p)}${explainBox(L, p)}${ptFigure(p.fig, L.title)}</div></article>`;
   }).join("");
   $("s-steps").querySelectorAll(".step").forEach((el) => el.addEventListener("click", (e) => {
     if (e.target.closest(".reveal")) { const a = el.querySelector(".ans"); a.hidden = !a.hidden; e.target.textContent = tr(a.hidden ? "Show answer" : "Hide answer"); return; }
-    if (e.target.closest("button, .term, .xp")) return;
+    if (e.target.closest("button, .term, .xp, .codex")) return;
     pi = +el.dataset.i; if (mode === "recall") pi = Math.min(pi + 1, P.length - 1); renderSteps();
   }));
   const cur = $("s-steps").querySelector(".step.cur");
@@ -538,6 +544,38 @@ function explainHtml(s) {
   }
   flush();
   return out.join("");
+}
+/* "Code example": a small runnable Java program for the point (data-examples.js), folded under it.
+   Comments are written "// English ¦ Sinhala": the side for the current language is shown. Code stays the same in both. */
+const JKW = /\b(abstract|boolean|break|case|catch|char|class|continue|default|do|double|else|enum|extends|final|finally|for|if|implements|import|instanceof|int|interface|long|new|null|package|private|protected|public|return|static|super|switch|synchronized|this|throw|throws|true|false|try|var|void|volatile|while|record)\b/g;
+function codeLine(line, si) {
+  let str = null, at = -1;   /* find a // that is not inside a "string" or 'c' */
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (str) { if (c === "\\") i++; else if (c === str) str = null; }
+    else if (c === '"' || c === "'") str = c;
+    else if (c === "/" && line[i + 1] === "/") { at = i; break; }
+  }
+  const code = (at < 0 ? line : line.slice(0, at)).replace(/\s+$/, "");
+  let note = at < 0 ? "" : line.slice(at + 2).trim();
+  if (note.includes("¦")) { const [en, s] = note.split("¦").map((x) => x.trim()); note = si && s ? s : en; }
+  const hl = code.split(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/).map((part, k) => k % 2 ? `<span class="cs">${esc(part)}</span>` : esc(part).replace(JKW, '<span class="ck">$1</span>').replace(/(@\w+)/g, '<span class="ca">$1</span>')).join("");
+  return { hl, note: at < 0 ? null : esc(note) };
+}
+function codeExample(L, p) {
+  const src = typeof EXAMPLES !== "undefined" && EXAMPLES[L.id + ":" + L.pts.indexOf(p)];
+  if (!src) return "";
+  const si = I18N.lang === "si", lines = String(src).replace(/^\s*\n/, "").replace(/\s+$/, "").split("\n");
+  const ind = Math.min(...lines.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length));
+  /* each line is a block indented by its own spaces, so a wrapped line keeps its indent; a comment after code
+     goes on its own line above that code, which keeps lines short on a phone */
+  const row = (n, h, c) => `<span class="ln${c ? " cc" : ""}" style="--i:${n}ch">${" ".repeat(n)}${h || " "}</span>`;   /* real spaces, so a copy keeps the indent */
+  const html = lines.map((l) => {
+    const n = l.slice(ind).match(/^ */)[0].length, { hl, note } = codeLine(l.trim(), si);
+    if (note == null) return row(n, hl);
+    return (note ? row(n, "// " + note, true) : "") + (hl.trim() ? row(n, hl) : "");
+  }).join("");
+  return `<details class="codex nosay"${si ? ' lang="si"' : ""}><summary>${tr("Code example")}</summary><pre><code>${html}</code></pre></details>`;
 }
 function explainBox(L, p) {
   if (I18N.lang !== "si") return "";   /* Sinhala mode only */
@@ -632,7 +670,7 @@ function setMode(m) {
   $("strip").hidden = v !== "learn";
   if (m !== "play") stopPlay();
   if (m !== "game" && GAMEUI) GAMEUI.stop();
-  if (v === "learn") { pi = 0; renderSteps(); }
+  if (v === "learn") renderSteps();   /* keep the point you were on when coming back from another tab */
   if (m === "drill" || m === "ict") { useSet(m === "ict"); document.body.classList.toggle("ict-on", m === "ict"); renderDrill(); }
   if (m === "cheat") renderCheats();
   if (m === "code") renderCode();
@@ -1141,7 +1179,7 @@ document.addEventListener("keydown", (e) => {
   if (mode === "learn" || mode === "recall" || mode === "basics") {
     if (e.key === " " || e.key === "PageDown") { if (e.target.closest("button") && e.key === " ") return; nextPoint(); e.preventDefault(); }
     else if (e.key === "PageUp") { prevPoint(); e.preventDefault(); }
-    else if ((e.key === "b" || e.key === "B") && !e.ctrlKey && !e.metaKey && !e.altKey) { toggleMark(markKey(TL[ti], pi)); e.preventDefault(); }
+    else if ((e.key === "b" || e.key === "B") && !e.ctrlKey && !e.metaKey && !e.altKey) { { const L = TL[ti]; toggleMark(markKey(L, L.pts.indexOf(points(L)[pi]))); } e.preventDefault(); }
     else if (e.key === "ArrowRight") { go(ti + 1); e.preventDefault(); }
     else if (e.key === "ArrowLeft") { go(ti - 1); e.preventDefault(); }
   } else if (mode === "drill" || mode === "ict") {

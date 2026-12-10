@@ -34,7 +34,7 @@ LESSONS.push(
     { k: "trap", extra: true, src: "P2-04", t: R`Java allows only **one** parent class but **many** interfaces. A class that already «extends Employee» cannot also extend «Thread», but it can still «implements Runnable». That is the main reason Runnable is preferred.` },
     { k: "java", lv: "lx", extra: true, src: "N5-19", t: R`Interfaces you will meet: «Runnable» (run), «Callable<V>» (call), «Executor» / «ExecutorService», «Lock», «BlockingQueue<E>», «ThreadFactory». You program to the interface and pick a class later («ExecutorService ex = Executors.newFixedThreadPool(3)»).` },
     { k: "pic", extra: true, src: "P2-03", t: R`Polymorphism: a «Thread» variable can hold a «MyThread» object, and calling «start()» runs **MyThread's** «run()». The object's real class decides which method runs.` },
-    { k: "chk", extra: true, src: "P2-04", q: R`«class Report extends Document» needs to run on its own thread. Can it «extends Thread»? What should it do?`, a: R`No, Java allows only one superclass and it already extends Document. It should «implements Runnable» and be passed to «new Thread(report)».` }
+    { dup: true, k: "chk", extra: true, src: "P2-04", q: R`«class Report extends Document» needs to run on its own thread. Can it «extends Thread»? What should it do?`, a: R`No, Java allows only one superclass and it already extends Document. It should «implements Runnable» and be passed to «new Thread(report)».` }
   ] },
 
 { id: "b-lambdas", wk: "W0", title: "Anonymous classes and lambdas",
@@ -49,7 +49,7 @@ LESSONS.push(
     { k: "idea", extra: true, src: "I1-05", t: R`Lambdas work only for a **functional interface**: an interface with exactly one abstract method. Runnable («run») and Callable («call») qualify, so both can be lambdas.` },
     { k: "java", extra: true, src: "N5-19", t: R`A lambda that returns a value becomes a Callable: «executor.submit(() -> 6 * 7)» returns a «Future<Integer>». A lambda body without a return value is treated as a Runnable.` },
     { k: "trap", lv: "lx", extra: true, src: "P2-06", t: R`Lambdas can only use local variables that are **effectively final** (never reassigned). That is why loops copy the counter first: «final int n = i; new Thread(() -> print(n)).start();».` },
-    { k: "chk", extra: true, src: "P2-05", q: R`Why does this not compile? «for (int i = 0; i < 3; i++) new Thread(() -> System.out.println(i)).start();»`, a: R`«i» changes on every loop step, so it is not effectively final. Copy it first: «int n = i;» and print «n» inside the lambda.` }
+    { dup: true, k: "chk", extra: true, src: "P2-05", q: R`Why does this not compile? «for (int i = 0; i < 3; i++) new Thread(() -> System.out.println(i)).start();»`, a: R`«i» changes on every loop step, so it is not effectively final. Copy it first: «int n = i;» and print «n» inside the lambda.` }
   ] },
 
 { id: "b-exceptions", wk: "W0", title: "Exceptions: try, catch, finally and throws",
@@ -80,7 +80,7 @@ LESSONS.push(
     { k: "java", extra: true, src: "Q2-14", t: R`Collections you will see: · «List» / «ArrayList»: ordered, index-based · «Queue» / «ArrayDeque» / «LinkedList»: add at the back, remove from the front · «Map» / «HashMap»: key → value. None of these are thread-safe on their own.` },
     { k: "java", extra: true, src: "N5-19", t: R`Collections hold objects, so primitives get wrapper classes: «int» → «Integer», «double» → «Double», «boolean» → «Boolean». Java converts automatically (autoboxing). «Callable<Integer>» returns an «Integer», not an «int».` },
     { k: "trap", extra: true, src: "P2-20", t: R`«==» compares **references** (same object?), «equals()» compares **values**. «Integer» −128…127 are cached, so «==» seems to work for small numbers and then fails for 128. The same caching is why locking on an Integer or String literal is dangerous.` },
-    { k: "chk", extra: true, src: "P2-20", q: R`«Integer a = 127, b = 127; Integer c = 128, d = 128;» What do «a == b» and «c == d» print?`, a: R`«true» then «false». 127 comes from the shared Integer cache (same object); 128 creates two different objects. Use «equals()» to compare values.` }
+    { dup: true, k: "chk", extra: true, src: "P2-20", q: R`«Integer a = 127, b = 127; Integer c = 128, d = 128;» What do «a == b» and «c == d» print?`, a: R`«true» then «false». 127 comes from the shared Integer cache (same object); 128 creates two different objects. Use «equals()» to compare values.` }
   ] },
 
 { id: "b-memory", wk: "W0", title: "Stack, heap and references",

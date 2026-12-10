@@ -169,6 +169,22 @@ svg .unused { fill: var(--muted) }
 .step .body code:not(.cblk) { display: inline-block; max-width: 100%; box-sizing: border-box; line-height: 1.45; margin: 1px 0 }
 .step .setup, .bm-card .setup { font-family: var(--f-script); font-size: 15.5px; line-height: 1.5; background: var(--sunk); border-left: 3px solid var(--line); border-radius: 6px; padding: 7px 10px; margin-bottom: 8px; color: var(--fg) }
 .step .setup > b:first-child, .bm-card .setup > b:first-child { display: block; font-family: var(--f-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px }
+/* Code example under a point (data-examples.js) */
+.step .codex { margin-top: 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--sunk) }
+.step .codex > summary { cursor: pointer; padding: 7px 11px; font-family: var(--f-display); font-weight: 600; font-size: 14px; color: var(--accent); list-style: none }
+.step .codex > summary::-webkit-details-marker { display: none }
+.step .codex > summary::before { content: "</> "; font-family: var(--f-mono); font-size: 12px }
+.step .codex[open] > summary { border-bottom: 1px dashed var(--line) }
+.step .codex pre { margin: 0; padding: 10px 12px; font: 13px/1.55 var(--f-mono); white-space: normal }
+.step .codex code { display: block; font: inherit; background: none; padding: 0; border: 0; color: var(--fg); white-space: normal }
+.step .codex .ln { display: block; padding-left: calc(var(--i) + 2ch); text-indent: calc(-1 * var(--i) - 2ch); white-space: pre-wrap; overflow-wrap: anywhere }
+.step .codex .ln.cc { margin-top: 4px }
+.step .codex .ck { color: var(--accent); font-weight: 600 }
+.step .codex .cs { color: #2f8f5b }
+.step .codex .ca { color: #b0701a }
+.step .codex .cc { color: var(--muted); font-style: italic }
+.step .codex[lang="si"] .cc { font-style: normal; font-family: var(--f-script), var(--f-mono) }
+html[data-theme="oled"] .step .codex .cs, html[data-theme="blue"] .step .codex .cs { color: #6fd39a }
 .step .xp { margin-top: 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--sunk) }
 .step .xp > summary { cursor: pointer; padding: 7px 11px; font-family: var(--f-display); font-weight: 600; font-size: 14px; color: var(--accent); list-style: none }
 .step .xp > summary::-webkit-details-marker { display: none }
@@ -975,6 +991,7 @@ dialog.gi[open]::backdrop { animation: gi-fade .3s ease }
 <script src="data-si-mcq.js"></script>
 <script src="data-figs.js"></script>
 <script src="data-explain.js"></script>
+<script src="data-examples.js"></script>
 <script src="i18n.js"></script>
 <script src="play.js"></script>
 <script src="app.js"></script>

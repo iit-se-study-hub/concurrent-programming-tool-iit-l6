@@ -67,6 +67,7 @@
     (L.anchors || []).forEach((a, k) => add(a, 5, -1, en("LESSONS." + li + ".anchors." + k, a)));
     add(L.cap, 2, -1, en("LESSONS." + li + ".cap", L.cap));
     L.pts.forEach((p, j) => {
+      if (p.dup) return;   /* a repeated point, not shown */
       const base = "LESSONS." + li + ".pts." + j + ".";
       if (p.t) add(p.t, 3, j, en(base + "t", p.t));
       if (p.q) add(p.q, 3, j, en(base + "q", p.q));
