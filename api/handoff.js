@@ -8,7 +8,7 @@
 const crypto = require("crypto");
 const usage = require("./_usage");
 
-const ALLOWED = [/^https:\/\/concurrentprogramming\.vercel\.app$/, /^https:\/\/cyber-security-(iit|study)\.vercel\.app$/, /^https:\/\/formal-methods\.vercel\.app$/,
+const ALLOWED = [/^https:\/\/concurrentprogramming\.vercel\.app$/, /^https:\/\/cyber-security-(iit|study)\.vercel\.app$/, /^https:\/\/kuppigame\.site$/, /^https:\/\/formal-methods\.vercel\.app$/,
   /^https:\/\/(cp-rehearsal|formal-methods|fm-rehearsal)[a-z0-9-]*\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const ABC = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";   /* no 0/O, 1/I/L: easy to type from the screen */
 const TTL = 600, MAX = 900_000;
