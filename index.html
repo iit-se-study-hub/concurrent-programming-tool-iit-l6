@@ -798,6 +798,7 @@ dialog.gi[open]::backdrop { animation: gi-fade .3s ease }
       <button id="m-recall" data-mode="recall" aria-pressed="false">Recall</button>
       <button id="m-drill" data-mode="drill" aria-pressed="false">Practice drill</button>
       <button id="m-ict" data-mode="ict" aria-pressed="false">ICT Prep</button>
+      <button id="m-cw" data-mode="cw" aria-pressed="false">CW</button>
       <button id="m-code" data-mode="code" aria-pressed="false">Code walkthroughs</button>
       <button id="m-play" data-mode="play" aria-pressed="false">Playground</button>
       <button id="m-exam" data-mode="exam" aria-pressed="false">Long questions</button>
@@ -955,6 +956,8 @@ dialog.gi[open]::backdrop { animation: gi-fade .3s ease }
     </div>
   </section>
 
+  <section class="view" id="v-cw" hidden data-dyn></section>
+
   <section class="view" id="v-words" hidden>
     <div class="words">
       <p class="note">Every technical word from the slides in everyday language, with how it looks in Java. Dotted words anywhere on this page show the same explanation when you hover over or tap them.</p>
@@ -994,6 +997,7 @@ dialog.gi[open]::backdrop { animation: gi-fade .3s ease }
 <script src="data-examples.js"></script>
 <script src="i18n.js"></script>
 <script src="play.js"></script>
+<script src="cw.js"></script>
 <script src="app.js"></script>
 <script src="mindmap.js"></script>
 <script src="search.js"></script>

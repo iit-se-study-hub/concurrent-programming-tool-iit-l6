@@ -667,7 +667,7 @@ $("go").onclick = toggleTimer;
 $("reset").onclick = () => { running = false; clearInterval(tick); elapsed = 0; store.set("elapsed", 0); paintGo(); paintClock(); };
 
 /* ── Modes ── */
-const VIEWS = ["learn", "map", "cheat", "drill", "code", "play", "game", "exam", "words", "marks"];
+const VIEWS = ["learn", "map", "cheat", "drill", "code", "play", "game", "exam", "words", "marks", "cw"];
 function setMode(m) {
   if (!["learn", "recall", "basics", "ict", ...VIEWS].includes(m)) m = "learn";
   const before = track;
@@ -688,6 +688,7 @@ function setMode(m) {
   if (m === "game") openGame();
   if (m === "exam") renderExam();
   if (m === "words") renderWords();
+  if (m === "cw" && window.REHEARSAL_CW) REHEARSAL_CW.render();
   if (m === "marks") renderMarks();
   if (m === "map" && window.REHEARSAL_MAP) REHEARSAL_MAP.render();
 }

@@ -1,0 +1,285 @@
+/* CW tab: the 2026/27 coursework (6SENG006W), explained for reading before you start coding.
+   Self-contained: its own data, styles and renderer. app.js calls REHEARSAL_CW.render() when the tab opens.
+   Pictures: img/cw/*.webp, drawn in code by tools/cwdiagrams.py. English only (no Sinhala yet). */
+(function () {
+  const DUE = new Date("2027-01-06T13:00:00+05:30");
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  /* tiny markdown: **bold**, `code`, line breaks kept by the caller */
+  const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  const fig = (name, title, cap) => `<figure class="cw-fig"><button type="button" class="figbtn" data-img="img/cw/${name}.webp" data-img-title="${esc(title)}" data-img-cap="${esc(cap)}" aria-label="Enlarge picture"><img src="img/cw/${name}.webp" alt="${esc(title)}" loading="lazy"></button><figcaption>${md(cap)}</figcaption></figure>`;
+  const list = (xs) => `<ul>${xs.map((x) => `<li>${md(x)}</li>`).join("")}</ul>`;
+  const code = (s) => `<pre class="cw-code">${esc(s.trim())}</pre>`;
+  const table = (head, rows) => `<div class="cw-tw"><table class="cw-t"><thead><tr>${head.map((h) => `<th>${md(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr class="${r.cls || ""}">${r.c.map((c) => `<td>${md(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const card = (h, body, tag) => `<section class="card cw-card">${tag ? `<span class="cw-tag ${tag[1]}">${esc(tag[0])}</span>` : ""}<h2>${h.raw || md(h)}</h2>${body}</section>`;
+  const tip = (s, kind) => `<p class="cw-tip ${kind || ""}">${md(s)}</p>`;
+
+  const SECTIONS = [
+    { id: "start", label: "Start here", html: () => {
+      const days = Math.ceil((DUE - Date.now()) / 864e5);
+      const left = days > 1 ? `${days} days left` : days === 1 ? "Due tomorrow" : days === 0 ? "Due today" : "Deadline passed";
+      return `<div class="cw-hero"><div><div class="eyebrow">6SENG006W Concurrent Programming · Coursework 2026/27</div>
+        <h1>Two concurrent Java programs + a 10-minute vodcast</h1>
+        <p>Worth <b>50%</b> of the module (qualifying mark 30%). Due <b>before 13:00 on 6 January 2027</b>, on Blackboard.</p></div>
+        <div class="cw-count"><b>${esc(left)}</b><span>6 Jan 2027, 13:00</span></div></div>` +
+      fig("cw-marks", "Where the 100 marks are", "Code is 60 marks (two scenarios of 30). The vodcast is 40, and without it your whole grade is capped at 40%.") +
+      card("What you hand in", list([
+        "**One ZIP** named with your surname, e.g. `howells_CW.zip`, holding **both projects** in a runnable state: the marker must not have to change anything to run them.",
+        "A full project structure from **NetBeans** or an IDE agreed with the module leader. A Maven project (what's in your `CW` folder) opens in NetBeans and IntelliJ alike.",
+        "The **vodcast**, uploaded separately on Blackboard: you on camera the whole time, running and explaining both programs, about 10 minutes, no script.",
+        "Then a **viva**: you answer questions about your own code. Not being able to explain it can cut your marks or fail the module."])) +
+      card("Late and missed deadlines", list([
+        "Up to 24 hours (one working day) late: **10 marks off**. A mark in the 40–49 range is capped at 40 instead.",
+        "Later than that: **zero**, unless a Mitigating Circumstances claim is accepted.",
+        "Ill or in a crisis: send an MC form with evidence to the FST Registry."])) +
+      card("How to work through it", `<ol class="cw-steps">
+        <li><b>Scenario 1, Task 1:</b> <code>BookingStats</code>. Small, and everything else reports into it.</li>
+        <li><b>Scenario 1, Task 2:</b> <code>NewBookingSystem</code>. Run it with 10,000 and then 250,000 patients.</li>
+        <li><b>Scenario 2:</b> orders arriving, station queues, chefs, then the shift manager last.</li>
+        <li><b>Prepare the vodcast:</b> for each mechanism know what it is, why you chose it, which hazard it prevents, and what you rejected.</li>
+        <li><b>Zip and test:</b> unzip on a clean folder, open it fresh, run both. Then record.</li></ol>`);
+    } },
+
+    { id: "s1", label: "Scenario 1 · Bookings", html: () =>
+      card("The story", `<p>Northbridge Regional Health Trust's patient portal books GP and hospital appointments. It started with one hospital and about 8,000 patients; after mergers it serves <b>60,000+ patients across 14 clinics and 3 hospitals</b>, heading for <b>250,000 by 2031</b>.</p>
+        <p>Every booking has to call three outside systems: the <b>patient records database</b>, the <b>clinic's scheduling system</b> and an <b>SMS/email confirmation service</b>. Each takes from a few hundred milliseconds to several seconds.</p>
+        <p>When winter flu jabs opened at 8:00 am, the old system collapsed: 25–40 minute waits, thousands of timeouts, patients unsure whether they were booked, slots left empty, phone lines jammed, a formal complaint and press coverage. The Board wants it fixed before the spring release.</p>`, ["30 marks", "blue"]) +
+      fig("cw-s1-clue", "CPU stayed under 15%", "The big clue: **CPU under 15%** means the threads were waiting on the three services, not computing. That makes the work I/O-bound, so the fix is to overlap the waiting, not to buy faster CPUs.") +
+      card("Task 1 · `BookingStats` (10 marks)", `<p>A <b>thread-safe</b> class that every booking thread reports into.</p>` + list([
+        "Track successful and failed bookings.",
+        "Use appropriate thread-safe data structures.",
+        "A method that displays: **total time taken**, **total patients processed**, **successful bookings**, **failed bookings**, **success rate %**."]) +
+        code(`
+public class BookingStats {
+    private final LongAdder success = new LongAdder();   // or AtomicInteger
+    private final LongAdder failed  = new LongAdder();
+    private final long start = System.nanoTime();
+
+    public void recordSuccess() { success.increment(); }
+    public void recordFailure() { failed.increment(); }
+
+    public void printSummary() { /* time, total, ok, failed, ok * 100.0 / total */ }
+}`) +
+        tip("**Why not a plain `int` with `count++`?** It is read-add-write: two threads can read 41, both write 42, and a booking disappears from the totals (a lost update). `volatile` doesn't fix it: it makes the value visible, not the `++` atomic.", "bad"), ["Task 1", "blue"]) +
+      card("Task 2 · `NewBookingSystem` (20 marks)", list([
+        "Handle **10,000 up to 250,000+** patients booking at the same time.",
+        "**Simulate** the delay of the three external services for each booking (e.g. `Thread.sleep` of a random 100 ms – 3 s).",
+        "Handle exceptions **per booking**: one failure must not affect the others.",
+        "**Wait for all** bookings to finish before the program ends.",
+        "Measure and report the **total execution time**.",
+        "Print each booking's result (success or failure message)."]) +
+        fig("cw-s1-flow", "Scenario 1: one run of NewBookingSystem", "Patients → executor → one task per booking (three simulated calls inside a try/catch) → thread-safe counters → wait for all → summary.") +
+        code(`
+try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) {   // Java 21
+    for (int i = 1; i <= patients; i++) {
+        int id = i;
+        ex.submit(() -> {
+            try {
+                callService("records", id);      // sleeps 100 ms – 3 s, sometimes throws
+                callService("scheduling", id);
+                callService("confirmation", id);
+                stats.recordSuccess();
+                System.out.println("Patient " + id + ": booked");
+            } catch (Exception e) {
+                stats.recordFailure();           // only this booking fails
+                System.out.println("Patient " + id + ": FAILED (" + e.getMessage() + ")");
+            }
+        });
+    }
+}   // close() waits until every submitted booking has finished
+stats.printSummary();`) +
+        tip("Make some bookings fail on purpose (e.g. 5% throw a \"service timeout\"), otherwise you can't show that failures are isolated and counted.") +
+        tip("Printing 250,000 lines is slow because every thread queues for `System.out`. Show all lines for the 10,000 run; for 250,000 it's fine to say why you print fewer (e.g. failures only) and still print the full summary."), ["Task 2", "blue"]) +
+      card("Choosing the mechanism (say this in the vodcast)", table(["Option", "What happens with 250,000 slow bookings", "Verdict"], [
+        { c: ["`new Thread()` per patient", "250,000 OS threads, each with its own stack (~1 MB): memory runs out or the OS refuses", "✗ doesn't scale"], cls: "no" },
+        { c: ["`newFixedThreadPool(100)`", "Safe, but only 100 bookings wait at once. At ~4.5 s each that is 2,500 rounds ≈ 3 hours", "✗ too slow"], cls: "no" },
+        { c: ["`newCachedThreadPool()`", "Makes a new platform thread whenever all are busy: same problem as a thread per patient", "✗ unbounded"], cls: "no" },
+        { c: ["`CompletableFuture` chain", "Good for composing the 3 calls, but needs an executor that can hold many waiting tasks anyway", "~ pair it with virtual threads"], cls: "" },
+        { c: ["**Virtual threads** (Java 21)", "A sleeping/waiting virtual thread unmounts from its carrier, so 250,000 cost little memory and the few carrier threads stay busy", "✓ fits I/O-bound work"], cls: "yes" }]) +
+        table(["Counter", "Safe?", "Why"], [
+          { c: ["`int` + `count++`", "✗", "read-modify-write race: lost updates"], cls: "no" },
+          { c: ["`volatile int`", "✗", "visible, but `++` still isn't atomic"], cls: "no" },
+          { c: ["`synchronized` method", "✓", "correct, but every thread queues for one lock (and in Java 21 it can pin a virtual thread)"], cls: "" },
+          { c: ["`AtomicInteger`", "✓", "lock-free compare-and-swap (CAS)"], cls: "yes" },
+          { c: ["`LongAdder`", "✓", "spreads counts over cells, summed at the end: best under heavy contention"], cls: "yes" }]) +
+        tip("Level 6 extra: in Java 21 a virtual thread that blocks **inside a `synchronized` block** stays pinned to its carrier thread. Keep the simulated sleeps outside any `synchronized` code (or use `ReentrantLock`)."), ["Justify", "pur"])
+    },
+
+    { id: "s2", label: "Scenario 2 · Kitchen", html: () =>
+      card("The story", `<p>The Late Plate, Northbridge Students' Union's 24/7 kitchen, is failing: 47 students walked out last Tuesday, average waits hit 40 minutes against a target of <b>95% of orders ready within 15 minutes</b>, and the app crashed twice in the evening rush.</p>
+        <p>The old system, a student project, handled orders <b>one at a time</b>. Chefs stood idle when no order matched their station while orders for other stations waited. The catering contract is reviewed in three months, and you are the union's developer.</p>`
+        + list(["**Specialised chefs:** Pizza, Burger and Noodle, working at the same time.",
+          "**Shifts:** 3 chefs work 12 hours, then the next 3 take the following 12 hours.",
+          "**Orders arrive continuously and randomly**, day and night.",
+          "**Matching:** a chef only cooks orders for their own station."]), ["30 marks", "green"]) +
+      fig("cw-s2-kitchen", "Scenario 2: the Late Plate Kitchen as threads", "A producer thread adds random orders to one **BlockingQueue per station**; each chef only takes from its own station's queue; a scheduled shift manager swaps day and night chefs.") +
+      card("Continuous order arrivals (10 marks)", list([
+        "Orders arrive **randomly**, day and night: a producer thread loops `sleep(random)` → make an order → `put` it in its station's queue.",
+        "Arrivals keep coming **while chefs are cooking**: producer and chefs are separate threads joined only by the queues.",
+        "Each order names its station (Pizza, Burger, Noodle): an `enum Station` and an `Order` record with id, station and the time it arrived."]) +
+        code(`
+record Order(int id, Station station, long arrivedAt) {}
+enum Station { PIZZA, BURGER, NOODLE }
+
+Map<Station, BlockingQueue<Order>> queues = new EnumMap<>(Station.class);
+for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`), ["Part 1", "green"]) +
+      card("Automated simulated shift management (10 marks)", list([
+        "Day shift: 3 chefs for 12 hours. Night shift: 3 different chefs for 12 hours. **Rotation is automatic**.",
+        "**Simulate time** so the demo shows several handovers: e.g. 1 simulated hour = 1 real second.",
+        "**Smooth handover, no lost orders:** orders live in the queues, not inside chef threads, so a new shift picks up exactly where the last one stopped."]) +
+        fig("cw-s2-shift", "Shift handover without losing orders", "Signal stop → each chef finishes the order in its hands → unstarted orders stay queued → the next shift starts taking from the same queues.") +
+        tip("Trap: a chef blocked in `take()` never sees a `volatile boolean onShift = false`. Either **interrupt** it (and finish/requeue carefully), or use `poll(500, MILLISECONDS)` in a loop so it checks the flag between waits.", "bad") +
+        tip("A `ScheduledExecutorService` with `scheduleAtFixedRate(this::rotate, 12, 12, SECONDS)` is cleaner than a thread that sleeps in a loop, and it's easy to justify."), ["Part 2", "green"]) +
+      card("Concurrent processing (10 marks)", list([
+        "**Multiple chefs cook simultaneously**: one thread per chef on shift.",
+        "**Each chef cooks only its own station**: it only ever reads its own station's queue, so it can never pick up the wrong order.",
+        "**Thread-safe queue management** and **no data corruption**: `LinkedBlockingQueue` locks internally; shared counters (orders served, served within 15 min) are atomic."]) +
+        table(["Design for the order queue", "Problem", "Verdict"], [
+          { c: ["One shared `ArrayList`", "not thread-safe: lost or duplicated orders, `ConcurrentModificationException`", "✗ corrupts"], cls: "no" },
+          { c: ["One shared queue, chefs pick their own", "a chef takes a wrong-station order, puts it back, takes it again: busy work and starvation", "✗ the old bug"], cls: "no" },
+          { c: ["Own buffer + `synchronized` / `wait` / `notifyAll`", "correct if done perfectly, but easy to miss a signal or use `if` instead of `while`", "~ more risk"], cls: "" },
+          { c: ["**`BlockingQueue` per station**", "`take()` waits without spinning, `put()` wakes the chef, FIFO keeps it fair", "✓ simple and safe"], cls: "yes" }]) +
+        tip("Show the target too: record when each order arrived and was finished, then print what % were ready within 15 simulated minutes. That speaks directly to the union's 95% goal."), ["Part 3", "green"])
+    },
+
+    { id: "vod", label: "Vodcast · 40", html: () =>
+      fig("cw-vodcast", "A 10-minute vodcast plan", "Run each program with clear output (10 marks), then explain and justify the concurrency in your own words (30 marks).") +
+      card("The rules that cost all 40 marks", list([
+        "Your **face must be on screen the whole time**.",
+        "**No reading a script.** Talk through the code you know.",
+        "About **10 minutes**.",
+        "No vodcast at all → your **whole grade is capped at 40%**.",
+        "Surface-level talk (\"here is a thread, it runs concurrently with other threads, booking appointments\") loses vodcast marks **and** can trim your code marks even if it works."]), ["Rules", "red"]) +
+      card("What \"technical enough\" sounds like", `<p>For every mechanism, cover the five points from the picture: <b>what</b> it is, <b>why</b> here, the <b>safety</b> property it gives, the <b>liveness</b> property it keeps, and what you chose it <b>instead of</b>.</p>` +
+        tip("Weak: \"I used an AtomicInteger so it's thread-safe.\"", "bad") +
+        tip("Strong: \"Thousands of booking threads update the success count at once. With `count++` two threads can read the same value and one update is lost. `incrementAndGet` does a compare-and-swap in a loop, so every increment lands without a lock and no thread ever blocks — I picked it over a `synchronized` method because that would make all 250,000 threads queue for one monitor.\"", "good"), ["Depth", "pur"]) +
+      card("Viva-style questions to practise out loud", `<ol class="cw-steps">` + [
+        "Why virtual threads and not a fixed thread pool? Put a rough number on the difference.",
+        "What exactly goes wrong with `count++` from many threads? Why doesn't `volatile` fix it?",
+        "How does your program know every booking has finished before printing the summary?",
+        "What happens to the other bookings when one throws an exception?",
+        "Why one queue per station instead of one shared queue?",
+        "What does a chef thread do when its queue is empty? Is that busy-waiting?",
+        "Walk through a shift change. Where is an order that was waiting at that moment?",
+        "Can your kitchen deadlock? Can a station starve? Why not?",
+        "Which shared state exists in each program, and what protects each piece?"].map((q) => `<li>${md(q)}</li>`).join("") + `</ol>`, ["Viva", "pur"])
+    },
+
+    { id: "check", label: "Checklist", html: () => {
+      const items = [
+        ["s1", "BookingStats counts successes and failures with atomic/thread-safe types"],
+        ["s1", "Summary shows total time, total patients, successes, failures and success rate %"],
+        ["s1", "Each booking simulates 3 service calls with random delays"],
+        ["s1", "Some bookings fail on purpose, and one failure doesn't affect others"],
+        ["s1", "Program waits for all bookings before printing the summary"],
+        ["s1", "Ran with 10,000 and with 250,000 patients; times noted for the vodcast"],
+        ["s2", "Producer adds random orders continuously while chefs cook"],
+        ["s2", "Each order has a station; one queue per station"],
+        ["s2", "Three chefs cook at the same time, each only its own station"],
+        ["s2", "Shift manager rotates day/night automatically (simulated 12 h)"],
+        ["s2", "Handover loses no orders and never has both shifts cooking"],
+        ["s2", "Output makes arrivals, cooking and shift changes easy to see"],
+        ["sub", "Both projects run as-is after unzipping (no edits needed)"],
+        ["sub", "ZIP named surname_CW.zip, without target/ build folders"],
+        ["sub", "Vodcast recorded: face visible throughout, no script, about 10 minutes"],
+        ["sub", "Vodcast uploaded separately on Blackboard before 13:00, 6 Jan 2027"]];
+      const done = new Set(JSON.parse(localStorage.getItem("cw:check") || "[]"));
+      const group = (g, h) => `<h3>${h}</h3>` + items.map((x, i) => x[0] !== g ? "" : `<label class="cw-chk"><input type="checkbox" data-cw-chk="${i}"${done.has(i) ? " checked" : ""}><span>${md(x[1])}</span></label>`).join("");
+      return card({ raw: `Before you submit <span class="cw-prog" id="cw-prog">${done.size} / ${items.length}</span>` },
+        group("s1", "Scenario 1") + group("s2", "Scenario 2") + group("sub", "Submission") + `<p class="note">Ticks are saved on this device only.</p>`);
+    } },
+
+    { id: "quiz", label: "Quick quiz", html: () => card("Check you've got the idea", `<div id="cw-quiz">${QUIZ.map((q, i) =>
+      `<div class="cw-q" data-q="${i}"><p><b>${i + 1}.</b> ${md(q.q)}</p>${q.o.map((o, j) => `<button type="button" class="cw-opt" data-o="${j}"><b>${"ABCD"[j]}</b> ${md(o)}</button>`).join("")}<p class="cw-why" hidden>${md(q.why)}</p></div>`).join("")}</div>`) }
+  ];
+
+  /* Options kept to similar length; the right letter varies. */
+  const QUIZ = [
+    { q: "The review found CPU usage stayed **below 15%** during the crash. What does that tell you?", a: 1,
+      o: ["The servers need faster CPUs to cope with peak load", "Threads were mostly waiting on the external services", "The booking code had an infinite loop somewhere in it", "Too many threads were competing for the processor"],
+      why: "Low CPU while requests queue for minutes means the work is I/O-bound: time is spent waiting for records, scheduling and SMS replies. Overlap the waiting." },
+    { q: "Why is `volatile int count` with `count++` **not** safe for counting bookings?", a: 2,
+      o: ["volatile stops other threads from ever seeing the value", "volatile makes every write far too slow for 250,000 threads", "count++ is read, add, write: two threads can lose an update", "volatile only works inside a synchronized method or block"],
+      why: "volatile gives visibility, not atomicity. Use AtomicInteger, LongAdder or a lock." },
+    { q: "For 250,000 bookings that each spend seconds waiting, which executor fits best?", a: 3,
+      o: ["Executors.newFixedThreadPool(4), one per CPU core", "Executors.newCachedThreadPool(), new threads as needed", "Executors.newSingleThreadExecutor(), to keep it simple", "Executors.newVirtualThreadPerTaskExecutor() in Java 21"],
+      why: "Virtual threads unmount while sleeping or waiting, so hundreds of thousands are cheap. A cached pool creates platform threads without limit; a small fixed pool caps how many can wait at once." },
+    { q: "How does try-with-resources on the executor help in Task 2?", a: 0,
+      o: ["close() waits for every submitted booking to finish", "It retries any booking that threw an exception", "It makes the counters in BookingStats thread-safe", "It limits how many bookings may run at one time"],
+      why: "ExecutorService.close() (Java 19+) shuts down and waits for all tasks, so the summary prints only after every booking is done." },
+    { q: "In the kitchen, why give **each station its own** BlockingQueue?", a: 1,
+      o: ["It makes orders cook faster because queues are smaller", "A chef only ever sees orders it is allowed to cook", "BlockingQueue cannot hold orders of different types", "It removes the need for any producer thread at all"],
+      why: "With one shared queue, chefs would take and put back wrong-station orders (the old idle-chef bug). Per-station queues make matching automatic, and take() waits without spinning." },
+    { q: "During a shift change, where must an order that **nobody has started** be?", a: 3,
+      o: ["Inside the day chef thread until that thread ends", "In a list the shift manager copies to the night chefs", "Thrown away, because the customer can order again", "Still in its station's queue for the night chef to take"],
+      why: "Orders live in the shared queues, not in chef threads, so the next shift simply carries on. Only the order a chef is holding needs finishing first." }
+  ];
+
+  const CSS = `
+  .cw { max-width: 920px; margin: 0 auto }
+  .cw-nav { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; position: sticky; top: 0; z-index: 5; padding: 8px 0; background: var(--bg) }
+  .cw-nav button { font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer }
+  .cw-nav button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff }
+  .cw-card { margin: 0 0 16px; position: relative }
+  .cw-card h2 { margin-top: 0 }
+  .cw-card h3 { font-size: 16px; margin: 18px 0 6px }
+  .cw-card p, .cw-card li { line-height: 1.6 }
+  .cw-card code, .cw-hero code { font-family: var(--f-mono); font-size: .92em; background: var(--sunk); padding: 1px 5px; border-radius: 5px }
+  .cw-tag { display: inline-block; margin: 0 0 4px; font: 700 11.5px/1.7 var(--f-mono); padding: 1px 10px; border-radius: 999px; border: 1px solid currentColor }
+  .cw-tag.blue { color: #2F6FD6 } .cw-tag.green { color: #1E8E3E } .cw-tag.pur { color: var(--accent) } .cw-tag.red { color: var(--over) }
+  .cw-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; margin-bottom: 14px }
+  .cw-hero h1 { margin: 4px 0 6px; font-size: clamp(22px, 3vw, 30px); line-height: 1.25 }
+  .cw-hero p { margin: 0; color: var(--muted) }
+  .cw-count { text-align: center; padding: 12px 18px; border-radius: 14px; background: var(--accent-soft); border: 1px solid var(--accent); color: var(--accent) }
+  .cw-count b { display: block; font-size: 22px } .cw-count span { font-size: 12.5px; font-family: var(--f-mono) }
+  .cw-fig { margin: 0 0 16px }
+  .cw-fig .figbtn { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; cursor: zoom-in }
+  .cw-fig img { display: block; width: 100%; height: auto }
+  .cw-fig figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.5 }
+  .cw-code { background: #1e1e2a; color: #e8e8f0; font: 13.5px/1.55 var(--f-mono); padding: 14px 16px; border-radius: 12px; overflow-x: auto; margin: 12px 0 }
+  .cw-tip { padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); border-left: 4px solid var(--accent); margin: 12px 0 0 }
+  .cw-tip.bad { background: var(--warn-soft); border-left-color: var(--over) }
+  .cw-tip.good { background: var(--good-soft); border-left-color: var(--good) }
+  .cw-tw { overflow-x: auto; margin: 12px 0 }
+  .cw-t { border-collapse: collapse; width: 100%; font-size: 14.5px }
+  .cw-t th, .cw-t td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top }
+  .cw-t th { font-size: 13px; color: var(--muted) }
+  .cw-t tr.yes td:last-child { color: var(--good); font-weight: 700 } .cw-t tr.no td:last-child { color: var(--over); font-weight: 700 }
+  .cw-steps { padding-left: 22px } .cw-steps li { margin: 6px 0 }
+  .cw-chk { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; cursor: pointer }
+  .cw-chk input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--accent); flex: none }
+  .cw-chk input:checked + span { color: var(--muted); text-decoration: line-through }
+  .cw-prog { font: 700 14px var(--f-mono); color: var(--accent); margin-left: 8px }
+  .cw-q { padding: 12px 0; border-bottom: 1px solid var(--line) } .cw-q:last-child { border-bottom: 0 }
+  .cw-q > p:first-child { margin-top: 0 }
+  .cw-opt { display: block; width: 100%; text-align: left; font: inherit; font-size: 15px; padding: 9px 12px; margin: 6px 0; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer }
+  .cw-opt b { font-family: var(--f-mono); margin-right: 6px; color: var(--accent) }
+  .cw-opt.right { background: var(--good-soft); border-color: var(--good) } .cw-opt.wrong { background: var(--warn-soft); border-color: var(--over) }
+  .cw-why { padding: 8px 12px; border-radius: 10px; background: var(--sunk); font-size: 14.5px; line-height: 1.55 }
+  @media (max-width: 640px) { .cw-hero { grid-template-columns: 1fr } }`;
+
+  let cur = localStorage.getItem("cw:sec") || "start";
+  function render() {
+    const v = document.getElementById("v-cw"); if (!v) return;
+    if (!document.getElementById("cw-css")) { const s = document.createElement("style"); s.id = "cw-css"; s.textContent = CSS; document.head.appendChild(s); }
+    const sec = SECTIONS.find((s) => s.id === cur) || SECTIONS[0];
+    v.innerHTML = `<div class="cw"><nav class="cw-nav" aria-label="Coursework sections">${SECTIONS.map((s) => `<button type="button" data-cw-sec="${s.id}" aria-pressed="${s === sec}">${esc(s.label)}</button>`).join("")}</nav><div id="cw-body">${sec.html()}</div></div>`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cw-sec]");
+    if (b) { cur = b.dataset.cwSec; localStorage.setItem("cw:sec", cur); render(); document.getElementById("v-cw").scrollIntoView({ block: "start" }); return; }
+    const o = e.target.closest(".cw-opt");
+    if (o) {
+      const box = o.closest(".cw-q"), q = QUIZ[+box.dataset.q], j = +o.dataset.o;
+      o.classList.add(j === q.a ? "right" : "wrong");
+      if (j === q.a) { box.querySelector(".cw-why").hidden = false; box.querySelectorAll(".cw-opt").forEach((x) => x.disabled = true); }
+    }
+  });
+  document.addEventListener("change", (e) => {
+    const c = e.target.closest("[data-cw-chk]"); if (!c) return;
+    const done = new Set(JSON.parse(localStorage.getItem("cw:check") || "[]")), i = +c.dataset.cwChk;
+    c.checked ? done.add(i) : done.delete(i);
+    localStorage.setItem("cw:check", JSON.stringify([...done]));
+    const p = document.getElementById("cw-prog"); if (p) p.textContent = `${done.size} / ${document.querySelectorAll("[data-cw-chk]").length}`;
+  });
+  window.REHEARSAL_CW = { render };
+})();
