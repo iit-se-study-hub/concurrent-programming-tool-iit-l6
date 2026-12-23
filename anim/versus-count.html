@@ -21,7 +21,9 @@ function start(draw){
   const E=Q.has("embed"),fit=()=>{const s=E?innerWidth/W:Math.min(innerWidth/W,innerHeight/H);document.getElementById("stage").style.transform=`translate(-50%,-50%) scale(${s})${E?" translateY(30px)":""}`};addEventListener("resize",fit);fit();
   let run=!Q.has("t")&&(E||!matchMedia("(prefers-reduced-motion: reduce)").matches),at=Q.has("t")?+Q.get("t"):(run?0:LEN),last=null;
   const f=(n)=>{if(run){if(last!=null)at=(at+Math.min(.1,(n-last)/1000))%(LEN+HOLD);seek(at)}last=n;requestAnimationFrame(f)};
-  cv.addEventListener("click",()=>{run=!run});
+  let user=false;cv.addEventListener("click",()=>{run=!run;user=!run});
+  /* the CW tab calls this as the clip scrolls in and out of view; a clip the reader paused stays paused */
+  window.cwPlay=(on)=>{if(!on)run=false;else if(!user)run=true};
   Promise.race([Promise.all([document.fonts.load(`700 40px "Bricolage Grotesque"`),document.fonts.load(`700 40px "JetBrains Mono"`)]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(()=>{seek(at);window.ready=1;requestAnimationFrame(f)});
 }
 

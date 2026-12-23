@@ -501,6 +501,16 @@ function renderTopic() {
   $("s-qa").innerHTML = qs.length ? qs.map((q) => `<details class="qa" data-say><summary><span>${mdl(q.q, true)}</span>${ttsBtn("Read the question (and the answer when open)")}</summary><div class="qa-a">${mdl(q.a)}<div class="qa-src">${srcBtn(q.src, tr("Question: ") + refLabel(q.src))}${q.see && q.see !== q.src ? srcBtn(q.see, tr("Theory: ") + refLabel(q.see)) : ""}</div>${q.own ? `<span class="own">${tr("Answer worked out here, not printed on the sheet")}</span>` : ""}</div></details>`).join("") : `<p class="note">${tr('No practice questions for this topic yet. Use the "Check yourself" points.')}</p>`;
   renderSteps(); paintStrip();
 }
+/* One lesson point as a card. Used by the Lessons tab and by the CW tab's popup (REHEARSAL_POINT). */
+function pointHtml(L, p, i, cur) {
+  const cls = ["step", p.k, cur].join(" ");
+  /* setup = the scenario a tutorial/program block depends on; why = one line on why the point matters. Both optional. */
+  const setup = p.setup ? `<div class="setup"><b>${tr("The situation")}</b>${mdl(p.setup)}</div>` : "";
+  const why = p.why ? `<div class="why"><b>${tr("Why it matters")}</b>${md(autolink(p.why))}</div>` : "";
+  const body = setup + (p.k === "chk" ? `<div>${mdl(p.q)}</div><div class="ans" hidden>${mdl(p.a)}${codeExample(L, p)}</div><button class="btn sm reveal" style="margin-top:8px">${tr("Show answer")}</button>` : mdl(p.t)) + why;
+  return `<article class="${cls}" data-i="${i}" data-say><div class="sh"><span class="chip layer">${tr(LAYER[p.k])}</span>${p.extra ? `<span class="extra" title="${tr("My own explanation or trick. Not printed on the slide, but the linked page backs the idea.")}">${tr("extra")}</span>` : ""}<span class="srcwrap">${srcBtns(p.src)}</span>${ttsBtn()}${bmBtn(L, L.pts.indexOf(p))}</div><div class="body">${body}${p.k === "chk" ? "" : codeExample(L, p)}${explainBox(L, p)}${ptFigure(p.fig, L.title)}</div></article>`;
+}
+window.REHEARSAL_POINT = (id, j) => { const L = LESSONS.find((x) => x.id === id), p = L && L.pts[j]; return p ? pointHtml(L, p, j, "cur") : ""; };
 function renderSteps() {
   const L = TL[ti], P = points(L);
   pi = Math.max(0, Math.min(pi, P.length - 1));
@@ -508,14 +518,7 @@ function renderSteps() {
   const recall = mode === "recall";
   $("recall-note").hidden = !recall;
   $("s-budget").textContent = tr("point {0} of {1}", pi + 1, P.length);
-  $("s-steps").innerHTML = P.map((p, i) => {
-    const cls = ["step", p.k, i === pi ? "cur" : i < pi ? "past" : "future", recall && i >= pi ? "hidden" : ""].join(" ");
-    /* setup = the scenario a tutorial/program block depends on; why = one line on why the point matters. Both optional. */
-    const setup = p.setup ? `<div class="setup"><b>${tr("The situation")}</b>${mdl(p.setup)}</div>` : "";
-    const why = p.why ? `<div class="why"><b>${tr("Why it matters")}</b>${md(autolink(p.why))}</div>` : "";
-    const body = setup + (p.k === "chk" ? `<div>${mdl(p.q)}</div><div class="ans" hidden>${mdl(p.a)}${codeExample(L, p)}</div><button class="btn sm reveal" style="margin-top:8px">${tr("Show answer")}</button>` : mdl(p.t)) + why;
-    return `<article class="${cls}" data-i="${i}" data-say><div class="sh"><span class="chip layer">${tr(LAYER[p.k])}</span>${p.extra ? `<span class="extra" title="${tr("My own explanation or trick. Not printed on the slide, but the linked page backs the idea.")}">${tr("extra")}</span>` : ""}<span class="srcwrap">${srcBtns(p.src)}</span>${ttsBtn()}${bmBtn(L, L.pts.indexOf(p))}</div><div class="body">${body}${p.k === "chk" ? "" : codeExample(L, p)}${explainBox(L, p)}${ptFigure(p.fig, L.title)}</div></article>`;
-  }).join("");
+  $("s-steps").innerHTML = P.map((p, i) => pointHtml(L, p, i, [i === pi ? "cur" : i < pi ? "past" : "future", recall && i >= pi ? "hidden" : ""].join(" "))).join("");
   $("s-steps").querySelectorAll(".step").forEach((el) => el.addEventListener("click", (e) => {
     if (e.target.closest(".reveal")) { const a = el.querySelector(".ans"); a.hidden = !a.hidden; e.target.textContent = tr(a.hidden ? "Show answer" : "Hide answer"); return; }
     if (e.target.closest("button, .term, .xp, .codex")) return;

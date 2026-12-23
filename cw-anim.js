@@ -15,7 +15,7 @@
   function thread(t, name, ks, r = 34) {
     const { X, Y, s } = at(t, ks); if (s === "hide" || t < ks[0][0]) return;
     const [a, b] = ST[s === "cook" ? "run" : s], sleep = s === "wait", y = Y + (s === "run" || s === "cook" ? -Math.abs(Math.sin(t * 5 + X)) * 5 : 0);
-    x.save(); if (s === "done") x.globalAlpha = .75;
+    x.save(); if (s === "done") x.globalAlpha *= .75;
     x.fillStyle = "rgba(40,30,90,.13)"; x.beginPath(); x.ellipse(X, Y + r + 3, r * .8, r * .17, 0, 0, 7); x.fill();
     const g = x.createRadialGradient(X - r * .35, y - r * .4, r * .1, X, y, r); g.addColorStop(0, "#fff"); g.addColorStop(.3, a); g.addColorStop(1, b);
     x.fillStyle = g; x.beginPath(); x.arc(X, y, r, 0, 7); x.fill();
@@ -36,6 +36,8 @@
   const bar = (X, Y, k, c = "#1E8E3E") => { if (k <= 0 || k >= 1) return; R(X - 36, Y - 6, 72, 12, 6, "#e6e6f0"); R(X - 36, Y - 6, 72 * k, 12, 6, c); };
   const zone = (X, Y, w, h, name, c = MUT, f = "#FAFAFE") => { R(X, Y, w, h, 16, f, LINE, 2); T(name, X + w / 2, Y + 25, 22, c); };
 
+  /* shared with cw-anim2.js */
+  const fade = (a, fn) => { if (a <= 0) return; x.save(); x.globalAlpha *= Math.min(1, a); fn(); x.restore(); };
   const A = {};
   /* ---------- Scenario 1 ---------- */
   A.main = { title: "The main thread", dur: 23, poster: 10, code: `try (var ex = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -247,26 +249,39 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   /* ---------- player ---------- */
   const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
   const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
-  const html = (id) => { const a = A[id]; return `<figure class="cwa" id="cwa-${id}" data-cwa="${id}"><div class="cwa-h"><b>${esc(a.title)}</b><span class="cwa-key"><i style="background:#1E8E3E"></i>running <i style="background:#d9730d"></i>ready <i style="background:#7b72a8"></i>waiting</span></div>
+  const html = (id, pop) => { const a = A[id]; if (!a) { console.warn("CW: no clip", id); return ""; } return `<figure class="cwa" id="cwa-${pop ? "pop-" : ""}${id}" data-cwa="${id}"><div class="cwa-h"><b>${esc(a.title)}</b>${a.key === false ? "" : `<span class="cwa-key"><i style="background:#1E8E3E"></i>running <i style="background:#d9730d"></i>ready <i style="background:#7b72a8"></i>waiting</span>`}</div>
     <div class="cwa-s"><canvas role="img" aria-label="Animation: ${esc(a.title)}. The steps are described in the text below it."></canvas><button type="button" class="cwa-big" aria-label="Play: ${esc(a.title)}"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M7 4l14 8-14 8z" fill="currentColor"/></svg></button></div>
     <div class="cwa-c"><button type="button" data-a="prev" aria-label="Previous step">‹</button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step">›</button><input type="range" min="0" max="${a.dur}" step="0.05" value="0" aria-label="Position in the animation"><button type="button" data-a="slow" aria-pressed="false">Slow</button></div>
-    <p class="cwa-t"></p><pre class="cwa-code">${a.code.split("\n").map((l) => `<span>${esc(l) || " "}</span>`).join("")}</pre></figure>`; };
+    <p class="cwa-t"></p>${a.code ? `<pre class="cwa-code">${a.code.split("\n").map((l) => `<span>${esc(l) || " "}</span>`).join("")}</pre>` : ""}</figure>`; };
+  /* Auto play and pause: watch(el, set) calls set(true) when el comes into view and set(false) when it leaves
+     (or while a popup covers the page). It never fires for readers who ask for reduced motion. */
+  const seen = new Set(); let held = false;
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const push = (o) => { const on = o.vis && (!held || !!o.el.closest(".cw-pop")); if (on !== o.on) { o.on = on; o.set(on); } };
+  const io = new IntersectionObserver((es) => es.forEach((e) => { const o = e.target._see; if (!o) return; if (!o.el.isConnected) { io.unobserve(o.el); seen.delete(o); return; } if (e.intersectionRatio >= .6) o.vis = true; else if (e.intersectionRatio < .3) o.vis = false; push(o); }), { threshold: [0, .3, .6] });
+  const watch = (el, set) => { if (still()) return; const o = el._see = { el, set, vis: false, on: false }; seen.add(o); io.observe(el); };
+  const hold = (h) => { held = h; seen.forEach((o) => { if (!o.el.isConnected) { io.unobserve(o.el); seen.delete(o); o.set(false); } else push(o); }); };
+  /* time a reader needs for each step's caption, so a step never ends before it can be read */
+  const readT = (s) => .8 + s.replace(/[*`]/g, "").split(/\s+/).length / 3;
   function setup(el) {
     if (el.dataset.on) return; el.dataset.on = 1;
     const a = A[el.dataset.cwa], cv = el.querySelector("canvas"), c = cv.getContext("2d"), rng = el.querySelector("input"), txt = el.querySelector(".cwa-t"), ls = [...el.querySelectorAll(".cwa-code span")], $ = (n) => el.querySelector(`[data-a=${n}]`), big = el.querySelector(".cwa-big");
-    let t = a.poster, run = false, stop = null, slow = false, last = 0, shown = -1, fresh = true;
+    let t = a.poster, run = false, stop = null, slow = false, last = 0, shown = -1, fresh = true, user = false, spent = 0, was = -1;   /* user = the reader paused or moved it, so don't auto play */
+    const reads = a.steps.map((s, i) => { const to = a.steps[i + 1] ? a.steps[i + 1][0] : a.dur; return { to, need: readT(s[2]), rate: Math.max(.5, Math.min(1, (to - s[0]) / readT(s[2]))) }; });
     cv.width = W * 2; cv.height = H * 2;
     const cur = () => { let i = 0; a.steps.forEach((s, j) => { if (t >= s[0]) i = j; }); return i; };
     const paint = () => { x = c; c.setTransform(2, 0, 0, 2, 0, 0); c.globalAlpha = 1; c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); a.draw(t); rng.value = t; const i = cur(); if (i !== shown) { shown = i; txt.innerHTML = `<b class="cwa-n">${i + 1}/${a.steps.length}</b> ${md(a.steps[i][2])}`; ls.forEach((l, j) => l.classList.toggle("on", a.steps[i][1].includes(j + 1))); } };
     const ui = () => { $("play").textContent = run ? "Pause" : t >= a.dur ? "Replay" : "Play"; big.hidden = run || !fresh; };
-    const loop = (n) => { if (!run || !cv.isConnected) { run = false; return; } t = Math.min(a.dur, t + Math.min(.1, (n - last) / 1000) * (slow ? .5 : 1)); last = n; const end = stop ?? a.dur; if (t >= end) { t = end === a.dur ? end : end - .01; run = false; stop = null; } paint(); ui(); if (run) requestAnimationFrame(loop); };
+    const loop = (n) => { if (!run || !cv.isConnected) { run = false; return; } const dt = Math.min(.1, (n - last) / 1000) * (slow ? .5 : 1), i = cur(), rd = reads[i]; last = n; if (i !== was) { was = i; spent = 0; } spent += dt;
+      if (stop === null && spent < rd.need && t + dt * rd.rate >= rd.to) t = Math.max(t, rd.to - .02); else t = Math.min(a.dur, t + dt * (stop === null ? rd.rate : 1)); const end = stop ?? a.dur; if (t >= end) { t = end === a.dur ? end : end - .01; run = false; stop = null; } paint(); ui(); if (run) requestAnimationFrame(loop); };
     const play = (to = null) => { if (fresh || t >= a.dur) t = fresh && to !== null ? t : 0; fresh = false; stop = to; if (!run) { run = true; last = performance.now(); requestAnimationFrame(loop); } ui(); };
-    const toggle = () => { if (run) { run = false; ui(); } else play(); };
-    const jump = (d) => { const i = fresh ? (d > 0 ? 0 : 0) : Math.max(0, Math.min(a.steps.length - 1, cur() + d)); fresh = false; t = a.steps[i][0]; paint(); play(i + 1 < a.steps.length ? a.steps[i + 1][0] : a.dur); };
-    el._cwa = { seek: (v) => { t = v; run = false; fresh = false; paint(); ui(); } };
+    const toggle = () => { if (run) { run = false; stop = null; user = true; ui(); } else { user = false; play(); } };
+    watch(cv, (on) => { if (on) { if (!run && (!user || stop !== null)) play(stop); } else if (run) { run = false; ui(); } });
+    const jump = (d) => { const i = fresh ? (d > 0 ? 0 : 0) : Math.max(0, Math.min(a.steps.length - 1, cur() + d)); fresh = false; user = true; t = a.steps[i][0]; paint(); play(i + 1 < a.steps.length ? a.steps[i + 1][0] : a.dur); };
+    el._cwa = { seek: (v) => { user = true; t = v; run = false; fresh = false; paint(); ui(); } };
     $("play").onclick = toggle; big.onclick = toggle; cv.onclick = toggle; $("next").onclick = () => jump(1); $("prev").onclick = () => jump(-1);
     $("slow").onclick = () => { slow = !slow; $("slow").setAttribute("aria-pressed", slow); };
-    rng.oninput = () => { run = false; stop = null; fresh = false; t = +rng.value; paint(); ui(); };
+    rng.oninput = () => { user = true; run = false; stop = null; fresh = false; t = +rng.value; paint(); ui(); };
     paint(); txt.innerHTML = "Press play, or use › to go one step at a time."; shown = -1; ls.forEach((l) => l.classList.remove("on")); rng.value = 0; ui();
     document.fonts && document.fonts.ready.then(() => { if (fresh && cv.isConnected) { x = c; c.setTransform(2, 0, 0, 2, 0, 0); c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); a.draw(t); } });
   }
@@ -287,6 +302,7 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   .cwa-jump { font: inherit; font-weight: 700; text-align: left; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px }
   @media (max-width: 640px) { .cw-card .cwa { margin-inline: -20px; scroll-margin-top: 145px } .cwa-c { flex-wrap: wrap } .cwa-c input { order: 5; flex: 1 0 100% } .cwa-c [data-a=slow] { margin-left: auto } .cwa-code { font-size: 12px } .cwa-list li { grid-template-columns: 1fr; gap: 2px } }`;
   function mount(root) { if (!document.getElementById("cwa-css")) { const s = document.createElement("style"); s.id = "cwa-css"; s.textContent = CSS; document.head.appendChild(s); } root.querySelectorAll("[data-cwa]").forEach(setup); }
-  document.addEventListener("click", (e) => { const j = e.target.closest("[data-cwa-jump]"); if (j) { const el = document.getElementById("cwa-" + j.dataset.cwaJump); if (el) { el.scrollIntoView({ block: "start" }); el.querySelector("[data-a=play]").focus({ preventScroll: true }); } } });
-  window.REHEARSAL_CWA = { html, mount, ids: Object.keys(A) };
+  document.addEventListener("click", (e) => { const j = e.target.closest("[data-cwa-jump]"); if (j) { const el = document.getElementById("cwa-" + j.dataset.cwaJump); if (el) { for (let d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; el.scrollIntoView({ block: "start" }); el.querySelector("[data-a=play]").focus({ preventScroll: true }); } } });
+  window.REHEARSAL_CWA = { html, mount, watch, hold, title: (id) => A[id].title, get ids() { return Object.keys(A); },
+    kit: { A, T, R, at, thread, ticket, queue, qx, arrow, pill, bar, zone, fade, ez, cl, INK, MUT, LINE, TK, x: () => x } };
 })();
