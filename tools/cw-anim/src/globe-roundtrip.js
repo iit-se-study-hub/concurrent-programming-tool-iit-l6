@@ -1,0 +1,23 @@
+/* Fastest possible round trip = 2 x great-circle distance / 200,000 km per s (light in glass fibre). Not measured latency. */
+const RAD=Math.PI/180,OR=[6.93,79.86],CT=[["CHENNAI",13.08,80.27],["SINGAPORE",1.35,103.82],["DUBAI",25.2,55.27],["NAIROBI",-1.29,36.82],["FRANKFURT",50.11,8.68],["LONDON",51.51,-.13],["N. VIRGINIA",39.04,-77.49]];
+const vec=(la,lo)=>[Math.cos(la*RAD)*Math.sin(lo*RAD),Math.sin(la*RAD),Math.cos(la*RAD)*Math.cos(lo*RAD)],A=vec(...OR);
+const AR=CT.map(([n,la,lo],i)=>{const B=vec(la,lo),w=Math.acos(A[0]*B[0]+A[1]*B[1]+A[2]*B[2]),km=w*6371;return{n,B,w,ms:2*km/200000*1000,t0:[.5,1,1.6,2.4,3.5,4.2,4.9][i],d:[.3,.4,.4,.5,.65,.7,.8][i]}});
+let dots=[];
+async function land(){const tp=await(await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json")).json(),{scale:s,translate:tr}=tp.transform;
+ const arcs=tp.arcs.map(a=>{let X=0,Y=0;return a.map(([dx,dy])=>{X+=dx;Y+=dy;return[X*s[0]+tr[0],Y*s[1]+tr[1]]})}),m=document.createElement("canvas");m.width=1440;m.height=720;const g=m.getContext("2d");
+ const geo=tp.objects.land.geometries.flatMap(o=>o.type==="Polygon"?[o.arcs]:o.arcs);g.beginPath();for(const poly of geo)for(const ring of poly){let first=1;for(const id of ring){const pts=id<0?arcs[~id].slice().reverse():arcs[id];for(const[lo,la]of pts){const X=(lo+180)*4,Y=(90-la)*4;first?g.moveTo(X,Y):g.lineTo(X,Y);first=0}}g.closePath()}g.fill("evenodd");
+ const im=g.getImageData(0,0,1440,720).data;for(let la=-58;la<84;la+=1.15)for(let lo=-180;lo<180;lo+=1.15/Math.cos(la*RAD)){const i=(Math.floor((90-la)*4)*1440+Math.min(1439,Math.floor((lo+180)*4)))*4+3;if(im[i]>99)dots.push(vec(la,lo))}window.landDots=dots.length}
+function draw(t){x.fillStyle="#050a18";x.fillRect(0,0,W,H);for(let i=0;i<130;i++)C(rnd(i)*W,rnd(i+500)*H,1+rnd(i+900)*1.6,`rgba(255,255,255,${.15+.4*rnd(i+70)})`);
+ const k=eio(t,2.6,6.3),la0=mix(9,34,k),lo0=mix(80,8,k),R=mix(1000,490,k),X0=540,Y0=mix(900,860,k),cla=Math.cos(la0*RAD),sla=Math.sin(la0*RAD),clo=Math.cos(lo0*RAD),slo=Math.sin(lo0*RAD);
+ const pr=([a,b,c],h=1)=>{const X=a*clo-c*slo,z=a*slo+c*clo;return[X0+X*R*h,Y0-(b*cla-z*sla)*R*h,b*sla+z*cla]};
+ let g=x.createRadialGradient(X0,Y0,R*.96,X0,Y0,R*1.16);g.addColorStop(0,"rgba(80,150,255,.5)");g.addColorStop(1,"rgba(80,150,255,0)");C(X0,Y0,R*1.16,g);g=x.createRadialGradient(X0-R*.3,Y0-R*.3,0,X0,Y0,R);g.addColorStop(0,"#142a55");g.addColorStop(1,"#070f24");C(X0,Y0,R,g,"#6fa8ff",3);
+ for(const d of dots){const[X,Y,z]=pr(d);if(z<.03||X<-9||X>W+9||Y<-9||Y>H+9)continue;const s=(2+4.6*z)*R/800;x.fillStyle=`rgba(150,190,255,${.22+.6*z})`;x.fillRect(X-s/2,Y-s/2,s,s)}
+ let n=0;x.lineCap="round";const lab=[];for(const a of AR){const q=lin(t,a.t0,a.t0+a.d);if(!q)continue;const lift=.05+.16*a.w,S=Math.sin(a.w),pt=(f)=>{const u=Math.sin((1-f)*a.w)/S,v=Math.sin(f*a.w)/S;return pr([0,1,2].map(i=>A[i]*u+a.B[i]*v),1+lift*Math.sin(Math.PI*f))};
+  for(const[w,c]of[[20,"rgba(255,120,30,.16)"],[9,"rgba(255,140,50,.45)"],[4,"#ffd9a8"]]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();let pen=0;for(let i=0;i<=60;i++){const[X,Y,z]=pt(i/60*q),vis=z>0||Math.hypot(X-X0,Y-Y0)>R;vis?(pen?x.lineTo(X,Y):x.moveTo(X,Y)):0;pen=vis}x.stroke()}
+  if(q<1){const[X,Y]=pt(q);C(X,Y,16,"rgba(255,190,120,.5)");C(X,Y,8,"#fff")}else{n++;const[X,Y,z]=pr(a.B);if(z>.02){for(const o of[0,.5]){const r=((t-a.t0-a.d)*.8+o)%1;C(X,Y,10+r*46,null,`rgba(255,160,80,${1-r})`,3)}C(X,Y,9,"#fff");lab.push([a,X,Y])}}}
+ for(const[a,X,Y]of lab){const up={LONDON:-66,FRANKFURT:62,"N. VIRGINIA":-40,DUBAI:-34,CHENNAI:-40}[a.n]??56,al=X>800?"right":X<260?"left":"center";T(a.n,X,Y+up,31,"#fff",{al,f:MONO,sh:"#050a18",sb:12});T(a.ms.toFixed(0)+" ms",X,Y+up+34,31,"#FFB36B",{al,f:MONO,sh:"#050a18",sb:12})}
+ {const[X,Y,z]=pr(A);if(z>0){const g=x.createRadialGradient(X,Y,0,X,Y,70);g.addColorStop(0,"rgba(255,140,50,.9)");g.addColorStop(1,"rgba(255,140,50,0)");C(X,Y,70,g);C(X,Y,12,"#fff");C(X,Y,12+((t*.9)%1)*60,null,`rgba(255,160,80,${1-(t*.9)%1})`,4)}}
+ g=x.createLinearGradient(0,0,0,420);g.addColorStop(0,"rgba(5,10,24,.95)");g.addColorStop(1,"rgba(5,10,24,0)");x.fillStyle=g;x.fillRect(0,0,W,420);T("● COLOMBO / ROUND TRIPS",60,190,44,"#fff",{f:MONO});T(`6.93°N 79.86°E · ${String(n).padStart(2,"0")} CALLS`,60,242,32,"#9fb6e0",{f:MONO,w:500});
+ g=x.createLinearGradient(0,1330,0,1560);g.addColorStop(0,"rgba(5,10,24,0)");g.addColorStop(1,"rgba(5,10,24,.96)");x.fillStyle=g;x.fillRect(0,1330,W,H-1330);
+ const c=eio(t,5.9,6.4);T("Even at the speed of light in fibre,",60,1530,50,"#fff",{a:c});T("a call spends its time waiting.",60,1592,50,"#FFB36B",{a:c});T("Fastest possible times. Real calls are slower.",60,1660,32,"#9fb6e0",{a:c,w:500});}
+land().catch(()=>{window.landDots=0}).then(()=>start(draw));

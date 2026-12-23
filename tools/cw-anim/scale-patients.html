@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>scale-patients</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111}#stage{position:absolute;left:50%;top:50%;width:1080px;height:1920px;overflow:hidden}canvas{display:block;cursor:pointer}</style></head>
+<body><div id="stage"><canvas id="c" width="1080" height="1920"></canvas></div><script type="module">
+
+const W=1080,H=1920,LEN=8,HOLD=1.5,Q=new URLSearchParams(location.search);
+const cv=document.getElementById("c"),x=cv.getContext("2d");
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lin=(t,a,b)=>cl((t-a)/(b-a)),mix=(a,b,k)=>a+(b-a)*k;
+const eio=(t,a,b)=>{const k=lin(t,a,b);return k*k*(3-2*k)},back=(t,a,b)=>{const k=lin(t,a,b)-1;return k<=-1?0:1+2.7*k*k*k+1.7*k*k};
+const GRO='"Bricolage Grotesque","Segoe UI",sans-serif',MONO='"JetBrains Mono",Consolas,monospace';
+function T(s,X,Y,size,col,o={}){x.save();x.globalAlpha*=o.a??1;x.font=`${o.w||700} ${size}px ${o.f||GRO}`;x.textAlign=o.al||"left";x.textBaseline=o.b||"alphabetic";if(o.sh){x.shadowColor=o.sh;x.shadowBlur=o.sb||18;x.shadowOffsetY=o.sy||0}if(o.st){x.lineJoin="round";x.lineWidth=o.sw||16;x.strokeStyle=o.st;x.strokeText(s,X,Y)}x.fillStyle=col;x.fillText(s,X,Y);x.restore();}
+const tw=(s,size,f=GRO,w=700)=>{x.font=`${w} ${size}px ${f}`;return x.measureText(s).width};
+function RR(X,Y,w,h,r,fill,stroke,lw=4){x.beginPath();x.roundRect(X,Y,Math.max(0,w),h,Math.min(r,Math.max(0,w)/2,h/2));if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=lw;x.stroke()}}
+function C(X,Y,r,fill,stroke,lw=4){x.beginPath();x.arc(X,Y,Math.max(0,r),0,7);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=lw;x.stroke()}}
+const rnd=(i)=>{const s=Math.sin(i*127.1+11.7)*43758.5453;return s-Math.floor(s)};
+/* words pop in one by one; parts=[[word,colour],...] */
+function words(parts,X,Y,size,t,t0,gap=.13,lines=1080-X-60){let cx=X,cy=Y;parts.forEach(([w,c],i)=>{const k=back(t,t0+i*gap,t0+i*gap+.2),wd=tw(w+" ",size);if(cx+wd>X+lines){cx=X;cy+=size*1.2}if(k>0){x.save();x.translate(cx+wd/2,cy);x.scale(k,k);T(w,-wd/2,0,size,c||"#fff",{sh:"rgba(20,8,50,.75)",sb:10,sy:5});x.restore()}cx+=wd})}
+function start(draw){
+  window.seek=(t)=>{x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.clearRect(0,0,W,H);draw(cl(t,0,LEN))};
+  const fit=()=>{const s=Math.min(innerWidth/W,innerHeight/H);document.getElementById("stage").style.transform=`translate(-50%,-50%) scale(${s})`};addEventListener("resize",fit);fit();
+  let run=!Q.has("t")&&!matchMedia("(prefers-reduced-motion: reduce)").matches,at=Q.has("t")?+Q.get("t"):(run?0:LEN),last=null;
+  const f=(n)=>{if(run){if(last!=null)at=(at+Math.min(.1,(n-last)/1000))%(LEN+HOLD);seek(at)}last=n;requestAnimationFrame(f)};
+  cv.addEventListener("click",()=>{run=!run});
+  Promise.race([Promise.all([document.fonts.load(`700 40px "Bricolage Grotesque"`),document.fonts.load(`700 40px "JetBrains Mono"`)]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(()=>{seek(at);window.ready=1;requestAnimationFrame(f)});
+}
+
+/* 1 little person = 100 patients. 10x8 = 80 people = 8,000. 50x50 = 2,500 people = 250,000. One camera for both. */
+const G=1500;
+function person(X,Y,s,c){x.fillStyle=c;x.beginPath();x.arc(X+s*.5,Y-s*.68,s*.19,0,7);x.fill();x.beginPath();x.roundRect(X+s*.2,Y-s*.46,s*.6,s*.44,[s*.24,s*.24,s*.05,s*.05]);x.fill()}
+start((t)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#12324a");g.addColorStop(.55,"#3f7f8c");g.addColorStop(.78,"#f0b98a");x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle="#20414a";x.fillRect(0,G,W,H-G);x.fillStyle="#2a525c";x.fillRect(0,G,W,8);
+ const pan=eio(t,3,3.6),zo=eio(t,3.6,4.6),s0=mix(66,72,eio(t,0,3)),s=Math.exp(mix(Math.log(s0),Math.log(15.4),zo)),left=mix(mix(540-5*s0,540-13*s0,pan),52,zo);
+ const P=(c,r)=>[left+c*s,G-r*s];
+ for(let r=0;r<8;r++)for(let c=0;c<10;c++){const[X,Y]=P(c,r);person(X,Y,s,"#FFE9C9")}
+ if(t>3)for(let r=0;r<50;r++)for(let c=0;c<50;c++){const[X,Y]=P(13+c,r);if(X>W||Y<-s||X<-s)continue;person(X,Y,s,r<12?"#FFB25C":"#BFE3E8")}
+ T("● TRUE SCALE",60,190,34,"#fff",{f:MONO});T("1 PERSON = 100 PATIENTS",60,236,30,"#cfe5ea",{f:MONO,w:500});
+ const SH={sh:"rgba(0,0,0,.55)",sb:14,sy:3},a1=1-eio(t,3.4,3.9);
+ {const[X,Y]=P(5,8);T("8,000 patients",X,Y-90,64,"#fff",{al:"center",a:a1,...SH});T("one hospital, at the start",X,Y-36,38,"#fff",{al:"center",a:a1,w:500,...SH})}
+ const a2=eio(t,4.6,5);T("8,000",52+5*15.4,G+62,38,"#FFE9C9",{al:"center",a:a2});T("at the start",52,G+104,30,"#cfe5ea",{a:a2,w:500});
+ T("250,000 by 2031",W-52,G+62,38,"#BFE3E8",{al:"right",a:a2});T("bottom rows: 60,000 today",W-52,G+104,30,"#FFB25C",{al:"right",a:a2,w:500});
+ const n=lin(t,4.6,5.6)*35;for(let i=0;i<Math.ceil(n);i++){const r=Math.floor(i/5),c=i%5,h=r===6?2:8;if(r>6)break;const[X,Y]=P(13+c*10,r*8+h);x.strokeStyle="rgba(255,255,255,.85)";x.lineWidth=2.5;x.strokeRect(X+1,Y+1,10*s-2,h*s-2)}
+ const k=back(t,5.4,5.7);if(k>0){x.save();x.translate(60,560);x.scale(k,k);T("31×",0,0,250,"#fff",SH);x.restore();T("the patients the first system had",68,640,46,"#fff",{a:eio(t,5.7,6),...SH})}
+});
+</script></body></html>

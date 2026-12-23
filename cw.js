@@ -26,6 +26,9 @@
   };
   const table = (head, rows) => `<div class="cw-tw"><table class="cw-t"><thead><tr>${head.map((h) => `<th>${md(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr class="${r.cls || ""}">${r.c.map((c) => `<td>${md(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   const card = (h, body, tag) => `<section class="card cw-card">${tag ? `<span class="cw-tag ${tag[1]}">${esc(tag[0])}</span>` : ""}<h2>${h.raw || md(h)}</h2>${body}</section>`;
+  /* animation from cw-anim.js; jump = [[id, label, what it does], ...] list that scrolls to each one */
+  const anim = (id) => (window.REHEARSAL_CWA ? REHEARSAL_CWA.html(id) : "");
+  const jump = (rows) => `<ul class="cwa-list">${rows.map(([id, l, d]) => `<li><button type="button" class="cwa-jump" data-cwa-jump="${id}">${esc(l)}</button><span>${md(d)}</span></li>`).join("")}</ul>`;
   const tip = (s, kind) => `<p class="cw-tip ${kind || ""}">${md(s)}</p>`;
 
   const SECTIONS = [
@@ -60,6 +63,11 @@
         <p>When winter flu jabs opened at 8:00 am, the old system collapsed: 25–40 minute waits, thousands of timeouts, patients unsure whether they were booked, slots left empty, phone lines jammed, a formal complaint and press coverage. The Board wants it fixed before the spring release.</p>`, ["30 marks", "blue"]) +
       fig("cw-s1-clue", "CPU stayed under 15%", "The big clue: **CPU under 15%** means the threads were waiting on the three services, not computing. That makes the work I/O-bound, so the fix is to overlap the waiting, not to buy faster CPUs.") +
       tip("Why this matters for the design: [[virtual threads help when tasks mostly wait, not when they compute|virtual:5]]. A blocked virtual thread [[unmounts from its carrier|virtual:2]], so waiting costs almost nothing.") +
+      card("Every thread and queue in this program", `<p>Pick one to watch it work. The Java line it's on lights up as it runs.</p>` + jump([
+        ["main", "Main thread", "submits every booking, waits for them all, prints the summary"],
+        ["vt", "Booking threads", "one virtual thread per patient, sharing a few carrier threads"],
+        ["groups", "Thread groups compared", "cached pool, fixed pool and virtual threads with the same work"],
+        ["poolq", "Fixed pool's task queue", "where tasks wait when every worker is busy (the option you reject)"]]), ["Animated", "pur"]) +
       card("Task 1 · `BookingStats` (10 marks)", `<p>A <b>thread-safe</b> class that every booking thread reports into.</p>` + list([
         "Track successful and failed bookings.",
         "Use appropriate thread-safe data structures.",
@@ -104,11 +112,12 @@ try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) {   // Ja
     }
 }   // close() waits until every submitted booking has finished
 stats.printSummary();`, [["newVirtualThreadPerTaskExecutor", "virtual:4"], ["ex.submit", "pools:2"], ["catch (Exception e)", "manage:3"], ["close()", "virtual:4"]]) +
+        anim("main") + anim("vt") +
         fig("cw-isolate", "One booking fails, the rest carry on", "The try/catch sits inside each task, so patient 3's timeout is counted and nobody else is affected.") +
         tip("Make some bookings fail on purpose (e.g. 5% throw a \"service timeout\"), otherwise you can't show that failures are isolated and counted.") +
         fig("cw-print", "System.out is one microphone", "Printing is one thread at a time, so 250,000 lines can take longer than the bookings.") +
         tip("Printing 250,000 lines is slow because every thread queues for `System.out`. Show all lines for the 10,000 run; for 250,000 it's fine to say why you print fewer (e.g. failures only) and still print the full summary."), ["Task 2", "blue"]) +
-      card("Choosing the mechanism (say this in the vodcast)", fig("cw-choose", "Four ways to run 250,000 bookings", "A thread each runs out of memory, a pool of 100 takes about 3 hours, and virtual threads take seconds.") + table(["Option", "What happens with 250,000 slow bookings", "Verdict"], [
+      card("Choosing the mechanism (say this in the vodcast)", fig("cw-choose", "Four ways to run 250,000 bookings", "A thread each runs out of memory, a pool of 100 takes about 3 hours, and virtual threads take seconds.") + anim("groups") + anim("poolq") + table(["Option", "What happens with 250,000 slow bookings", "Verdict"], [
         { c: ["[[`new Thread()` per patient|pools:0]]", "250,000 OS threads, each with its own stack (~1 MB): memory runs out or the OS refuses", "✗ doesn't scale"], cls: "no" },
         { c: ["[[`newFixedThreadPool(100)`|pools:3]]", "Safe, but only 100 bookings wait at once. At ~4.5 s each that is 2,500 rounds ≈ 3 hours ([[the waves idea|vtdeep:8]])", "✗ too slow"], cls: "no" },
         { c: ["[[`newCachedThreadPool()`|pools:4]]", "Makes a new platform thread whenever all are busy: same problem as a thread per patient", "✗ unbounded"], cls: "no" },
@@ -134,6 +143,12 @@ stats.printSummary();`, [["newVirtualThreadPerTaskExecutor", "virtual:4"], ["ex.
           "**Matching:** a chef only cooks orders for their own station."]) +
         tip("It's the [[producer-consumer problem|waitnotify:0]] with many consumers: one [[bounded buffer|multislot:0]] per station, solved with a [[BlockingQueue|locks:4]]."), ["30 marks", "green"]) +
       fig("cw-s2-kitchen", "Scenario 2: the Late Plate Kitchen as threads", "A producer thread adds random orders to one **BlockingQueue per station**; each chef only takes from its own station's queue; a scheduled shift manager swaps day and night chefs.") +
+      card("Every thread and queue in this program", `<p>Pick one to watch it work. The Java line it's on lights up as it runs.</p>` + jump([
+        ["producer", "Order producer thread", "makes orders at random times and puts each in its station's queue"],
+        ["stationq", "One station queue", "what `put()` and `take()` do when it's empty, filling and full"],
+        ["chef", "Chef thread", "the loop each of the three chefs runs until its shift ends"],
+        ["manager", "Shift manager thread", "swaps the day and night chefs while the queues stay put"],
+        ["threeq", "All three queues together", "three queues, three chefs, one producer, at the same time"]]), ["Animated", "pur"]) +
       card("Continuous order arrivals (10 marks)", list([
         "Orders arrive **randomly**, day and night: a producer thread loops `sleep(random)` → make an order → [[`put`|locks:5]] it in its station's queue.",
         "Arrivals keep coming **while chefs are cooking**: producer and chefs are separate threads joined only by the queues.",
@@ -144,6 +159,7 @@ enum Station { PIZZA, BURGER, NOODLE }
 
 Map<Station, BlockingQueue<Order>> queues = new EnumMap<>(Station.class);
 for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`, [["BlockingQueue", "locks:4"], ["LinkedBlockingQueue", "locks:4"]]) +
+        anim("producer") + anim("stationq") +
         fig("cw-backpressure", "A bounded queue slows arrivals down", "The queue is full at 5, so put(#6) waits until the pizza chef takes one.") +
         tip("Bounded or not? A capacity (e.g. `new LinkedBlockingQueue<>(50)`) gives [[backpressure|multislot:3]]: in a rush the producer waits instead of piling up orders. See also the [[coffee-shop queue|cqueues:0]]."), ["Part 1", "green"]) +
       card("Automated simulated shift management (10 marks)", list([
@@ -151,6 +167,7 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
         "**Simulate time** so the demo shows several handovers: e.g. 1 simulated hour = 1 real second.",
         "**Smooth handover, no lost orders:** orders live in the queues, not inside chef threads, so a new shift picks up exactly where the last one stopped."]) +
         fig("cw-s2-shift", "Shift handover without losing orders", "Signal stop → each chef finishes the order in its hands → unstarted orders stay queued → the next shift starts taking from the same queues.") +
+        anim("chef") + anim("manager") +
         fig("cw-trap", "take() and poll() at the end of a shift", "With take() a chef can sleep past the end of the shift. With poll(500 ms) it checks the flag every half second.") +
         tip("Trap: a chef blocked in [[`take()`|locks:5]] never sees a [[`volatile boolean onShift = false`|manage:6]]. Either **interrupt** it (and [[don't swallow the interrupt|manage:3]]), or use [[`poll(500, MILLISECONDS)`|locks:5]] in a loop so it checks the flag between waits. Then [[`join()`|manage:4]] the old chefs before starting the new ones, so two shifts never cook at once.", "bad") +
         fig("cw-timer", "scheduleAtFixedRate on a timeline", "The first 12 is the wait before the first swap, the second 12 is the gap between swaps.") +
@@ -159,6 +176,7 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
         "**Multiple chefs cook simultaneously**: one thread per chef on shift.",
         "**Each chef cooks only its own station**: it only ever reads its own station's queue, so it can never pick up the wrong order.",
         "**Thread-safe queue management** and **no data corruption**: [[`LinkedBlockingQueue` locks internally|cqueues:1]]; shared counters (orders served, served within 15 min) are [[atomic|visibility:5]]."]) +
+        anim("threeq") +
         fig("cw-shared", "One shared queue or one per station", "With a queue per station, everything a chef takes is something that chef can cook.") +
         table(["Design for the order queue", "Problem", "Verdict"], [
           { c: ["One shared `ArrayList`", "not thread-safe ([[a race condition|race:0]]): lost or duplicated orders, `ConcurrentModificationException`", "✗ corrupts"], cls: "no" },
@@ -301,6 +319,7 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
     if (!document.getElementById("cw-css")) { const s = document.createElement("style"); s.id = "cw-css"; s.textContent = CSS; document.head.appendChild(s); }
     const sec = SECTIONS.find((s) => s.id === cur) || SECTIONS[0];
     v.innerHTML = `<div class="cw"><nav class="cw-nav" aria-label="Coursework sections">${SECTIONS.map((s) => `<button type="button" data-cw-sec="${s.id}" aria-pressed="${s === sec}">${esc(s.label)}</button>`).join("")}</nav><div id="cw-body">${sec.html()}</div></div>`;
+    if (window.REHEARSAL_CWA) REHEARSAL_CWA.mount(v);
   }
   let back = null;
   function backBtn(y) {
