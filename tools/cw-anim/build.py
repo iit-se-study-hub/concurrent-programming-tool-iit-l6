@@ -1,4 +1,4 @@
-"""Builds the CW animation tests: python -I build.py  ->  one self-contained HTML per src/*.js (iso uses the site's own vendor/three)."""
+"""Builds the CW animation tests: python -I build.py  ->  the four used on the CW tab go to /anim, the rest to test/ (not deployed)."""
 import os, sys, base64, io, glob
 here = os.path.dirname(os.path.abspath(__file__)); os.chdir(here)
 sys.path.insert(0, r"C:\Users\Administrator\.claude\skills\explainer-diagrams\scripts")
@@ -25,4 +25,5 @@ for f in glob.glob("src/*.js"):
 {imp}
 {core}
 {js}</script></body></html>'''
-    open(n + ".html", "w", encoding="utf-8", newline="\n").write(html); print(n, len(html)//1024, "KB")
+    out = "../../anim" if n in ("bar-race-bookings", "iso-kitchen", "versus-count", "zack-take") else "test"; os.makedirs(out, exist_ok=True)
+    open(f"{out}/{n}.html", "w", encoding="utf-8", newline="\n").write(html); print(n, len(html)//1024, "KB")

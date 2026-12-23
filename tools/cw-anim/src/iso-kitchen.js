@@ -1,4 +1,4 @@
-import * as THREE from "../../vendor/three.module.min.js";
+import * as THREE from "../vendor/three.module.min.js";
 const gl=document.createElement("canvas");cv.before(gl);const rn=new THREE.WebGLRenderer({canvas:gl,alpha:true,antialias:true,preserveDrawingBuffer:true});rn.setSize(W,H,false);rn.shadowMap.enabled=true;rn.shadowMap.type=THREE.PCFShadowMap;gl.style.cssText=cv.style.cssText="position:absolute;inset:0;width:1080px;height:1920px";
 const sc=new THREE.Scene(),V=15.4,cam=new THREE.OrthographicCamera(-V/2,V/2,V/2*H/W,-V/2*H/W,.1,100);cam.position.set(20,17.5,20);cam.lookAt(0,.1,0);
 const hemi=new THREE.HemisphereLight(0xffffff,0xd9b48f,2.1),sun=new THREE.DirectionalLight(0xfff1d8,2.4);sun.position.set(6,14,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;sc.add(hemi,sun);

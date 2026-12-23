@@ -29,6 +29,8 @@
   /* animation from cw-anim.js; jump = [[id, label, what it does], ...] list that scrolls to each one */
   const anim = (id) => (window.REHEARSAL_CWA ? REHEARSAL_CWA.html(id) : "");
   const jump = (rows) => `<ul class="cwa-list">${rows.map(([id, l, d]) => `<li><button type="button" class="cwa-jump" data-cwa-jump="${id}">${esc(l)}</button><span>${md(d)}</span></li>`).join("")}</ul>`;
+  /* 8-second clip from /anim, loaded only when its play button is pressed */
+  const clip = (name, title, points) => `<div class="cw-clip"><div class="cw-clip-v"><button type="button" data-cw-clip="${name}" data-t="${esc(title)}" aria-label="Play clip: ${esc(title)}"><img src="img/cw/clip-${name}.webp" alt="" loading="lazy"><span class="cwa-big"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M7 4l14 8-14 8z" fill="currentColor"/></svg></span></button></div><div class="cw-clip-x"><h3>${md(title)}</h3>${list(points)}<p class="note">8-second clip. Tap it to pause.</p></div></div>`;
   const tip = (s, kind) => `<p class="cw-tip ${kind || ""}">${md(s)}</p>`;
 
   const SECTIONS = [
@@ -83,6 +85,10 @@ public class BookingStats {
 
     public void printSummary() { /* time, total, ok, failed, ok * 100.0 / total */ }
 }`, [["AtomicInteger", "visibility:5"], ["private final", "lockchoice:2"]]) +
+        clip("versus-count", "The same 250,000 bookings, counted twice", [
+          "Top: with `count++`, two threads both read 41 and both write 42. One booking vanishes.",
+          "Bottom: with `incrementAndGet()` they become 42 and then 43, so nothing is lost.",
+          "These are real numbers from one run on a 16-core PC. The amount lost changes every time, which is why this bug is easy to miss in testing."]) +
         fig("cw-lost", "How count++ loses a booking", "Threads A and B both read 41 and both write 42, so two bookings only add one.") +
         tip("**Why not a plain `int` with `count++`?** It is [[read-add-write|race:1]]: two threads can read 41, both write 42, and a booking disappears from the totals (a lost update). `volatile` doesn't fix it: [[it makes the value visible|visibility:4]], not the `++` atomic.", "bad"), ["Task 1", "blue"]) +
       card("Task 2 · `NewBookingSystem` (20 marks)", list([
@@ -117,7 +123,11 @@ stats.printSummary();`, [["newVirtualThreadPerTaskExecutor", "virtual:4"], ["ex.
         tip("Make some bookings fail on purpose (e.g. 5% throw a \"service timeout\"), otherwise you can't show that failures are isolated and counted.") +
         fig("cw-print", "System.out is one microphone", "Printing is one thread at a time, so 250,000 lines can take longer than the bookings.") +
         tip("Printing 250,000 lines is slow because every thread queues for `System.out`. Show all lines for the 10,000 run; for 250,000 it's fine to say why you print fewer (e.g. failures only) and still print the full summary."), ["Task 2", "blue"]) +
-      card("Choosing the mechanism (say this in the vodcast)", fig("cw-choose", "Four ways to run 250,000 bookings", "A thread each runs out of memory, a pool of 100 takes about 3 hours, and virtual threads take seconds.") + anim("groups") + anim("poolq") + table(["Option", "What happens with 250,000 slow bookings", "Verdict"], [
+      card("Choosing the mechanism (say this in the vodcast)", fig("cw-choose", "Four ways to run 250,000 bookings", "A thread each runs out of memory, a pool of 100 takes about 3 hours, and virtual threads take seconds.") + clip("bar-race-bookings", "250,000 bookings, 10 seconds", [
+          "Measured in Java 21, each booking waiting on three services.",
+          "Virtual threads had finished **171,694** after 10 seconds, and all of them after 14.",
+          "The pool of 100 had finished **161**. Only 100 bookings can wait at once.",
+          "Run your own program and quote **your** numbers in the vodcast."]) + anim("groups") + anim("poolq") + table(["Option", "What happens with 250,000 slow bookings", "Verdict"], [
         { c: ["[[`new Thread()` per patient|pools:0]]", "250,000 OS threads, each with its own stack (~1 MB): memory runs out or the OS refuses", "✗ doesn't scale"], cls: "no" },
         { c: ["[[`newFixedThreadPool(100)`|pools:3]]", "Safe, but only 100 bookings wait at once. At ~4.5 s each that is 2,500 rounds ≈ 3 hours ([[the waves idea|vtdeep:8]])", "✗ too slow"], cls: "no" },
         { c: ["[[`newCachedThreadPool()`|pools:4]]", "Makes a new platform thread whenever all are busy: same problem as a thread per patient", "✗ unbounded"], cls: "no" },
@@ -137,6 +147,10 @@ stats.printSummary();`, [["newVirtualThreadPerTaskExecutor", "virtual:4"], ["ex.
     { id: "s2", label: "Scenario 2 · Kitchen", html: () =>
       card("The story", fig("cw-s2-story", "The Late Plate's bad evening", "One order at a time: students wait 40 minutes while chefs with no matching order sit idle.") + `<p>The Late Plate, Northbridge Students' Union's 24/7 kitchen, is failing: 47 students walked out last Tuesday, average waits hit 40 minutes against a target of <b>95% of orders ready within 15 minutes</b>, and the app crashed twice in the evening rush.</p>
         <p>The old system, a student project, handled orders <b>one at a time</b>. Chefs stood idle when no order matched their station while orders for other stations waited. The catering contract is reviewed in three months, and you are the union's developer.</p>`
+        + clip("iso-kitchen", "The kitchen you're building", [
+          "Three stations, each with its own chef and its own row of order tickets.",
+          "At night the three chefs are replaced by three different ones.",
+          "The tickets don't move. The orders belong to the queues, not to the chefs."])
         + list(["**Specialised chefs:** Pizza, Burger and Noodle, working at the same time.",
           "**Shifts:** 3 chefs work 12 hours, then the next 3 take the following 12 hours.",
           "**Orders arrive continuously and randomly**, day and night.",
@@ -168,6 +182,10 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
         "**Smooth handover, no lost orders:** orders live in the queues, not inside chef threads, so a new shift picks up exactly where the last one stopped."]) +
         fig("cw-s2-shift", "Shift handover without losing orders", "Signal stop → each chef finishes the order in its hands → unstarted orders stay queued → the next shift starts taking from the same queues.") +
         anim("chef") + anim("manager") +
+        clip("zack-take", "What happens inside take() on an empty queue", [
+          "The chef's thread is **parked**: asleep, using no CPU, while the core runs other threads.",
+          "`put()` adds an order and wakes it up.",
+          "So waiting is cheap and there's no busy-waiting. The catch: a parked chef can't check whether its shift has ended."]) +
         fig("cw-trap", "take() and poll() at the end of a shift", "With take() a chef can sleep past the end of the shift. With poll(500 ms) it checks the flag every half second.") +
         tip("Trap: a chef blocked in [[`take()`|locks:5]] never sees a [[`volatile boolean onShift = false`|manage:6]]. Either **interrupt** it (and [[don't swallow the interrupt|manage:3]]), or use [[`poll(500, MILLISECONDS)`|locks:5]] in a loop so it checks the flag between waits. Then [[`join()`|manage:4]] the old chefs before starting the new ones, so two shifts never cook at once.", "bad") +
         fig("cw-timer", "scheduleAtFixedRate on a timeline", "The first 12 is the wait before the first swap, the second 12 is the gap between swaps.") +
@@ -281,6 +299,12 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
   .cw-fig .figbtn { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; cursor: zoom-in }
   .cw-fig img { display: block; width: 100%; height: auto }
   .cw-fig figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.5 }
+  .cw-clip { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 22px; align-items: center; margin: 14px 0 16px }
+  .cw-clip-v { position: relative; aspect-ratio: 1080 / 1640; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #111 }
+  .cw-clip-v button { display: block; position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer }
+  .cw-clip-v img, .cw-clip-v iframe { display: block; width: 100%; height: 100%; border: 0; object-fit: cover }
+  .cw-clip-x h3 { margin-top: 0 }
+  @media (max-width: 640px) { .cw-clip { grid-template-columns: 1fr } .cw-clip-v { width: min(270px, 100%); margin: 0 auto } }
   .cw-code { background: #1e1e2a; color: #e8e8f0; font: 13.5px/1.55 var(--f-mono); padding: 14px 16px; border-radius: 12px; overflow-x: auto; margin: 12px 0 }
   .cw-tip { padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); border-left: 4px solid var(--accent); margin: 12px 0 0 }
   .cw-tip.bad { background: var(--warn-soft); border-left-color: var(--over) }
@@ -329,6 +353,8 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
     back.dataset.n = y; back.hidden = false;
   }
   document.addEventListener("click", (e) => {
+    const cb = e.target.closest("[data-cw-clip]");
+    if (cb) { const f = document.createElement("iframe"); f.src = `anim/${cb.dataset.cwClip}.html?embed`; f.title = "Clip: " + cb.dataset.t; cb.replaceWith(f); return; }
     const g = e.target.closest("[data-cw-go]");
     if (g && window.REHEARSAL_SEARCH) {
       e.preventDefault(); const [id, j] = g.dataset.cwGo.split(":"), y = [...document.querySelectorAll("#cw-body [data-cw-go]")].indexOf(g);

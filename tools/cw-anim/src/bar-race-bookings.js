@@ -21,6 +21,6 @@ start((t)=>{const s=cl(t/6.5)*10;x.fillStyle="#FBF5E9";x.fillRect(0,0,W,H);
   const w=v/max*BW;RR(X0,y+32,Math.max(v>0?5:0,w),62,12,L?"#F26A1B":"#2b2722");T(fmt(v),X0+w+16,y+76,36,"#16130e",{f:MONO});
   if(L){RR(X0+w-72>X0?X0+w-72:X0,y+42,62,42,21,"#fff");T("#1",(X0+w-72>X0?X0+w-72:X0)+31,y+73,26,"#F26A1B",{al:"center"})}});
  const ck=back(s,7,7.4);if(ck>0){x.save();x.translate(560,1545);x.scale(ck,ck);RR(-500,-46,640,84,42,"#16130e");T("↑ 100,000 booked in 7 seconds",-468,10,38,"#FFB679");x.restore()}
- T(s.toFixed(1)+" s",1020,1720,190,"#16130e",{al:"right"});
+ T(s.toFixed(1)+" s",1020,1720,160,"#16130e",{al:"right"});
  T("Measured once, Java 21, 16-core PC.",60,1650,27,"#8d8574",{w:500});T("Each booking waits 3 × 0.1–3 s.",60,1688,27,"#8d8574",{w:500});T("All 250,000 were done at 14.0 s.",60,1726,27,"#8d8574",{w:500});
 });
