@@ -1,6 +1,6 @@
 /* CW tab: the 2026/27 coursework (6SENG006W), explained for reading before you start coding.
    Self-contained: its own data, styles and renderer. app.js calls REHEARSAL_CW.render() when the tab opens.
-   Pictures: img/cw/*.webp, drawn in code by tools/cwdiagrams.py. English only (no Sinhala yet). */
+   Pictures: img/cw/*.webp, made by tools/cwdiagrams.py, cwdiagrams2.py (code only) and cwtiles.py (Gemini art in tools/cw-art + labels in code). English only (no Sinhala yet). */
 (function () {
   const DUE = new Date("2027-01-06T13:00:00+05:30");
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -37,16 +37,16 @@
         <p>Worth <b>50%</b> of the module (qualifying mark 30%). Due <b>before 13:00 on 6 January 2027</b>, on Blackboard.</p></div>
         <div class="cw-count"><b>${esc(left)}</b><span>6 Jan 2027, 13:00</span></div></div>` +
       fig("cw-marks", "Where the 100 marks are", "Code is 60 marks (two scenarios of 30). The vodcast is 40, and without it your whole grade is capped at 40%.") +
-      card("What you hand in", list([
+      card("What you hand in", fig("cw-handin", "Three things are marked", "A ZIP with both projects, a vodcast with you on camera, and a viva about your own code.") + list([
         "**One ZIP** named with your surname, e.g. `howells_CW.zip`, holding **both projects** in a runnable state: the marker must not have to change anything to run them.",
         "A full project structure from **NetBeans** or an IDE agreed with the module leader. A Maven project (what's in your `CW` folder) opens in NetBeans and IntelliJ alike.",
         "The **vodcast**, uploaded separately on Blackboard: you on camera the whole time, running and explaining both programs, about 10 minutes, no script.",
         "Then a **viva**: you answer questions about your own code. Not being able to explain it can cut your marks or fail the module."])) +
-      card("Late and missed deadlines", list([
+      card("Late and missed deadlines", fig("cw-late", "What handing in late costs", "Up to 24 hours late costs 10 marks (or a cap at 40 for a mark of 40–49). After that it's zero.") + list([
         "Up to 24 hours (one working day) late: **10 marks off**. A mark in the 40–49 range is capped at 40 instead.",
         "Later than that: **zero**, unless a Mitigating Circumstances claim is accepted.",
         "Ill or in a crisis: send an MC form with evidence to the FST Registry."])) +
-      card("How to work through it", `<ol class="cw-steps">
+      card("How to work through it", fig("cw-order", "The order to work in", "Counters first, then the booking system, the kitchen, the vodcast, and a clean unzip-and-run test.") + `<ol class="cw-steps">
         <li><b>Scenario 1, Task 1:</b> <code>BookingStats</code>. Small, and everything else reports into it.</li>
         <li><b>Scenario 1, Task 2:</b> <code>NewBookingSystem</code>. Run it with 10,000 and then 250,000 patients.</li>
         <li><b>Scenario 2:</b> orders arriving, station queues, chefs, then the shift manager last.</li>
@@ -55,7 +55,7 @@
     } },
 
     { id: "s1", label: "Scenario 1 · Bookings", html: () =>
-      card("The story", `<p>Northbridge Regional Health Trust's patient portal books GP and hospital appointments. It started with one hospital and about 8,000 patients; after mergers it serves <b>60,000+ patients across 14 clinics and 3 hospitals</b>, heading for <b>250,000 by 2031</b>.</p>
+      card("The story", fig("cw-s1-story", "Winter flu booking morning", "Everyone books at 8:00 am: long waits, timeouts and jammed phones, while the CPU sat below 15%.") + `<p>Northbridge Regional Health Trust's patient portal books GP and hospital appointments. It started with one hospital and about 8,000 patients; after mergers it serves <b>60,000+ patients across 14 clinics and 3 hospitals</b>, heading for <b>250,000 by 2031</b>.</p>
         <p>Every booking has to call three outside systems: the <b>patient records database</b>, the <b>clinic's scheduling system</b> and an <b>SMS/email confirmation service</b>. Each takes from a few hundred milliseconds to several seconds.</p>
         <p>When winter flu jabs opened at 8:00 am, the old system collapsed: 25–40 minute waits, thousands of timeouts, patients unsure whether they were booked, slots left empty, phone lines jammed, a formal complaint and press coverage. The Board wants it fixed before the spring release.</p>`, ["30 marks", "blue"]) +
       fig("cw-s1-clue", "CPU stayed under 15%", "The big clue: **CPU under 15%** means the threads were waiting on the three services, not computing. That makes the work I/O-bound, so the fix is to overlap the waiting, not to buy faster CPUs.") +
@@ -75,6 +75,7 @@ public class BookingStats {
 
     public void printSummary() { /* time, total, ok, failed, ok * 100.0 / total */ }
 }`, [["AtomicInteger", "visibility:5"], ["private final", "lockchoice:2"]]) +
+        fig("cw-lost", "How count++ loses a booking", "Threads A and B both read 41 and both write 42, so two bookings only add one.") +
         tip("**Why not a plain `int` with `count++`?** It is [[read-add-write|race:1]]: two threads can read 41, both write 42, and a booking disappears from the totals (a lost update). `volatile` doesn't fix it: [[it makes the value visible|visibility:4]], not the `++` atomic.", "bad"), ["Task 1", "blue"]) +
       card("Task 2 · `NewBookingSystem` (20 marks)", list([
         "Handle **10,000 up to 250,000+** patients booking at the same time.",
@@ -103,25 +104,29 @@ try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) {   // Ja
     }
 }   // close() waits until every submitted booking has finished
 stats.printSummary();`, [["newVirtualThreadPerTaskExecutor", "virtual:4"], ["ex.submit", "pools:2"], ["catch (Exception e)", "manage:3"], ["close()", "virtual:4"]]) +
+        fig("cw-isolate", "One booking fails, the rest carry on", "The try/catch sits inside each task, so patient 3's timeout is counted and nobody else is affected.") +
         tip("Make some bookings fail on purpose (e.g. 5% throw a \"service timeout\"), otherwise you can't show that failures are isolated and counted.") +
+        fig("cw-print", "System.out is one microphone", "Printing is one thread at a time, so 250,000 lines can take longer than the bookings.") +
         tip("Printing 250,000 lines is slow because every thread queues for `System.out`. Show all lines for the 10,000 run; for 250,000 it's fine to say why you print fewer (e.g. failures only) and still print the full summary."), ["Task 2", "blue"]) +
-      card("Choosing the mechanism (say this in the vodcast)", table(["Option", "What happens with 250,000 slow bookings", "Verdict"], [
+      card("Choosing the mechanism (say this in the vodcast)", fig("cw-choose", "Four ways to run 250,000 bookings", "A thread each runs out of memory, a pool of 100 takes about 3 hours, and virtual threads take seconds.") + table(["Option", "What happens with 250,000 slow bookings", "Verdict"], [
         { c: ["[[`new Thread()` per patient|pools:0]]", "250,000 OS threads, each with its own stack (~1 MB): memory runs out or the OS refuses", "✗ doesn't scale"], cls: "no" },
         { c: ["[[`newFixedThreadPool(100)`|pools:3]]", "Safe, but only 100 bookings wait at once. At ~4.5 s each that is 2,500 rounds ≈ 3 hours ([[the waves idea|vtdeep:8]])", "✗ too slow"], cls: "no" },
         { c: ["[[`newCachedThreadPool()`|pools:4]]", "Makes a new platform thread whenever all are busy: same problem as a thread per patient", "✗ unbounded"], cls: "no" },
         { c: ["`CompletableFuture` chain", "Good for composing the 3 calls, but needs an executor that can hold many waiting tasks anyway", "~ pair it with virtual threads"], cls: "" },
         { c: ["[[**Virtual threads** (Java 21)|virtual:1]]", "A sleeping/waiting virtual thread [[unmounts from its carrier|virtual:2]], so 250,000 cost little memory and the few carrier threads stay busy", "✓ fits I/O-bound work"], cls: "yes" }]) +
+        fig("cw-counters", "AtomicInteger and LongAdder", "AtomicInteger retries on one shared number. LongAdder spreads the adds over cells and sums them at the end.") +
         table(["Counter", "Safe?", "Why"], [
           { c: ["`int` + `count++`", "✗", "[[read-modify-write race|race:1]]: lost updates"], cls: "no" },
           { c: ["`volatile int`", "✗", "[[visible|visibility:4]], but `++` still isn't atomic"], cls: "no" },
           { c: ["[[`synchronized` method|race:2]]", "✓", "correct, but every thread queues for one lock (and in Java 21 it can [[pin a virtual thread|virtual:6]])"], cls: "" },
           { c: ["[[`AtomicInteger`|visibility:5]]", "✓", "lock-free [[compare-and-swap (CAS)|cqueues:3]]"], cls: "yes" },
           { c: ["`LongAdder`", "✓", "spreads counts over cells, summed at the end: best under heavy contention"], cls: "yes" }]) +
+        fig("cw-pin", "Pinned and unpinned virtual threads", "Waiting inside synchronized keeps the carrier stuck. Waiting outside it lets the carrier serve other bookings.") +
         tip("Level 6 extra: in Java 21 a virtual thread that blocks **inside a `synchronized` block** [[stays pinned to its carrier thread|virtual:6]]. Keep the simulated sleeps outside any `synchronized` code (or use `ReentrantLock`)."), ["Justify", "pur"])
     },
 
     { id: "s2", label: "Scenario 2 · Kitchen", html: () =>
-      card("The story", `<p>The Late Plate, Northbridge Students' Union's 24/7 kitchen, is failing: 47 students walked out last Tuesday, average waits hit 40 minutes against a target of <b>95% of orders ready within 15 minutes</b>, and the app crashed twice in the evening rush.</p>
+      card("The story", fig("cw-s2-story", "The Late Plate's bad evening", "One order at a time: students wait 40 minutes while chefs with no matching order sit idle.") + `<p>The Late Plate, Northbridge Students' Union's 24/7 kitchen, is failing: 47 students walked out last Tuesday, average waits hit 40 minutes against a target of <b>95% of orders ready within 15 minutes</b>, and the app crashed twice in the evening rush.</p>
         <p>The old system, a student project, handled orders <b>one at a time</b>. Chefs stood idle when no order matched their station while orders for other stations waited. The catering contract is reviewed in three months, and you are the union's developer.</p>`
         + list(["**Specialised chefs:** Pizza, Burger and Noodle, working at the same time.",
           "**Shifts:** 3 chefs work 12 hours, then the next 3 take the following 12 hours.",
@@ -139,38 +144,43 @@ enum Station { PIZZA, BURGER, NOODLE }
 
 Map<Station, BlockingQueue<Order>> queues = new EnumMap<>(Station.class);
 for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`, [["BlockingQueue", "locks:4"], ["LinkedBlockingQueue", "locks:4"]]) +
+        fig("cw-backpressure", "A bounded queue slows arrivals down", "The queue is full at 5, so put(#6) waits until the pizza chef takes one.") +
         tip("Bounded or not? A capacity (e.g. `new LinkedBlockingQueue<>(50)`) gives [[backpressure|multislot:3]]: in a rush the producer waits instead of piling up orders. See also the [[coffee-shop queue|cqueues:0]]."), ["Part 1", "green"]) +
       card("Automated simulated shift management (10 marks)", list([
         "Day shift: 3 chefs for 12 hours. Night shift: 3 different chefs for 12 hours. **Rotation is automatic**.",
         "**Simulate time** so the demo shows several handovers: e.g. 1 simulated hour = 1 real second.",
         "**Smooth handover, no lost orders:** orders live in the queues, not inside chef threads, so a new shift picks up exactly where the last one stopped."]) +
         fig("cw-s2-shift", "Shift handover without losing orders", "Signal stop → each chef finishes the order in its hands → unstarted orders stay queued → the next shift starts taking from the same queues.") +
+        fig("cw-trap", "take() and poll() at the end of a shift", "With take() a chef can sleep past the end of the shift. With poll(500 ms) it checks the flag every half second.") +
         tip("Trap: a chef blocked in [[`take()`|locks:5]] never sees a [[`volatile boolean onShift = false`|manage:6]]. Either **interrupt** it (and [[don't swallow the interrupt|manage:3]]), or use [[`poll(500, MILLISECONDS)`|locks:5]] in a loop so it checks the flag between waits. Then [[`join()`|manage:4]] the old chefs before starting the new ones, so two shifts never cook at once.", "bad") +
+        fig("cw-timer", "scheduleAtFixedRate on a timeline", "The first 12 is the wait before the first swap, the second 12 is the gap between swaps.") +
         tip("A [[`ScheduledExecutorService` with `scheduleAtFixedRate(this::rotate, 12, 12, SECONDS)`|pools:6]] is cleaner than a thread that sleeps in a loop, and it's easy to justify. Another way to stop a chef: put a [[poison pill|multislot:2]] order in its queue."), ["Part 2", "green"]) +
       card("Concurrent processing (10 marks)", list([
         "**Multiple chefs cook simultaneously**: one thread per chef on shift.",
         "**Each chef cooks only its own station**: it only ever reads its own station's queue, so it can never pick up the wrong order.",
         "**Thread-safe queue management** and **no data corruption**: [[`LinkedBlockingQueue` locks internally|cqueues:1]]; shared counters (orders served, served within 15 min) are [[atomic|visibility:5]]."]) +
+        fig("cw-shared", "One shared queue or one per station", "With a queue per station, everything a chef takes is something that chef can cook.") +
         table(["Design for the order queue", "Problem", "Verdict"], [
           { c: ["One shared `ArrayList`", "not thread-safe ([[a race condition|race:0]]): lost or duplicated orders, `ConcurrentModificationException`", "✗ corrupts"], cls: "no" },
           { c: ["One shared queue, chefs pick their own", "a chef takes a wrong-station order, puts it back, takes it again: busy work and [[starvation|liveness:7]]", "✗ the old bug"], cls: "no" },
           { c: ["Own buffer + `synchronized` / `wait` / `notifyAll`", "correct if done perfectly, but easy to miss a signal or [[use `if` instead of `while`|waitnotify:3]]", "~ more risk"], cls: "" },
           { c: ["**`BlockingQueue` per station**", "[[`take()` waits without spinning, `put()` wakes the chef|locks:5]], FIFO keeps it fair", "✓ simple and safe"], cls: "yes" }]) +
+        fig("cw-target", "Checking the 95% target", "Example: 19 of 20 orders ready within 15 minutes is exactly 95%.") +
         tip("Show the target too: record when each order arrived and was finished, then print what % were ready within 15 simulated minutes. That speaks directly to the union's 95% goal."), ["Part 3", "green"])
     },
 
     { id: "vod", label: "Vodcast · 40", html: () =>
       fig("cw-vodcast", "A 10-minute vodcast plan", "Run each program with clear output (10 marks), then explain and justify the concurrency in your own words (30 marks).") +
-      card("The rules that cost all 40 marks", list([
+      card("The rules that cost all 40 marks", fig("cw-vrules", "Three vodcasts, one that counts", "Face on screen the whole time, in your own words. Reading a script or leaving the screen loses the vodcast marks.") + list([
         "Your **face must be on screen the whole time**.",
         "**No reading a script.** Talk through the code you know.",
         "About **10 minutes**.",
         "No vodcast at all → your **whole grade is capped at 40%**.",
         "Surface-level talk (\"here is a thread, it runs concurrently with other threads, booking appointments\") loses vodcast marks **and** can trim your code marks even if it works."]), ["Rules", "red"]) +
-      card("What \"technical enough\" sounds like", `<p>For every mechanism, cover the five points from the picture: <b>what</b> it is, <b>why</b> here, the <b>safety</b> property it gives, the <b>liveness</b> property it keeps (${go("liveness:1", "deadlock")}, ${go("liveness:6", "livelock")}, ${go("liveness:7", "starvation")}), and what you chose it <b>instead of</b>.</p>` +
+      card("What \"technical enough\" sounds like", fig("cw-strong", "A weak answer and a strong answer", "The strong answer covers what, why here, safety, liveness and what you chose it instead of.") + `<p>For every mechanism, cover the five points from the picture: <b>what</b> it is, <b>why</b> here, the <b>safety</b> property it gives, the <b>liveness</b> property it keeps (${go("liveness:1", "deadlock")}, ${go("liveness:6", "livelock")}, ${go("liveness:7", "starvation")}), and what you chose it <b>instead of</b>.</p>` +
         tip("Weak: \"I used an AtomicInteger so it's thread-safe.\"", "bad") +
         tip("Strong: \"Thousands of booking threads update the success count at once. With `count++` two threads can read the same value and one update is lost. `incrementAndGet` does a [[compare-and-swap in a loop|cqueues:3]], so every increment lands without a lock and no thread ever blocks — I picked it over a `synchronized` method because that would make all 250,000 threads queue for [[one monitor|waitnotify:5]].\"", "good"), ["Depth", "pur"]) +
-      card("Viva-style questions to practise out loud", `<ol class="cw-steps">` + [
+      card("Viva-style questions to practise out loud", fig("cw-viva", "What the viva asks", "Expect why, how and what if. Name the mechanism, show the line, and say what breaks without it.") + `<ol class="cw-steps">` + [
         "Why virtual threads and not a fixed thread pool? Put a rough number on the difference. [[revise|vtdeep:8]]",
         "What exactly goes wrong with `count++` from many threads? Why doesn't `volatile` fix it? [[revise|race:1]]",
         "How does your program know every booking has finished before printing the summary? [[revise|virtual:4]]",
