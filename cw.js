@@ -293,10 +293,14 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
   .cw-pop-x { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--sunk); color: var(--fg); font-size: 22px; line-height: 1; cursor: pointer }
   .cw-pop-b { overflow-y: auto; padding: 14px 16px; overscroll-behavior: contain } .cw-pop-b .cwa { margin: 0 } .cw-pop .cwa .rp-flag, .cw-pop .cwa-h b { display: none } .cw-pop-b .step { cursor: auto }
   .cw-pop-f { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line) } .cw-pop-f .btn:last-child { margin-left: auto }
-  .cw-nav { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 0 16px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--cw-top, 0px)); z-index: 4; padding: 8px 0; background: var(--bg) }
+  .cw-nav { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 8px 0 }
+  .cw-navw { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--cw-top, 0px)); z-index: 4; margin: 0 0 16px; background: var(--bg) }
+  .cw-next { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--accent); display: grid; place-items: center; cursor: pointer }
+  .cw-next[hidden] { display: none } .cw-next:hover { border-color: var(--accent) }
+  .cw-next svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
   #v-cw { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--cw-top, 0px)) }
   .cw-nav::-webkit-scrollbar { display: none }
-  .cw-nav { --l: 0px; --r: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent) }
+  .cw-nav { --l: 0px; --r: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent calc(100% - var(--r) * .45)); mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent calc(100% - var(--r) * .45)) }
   .cw-nav button { flex: none; font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer }
   .cw-nav button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff }
   .cw-card { margin: 0 0 16px; position: relative }
@@ -355,10 +359,11 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
   /* The section buttons stick just below the site's top bar. Its height is measured, not fixed: the bar can wrap,
      be hidden (H, focus mode), or scroll away with the page (phones, where it isn't sticky). */
   const root = document.documentElement, header = document.querySelector("header.top");
-  /* One row that scrolls sideways; an edge fades while there are more buttons past it. */
+  /* One row that scrolls sideways; an edge fades while there are more buttons past it, with a › on the right. */
   function fade(nav) {
     nav.style.setProperty("--l", nav.scrollLeft > 2 ? "32px" : "0px");
-    nav.style.setProperty("--r", nav.scrollLeft < nav.scrollWidth - nav.clientWidth - 2 ? "32px" : "0px");
+    const more = nav.scrollLeft < nav.scrollWidth - nav.clientWidth - 2;
+    nav.style.setProperty("--r", more ? "76px" : "0px"); nav.nextElementSibling.hidden = !more;   /* the › button */
   }
   function place() {
     const nav = document.querySelector(".cw-nav");
@@ -374,10 +379,11 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
     const v = document.getElementById("v-cw"); if (!v) return;
     if (!document.getElementById("cw-css")) { const s = document.createElement("style"); s.id = "cw-css"; s.textContent = CSS; document.head.appendChild(s); }
     const sec = SECTIONS.find((s) => s.id === cur) || SECTIONS[0];
-    v.innerHTML = `<div class="cw"><nav class="cw-nav" aria-label="Coursework sections">${SECTIONS.map((s) => `<button type="button" data-cw-sec="${s.id}" aria-pressed="${s === sec}">${esc(s.label)}</button>`).join("")}</nav><div id="cw-body">${sec.html()}</div></div>`;
+    v.innerHTML = `<div class="cw"><div class="cw-navw"><nav class="cw-nav" aria-label="Coursework sections">${SECTIONS.map((s) => `<button type="button" data-cw-sec="${s.id}" aria-pressed="${s === sec}">${esc(s.label)}</button>`).join("")}</nav><button type="button" class="cw-next" title="More sections" aria-label="Scroll to more sections" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div><div id="cw-body">${sec.html()}</div></div>`;
     const nv = v.querySelector(".cw-nav"), nb = nv.querySelector("[aria-pressed=true]"); nv.scrollLeft = nb.offsetLeft - (nv.clientWidth - nb.offsetWidth) / 2;
     place(); if (ro) ro.observe(nv);
     nv.addEventListener("scroll", () => fade(nv), { passive: true });
+    nv.nextElementSibling.onclick = () => nv.scrollBy({ left: nv.clientWidth * .7, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     nv.addEventListener("wheel", (e) => {   /* a mouse wheel moves the row too, until it reaches the end */
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       const at = nv.scrollLeft; nv.scrollLeft += e.deltaY * (e.deltaMode ? 30 : 1); if (nv.scrollLeft !== at) e.preventDefault();

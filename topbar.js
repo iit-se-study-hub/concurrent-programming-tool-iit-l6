@@ -117,7 +117,7 @@ header.top .ak-open.tb-focus span { display: none }
 }`;
 d.head.appendChild(st);
 
-/* ── Modes: the first 4 stay, the rest go into More ── */
+/* ── Modes: the first KEEP stay (fewer when the bar is narrow, see fit), the rest go into More ── */
 const all = [...modes.querySelectorAll(":scope > button")];
 const more = d.createElement("span"); more.className = "tb-more";
 const mbtn = d.createElement("button"); mbtn.type = "button"; mbtn.className = "tb-mbtn";
@@ -199,6 +199,22 @@ clock.appendChild(set);
 const placeFs = () => { const fs = prefs.querySelector(":scope > .fs"); if (fs) clock.appendChild(fs); };
 placeFs(); new MutationObserver(placeFs).observe(prefs, { childList: true });
 if (ls) ls.addEventListener("click", () => { const i = ls.querySelector("input"); if (i) i.focus(); });
+
+/* ── Tabs that don't fit go into More (last one first) and come back when there's room, so they never slide under the
+   icons. Phones keep all of theirs: there the tabs have their own row that scrolls sideways. ── */
+const phone = matchMedia("(max-width: 640px)");
+function fit() {
+  if (!modes.offsetWidth) return;
+  all.slice(0, KEEP).forEach((b) => modes.insertBefore(b, more));
+  paintMore();
+  if (!phone.matches) for (let i = Math.min(KEEP, all.length) - 1; i >= 0 && more.getBoundingClientRect().right > modes.getBoundingClientRect().right; i--) { mpop.prepend(all[i]); paintMore(); }
+}
+fit();
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => fit()); ro.observe(bar); ro.observe(clock); }
+/* another tab or language changes the label on the More button, and so what fits */
+new MutationObserver(() => fit()).observe(d.body, { attributes: true, attributeFilter: ["data-mode"] });
+new MutationObserver(() => fit()).observe(d.documentElement, { attributes: true, attributeFilter: ["lang"] });
+if (d.fonts && d.fonts.ready) d.fonts.ready.then(fit);
 
 /* ── Open / close the two menus ── */
 function close() {
