@@ -285,7 +285,7 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
     paint(); txt.innerHTML = "Press play, or use › to go one step at a time."; shown = -1; ls.forEach((l) => l.classList.remove("on")); rng.value = 0; ui();
     document.fonts && document.fonts.ready.then(() => { if (fresh && cv.isConnected) { x = c; c.setTransform(2, 0, 0, 2, 0, 0); c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); a.draw(t); } });
   }
-  const CSS = `.cwa { margin: 14px 0 16px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); scroll-margin-top: 70px }
+  const CSS = `.cwa { margin: 14px 0 16px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--cw-top, 0px) + var(--cw-nav, 52px) + 12px) }
   .cwa-h { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line) }
   .cwa-key { font-size: 13px; color: var(--muted) } .cwa-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 8px }
   .cwa-s { position: relative; background: #fff } .cwa-s canvas { display: block; width: 100%; aspect-ratio: 2 / 1; cursor: pointer }

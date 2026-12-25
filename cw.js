@@ -293,8 +293,11 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
   .cw-pop-x { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--sunk); color: var(--fg); font-size: 22px; line-height: 1; cursor: pointer }
   .cw-pop-b { overflow-y: auto; padding: 14px 16px; overscroll-behavior: contain } .cw-pop-b .cwa { margin: 0 } .cw-pop .cwa .rp-flag, .cw-pop .cwa-h b { display: none } .cw-pop-b .step { cursor: auto }
   .cw-pop-f { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line) } .cw-pop-f .btn:last-child { margin-left: auto }
-  .cw-nav { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; position: sticky; top: 0; z-index: 5; padding: 8px 0; background: var(--bg) }
-  .cw-nav button { font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer }
+  .cw-nav { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 0 16px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--cw-top, 0px)); z-index: 4; padding: 8px 0; background: var(--bg) }
+  #v-cw { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--cw-top, 0px)) }
+  .cw-nav::-webkit-scrollbar { display: none }
+  .cw-nav { --l: 0px; --r: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent) }
+  .cw-nav button { flex: none; font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer }
   .cw-nav button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff }
   .cw-card { margin: 0 0 16px; position: relative }
   .cw-card h2 { margin-top: 0 }
@@ -347,7 +350,24 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
   .cw-ref:hover { border-color: var(--accent); color: var(--accent) }
   .cw-ref code { background: none; padding: 0 }
   .cw-why { padding: 8px 12px; border-radius: 10px; background: var(--sunk); font-size: 14.5px; line-height: 1.55 }
-  @media (max-width: 640px) { .cw-hero { grid-template-columns: 1fr } .cw-t { min-width: 560px } .cw-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none } .cw-nav button { flex: none } }`;
+  @media (max-width: 640px) { .cw-hero { grid-template-columns: 1fr } .cw-t { min-width: 560px } }`;
+
+  /* The section buttons stick just below the site's top bar. Its height is measured, not fixed: the bar can wrap,
+     be hidden (H, focus mode), or scroll away with the page (phones, where it isn't sticky). */
+  const root = document.documentElement, header = document.querySelector("header.top");
+  /* One row that scrolls sideways; an edge fades while there are more buttons past it. */
+  function fade(nav) {
+    nav.style.setProperty("--l", nav.scrollLeft > 2 ? "32px" : "0px");
+    nav.style.setProperty("--r", nav.scrollLeft < nav.scrollWidth - nav.clientWidth - 2 ? "32px" : "0px");
+  }
+  function place() {
+    const nav = document.querySelector(".cw-nav");
+    root.style.setProperty("--cw-top", (header && getComputedStyle(header).position === "sticky" ? Math.floor(header.getBoundingClientRect().height) : 0) + "px");
+    if (nav && nav.offsetHeight) { root.style.setProperty("--cw-nav", nav.offsetHeight + "px"); fade(nav); }
+  }
+  const ro = window.ResizeObserver ? new ResizeObserver(place) : null;
+  if (ro && header) ro.observe(header);
+  addEventListener("resize", place);
 
   let cur = localStorage.getItem("cw:sec") || "start";
   function render() {
@@ -356,6 +376,12 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
     const sec = SECTIONS.find((s) => s.id === cur) || SECTIONS[0];
     v.innerHTML = `<div class="cw"><nav class="cw-nav" aria-label="Coursework sections">${SECTIONS.map((s) => `<button type="button" data-cw-sec="${s.id}" aria-pressed="${s === sec}">${esc(s.label)}</button>`).join("")}</nav><div id="cw-body">${sec.html()}</div></div>`;
     const nv = v.querySelector(".cw-nav"), nb = nv.querySelector("[aria-pressed=true]"); nv.scrollLeft = nb.offsetLeft - (nv.clientWidth - nb.offsetWidth) / 2;
+    place(); if (ro) ro.observe(nv);
+    nv.addEventListener("scroll", () => fade(nv), { passive: true });
+    nv.addEventListener("wheel", (e) => {   /* a mouse wheel moves the row too, until it reaches the end */
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const at = nv.scrollLeft; nv.scrollLeft += e.deltaY * (e.deltaMode ? 30 : 1); if (nv.scrollLeft !== at) e.preventDefault();
+    }, { passive: false });
     if (window.REHEARSAL_CWA) { REHEARSAL_CWA.mount(v); v.querySelectorAll(".cw-clip-v").forEach((box) => REHEARSAL_CWA.watch(box, (on) => {
       if (on) loadClip(box); const f = box.querySelector("iframe"); box.dataset.play = on ? 1 : 0; if (f && f.contentWindow && f.contentWindow.cwPlay) f.contentWindow.cwPlay(on); })); }
   }
