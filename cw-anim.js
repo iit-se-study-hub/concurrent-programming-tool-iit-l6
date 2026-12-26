@@ -3,7 +3,7 @@
    Use: REHEARSAL_CWA.html("vt") for the markup, then REHEARSAL_CWA.mount(root) once it is in the page. */
 (function () {
   const W = 1000, H = 500;
-  let x;
+  let x, clk = 0;   /* clk: a clock that keeps running during reading pauses, so characters never freeze */
   const cl = (v) => Math.max(0, Math.min(1, v)), ez = (t, a, d) => { const k = cl((t - a) / d); return k * k * (3 - 2 * k); };
   const INK = "#2b2b3a", MUT = "#6d6d80", LINE = "#cfcfe0";
   const ST = { run: ["#7fdc9b", "#1E8E3E"], wait: ["#d5d0ea", "#7b72a8"], ready: ["#ffd08a", "#d9730d"], fail: ["#ffb0a8", "#c5281c"], done: ["#d9f2e0", "#8fc7a1"] };
@@ -14,7 +14,7 @@
   const at = (t, ks) => { let [, X, Y, s] = ks[0]; for (const k of ks.slice(1)) { if (t < k[0]) break; const e = ez(t, k[0], .7); X += (k[1] - X) * e; Y += (k[2] - Y) * e; s = k[3] ?? s; } return { X, Y, s }; };
   function thread(t, name, ks, r = 34) {
     const { X, Y, s } = at(t, ks); if (s === "hide" || t < ks[0][0]) return;
-    const [a, b] = ST[s === "cook" ? "run" : s], sleep = s === "wait", y = Y + (s === "run" || s === "cook" ? -Math.abs(Math.sin(t * 5 + X)) * 5 : 0);
+    const [a, b] = ST[s === "cook" ? "run" : s], sleep = s === "wait", y = Y + (s === "run" || s === "cook" ? -Math.abs(Math.sin(clk * 5 + X)) * 5 : -Math.abs(Math.sin(clk * 2 + X)) * (s === "ready" ? 3 : 2));
     x.save(); if (s === "done") x.globalAlpha *= .75;
     x.fillStyle = "rgba(40,30,90,.13)"; x.beginPath(); x.ellipse(X, Y + r + 3, r * .8, r * .17, 0, 0, 7); x.fill();
     const g = x.createRadialGradient(X - r * .35, y - r * .4, r * .1, X, y, r); g.addColorStop(0, "#fff"); g.addColorStop(.3, a); g.addColorStop(1, b);
@@ -23,7 +23,7 @@
     for (const q of [-1, 1]) { x.beginPath(); if (sleep) { x.arc(X + q * r * .33, y - r * .08, r * .15, .2, Math.PI - .2); x.stroke(); } else { x.arc(X + q * r * .33, y - r * .08, r * .1, 0, 7); x.fill(); } }
     x.beginPath(); if (s === "fail") x.arc(X, y + r * .55, r * .22, Math.PI + .3, -.3); else if (sleep) x.arc(X, y + r * .36, r * .07, 0, 7); else x.arc(X, y + r * .16, r * .26, .3, Math.PI - .3); x.stroke();
     x.restore();
-    if (sleep) for (let i = 0; i < 2; i++) { const k = (t * .5 + i / 2) % 1; T("z", X + r * .8 + k * 14, y - r * .7 - k * 26, 16 + k * 10, "#7b72a8", { a: Math.sin(Math.PI * k) }); }
+    if (sleep) for (let i = 0; i < 2; i++) { const k = (clk * .5 + i / 2) % 1; T("z", X + r * .8 + k * 14, y - r * .7 - k * 26, 16 + k * 10, "#7b72a8", { a: Math.sin(Math.PI * k) }); }
     if (s === "done" || s === "fail") { x.fillStyle = "#fff"; x.beginPath(); x.arc(X + r * .75, y - r * .75, 15, 0, 7); x.fill(); T(s === "done" ? "✓" : "✗", X + r * .75, y - r * .72, 22, s === "done" ? "#1E8E3E" : "#c5281c"); }
     if (name) T(name, X, Y + r + 21, 22, INK);
   }
@@ -252,7 +252,7 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   const html = (id, pop) => { const a = A[id]; if (!a) { console.warn("CW: no clip", id); return ""; } return `<figure class="cwa" id="cwa-${pop ? "pop-" : ""}${id}" data-cwa="${id}"><div class="cwa-h"><b>${esc(a.title)}</b>${a.key === false ? "" : `<span class="cwa-key"><i style="background:#1E8E3E"></i>running <i style="background:#d9730d"></i>ready <i style="background:#7b72a8"></i>waiting</span>`}</div>
     <div class="cwa-s"><canvas role="img" aria-label="Animation: ${esc(a.title)}. The steps are described in the text below it."></canvas><button type="button" class="cwa-big" aria-label="Play: ${esc(a.title)}"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M7 4l14 8-14 8z" fill="currentColor"/></svg></button></div>
     <div class="cwa-c"><button type="button" data-a="prev" aria-label="Previous step">‹</button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step">›</button><input type="range" min="0" max="${a.dur}" step="0.05" value="0" aria-label="Position in the animation"><button type="button" data-a="slow" aria-pressed="false">Slow</button></div>
-    <p class="cwa-t"></p>${a.code ? `<pre class="cwa-code">${a.code.split("\n").map((l) => `<span>${esc(l) || " "}</span>`).join("")}</pre>` : ""}</figure>`; };
+    <p class="cwa-t"></p><div class="cwa-w" title="Fills up until the next step"><i></i></div>${a.code ? `<pre class="cwa-code">${a.code.split("\n").map((l) => `<span>${esc(l) || " "}</span>`).join("")}</pre>` : ""}</figure>`; };
   /* Auto play and pause: watch(el, set) calls set(true) when el comes into view and set(false) when it leaves
      (or while a popup covers the page). It never fires for readers who ask for reduced motion. */
   const seen = new Set(); let held = false;
@@ -262,27 +262,27 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   const watch = (el, set) => { if (still()) return; const o = el._see = { el, set, vis: false, on: false }; seen.add(o); io.observe(el); };
   const hold = (h) => { held = h; seen.forEach((o) => { if (!o.el.isConnected) { io.unobserve(o.el); seen.delete(o); o.set(false); } else push(o); }); };
   /* time a reader needs for each step's caption, so a step never ends before it can be read */
-  const readT = (s) => .8 + s.replace(/[*`]/g, "").split(/\s+/).length / 3;
+  const readT = (s) => .6 + s.replace(/[*`]/g, "").split(/\s+/).length / 4;
   function setup(el) {
     if (el.dataset.on) return; el.dataset.on = 1;
-    const a = A[el.dataset.cwa], cv = el.querySelector("canvas"), c = cv.getContext("2d"), rng = el.querySelector("input"), txt = el.querySelector(".cwa-t"), ls = [...el.querySelectorAll(".cwa-code span")], $ = (n) => el.querySelector(`[data-a=${n}]`), big = el.querySelector(".cwa-big");
-    let t = a.poster, run = false, stop = null, slow = false, last = 0, shown = -1, fresh = true, user = false, spent = 0, was = -1;   /* user = the reader paused or moved it, so don't auto play */
-    const reads = a.steps.map((s, i) => { const to = a.steps[i + 1] ? a.steps[i + 1][0] : a.dur; return { to, need: readT(s[2]), rate: Math.max(.5, Math.min(1, (to - s[0]) / readT(s[2]))) }; });
+    const a = A[el.dataset.cwa], cv = el.querySelector("canvas"), c = cv.getContext("2d"), rng = el.querySelector("input"), txt = el.querySelector(".cwa-t"), ls = [...el.querySelectorAll(".cwa-code span")], $ = (n) => el.querySelector(`[data-a=${n}]`), big = el.querySelector(".cwa-big"), line = el.querySelector(".cwa-w i");
+    let t = a.poster, run = false, slow = false, last = 0, shown = -1, fresh = true, user = false, spent = 0, was = -1, wall = 0, raf = 0;   /* user = the reader paused or moved it, so don't auto play */
+    const reads = a.steps.map((s, i) => { const to = a.steps[i + 1] ? a.steps[i + 1][0] : a.dur; return { rate: Math.min(1, (to - s[0]) / readT(s[2])), all: Math.max(readT(s[2]), to - s[0]) }; });
     cv.width = W * 2; cv.height = H * 2;
     const cur = () => { let i = 0; a.steps.forEach((s, j) => { if (t >= s[0]) i = j; }); return i; };
-    const paint = () => { x = c; c.setTransform(2, 0, 0, 2, 0, 0); c.globalAlpha = 1; c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); a.draw(t); rng.value = t; const i = cur(); if (i !== shown) { shown = i; txt.innerHTML = `<b class="cwa-n">${i + 1}/${a.steps.length}</b> ${md(a.steps[i][2])}`; ls.forEach((l, j) => l.classList.toggle("on", a.steps[i][1].includes(j + 1))); } };
+    const paint = () => { x = c; c.setTransform(2, 0, 0, 2, 0, 0); c.globalAlpha = 1; c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); clk = run ? wall : t; a.draw(t); rng.value = t; const i = cur(); if (i !== shown) { shown = i; txt.innerHTML = `<b class="cwa-n">${i + 1}/${a.steps.length}</b> ${md(a.steps[i][2])}`; ls.forEach((l, j) => l.classList.toggle("on", a.steps[i][1].includes(j + 1))); } };
     const ui = () => { $("play").textContent = run ? "Pause" : t >= a.dur ? "Replay" : "Play"; big.hidden = run || !fresh; };
-    const loop = (n) => { if (!run || !cv.isConnected) { run = false; return; } const dt = Math.min(.1, (n - last) / 1000) * (slow ? .5 : 1), i = cur(), rd = reads[i]; last = n; if (i !== was) { was = i; spent = 0; } spent += dt;
-      if (stop === null && spent < rd.need && t + dt * rd.rate >= rd.to) t = Math.max(t, rd.to - .02); else t = Math.min(a.dur, t + dt * (stop === null ? rd.rate : 1)); const end = stop ?? a.dur; if (t >= end) { t = end === a.dur ? end : end - .01; run = false; stop = null; } paint(); ui(); if (run) requestAnimationFrame(loop); };
-    const play = (to = null) => { if (fresh || t >= a.dur) t = fresh && to !== null ? t : 0; fresh = false; stop = to; if (!run) { run = true; last = performance.now(); requestAnimationFrame(loop); } ui(); };
-    const toggle = () => { if (run) { run = false; stop = null; user = true; ui(); } else { user = false; play(); } };
-    watch(cv, (on) => { if (on) { if (!run && (!user || stop !== null)) play(stop); } else if (run) { run = false; ui(); } });
-    const jump = (d) => { const i = fresh ? (d > 0 ? 0 : 0) : Math.max(0, Math.min(a.steps.length - 1, cur() + d)); fresh = false; user = true; t = a.steps[i][0]; paint(); play(i + 1 < a.steps.length ? a.steps[i + 1][0] : a.dur); };
+    const loop = (n) => { if (!cv.isConnected) run = false; if (!run) return; const dt = Math.min(.1, (n - last) / 1000) * (slow ? .5 : 1), i = cur(), rd = reads[i]; last = n; if (i !== was) { was = i; spent = 0; } spent += dt; wall += dt;
+      t = Math.min(a.dur, t + dt * rd.rate);   /* a long caption slows its step down; it never stops */ if (t >= a.dur) run = false; line.style.transform = `scaleX(${run ? Math.min(1, spent / rd.all) : 0})`; paint(); ui(); if (run) raf = requestAnimationFrame(loop); };
+    const play = () => { if (fresh || t >= a.dur) { t = 0; was = -1; } fresh = false; run = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); ui(); };
+    const toggle = () => { if (run) { run = false; user = true; ui(); } else { user = false; play(); } };
+    watch(cv, (on) => { if (on) { if (!run && !user) play(); } else if (run) { run = false; ui(); } });
+    const jump = (d) => { const i = fresh ? (d > 0 ? 0 : 0) : Math.max(0, Math.min(a.steps.length - 1, cur() + d)); fresh = false; user = false; t = a.steps[i][0]; was = -1; play(); };   /* go to that step and carry on from there */
     el._cwa = { seek: (v) => { user = true; t = v; run = false; fresh = false; paint(); ui(); } };
     $("play").onclick = toggle; big.onclick = toggle; cv.onclick = toggle; $("next").onclick = () => jump(1); $("prev").onclick = () => jump(-1);
     $("slow").onclick = () => { slow = !slow; $("slow").setAttribute("aria-pressed", slow); };
-    rng.oninput = () => { user = true; run = false; stop = null; fresh = false; t = +rng.value; paint(); ui(); };
-    paint(); txt.innerHTML = "Press play, or use › to go one step at a time."; shown = -1; ls.forEach((l) => l.classList.remove("on")); rng.value = 0; ui();
+    rng.oninput = () => { user = true; run = false; fresh = false; t = +rng.value; paint(); ui(); };
+    paint(); txt.innerHTML = "Press play, or use ‹ and › to move between steps."; shown = -1; ls.forEach((l) => l.classList.remove("on")); rng.value = 0; ui();
     document.fonts && document.fonts.ready.then(() => { if (fresh && cv.isConnected) { x = c; c.setTransform(2, 0, 0, 2, 0, 0); c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); a.draw(t); } });
   }
   const CSS = `.cwa { margin: 14px 0 16px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--cw-top, 0px) + var(--cw-nav, 52px) + 12px) }
@@ -295,6 +295,7 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   .cwa-c [data-a=play] { min-width: 76px; background: var(--accent); border-color: var(--accent); color: #fff } .cwa-c [aria-pressed=true] { border-color: var(--accent); color: var(--accent) }
   .cwa-c input { flex: 1; min-width: 0; accent-color: var(--accent) }
   .cwa-t { margin: 10px 14px; min-height: 4.8em; line-height: 1.6 } .cwa-n { font-family: var(--f-mono); font-size: 13px; color: var(--accent); margin-right: 4px }
+  .cwa-w { height: 3px; margin: 0 14px 10px; border-radius: 2px; background: var(--sunk); overflow: hidden } .cwa-w i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 0 }
   .cwa-t code { font-family: var(--f-mono); font-size: .92em; background: var(--sunk); padding: 1px 5px; border-radius: 5px }
   .cwa-code { margin: 0; background: #1e1e2a; color: #b9b9cc; font: 13.5px/1.6 var(--f-mono); padding: 10px 0; overflow-x: auto }
   .cwa-code span { display: block; padding: 0 14px; min-width: max-content; border-left: 4px solid transparent } .cwa-code span.on { background: #38385a; color: #fff; border-left-color: #FFB25C }
