@@ -20,10 +20,11 @@
   const list = (xs) => `<ul>${xs.map((x) => `<li>${md(x)}</li>`).join("")}</ul>`;
   /* links = [[token, "lessonId:point"], ...]: the first time each token appears in the code it becomes a link,
      and every link is listed under the block. */
-  const code = (s, links = []) => {
+  const code = (s, links = [], at = []) => {   /* at[i] = "clip:line" or "clip@seconds": where a click on line i + 1 opens the clip */
     let h = esc(s.trim());
     for (const [tok, ref] of links) { const e = esc(tok), k = h.indexOf(e); if (k >= 0) h = h.slice(0, k) + go(ref, e, "cw-cl") + h.slice(k + e.length); }
-    return `<pre class="cw-code">${h}</pre>` + (links.length ? `<div class="cw-refs"><span>In the lessons:</span>${links.map(([tok, ref]) => go(ref, `<code>${esc(tok)}</code> → ${esc(ptName(ref))}`, "cw-ref")).join("")}</div>` : "");
+    if (at.length && window.REHEARSAL_CWA) h = h.split("\n").map((l, i) => at[i] ? `<span data-cw-at="${at[i]}" tabindex="0"${l.includes("<button") ? "" : ' role="button"'} title="Watch this line: ${esc(REHEARSAL_CWA.title(at[i].split(/[:@]/)[0]))}">${l}</span>` : `<span>${l || " "}</span>`).join("");
+    return (at.length ? `<p class="note">Click a line to watch it happen.</p>` : "") + `<pre class="cw-code${at.length ? " cw-lines" : ""}">${h}</pre>` + (links.length ? `<div class="cw-refs"><span>In the lessons:</span>${links.map(([tok, ref]) => go(ref, `<code>${esc(tok)}</code> → ${esc(ptName(ref))}`, "cw-ref")).join("")}</div>` : "");
   };
   const table = (head, rows) => `<div class="cw-tw"><table class="cw-t"><thead><tr>${head.map((h) => `<th>${md(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr class="${r.cls || ""}">${r.c.map((c) => `<td>${md(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   const card = (h, body, tag) => `<section class="card cw-card">${tag ? `<span class="cw-tag ${tag[1]}">${esc(tag[0])}</span>` : ""}<h2>${h.raw || md(h)}</h2>${body}</section>`;
@@ -96,7 +97,7 @@ public class BookingStats {
     public void recordFailure() { failed.increment(); }
 
     public void printSummary() { /* time, total, ok, failed, ok * 100.0 / total */ }
-}`, [["AtomicInteger", "visibility:5"], ["private final", "lockchoice:2"]])) + more("How a booking gets lost", fig("cw-lost", "How count++ loses a booking", "Threads A and B both read 41 and both write 42, so two bookings only add one.") +
+}`, [["AtomicInteger", "visibility:5"], ["private final", "lockchoice:2"]], ["counters@0", "counters:2", "counters:2", "main:5", "", "booking:4", "isolate:5", "", "main:5", "counters@16.5"])) + more("How a booking gets lost", fig("cw-lost", "How count++ loses a booking", "Threads A and B both read 41 and both write 42, so two bookings only add one.") +
         tip("**Why not a plain `int` with `count++`?** It is [[read-add-write|race:1]]: two threads can read 41, both write 42, and a booking disappears from the totals (a lost update). `volatile` doesn't fix it: [[it makes the value visible|visibility:4]], not the `++` atomic.", "bad")), ["Task 1 · 10 marks", "blue"]) +
       ex("Why `volatile` isn't enough", anim("volatile"), "`volatile` lets everyone see the latest number. It doesn't stop two threads changing it at once.", "A favourite viva question. Say: \"volatile gives visibility, not atomicity.\"", "", ["Task 1", "blue"]) +
       ex("Which safe counter?", anim("counters"), "`AtomicInteger` is one number that threads retry on. `LongAdder` spreads the adds out and sums them at the end.", "Pick either one and say why. Both are correct.", more("Compare all five counters", fig("cw-counters", "AtomicInteger and LongAdder", "AtomicInteger retries on one shared number. LongAdder spreads the adds over cells and sums them at the end.") +
@@ -131,7 +132,8 @@ try (ExecutorService ex = Executors.newVirtualThreadPerTaskExecutor()) {   // Ja
         });
     }
 }   // close() waits until every submitted booking has finished
-stats.printSummary();`, [["newVirtualThreadPerTaskExecutor", "virtual:4"], ["ex.submit", "pools:2"], ["catch (Exception e)", "manage:3"], ["close()", "virtual:4"]])) + more("The same thing as a picture", fig("cw-s1-flow", "Scenario 1: one run of NewBookingSystem", "Patients → executor → one task per booking (three simulated calls inside a try/catch) → thread-safe counters → wait for all → summary.")), ["Task 2 · 20 marks", "blue"]) +
+stats.printSummary();`, [["newVirtualThreadPerTaskExecutor", "virtual:4"], ["ex.submit", "pools:2"], ["catch (Exception e)", "manage:3"], ["close()", "virtual:4"]],
+        ["main:1", "main:2", "main:2", "main:3", "isolate:1", "booking:1", "booking:2", "booking:3", "booking:4", "print:1", "isolate:4", "isolate:5", "print:3", "isolate:3", "main@11", "main@7.4", "main:4", "main:5"])) + more("The same thing as a picture", fig("cw-s1-flow", "Scenario 1: one run of NewBookingSystem", "Patients → executor → one task per booking (three simulated calls inside a try/catch) → thread-safe counters → wait for all → summary.")), ["Task 2 · 20 marks", "blue"]) +
       ex("One booking, start to finish", anim("booking"), "A booking asks three systems one after another, and sleeps while it waits for each.", "Each call is just [[`Thread.sleep`|manage:1]] with a random time between 100 ms and 3 s.", "", ["Task 2", "blue"]) +
       ex("When one booking fails", anim("isolate"), "The failure stays inside its own booking. The others never notice.", "Put the try/catch **inside** each task, and count the failure there.", more("More detail", fig("cw-isolate", "One booking fails, the rest carry on", "The try/catch sits inside each task, so patient 3's timeout is counted and nobody else is affected.") +
         tip("Make some bookings fail on purpose (e.g. 5% throw a \"service timeout\"), otherwise you can't show that failures are isolated and counted.")), ["Task 2", "blue"]) +
@@ -173,7 +175,7 @@ record Order(int id, Station station, long arrivedAt) {}
 enum Station { PIZZA, BURGER, NOODLE }
 
 Map<Station, BlockingQueue<Order>> queues = new EnumMap<>(Station.class);
-for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`, [["BlockingQueue", "locks:4"], ["LinkedBlockingQueue", "locks:4"]])), ["Part 1 · 10 marks", "green"]) +
+for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`, [["BlockingQueue", "locks:4"], ["LinkedBlockingQueue", "locks:4"]], ["producer:4", "threeq:1", "", "threeq:1", "threeq@2.5"])), ["Part 1 · 10 marks", "green"]) +
       ex("One queue: empty, full and in between", anim("stationq"), "An empty queue makes the chef wait. A full one makes the producer wait.", "`BlockingQueue` does both kinds of waiting for you. You write no locks.", more("Should the queue have a limit?", fig("cw-backpressure", "A bounded queue slows arrivals down", "The queue is full at 5, so put(#6) waits until the pizza chef takes one.") +
         tip("Bounded or not? A capacity (e.g. `new LinkedBlockingQueue<>(50)`) gives [[backpressure|multislot:3]]: in a rush the producer waits instead of piling up orders. See also the [[coffee-shop queue|cqueues:0]].")), ["Part 1", "green"]) +
       ex("The timer that swaps the shifts", anim("timer"), "Every 12 simulated hours, the scheduler swaps the chefs by itself.", "One line of `scheduleAtFixedRate`, with 1 second standing in for 1 hour.", more("What this part asks for", list([
@@ -326,6 +328,7 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
   .cw-clip-x h3 { margin-top: 0 }
   @media (max-width: 640px) { .cw-clip { grid-template-columns: 1fr } .cw-clip-v { width: min(270px, 100%); margin: 0 auto } }
   .cw-code { background: #1e1e2a; color: #e8e8f0; font: 13.5px/1.55 var(--f-mono); padding: 14px 16px; border-radius: 12px; overflow-x: auto; margin: 12px 0 }
+  .cw-lines { padding: 10px 0 } .cw-lines span { display: block; padding: 0 16px; min-width: max-content } .cw-lines [data-cw-at] { cursor: pointer } .cw-lines [data-cw-at]:hover { background: #38385a } .cw-lines [data-cw-at]:focus-visible { outline: 2px solid #FFB25C; outline-offset: -2px }
   .cw-tip { padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); border-left: 4px solid var(--accent); margin: 12px 0 0 }
   .cw-tip.bad { background: var(--warn-soft); border-left-color: var(--over) }
   .cw-tip.good { background: var(--good-soft); border-left-color: var(--good) }
@@ -404,6 +407,10 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
     pop.innerHTML = `<div class="cw-pop-s" data-cw-x></div><div class="cw-pop-c" role="dialog" aria-modal="true" aria-labelledby="cw-pop-t"><div class="cw-pop-h"><h2 id="cw-pop-t" tabindex="-1">${esc(title)}</h2><button type="button" class="cw-pop-x" data-cw-x aria-label="Close">×</button></div><div class="cw-pop-b">${body}</div>${foot ? `<div class="cw-pop-f">${foot}</div>` : ""}</div>`;
     pop.querySelector("h2").focus({ preventScroll: true });
   }
+  function watchAt(at) {
+    const [, id, k, v] = at.match(/^(\w+)([:@])(.+)$/); openPop(REHEARSAL_CWA.title(id), REHEARSAL_CWA.html(id, true)); REHEARSAL_CWA.mount(pop);
+    const c = pop.querySelector("[data-cwa]")._cwa; k === ":" ? c.line(+v) : c.from(+v);
+  }
   function closePop() {
     if (!pop) return; pop.remove(); pop = null; document.documentElement.style.overflow = "";
     if (window.REHEARSAL_CWA) REHEARSAL_CWA.hold(false); if (from && from.isConnected) from.focus({ preventScroll: true });
@@ -414,14 +421,16 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
     openPop(ptName(ref), REHEARSAL_POINT(id, +j), to(P[k - 1], "‹ Previous point") + to(P[k + 1], "Next point ›") + `<button type="button" class="btn sm" data-cw-les="${ref}">Open in Lessons</button>`);
   }
   document.addEventListener("keydown", (e) => {
+    if (!pop && (e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-cw-at]")) { e.preventDefault(); e.stopPropagation(); watchAt(e.target.dataset.cwAt); return; }
     if (!pop) return; const lb = document.getElementById("lb"); if (lb && getComputedStyle(lb).display !== "none") return;   /* an enlarged picture closes first */
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closePop(); return; }
-    if (e.key === "Tab") { const f = [...pop.querySelectorAll("button:not([disabled]), summary, input, a[href]")].filter((n) => n.offsetParent), a = document.activeElement; if (e.shiftKey ? a === f[0] || !f.includes(a) : a === f[f.length - 1]) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } }
+    if (e.key === "Tab") { const f = [...pop.querySelectorAll("button:not([disabled]), summary, input, a[href], [tabindex='0']")].filter((n) => n.offsetParent), a = document.activeElement; if (e.shiftKey ? a === f[0] || !f.includes(a) : a === f[f.length - 1]) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } }
   }, true);
   document.addEventListener("click", (e) => {
     const cb = e.target.closest("[data-cw-clip]"); if (cb) { loadClip(cb.parentElement); return; }
     if (e.target.closest("[data-cw-x]")) { closePop(); return; }
     const g = e.target.closest("[data-cw-go]"); if (g) { e.preventDefault(); openPoint(g.dataset.cwGo); return; }
+    const ln = e.target.closest("[data-cw-at]"); if (ln) { if (!String(getSelection())) watchAt(ln.dataset.cwAt); return; }
     const w = e.target.closest("[data-cw-watch]");
     if (w) { openPop(REHEARSAL_CWA.title(w.dataset.cwWatch), REHEARSAL_CWA.html(w.dataset.cwWatch, true)); REHEARSAL_CWA.mount(pop); return; }
     const les = e.target.closest("[data-cw-les]");

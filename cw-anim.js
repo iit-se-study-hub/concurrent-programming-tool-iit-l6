@@ -40,7 +40,7 @@
   const fade = (a, fn) => { if (a <= 0) return; x.save(); x.globalAlpha *= Math.min(1, a); fn(); x.restore(); };
   const A = {};
   /* ---------- Scenario 1 ---------- */
-  A.main = { title: "The main thread", dur: 23, poster: 10, code: `try (var ex = Executors.newVirtualThreadPerTaskExecutor()) {
+  A.main = { at: { 2: 3, 3: 3.95 }, title: "The main thread", dur: 23, poster: 10, code: `try (var ex = Executors.newVirtualThreadPerTaskExecutor()) {
     for (int i = 1; i <= patients; i++)
         ex.submit(() -> book(id));      // returns at once
 }                                       // close() waits here
@@ -61,30 +61,38 @@ stats.printSummary();`,
       if (a > 0) { x.save(); x.globalAlpha = a; R(700, 110, 270, 270, 16, "#E9F6ED", "#1E8E3E"); T("Summary", 835, 145, 28, "#1E8E3E"); ["6 patients", "5 booked", "1 failed", "83.3% success"].forEach((s, i) => T(s, 835, 195 + i * 45, 27, INK, { w: 600 })); x.restore(); }
     } };
 
-  A.vt = { title: "Virtual threads and their carriers", dur: 25, poster: 9.8, code: `callService("records", id);        // sleeps: steps off the carrier
+  A.vt = { title: "Virtual threads and their carriers", dur: 32, poster: 12.5, at: { 1: 6.5, 2: 17, 3: 21.5, 4: 26.5 }, code: `callService("records", id);        // sleeps: steps off the carrier
 callService("scheduling", id);     // and again
 callService("confirmation", id);   // and again
 stats.recordSuccess();`,
-    steps: [[0, [], "A **carrier** is a real OS thread, and there is about one per CPU core. A virtual thread can only run while it sits on a carrier."],
-      [1.5, [1], "V1 and V2 get on (they **mount**) and start their bookings. V3, V4 and V5 are ready but have no seat yet."],
-      [4.5, [1], "V1 calls a service and has to wait, so it gets off (it **unmounts**). Its seat goes to V3 straight away."],
-      [8.5, [1], "All five bookings are now waiting at the same time, and both carriers are free. That's why waiting costs almost nothing."],
-      [11.5, [2], "V1's reply arrives. It takes **any** free carrier: it started on carrier 1 and carries on with carrier 2."],
-      [17, [4], "Each thread finishes and is counted. Here each one waits once. A real booking does this for all three services."]],
     draw(t) {
       zone(20, 40, 170, 420, "Ready"); zone(640, 40, 340, 420, "Waiting for a service");
-      const C1 = [410, 125], C2 = [410, 330];
-      [["Carrier 1", C1], ["Carrier 2", C2]].forEach(([n, [X, Y]]) => { R(X - 110, Y + 56, 220, 46, 12, "#E3EEFF", "#1F5FC4"); T(n, X, Y + 80, 24, "#1F5FC4"); R(X - 58, Y - 42, 116, 98, 14, null, "#9dbdf0", 3, [7, 6]); });
-      const w = [[720, 120], [880, 120], [720, 240], [880, 240], [800, 365]], q = [[105, 108], [105, 182], [105, 256], [105, 330], [105, 404]], d = [[575, 70], [575, 157], [575, 244], [575, 331], [575, 418]];
-      const V = [[[0, ...q[0], "ready"], [1.6, ...C1, "run"], [4.6, ...w[0], "wait"], [11.5, ...w[0], "ready"], [12.2, ...C2, "run"], [14.6, ...d[0], "done"]],
-        [[0, ...q[1], "ready"], [2, ...C2, "run"], [5.4, ...w[1], "wait"], [13, ...w[1], "ready"], [13.7, ...C1, "run"], [16, ...d[1], "done"]],
-        [[0, ...q[2], "ready"], [5.1, ...C1, "run"], [7.6, ...w[2], "wait"], [14.8, ...w[2], "ready"], [15.4, ...C2, "run"], [17.8, ...d[2], "done"]],
-        [[0, ...q[3], "ready"], [5.9, ...C2, "run"], [8.1, ...w[3], "wait"], [16.2, ...w[3], "ready"], [16.8, ...C1, "run"], [19.2, ...d[3], "done"]],
-        [[0, ...q[4], "ready"], [8.2, ...C1, "run"], [9.1, ...w[4], "wait"], [18, ...w[4], "ready"], [18.6, ...C2, "run"], [21, ...d[4], "done"]]];
-      V.forEach((k, i) => thread(t, "", k, 25)); V.forEach((k, i) => { const p = at(t, k); T("V" + (i + 1), p.X, p.Y + 41, 20, INK); });
-    } };
+      const C = [[410, 125], [410, 330]];
+      C.forEach(([X, Y], i) => { R(X - 110, Y + 56, 220, 46, 12, "#E3EEFF", "#1F5FC4"); T("Carrier " + (i + 1), X, Y + 80, 24, "#1F5FC4"); R(X - 58, Y - 42, 116, 98, 14, null, "#9dbdf0", 3, [7, 6]); });
+      const w = [[720, 120], [880, 120], [720, 240], [880, 240], [800, 365]], svc = ["records", "scheduling", "confirmation"];
+      /* per thread: [carrier, gets on, gets off] for each run; it waits for one service between runs */
+      const V = [[[0, 3.1, 6.9], [1, 14.6, 17.5], [0, 20.5, 22], [1, 25.6, 27.2]],
+        [[1, 3.5, 8], [0, 15.2, 16.4], [1, 19.7, 20.9], [1, 23.1, 24.6]],
+        [[0, 7.5, 9.2], [0, 16.9, 18.1], [1, 21.4, 22.6], [0, 25.9, 27.1]],
+        [[1, 8.6, 10], [1, 18, 19.2], [0, 23.9, 24.9], [1, 27.7, 28.9]],
+        [[0, 9.8, 10.9], [0, 18.6, 19.9], [0, 22.5, 23.4], [0, 27.6, 28.8]]];
+      const K = V.map((runs, i) => { const k = [[0, 105, 108 + i * 74, "ready"]]; runs.forEach(([c, a, b], j) => { if (j) k.push([a - .6, ...w[i], "ready"]); k.push([a, ...C[c], "run"], j < 3 ? [b, ...w[i], "wait"] : [b, 245, 70 + i * 87, "done"]); }); return k; });
+      const n = V.filter((r) => t >= r[3][2]).length, a = ez(t, 24.6, .5);
+      if (a) { T("Booked", 105, 215, 26, MUT, { a }); T(String(n), 105, 265, 56, "#1E8E3E", { a }); }
+      K.forEach((k) => thread(t, "", k, 25));
+      K.forEach((k, i) => { const p = at(t, k); T("V" + (i + 1), p.X, p.Y + 41, 20, INK); V[i].forEach(([, , b], j) => { if (j < 3 && t >= b + .5 && t < V[i][j + 1][1]) T(svc[j], p.X, p.Y + 62, 18, MUT, { w: 600 }); }); });
+    },
+    steps: [[0, [], "A **carrier** is a real OS thread, and there is about one per CPU core. A virtual thread can only run while it sits on a carrier."],
+      [3, [1], "V1 and V2 get on (they **mount**) and start their bookings. V3, V4 and V5 are ready but have no seat yet."],
+      [6.5, [1], "V1 calls the records service and has to wait, so it gets off (it **unmounts**). Its seat goes to V3 straight away."],
+      [11.2, [1], "All five bookings are now waiting at the same time, and both carriers are free. That's why waiting costs almost nothing."],
+      [14, [1], "V1's reply arrives. It takes **any** free carrier: it started on carrier 1 and carries on with carrier 2."],
+      [17, [2], "Next line: V1 calls the scheduling service and gets off again. When the reply comes, it gets back on."],
+      [21.5, [3], "Third call, the confirmation. V1 gets off once more, and other bookings use both carriers while it waits."],
+      [26.5, [4], "V1 has all three replies, so its booking is counted as a success and the thread ends."],
+      [29, [4], "Five bookings waited 15 times in total, and two carriers were enough for all of them."]] };
 
-  A.groups = { title: "Three thread groups, the same 8 bookings", dur: 26, poster: 6, code: `Executors.newCachedThreadPool();               // or a new Thread each
+  A.groups = { at: { 1: 3, 2: 7.4, 3: 5.2 }, title: "Three thread groups, the same 8 bookings", dur: 26, poster: 6, code: `Executors.newCachedThreadPool();               // or a new Thread each
 Executors.newFixedThreadPool(2);
 Executors.newVirtualThreadPerTaskExecutor();`,
     steps: [[0, [1, 2, 3], "Each group gets the same 8 bookings. Every booking mostly waits, for the same length of time."],
@@ -103,7 +111,7 @@ Executors.newVirtualThreadPerTaskExecutor();`,
         const a = ez(t, 19.6 + k * .5, .5); if (a) { x.save(); x.globalAlpha = a; R(X + 14, 375, 282, 92, 12, "#fff", c, 2); T("With 250,000", X + 155, 397, 20, MUT); T(["out of memory", "3 hours (pool of 100)", "14 s, measured"][k], X + 155, 435, k === 1 ? 24 : 27, c); x.restore(); } });
     } };
 
-  A.poolq = { title: "The queue inside a fixed pool", dur: 25, poster: 7, code: `ExecutorService ex = Executors.newFixedThreadPool(2);
+  A.poolq = { at: { 3: 8.5, 4: 8.7, 5: 9.3 }, title: "The queue inside a fixed pool", dur: 25, poster: 7, code: `ExecutorService ex = Executors.newFixedThreadPool(2);
 ex.submit(task);          // goes to a worker, or into the queue
 // inside each worker, for ever:
 task = queue.take();      // waits if the queue is empty
@@ -111,7 +119,7 @@ task.run();`,
     steps: [[0, [1], "A fixed pool is two things: a **group of worker threads** and one **task queue** they share."],
       [2, [2], "The first two tasks start new workers and run straight away."],
       [4.5, [2], "Both workers are busy, so T3 to T6 line up in the queue. It has no size limit, so `submit()` never waits."],
-      [8.5, [4, 5], "Worker 1 finishes T1 and takes the task at the **front**. Everything behind it moves up."],
+      [8.5, [3, 4, 5], "Worker 1 finishes T1 and takes the task at the **front**. Everything behind it moves up."],
       [12, [4, 5], "The same two threads run every task. That saves memory, but only 2 bookings can wait on services at a time."],
       [20, [4], "The queue is empty. The workers don't exit: they sleep inside `take()` until a new task or `shutdown()`."]],
     draw(t) {
@@ -128,16 +136,16 @@ task.run();`,
 
   /* ---------- Scenario 2 ---------- */
   const K = [["P", "Pizza", 100], ["B", "Burger", 250], ["N", "Noodle", 400]], col = (l) => TK[l][1];
-  A.producer = { title: "The order producer thread", dur: 21, poster: 6.3, code: `while (open) {
+  A.producer = { at: { 1: 0, 3: 3, 4: 3.3, 6: 7.5 }, title: "The order producer thread", dur: 21, poster: 6.3, code: `while (open) {
     Thread.sleep(random.nextInt(200, 1500));
     Station s = randomStation();
     Order o = new Order(id++, s, System.nanoTime());
     queues.get(s).put(o);
 }`,
-    steps: [[0, [2], "The producer **sleeps for a random time**. That's what makes orders arrive at random, day and night."],
+    steps: [[0, [1, 2], "The producer **sleeps for a random time**. That's what makes orders arrive at random, day and night."],
       [3, [3, 4], "It wakes, picks a random station and makes an order. The order remembers its station and when it arrived."],
       [5, [5], "`put()` drops the order into **that station's** queue. The producer never talks to a chef."],
-      [7.5, [2], "Back to the top: another random sleep. This one happens to be short."],
+      [7.5, [2, 6], "Back to the top: another random sleep. This one happens to be short."],
       [9, [3, 4, 5], "A noodle order this time, so it goes into the noodle queue."],
       [12, [2], "A longer sleep. Chefs would keep cooking through this, because they are separate threads."],
       [15.5, [3, 4, 5], "Another pizza. It joins **behind** P1, so the oldest order is always first."]],
@@ -149,11 +157,11 @@ task.run();`,
       const M = [320, 270]; ticket(t, "P1", [[3.3, ...M], [5.2, qx(qs[0], 0), qs[0].Y]]); ticket(t, "N2", [[9.3, ...M], [10.4, qx(qs[2], 0), qs[2].Y]]); ticket(t, "P3", [[15.8, ...M], [17.1, qx(qs[0], 1), qs[0].Y]]);
     } };
 
-  A.stationq = { title: "One station queue: empty, full and in between", dur: 24.9, poster: 13, code: `var pizzaQueue = new LinkedBlockingQueue<Order>(4);
+  A.stationq = { at: { 1: 0, 4: 1, 3: 3.5 }, title: "One station queue: empty, full and in between", dur: 24.9, poster: 13, code: `var pizzaQueue = new LinkedBlockingQueue<Order>(4);
 
 pizzaQueue.put(order);             // producer: waits while full
 Order next = pizzaQueue.take();    // chef: waits while empty`,
-    steps: [[0, [4], "**Empty:** the chef calls `take()`. There is nothing to take, so the chef sleeps. It isn't looping and checking, so it uses no CPU."],
+    steps: [[0, [1, 4], "**Empty:** the chef calls `take()`. There is nothing to take, so the chef sleeps. It isn't looping and checking, so it uses no CPU."],
       [3.5, [3], "The producer calls `put(P1)`. That **wakes** the chef, who takes P1 and starts cooking."],
       [7, [3], "A rush. Orders arrive faster than one chef can cook, and the queue fills up behind each other."],
       [11.5, [3], "**Full:** all 4 places are taken, so `put(P6)` makes the producer wait. No order is lost. This is backpressure."],
@@ -196,7 +204,7 @@ Order next = pizzaQueue.take();    // chef: waits while empty`,
       ticket(t, "P1", [[0, qx(q, 0), 250], [2.3, 610, 190], [7.4, ...D[0]]]); ticket(t, "P2", [[0, qx(q, 1), 250], [2.6, qx(q, 0), 250], [9.4, 610, 190], [12.9, ...D[1]]]);
     } };
 
-  A.manager = { title: "The shift manager, and the queues at handover", dur: 30, poster: 12, code: `scheduler.scheduleAtFixedRate(this::rotate, 12, 12, SECONDS);
+  A.manager = { at: { 7: 25 }, title: "The shift manager, and the queues at handover", dur: 30, poster: 12, code: `scheduler.scheduleAtFixedRate(this::rotate, 12, 12, SECONDS);
 
 void rotate() {
     current.stop();       // onShift = false for all 3 chefs
@@ -209,7 +217,7 @@ void rotate() {
       [13, [5], "Look at the queues: **orders nobody has started never moved**. They belong to the queues, not to the chefs."],
       [16.5, [6], "The last day chef has gone, so `join()` returns and the night chefs start. The two shifts never cook together."],
       [20, [6], "The night chefs take from the front of the **same queues**. No order is lost or cooked twice."],
-      [25, [1], "`rotate()` returns, and the scheduler sleeps until hour 24, when it swaps them again."]],
+      [25, [1, 7], "`rotate()` returns, and the scheduler sleeps until hour 24, when it swaps them again."]],
     draw(t) {
       const M = [110, 300]; thread(t, "Shift manager", [[0, ...M, "wait"], [5, ...M, "run"], [8, ...M, "wait"], [16.5, ...M, "run"], [25, ...M, "wait"]], 46);
       const h = t < 5 ? t / 5 * 12 : 12 + Math.max(0, t - 5) * .05; x.strokeStyle = INK; x.lineWidth = 5; x.beginPath(); x.arc(110, 105, 50, 0, 7); x.stroke(); x.save(); x.translate(110, 105); x.rotate(h / 12 * Math.PI * 2); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -34); x.stroke(); x.restore(); T(`hour ${Math.floor(h)}`, 110, 180, 24, INK);
@@ -252,7 +260,7 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   const html = (id, pop) => { const a = A[id]; if (!a) { console.warn("CW: no clip", id); return ""; } return `<figure class="cwa" id="cwa-${pop ? "pop-" : ""}${id}" data-cwa="${id}"><div class="cwa-h"><b>${esc(a.title)}</b>${a.key === false ? "" : `<span class="cwa-key"><i style="background:#1E8E3E"></i>running <i style="background:#d9730d"></i>ready <i style="background:#7b72a8"></i>waiting</span>`}</div>
     <div class="cwa-s"><canvas role="img" aria-label="Animation: ${esc(a.title)}. The steps are described in the text below it."></canvas><button type="button" class="cwa-big" aria-label="Play: ${esc(a.title)}"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M7 4l14 8-14 8z" fill="currentColor"/></svg></button></div>
     <div class="cwa-c"><button type="button" data-a="prev" aria-label="Previous step">‹</button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step">›</button><input type="range" min="0" max="${a.dur}" step="0.05" value="0" aria-label="Position in the animation"><button type="button" data-a="slow" aria-pressed="false">Slow</button></div>
-    <p class="cwa-t"></p><div class="cwa-w" title="Fills up until the next step"><i></i></div>${a.code ? `<pre class="cwa-code">${a.code.split("\n").map((l) => `<span>${esc(l) || " "}</span>`).join("")}</pre>` : ""}</figure>`; };
+    <p class="cwa-t"></p><div class="cwa-w" title="Fills up until the next step"><i></i></div>${a.code ? `<pre class="cwa-code">${a.code.split("\n").map((l, j) => `<span${lineTime(id, j + 1) === null ? "" : ` data-l="${j + 1}" role="button" tabindex="0" title="Jump to this line"`}>${esc(l) || " "}</span>`).join("")}</pre>` : ""}</figure>`; };
   /* Auto play and pause: watch(el, set) calls set(true) when el comes into view and set(false) when it leaves
      (or while a popup covers the page). It never fires for readers who ask for reduced motion. */
   const seen = new Set(); let held = false;
@@ -262,6 +270,8 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   const watch = (el, set) => { if (still()) return; const o = el._see = { el, set, vis: false, on: false }; seen.add(o); io.observe(el); };
   const hold = (h) => { held = h; seen.forEach((o) => { if (!o.el.isConnected) { io.unobserve(o.el); seen.delete(o); o.set(false); } else push(o); }); };
   /* time a reader needs for each step's caption, so a step never ends before it can be read */
+  /* when a code line happens: the scene's own at[line], or the start of the first step that highlights it */
+  const lineTime = (id, n) => { const a = A[id]; if (!a.code || !(a.code.split("\n")[n - 1] || "").trim()) return null; const s = a.steps.find((s) => s[1].includes(n)); return a.at?.[n] ?? (s ? s[0] : null); };
   const readT = (s) => .6 + s.replace(/[*`]/g, "").split(/\s+/).length / 4;
   function setup(el) {
     if (el.dataset.on) return; el.dataset.on = 1;
@@ -278,11 +288,14 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
     const toggle = () => { if (run) { run = false; user = true; ui(); } else { user = false; play(); } };
     watch(cv, (on) => { if (on) { if (!run && !user) play(); } else if (run) { run = false; ui(); } });
     const jump = (d) => { const i = fresh ? (d > 0 ? 0 : 0) : Math.max(0, Math.min(a.steps.length - 1, cur() + d)); fresh = false; user = false; t = a.steps[i][0]; was = -1; play(); };   /* go to that step and carry on from there */
-    el._cwa = { seek: (v) => { user = true; t = v; run = false; fresh = false; paint(); ui(); } };
+    const goTo = (v) => { fresh = false; user = false; t = v; was = cur(); spent = (t - a.steps[was][0]) / reads[was].rate; play(); paint(); };
+    const goLine = (n) => { goTo(lineTime(el.dataset.cwa, n)); ls.forEach((l, j) => l.classList.toggle("on", j + 1 === n)); };
+    el.querySelectorAll("[data-l]").forEach((l) => { l.onclick = () => { if (!String(getSelection())) goLine(+l.dataset.l); }; l.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); goLine(+l.dataset.l); } }; });
+    el._cwa = { from: goTo, line: goLine, seek: (v) => { user = true; t = v; run = false; fresh = false; paint(); ui(); } };
     $("play").onclick = toggle; big.onclick = toggle; cv.onclick = toggle; $("next").onclick = () => jump(1); $("prev").onclick = () => jump(-1);
     $("slow").onclick = () => { slow = !slow; $("slow").setAttribute("aria-pressed", slow); };
     rng.oninput = () => { user = true; run = false; fresh = false; t = +rng.value; paint(); ui(); };
-    paint(); txt.innerHTML = "Press play, or use ‹ and › to move between steps."; shown = -1; ls.forEach((l) => l.classList.remove("on")); rng.value = 0; ui();
+    paint(); txt.innerHTML = `Press play, or use ‹ and › to move between steps.${a.code ? " Click a line of code to jump to it." : ""}`; shown = -1; ls.forEach((l) => l.classList.remove("on")); rng.value = 0; ui();
     document.fonts && document.fonts.ready.then(() => { if (fresh && cv.isConnected) { x = c; c.setTransform(2, 0, 0, 2, 0, 0); c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); a.draw(t); } });
   }
   const CSS = `.cwa { margin: 14px 0 16px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--cw-top, 0px) + var(--cw-nav, 52px) + 12px) }
@@ -298,12 +311,13 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   .cwa-w { height: 3px; margin: 0 14px 10px; border-radius: 2px; background: var(--sunk); overflow: hidden } .cwa-w i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 0 }
   .cwa-t code { font-family: var(--f-mono); font-size: .92em; background: var(--sunk); padding: 1px 5px; border-radius: 5px }
   .cwa-code { margin: 0; background: #1e1e2a; color: #b9b9cc; font: 13.5px/1.6 var(--f-mono); padding: 10px 0; overflow-x: auto }
+  .cwa-code [data-l] { cursor: pointer } .cwa-code [data-l]:hover:not(.on) { background: #2c2c42; color: #fff } .cwa-code [data-l]:focus-visible { outline: 2px solid #FFB25C; outline-offset: -2px }
   .cwa-code span { display: block; padding: 0 14px; min-width: max-content; border-left: 4px solid transparent } .cwa-code span.on { background: #38385a; color: #fff; border-left-color: #FFB25C }
   .cwa-list { display: grid; gap: 6px; padding: 0; margin: 12px 0 0; list-style: none } .cwa-list li { display: grid; grid-template-columns: minmax(150px, 210px) 1fr; gap: 12px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line) }
   .cwa-jump { font: inherit; font-weight: 700; text-align: left; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px }
   @media (max-width: 640px) { .cw-card .cwa { margin-inline: -20px; scroll-margin-top: 145px } .cwa-c { flex-wrap: wrap } .cwa-c input { order: 5; flex: 1 0 100% } .cwa-c [data-a=slow] { margin-left: auto } .cwa-code { font-size: 12px } .cwa-list li { grid-template-columns: 1fr; gap: 2px } }`;
   function mount(root) { if (!document.getElementById("cwa-css")) { const s = document.createElement("style"); s.id = "cwa-css"; s.textContent = CSS; document.head.appendChild(s); } root.querySelectorAll("[data-cwa]").forEach(setup); }
   document.addEventListener("click", (e) => { const j = e.target.closest("[data-cwa-jump]"); if (j) { const el = document.getElementById("cwa-" + j.dataset.cwaJump); if (el) { for (let d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; el.scrollIntoView({ block: "start" }); el.querySelector("[data-a=play]").focus({ preventScroll: true }); } } });
-  window.REHEARSAL_CWA = { html, mount, watch, hold, title: (id) => A[id].title, get ids() { return Object.keys(A); },
+  window.REHEARSAL_CWA = { html, mount, watch, hold, lineTime, title: (id) => A[id].title, get ids() { return Object.keys(A); },
     kit: { A, T, R, at, thread, ticket, queue, qx, arrow, pill, bar, zone, fade, ez, cl, INK, MUT, LINE, TK, x: () => x } };
 })();

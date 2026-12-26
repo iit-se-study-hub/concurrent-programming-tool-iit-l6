@@ -62,7 +62,7 @@ count.incrementAndGet();    // read + add + write, all in one go`,
       fade(ez(t, 10, .5), () => flag("nothing lost", 500, 45, true));
     } };
 
-  A.lock = { title: "What does a lock do?", dur: 19, poster: 6.5, code: `synchronized (lock) {    // take the key, or wait for it
+  A.lock = { at: { 1: 3, 2: 3.8 }, title: "What does a lock do?", dur: 19, poster: 6.5, code: `synchronized (lock) {    // take the key, or wait for it
     count++;             // only one thread in here
 }                        // give the key back`,
     steps: [[0, [1], "A lock is a room with **one key**. The code that touches shared data goes inside the room."],
@@ -79,7 +79,7 @@ count.incrementAndGet();    // read + add + write, all in one go`,
       T(t < 5.8 ? "" : t < 11.5 ? "waiting for the key" : "", 225, 472, 24, GRY); fade(ez(t, 15, .5), () => flag("one at a time", 850, 220, true));
     } };
 
-  A.exec = { title: "What is an executor?", dur: 18, poster: 7.4, code: `try (var ex = Executors.newFixedThreadPool(2)) {
+  A.exec = { at: { 2: 3, 3: 4, 4: 4.9 }, title: "What is an executor?", dur: 18, poster: 7.4, code: `try (var ex = Executors.newFixedThreadPool(2)) {
     ex.submit(job1);     // hand it over and carry on
     ex.submit(job2);
     ex.submit(job3);
@@ -132,7 +132,7 @@ stats.recordSuccess();`,
       const el = [1.2, 2, 1.3].reduce((s, d, i) => s + d * cl((t - W[i][0]) / (W[i][1] - W[i][0])), 0); T(`${el.toFixed(1)} s so far`, 500, 450, 30, t > 13 ? G : MUT);
     } };
 
-  A.isolate = { title: "One booking fails, the others carry on", dur: 16, poster: 7, code: `try {
+  A.isolate = { at: { 6: 13 }, title: "One booking fails, the others carry on", dur: 16, poster: 7, code: `try {
     callServices(id);
     stats.recordSuccess();
 } catch (Exception e) {
@@ -142,7 +142,7 @@ stats.recordSuccess();`,
       [4, [2], "Patient 3's service doesn't answer. The call throws an exception."],
       [6.5, [4, 5], "Its own `catch` picks it up and counts one failure. The exception stops there."],
       [9, [3], "The other four never notice. They finish and are counted as successes."],
-      [13, [], "4 booked, 1 failed. Without the try/catch, patient 3's failure would vanish and your totals wouldn't add up."]],
+      [13, [6], "4 booked, 1 failed. Without the try/catch, patient 3's failure would vanish and your totals wouldn't add up."]],
     draw(t) {
       const E = [9.4, 10.6, 4.6, 9.9, 11.4];
       for (let i = 0; i < 5; i++) { const Y = 55 + i * 88, f = i === 2, e = E[i]; R(20, Y - 37, 660, 76, 14, f && t > e ? "#FBE3E1" : "#FAFAFE", f && t > e ? RED : LINE, 3); thread(t, "", [[0, 65, Y - 3, "run"], [.8 + i * .1, 65, Y - 3, "wait"], [e, 65, Y - 3, f ? "fail" : "done"]], 25); T("Patient " + (i + 1), 110, Y, 24, INK, { al: "left" }); if (f && t > e) T(t > 6.5 ? "caught: timeout" : "timeout!", 450, Y, 26, RED); else job(t, 240, Y, 415, .8, f ? 8 : e, "calling services"); }
@@ -167,7 +167,7 @@ count++;     // still read, add, write: three steps`,
       fade(ez(t, 13.6, .5), () => flag("should be 43", 500, 335, false)); fade(ez(t, 15.5, .5), () => { R(130, 390, 350, 80, 14, "#FAFAFE", LINE, 3); T("volatile: see the latest", 305, 431, 25, MUT); R(520, 390, 350, 80, 14, "#E9F6ED", G, 3); T("atomic: no one in between", 695, 431, 25, G); });
     } };
 
-  A.counters = { title: "AtomicInteger and LongAdder", dur: 20, poster: 10, code: `AtomicInteger a;  a.incrementAndGet();   // one shared number
+  A.counters = { at: { 1: 3, 2: 9 }, title: "AtomicInteger and LongAdder", dur: 20, poster: 10, code: `AtomicInteger a;  a.incrementAndGet();   // one shared number
 LongAdder     b;  b.increment();         // several cells
 b.sum();                                 // add the cells up`,
     steps: [[0, [1, 2], "Both of these count correctly. The difference is how they behave when **many threads** add at once."],
@@ -235,7 +235,7 @@ if (patients <= 10_000 || failed) System.out.println(...);`,
       fade(ez(t, 11.5, .5), () => pill("noodles ready: 10 min, not 50", 640, 371, G, "#E9F6ED", 21)); fade(ez(t, 14.5, .5), () => pill("50 min → 30 min", 500, 456, G, "#E9F6ED", 21));
     } };
 
-  A.takepoll = { title: "take() and poll() when the shift ends", dur: 20, poster: 11, code: `Order o = queue.take();                     // waits for ever
+  A.takepoll = { at: { 4: 9 }, title: "take() and poll() when the shift ends", dur: 20, poster: 11, code: `Order o = queue.take();                     // waits for ever
 
 Order o = queue.poll(500, MILLISECONDS);    // waits 0.5 s at most
 if (!onShift) return;                       // so it can look`,
@@ -271,7 +271,7 @@ queue.put(POISON_PILL);     // 3. a fake order that means "stop"`,
       ticket(t, "P4", [[0, qx(q, 0), 135], [15.8, ...o], [18, ...o, "hide"]]); bar(880, y + 67, cl((t - 16.4) / 1.6)); const p = at(t, [[14.8, 920, 80], [15, qx(q, 1), 135], [16, qx(q, 0), 135], [18.1, ...o]]); if (t > 14.8 && t < 19.4) { R(p.X - 34, p.Y - 23, 68, 46, 23, "#E6E1FB", PUR, 4); T("STOP", p.X, p.Y + 1, 20, PUR); } if (t >= 19.4) T("leaves", 872, 400, 24, G); else if (t > 15.8) T(t < 18.1 ? "cooks P4 first" : "takes the pill", 850, 345, 24, MUT);
     } };
 
-  A.timer = { title: "The 12-hour shift timer", dur: 19, poster: 11, key: false, code: `scheduler.scheduleAtFixedRate(this::rotate,
+  A.timer = { at: { 1: 6.5 }, title: "The 12-hour shift timer", dur: 19, poster: 11, key: false, code: `scheduler.scheduleAtFixedRate(this::rotate,
     12,          // wait this long before the first swap
     12,          // then swap again every 12
     SECONDS);    // 1 real second = 1 simulated hour`,
