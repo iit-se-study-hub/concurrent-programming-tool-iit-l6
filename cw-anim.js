@@ -99,7 +99,7 @@ Executors.newVirtualThreadPerTaskExecutor();`,
       [3, [1], "**Cached pool:** nobody is free, so it creates an OS thread for every booking. They all wait at once, but each thread reserves about 1 MB of stack."],
       [5.2, [3], "**Virtual threads:** all 8 wait at once too, but they share a couple of carriers and each needs very little memory."],
       [7.4, [2], "**Fixed pool of 2:** the other two groups are done, and this one is still going. Only two bookings can wait at a time, so 8 bookings take four rounds."],
-      [19.4, [1, 2, 3], "Now picture 250,000. The cached pool runs out of memory, a pool of 100 needs about 3 hours, and virtual threads took **14 seconds** when measured on a 16-core PC."]],
+      [19.4, [1, 2, 3], "Now picture 250,000. The cached pool runs out of memory, a pool of 100 threads needs about 3 hours, and virtual threads took **14 seconds** when measured on a 16-core PC."]],
     draw(t) {
       const cols = [["Cached pool", "#B3261E"], ["Fixed pool of 2", "#B5520A"], ["Virtual threads", "#1E8E3E"]], b = 3, L = 4;
       cols.forEach(([n, c], k) => { const X = 20 + k * 325; R(X, 20, 310, 460, 16, "#FAFAFE", c, 3); T(n, X + 155, 50, 27, c);
@@ -108,7 +108,7 @@ Executors.newVirtualThreadPerTaskExecutor();`,
         if (k === 1) { for (let w = 0; w < 2; w++) thread(t, "Worker " + (w + 1), [[0, X + 95 + w * 120, 120, "ready"], [b, X + 95 + w * 120, 120, "wait"], [b + 4 * L, X + 95 + w * 120, 120, "done"]], 26); const left = 8 - 2 * Math.min(4, Math.max(0, Math.floor((t - b) / L) + 1)) * (t >= b); T("Queue", X + 38, 232, 21, MUT, { al: "left" }); for (let i = 0; i < 8; i++) { R(X + 36 + (i % 8) * 30, 248, 24, 32, 5, i < left ? TK.T[0] : null, i < left ? TK.T[1] : LINE, 2); } }
         if (k === 2) { R(X + 45, 262, 100, 30, 8, "#E3EEFF", "#1F5FC4", 2); R(X + 165, 262, 100, 30, 8, "#E3EEFF", "#1F5FC4", 2); T("carrier", X + 95, 278, 19, "#1F5FC4"); T("carrier", X + 215, 278, 19, "#1F5FC4"); }
         T(`${done} of 8 done`, X + 155, 325, 26, INK); bar(X + 155, 352, done / 8 || .001, c);
-        const a = ez(t, 19.6 + k * .5, .5); if (a) { x.save(); x.globalAlpha = a; R(X + 14, 375, 282, 92, 12, "#fff", c, 2); T("With 250,000", X + 155, 397, 20, MUT); T(["out of memory", "3 hours (pool of 100)", "14 s, measured"][k], X + 155, 435, k === 1 ? 24 : 27, c); x.restore(); } });
+        const a = ez(t, 19.6 + k * .5, .5); if (a) { x.save(); x.globalAlpha = a; R(X + 14, 375, 282, 92, 12, "#fff", c, 2); T("With 250,000", X + 155, 397, 20, MUT); T(["out of memory", "3 h with 100 threads", "14 s, measured"][k], X + 155, 435, k === 1 ? 24 : 27, c); x.restore(); } });
     } };
 
   A.poolq = { at: { 3: 8.5, 4: 8.7, 5: 9.3 }, title: "The queue inside a fixed pool", dur: 25, poster: 7, code: `ExecutorService ex = Executors.newFixedThreadPool(2);

@@ -46,7 +46,7 @@ start((t)=>{const s=cl(t/6.5)*10;x.fillStyle="#FBF5E9";x.fillRect(0,0,W,H);
  const rs=[0,1,2,3,4].map(k=>rankAt(Math.max(0,s-k*.05))),lead=rankAt(s).indexOf(0);
  D.forEach((d,i)=>{const r=rs.reduce((a,q)=>a+q[i],0)/5,y=460+r*130,v=val(i,s),L=i===lead&&v>0;
   if(L)RR(40,y+2,1000,122,24,"#FFE3C2");C(100,y+63,36,i===7?"#F26A1B":"#2b2722");T(d[0],100,y+73,28,"#fff",{al:"center",f:MONO});
-  T(i===7?"Virtual":"Pool of",152,y+55,32,"#16130e");T(i===7?"threads":d[1].slice(8),152,y+94,32,"#16130e");
+  T(i===7?"Virtual":d[1],152,y+55,i===7?32:27,"#16130e");T("threads",152,y+94,i===7?32:27,"#16130e");
   const w=v/max*BW;RR(X0,y+32,Math.max(v>0?5:0,w),62,12,L?"#F26A1B":"#2b2722");T(fmt(v),X0+w+16,y+76,36,"#16130e",{f:MONO});
   if(L){RR(X0+w-72>X0?X0+w-72:X0,y+42,62,42,21,"#fff");T("#1",(X0+w-72>X0?X0+w-72:X0)+31,y+73,26,"#F26A1B",{al:"center"})}});
  const ck=back(s,7,7.4);if(ck>0){x.save();x.translate(560,1545);x.scale(ck,ck);RR(-500,-46,640,84,42,"#16130e");T("↑ 100,000 booked in 7 seconds",-468,10,38,"#FFB679");x.restore()}
