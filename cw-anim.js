@@ -260,7 +260,7 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   const html = (id, pop) => { const a = A[id]; if (!a) { console.warn("CW: no clip", id); return ""; } return `<figure class="cwa" id="cwa-${pop ? "pop-" : ""}${id}" data-cwa="${id}"><div class="cwa-h"><b>${esc(a.title)}</b>${a.key === false ? "" : `<span class="cwa-key"><i style="background:#1E8E3E"></i>running <i style="background:#d9730d"></i>ready <i style="background:#7b72a8"></i>waiting</span>`}</div>
     <div class="cwa-s"><canvas role="img" aria-label="Animation: ${esc(a.title)}. The steps are described in the text below it."></canvas><button type="button" class="cwa-big" aria-label="Play: ${esc(a.title)}"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M7 4l14 8-14 8z" fill="currentColor"/></svg></button></div>
     <div class="cwa-c"><button type="button" data-a="prev" aria-label="Previous step">‹</button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step">›</button><input type="range" min="0" max="${a.dur}" step="0.05" value="0" aria-label="Position in the animation"><button type="button" data-a="slow" aria-pressed="false">Slow</button></div>
-    <p class="cwa-t"></p><div class="cwa-w" title="Fills up until the next step"><i></i></div>${a.code ? `<pre class="cwa-code">${a.code.split("\n").map((l, j) => `<span${lineTime(id, j + 1) === null ? "" : ` data-l="${j + 1}" role="button" tabindex="0" title="Jump to this line"`}>${esc(l) || " "}</span>`).join("")}</pre>` : ""}</figure>`; };
+    <p class="cwa-t"></p><div class="cwa-w" title="Fills up until the next step"><i></i></div>${a.code ? copyBar + `<pre class="cwa-code">${a.code.split("\n").map((l, j) => `<span${lineTime(id, j + 1) === null ? "" : ` data-l="${j + 1}" role="button" tabindex="0" title="Jump to this line"`}>${esc(l) || " "}</span>`).join("")}</pre>` : ""}</figure>`; };
   /* Auto play and pause: watch(el, set) calls set(true) when el comes into view and set(false) when it leaves
      (or while a popup covers the page). It never fires for readers who ask for reduced motion. */
   const seen = new Set(); let held = false;
@@ -272,6 +272,16 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   /* time a reader needs for each step's caption, so a step never ends before it can be read */
   /* when a code line happens: the scene's own at[line], or the start of the first step that highlights it */
   const lineTime = (id, n) => { const a = A[id]; if (!a.code || !(a.code.split("\n")[n - 1] || "").trim()) return null; const s = a.steps.find((s) => s[1].includes(n)); return a.at?.[n] ?? (s ? s[0] : null); };
+  /* the bar above a code block; Copy takes the text of the <pre> right after it, line by line */
+  const copyBar = `<div class="cwa-cb"><span>Java</span><button type="button" data-copy aria-live="polite">Copy</button></div>`;
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-copy]"); if (!b) return;
+    const s = [...b.parentElement.nextElementSibling.children].map((l) => l.textContent.trimEnd()).join("\n"); let ok = true;
+    try { await navigator.clipboard.writeText(s); } catch {   /* clipboard blocked: use the older copy command */
+      const put = (ev) => { ev.preventDefault(); ev.stopImmediatePropagation(); ev.clipboardData.setData("text/plain", s); };
+      document.addEventListener("copy", put, { capture: true, once: true }); ok = document.execCommand("copy"); document.removeEventListener("copy", put, true); }
+    b.textContent = ok ? "Copied" : "Couldn't copy"; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = "Copy"; }, 1600);
+  });
   const readT = (s) => .6 + s.replace(/[*`]/g, "").split(/\s+/).length / 4;
   function setup(el) {
     if (el.dataset.on) return; el.dataset.on = 1;
@@ -310,6 +320,7 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   .cwa-t { margin: 10px 14px; min-height: 4.8em; line-height: 1.6 } .cwa-n { font-family: var(--f-mono); font-size: 13px; color: var(--accent); margin-right: 4px }
   .cwa-w { height: 3px; margin: 0 14px 10px; border-radius: 2px; background: var(--sunk); overflow: hidden } .cwa-w i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 0 }
   .cwa-t code { font-family: var(--f-mono); font-size: .92em; background: var(--sunk); padding: 1px 5px; border-radius: 5px }
+  .cwa-cb { display: flex; align-items: center; justify-content: space-between; background: #2a2a3b; color: #b9b9cc; font-size: 12px; font-weight: 600; padding: 4px 8px 4px 18px } .cwa-cb button { font: inherit; color: #fff; background: #3d3d55; border: 0; border-radius: 7px; min-width: 68px; min-height: 30px; padding: 0 12px; cursor: pointer } .cwa-cb button:hover { background: #50506e } .cwa-cb button:focus-visible { outline: 2px solid #FFB25C; outline-offset: 1px }
   .cwa-code { margin: 0; background: #1e1e2a; color: #b9b9cc; font: 13.5px/1.6 var(--f-mono); padding: 10px 0; overflow-x: auto }
   .cwa-code [data-l] { cursor: pointer } .cwa-code [data-l]:hover:not(.on) { background: #2c2c42; color: #fff } .cwa-code [data-l]:focus-visible { outline: 2px solid #FFB25C; outline-offset: -2px }
   .cwa-code span { display: block; padding: 0 14px; min-width: max-content; border-left: 4px solid transparent } .cwa-code span.on { background: #38385a; color: #fff; border-left-color: #FFB25C }
@@ -318,6 +329,6 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   @media (max-width: 640px) { .cw-card .cwa { margin-inline: -20px; scroll-margin-top: 145px } .cwa-c { flex-wrap: wrap } .cwa-c input { order: 5; flex: 1 0 100% } .cwa-c [data-a=slow] { margin-left: auto } .cwa-code { font-size: 12px } .cwa-list li { grid-template-columns: 1fr; gap: 2px } }`;
   function mount(root) { if (!document.getElementById("cwa-css")) { const s = document.createElement("style"); s.id = "cwa-css"; s.textContent = CSS; document.head.appendChild(s); } root.querySelectorAll("[data-cwa]").forEach(setup); }
   document.addEventListener("click", (e) => { const j = e.target.closest("[data-cwa-jump]"); if (j) { const el = document.getElementById("cwa-" + j.dataset.cwaJump); if (el) { for (let d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; el.scrollIntoView({ block: "start" }); el.querySelector("[data-a=play]").focus({ preventScroll: true }); } } });
-  window.REHEARSAL_CWA = { html, mount, watch, hold, lineTime, title: (id) => A[id].title, get ids() { return Object.keys(A); },
+  window.REHEARSAL_CWA = { html, mount, watch, hold, lineTime, copyBar, title: (id) => A[id].title, get ids() { return Object.keys(A); },
     kit: { A, T, R, at, thread, ticket, queue, qx, arrow, pill, bar, zone, fade, ez, cl, INK, MUT, LINE, TK, x: () => x } };
 })();

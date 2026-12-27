@@ -24,7 +24,7 @@
     let h = esc(s.trim());
     for (const [tok, ref] of links) { const e = esc(tok), k = h.indexOf(e); if (k >= 0) h = h.slice(0, k) + go(ref, e, "cw-cl") + h.slice(k + e.length); }
     if (at.length && window.REHEARSAL_CWA) h = h.split("\n").map((l, i) => at[i] ? `<span data-cw-at="${at[i]}" tabindex="0"${l.includes("<button") ? "" : ' role="button"'} title="Watch this line: ${esc(REHEARSAL_CWA.title(at[i].split(/[:@]/)[0]))}">${l}</span>` : `<span>${l || " "}</span>`).join("");
-    return (at.length ? `<p class="note">Click a line to watch it happen.</p>` : "") + `<pre class="cw-code${at.length ? " cw-lines" : ""}">${h}</pre>` + (links.length ? `<div class="cw-refs"><span>In the lessons:</span>${links.map(([tok, ref]) => go(ref, `<code>${esc(tok)}</code> → ${esc(ptName(ref))}`, "cw-ref")).join("")}</div>` : "");
+    return (at.length ? `<p class="note">Click a line to watch it happen.</p>` : "") + `<div class="cw-cbox">${window.REHEARSAL_CWA ? REHEARSAL_CWA.copyBar : ""}<pre class="cw-code${at.length ? " cw-lines" : ""}">${h}</pre></div>` + (links.length ? `<div class="cw-refs"><span>In the lessons:</span>${links.map(([tok, ref]) => go(ref, `<code>${esc(tok)}</code> → ${esc(ptName(ref))}`, "cw-ref")).join("")}</div>` : "");
   };
   const table = (head, rows) => `<div class="cw-tw"><table class="cw-t"><thead><tr>${head.map((h) => `<th>${md(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr class="${r.cls || ""}">${r.c.map((c) => `<td>${md(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   const card = (h, body, tag) => `<section class="card cw-card">${tag ? `<span class="cw-tag ${tag[1]}">${esc(tag[0])}</span>` : ""}<h2>${h.raw || md(h)}</h2>${body}</section>`;
@@ -327,7 +327,7 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
   .cw-clip-v img, .cw-clip-v iframe { display: block; width: 100%; height: 100%; border: 0; object-fit: cover }
   .cw-clip-x h3 { margin-top: 0 }
   @media (max-width: 640px) { .cw-clip { grid-template-columns: 1fr } .cw-clip-v { width: min(270px, 100%); margin: 0 auto } }
-  .cw-code { background: #1e1e2a; color: #e8e8f0; font: 13.5px/1.55 var(--f-mono); padding: 14px 16px; border-radius: 12px; overflow-x: auto; margin: 12px 0 }
+  .cw-code { background: #1e1e2a; color: #e8e8f0; font: 13.5px/1.55 var(--f-mono); padding: 14px 16px; overflow-x: auto; margin: 0 } .cw-cbox { border-radius: 12px; overflow: hidden; margin: 12px 0 }
   .cw-lines { padding: 10px 0 } .cw-lines span { display: block; padding: 0 16px; min-width: max-content } .cw-lines [data-cw-at] { cursor: pointer } .cw-lines [data-cw-at]:hover { background: #38385a } .cw-lines [data-cw-at]:focus-visible { outline: 2px solid #FFB25C; outline-offset: -2px }
   .cw-tip { padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); border-left: 4px solid var(--accent); margin: 12px 0 0 }
   .cw-tip.bad { background: var(--warn-soft); border-left-color: var(--over) }
