@@ -286,14 +286,14 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   function setup(el) {
     if (el.dataset.on) return; el.dataset.on = 1;
     const a = A[el.dataset.cwa], cv = el.querySelector("canvas"), c = cv.getContext("2d"), rng = el.querySelector("input"), txt = el.querySelector(".cwa-t"), ls = [...el.querySelectorAll(".cwa-code span")], $ = (n) => el.querySelector(`[data-a=${n}]`), big = el.querySelector(".cwa-big"), line = el.querySelector(".cwa-w i");
-    let t = a.poster, run = false, slow = false, last = 0, shown = -1, fresh = true, user = false, spent = 0, was = -1, wall = 0, raf = 0;   /* user = the reader paused or moved it, so don't auto play */
+    let t = a.poster, run = false, slow = false, last = 0, shown = -1, fresh = true, user = false, spent = 0, was = -1, wall = 0, raf = 0, rest = 0;   /* user = the reader paused or moved it, so don't auto play */
     const reads = a.steps.map((s, i) => { const to = a.steps[i + 1] ? a.steps[i + 1][0] : a.dur; return { rate: Math.min(1, (to - s[0]) / readT(s[2])), all: Math.max(readT(s[2]), to - s[0]) }; });
     cv.width = W * 2; cv.height = H * 2;
     const cur = () => { let i = 0; a.steps.forEach((s, j) => { if (t >= s[0]) i = j; }); return i; };
     const paint = () => { x = c; c.setTransform(2, 0, 0, 2, 0, 0); c.globalAlpha = 1; c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); clk = run ? wall : t; a.draw(t); rng.value = t; const i = cur(); if (i !== shown) { shown = i; txt.innerHTML = `<b class="cwa-n">${i + 1}/${a.steps.length}</b> ${md(a.steps[i][2])}`; ls.forEach((l, j) => l.classList.toggle("on", a.steps[i][1].includes(j + 1))); } };
     const ui = () => { $("play").textContent = run ? "Pause" : t >= a.dur ? "Replay" : "Play"; big.hidden = run || !fresh; };
     const loop = (n) => { if (!cv.isConnected) run = false; if (!run) return; const dt = Math.min(.1, (n - last) / 1000) * (slow ? .5 : 1), i = cur(), rd = reads[i]; last = n; if (i !== was) { was = i; spent = 0; } spent += dt; wall += dt;
-      t = Math.min(a.dur, t + dt * rd.rate);   /* a long caption slows its step down; it never stops */ if (t >= a.dur) run = false; line.style.transform = `scaleX(${run ? Math.min(1, spent / rd.all) : 0})`; paint(); ui(); if (run) raf = requestAnimationFrame(loop); };
+      t = Math.min(a.dur, t + dt * rd.rate);   /* a long caption slows its step down; it never stops */ if (t < a.dur) rest = 0; else if (still()) run = false; else if ((rest += dt) > 1.5) { t = 0; was = -1; rest = 0; }   /* at the end: hold the last picture, then start again */ line.style.transform = `scaleX(${run ? Math.min(1, spent / rd.all) : 0})`; paint(); ui(); if (run) raf = requestAnimationFrame(loop); };
     const play = () => { if (fresh || t >= a.dur) { t = 0; was = -1; } fresh = false; run = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); ui(); };
     const toggle = () => { if (run) { run = false; user = true; ui(); } else { user = false; play(); } };
     watch(cv, (on) => { if (on) { if (!run && !user) play(); } else if (run) { run = false; ui(); } });
