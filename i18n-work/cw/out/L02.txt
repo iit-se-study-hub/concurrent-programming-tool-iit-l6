@@ -1,0 +1,98 @@
+<<63>>
+Thread එකක් කියන්නේ එක worker කෙනෙක්. Threads වැඩි වෙනවා කියන්නේ එකම වෙලාවේ jobs ගොඩක් run වෙනවා කියන එක.
+<<64>>
+Java
+<<65>>
+Copy
+<<66>>
+**ඔයාගේ coursework එකේ:** හැම patient කෙනෙක්ගේම booking එකකටම වෙනම thread එකක් ලැබෙනවා, හැම chef කෙනෙකුටමත් එහෙමයි.
+<<67>>
+2. Race condition
+<<68>>
+Threads දෙකක් එකම වෙලාවේ එකම value එකක් වෙනස් කරද්දී, එක වෙනසක් නැති වෙලා යන්න පුළුවන්.
+<<69>>
+<g0></g0>running <g1></g1>ready <g2></g2>waiting
+<<70>>
+**ඔයාගේ coursework එකේ:** ඒක නිසා තමයි success සහ failure counters වලට සාමාන්‍ය «int» එකක් දාන්න බැරි.
+<<71>>
+«count++» එක step එකක් වගේ පෙනුනට ඇත්තටම ඒක <g0>තුනක්: read, add, write</g0>.
+<<72>>
+හැම වෙලාවෙම ඕක අවුල් යන්නේ නෑ. ඒක තමයි අල්ලගන්න අමාරු: test runs දහයකදී program එක හොඳටම වැඩ කරනවා වගේ පේන්න පුළුවන්.
+<<73>>
+**Shared** data කවුරුහරි **change** කරනකොට විතරයි race වෙන්න පුළුවන්. එක method එකක් ඇතුළේ තියෙන variable එකක් safe.
+<<74>>
+3. Atomic
+<<75>>
+Atomic කියන්නේ මුළු change එකම එක පාරට වෙනවා කියන එක, එතකොට කාටවත් මැද්දට පනින්න බෑ.
+<<76>>
+**ඔයාගේ coursework එකේ:** Programs දෙකේම හැම counter එකකටම <g0>«AtomicInteger»</g0> හරි «LongAdder» හරි පාවිච්චි කරන්න.
+<<77>>
+4. Lock
+<<78>>
+Lock එකකින් එක වෙලාවකට එක thread එකකටයි ඇතුළට එන්න දෙන්නේ. අනිත් ඒවා එළියේ wait කරනවා.
+<<79>>
+**ඔයාගේ coursework එකේ:** ලොකු changes වලට මරු. Simple counter එකකට නම් atomic ලේසියි, කාටවත් wait කරන්න ඕනෙත් නෑ.
+<<80>>
+Java වල <g0>«synchronized»</g0> එකෙන් lock එක අරගෙන ආපහු දෙනවා, exception එකක් throw වුණත් එහෙමයි.
+<<81>>
+හැම thread එකක්ම **same** lock object එක පාවිච්චි කරන්න ඕනේ, නැත්නම් කිසිම protect එකක් නෑ.
+<<82>>
+කෙටියෙන් තියාගන්න: එක thread එකක් ඇතුළේ ඉද්දී, අනිත් හැමෝම wait කරනවා.
+<<83>>
+5. Executor
+<<84>>
+ඔයා jobs භාර දෙනවා. Executor එක තමයි හැම එකක්ම run කරන්නේ මොන thread එකද කියලා තීරණය කරන්නේ.
+<<85>>
+**ඔයාගේ coursework එකේ:** Scenario 1 එකේ හැම booking එකකටම තමන්ගේම virtual thread එකක් දෙන executor එකක් පාවිච්චි කරනවා.
+<<86>>
+«submit()» එක <g0>කෙළින්ම return වෙනවා</g0>. Job එක එනකම් wait කරන්නේ නෑ.
+<<87>>
+«try (...)» එක්ක, <g0>closing brace එක wait කරනවා</g0> හැම job එකක්ම ඉවර වෙනකම්.
+<<88>>
+**Fixed pool** එකක reuse කරන්න පුළුවන් threads ගාණක් තියෙනවා. **Virtual-thread executor** එකකින් හැම job එකකටම cheap අලුත් එකක් හදනවා.
+<<89>>
+මේ line එකට jump කරන්න
+<<90>>
+30 marks
+<<91>>
+**තේරුම:** එකපාර එන bookings ගොඩකට ඔරොත්තු දෙන system එකක් හදන්න, තව patients ලා join වෙද්දිත් දිගටම ඔරොත්තු දෙන්න ඕනේ.
+<<92>>
+Scenario 1 එක line එකකින්
+<<93>>
+**Patients ලා 250,000 ක් එකම වෙලාවේ book කරනවා, හැම booking එකක්ම ගොඩක් වෙලා wait කරනවා.** ඒ හැමෝටම එකට wait කරන්න දෙන්න, safely count කරන්න, summary එකක් print කරන්න.
+<<94>>
+Patients ලා wait කරද්දී CPU එකට bore වුණේ ඇයි
+<<95>>
+Volatile එකෙන් count++ හරියන්නේ නැත්තේ ඇයි
+<<96>>
+AtomicInteger සහ LongAdder
+<<97>>
+Main thread එක
+<<98>>
+මුල ඉඳන් අග වෙනකම් එක booking එකක්
+<<99>>
+එක booking එකක් fail වෙනවා, අනිත් ඒවා දිගටම යනවා
+<<100>>
+Virtual threads සහ ඒවායේ carriers
+<<101>>
+Thread groups තුනක්, ඒ bookings 8 ම
+<<102>>
+Fixed pool එක ඇතුළේ queue එක
+<<103>>
+Pinned virtual thread එකක්
+<<104>>
+Lines 250,000 ක් print කරන එක slow ඇයි
+<<105>>
+Problem එක
+<<106>>
+**තේරුම:** Servers වලින් වැඩක් ගන්න බැරි තරම්. අනිත් systems reply කරනකම් wait කර කර හිටපු නිසා bookings slow වුණා.
+<<107>>
+පරණ portal එක collapse වුණේ ඇයි
+<<108>>
+හැමෝම wait කර කර හිටියා, CPU එකට කරන්න දෙයක් තිබුණෙම නෑ.
+<<109>>
+**ඔයාගේ coursework එකේ:** එක booking එකක් fast කරන්න try කරන්න එපා. ඒ වෙනුවට ගොඩක් වැඩි ගාණකට එකම වෙලාවේ wait කරන්න දෙන්න.
+<<110>>
+මුළු story එක
+<<111>>
+8:00 am වෙද්දී හැමෝම book කරනවා: ගොඩක් වෙලා waits, timeouts සහ jammed phones, ඒ අතරේ CPU එක 15% ටත් අඩුවෙන් තිබුණේ.

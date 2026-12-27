@@ -1,0 +1,90 @@
+<<365>>
+✗ corrupts
+<<366>>
+One shared queue, chefs pick their own
+<<367>>
+a chef takes a wrong-station order, puts it back, takes it again: busy work and <g0>starvation</g0>
+<<368>>
+✗ the old bug
+<<369>>
+Own buffer + «synchronized» / «wait» / «notifyAll»
+<<370>>
+correct if done perfectly, but easy to miss a signal or <g0>use «if» instead of «while»</g0>
+<<371>>
+~ more risk
+<<372>>
+«BlockingQueue» per station
+<<373>>
+<g0>«take()» waits without spinning, «put()» wakes the chef</g0>, FIFO keeps it fair
+<<374>>
+✓ simple and safe
+<<375>>
+**Meaning:** The union's goal is for 95 out of every 100 orders to be ready within 15 minutes.
+<<376>>
+Did you hit the 95% target?
+<<377>>
+Count the orders ready within 15 minutes and divide by all the orders.
+<<378>>
+**In your coursework:** Print this at the end. It shows the marker you solved the union's problem.
+<<379>>
+Example: 19 of 20 orders ready within 15 minutes is exactly 95%.
+<<380>>
+Show the target too: record when each order arrived and was finished, then print what % were ready within 15 simulated minutes. That speaks directly to the union's 95% goal.
+<<381>>
+The Late Plate's bad evening
+<<382>>
+Scenario 2: the Late Plate Kitchen as threads
+<<383>>
+A bounded queue slows arrivals down
+<<384>>
+scheduleAtFixedRate on a timeline
+<<385>>
+Shift handover without losing orders
+<<386>>
+take() and poll() at the end of a shift
+<<387>>
+One shared queue or one per station
+<<388>>
+Rules
+<<389>>
+**Meaning:** Keep your face on screen, don't read a script, and talk for about 10 minutes. Breaking these rules costs a lot.
+<<390>>
+What loses the 40 marks
+<<391>>
+Face on screen, your own words, about 10 minutes.
+<<392>>
+What loses the 40 vodcast marks
+<<393>>
+All the rules
+<<394>>
+Face on screen the whole time, in your own words. Reading a script or leaving the screen loses the vodcast marks.
+<<395>>
+Your **face must be on screen the whole time**.
+<<396>>
+**No reading a script.** Talk through the code you know.
+<<397>>
+About **10 minutes**.
+<<398>>
+No vodcast at all → your **whole grade is capped at 40%**.
+<<399>>
+Surface-level talk ("here is a thread, it runs concurrently with other threads, booking appointments") loses vodcast marks **and** can trim your code marks even if it works.
+<<400>>
+Depth
+<<401>>
+**Meaning:** Don't only say what the code does. Explain in depth, for example how it shares data safely and keeps running.
+<<402>>
+How to make an answer strong
+<<403>>
+Naming the class isn't enough. Say what, why here, safety, liveness, and instead of what.
+<<404>>
+Turning a weak answer into a strong one
+<<405>>
+**In your coursework:** Practise those five sentences for each mechanism in your two programs.
+<<406>>
+A full example, weak and strong
+<<407>>
+The strong answer covers what, why here, safety, liveness and what you chose it instead of.
+<<408>>
+For every mechanism, cover the five points from the picture: **what** it is, **why** here, the **safety** property it gives, the **liveness** property it keeps (<g0>deadlock</g0>, <g1>livelock</g1>, <g2>starvation</g2>), and what you chose it **instead of**.
+<<409>>
+Weak: "I used an AtomicInteger so it's thread-safe."

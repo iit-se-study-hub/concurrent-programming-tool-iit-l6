@@ -1,0 +1,98 @@
+<<63>>
+A thread is one worker. More threads means more jobs on the go at the same time.
+<<64>>
+Java
+<<65>>
+Copy
+<<66>>
+**In your coursework:** Every patient's booking gets its own thread, and so does every chef.
+<<67>>
+2. Race condition
+<<68>>
+When two threads change the same value at the same time, one change can vanish.
+<<69>>
+<g0></g0>running <g1></g1>ready <g2></g2>waiting
+<<70>>
+**In your coursework:** It's why your success and failure counters can't be a plain «int».
+<<71>>
+«count++» looks like one step but it's <g0>three: read, add, write</g0>.
+<<72>>
+It doesn't go wrong every time. That's what makes it hard to spot: the program can look fine in ten test runs.
+<<73>>
+Only **shared** data that somebody **changes** can race. A variable inside one method is safe.
+<<74>>
+3. Atomic
+<<75>>
+Atomic means the whole change happens in one go, so nobody can get in between.
+<<76>>
+**In your coursework:** Use <g0>«AtomicInteger»</g0> or «LongAdder» for every counter in both programs.
+<<77>>
+4. Lock
+<<78>>
+A lock lets one thread in at a time. The others wait outside.
+<<79>>
+**In your coursework:** Good for bigger changes. For a simple counter, atomic is easier and nobody has to wait.
+<<80>>
+In Java, <g0>«synchronized»</g0> takes the lock and gives it back for you, even if an exception is thrown.
+<<81>>
+All the threads must use the **same** lock object, or it protects nothing.
+<<82>>
+Keep it short: while one thread is inside, everyone else is waiting.
+<<83>>
+5. Executor
+<<84>>
+You hand over the jobs. The executor decides which thread runs each one.
+<<85>>
+**In your coursework:** Scenario 1 uses an executor that gives every booking its own virtual thread.
+<<86>>
+«submit()» <g0>returns straight away</g0>. It doesn't wait for the job.
+<<87>>
+With «try (...)», <g0>the closing brace waits</g0> for every job to finish.
+<<88>>
+A **fixed pool** has a set number of threads that get reused. A **virtual-thread executor** makes a cheap new one for each job.
+<<89>>
+Jump to this line
+<<90>>
+30 marks
+<<91>>
+**Meaning:** Build a system that copes with a huge number of bookings at once, and keeps coping as more patients join.
+<<92>>
+Scenario 1 in one line
+<<93>>
+**250,000 patients book at the same time, and each booking mostly waits.** Let them all wait together, count them safely, and print a summary.
+<<94>>
+Why the CPU was bored while patients waited
+<<95>>
+Why volatile doesn't fix count++
+<<96>>
+AtomicInteger and LongAdder
+<<97>>
+The main thread
+<<98>>
+One booking from start to finish
+<<99>>
+One booking fails, the others carry on
+<<100>>
+Virtual threads and their carriers
+<<101>>
+Three thread groups, the same 8 bookings
+<<102>>
+The queue inside a fixed pool
+<<103>>
+A pinned virtual thread
+<<104>>
+Why printing 250,000 lines is slow
+<<105>>
+The problem
+<<106>>
+**Meaning:** The servers were hardly working. Bookings were slow because they were waiting for other systems to reply.
+<<107>>
+Why the old portal collapsed
+<<108>>
+Everyone was waiting, and the CPU had almost nothing to do.
+<<109>>
+**In your coursework:** Don't try to make one booking faster. Let far more of them wait at the same time.
+<<110>>
+The full story
+<<111>>
+Everyone books at 8:00 am: long waits, timeouts and jammed phones, while the CPU sat below 15%.

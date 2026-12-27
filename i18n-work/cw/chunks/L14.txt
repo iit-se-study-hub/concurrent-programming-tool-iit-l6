@@ -1,0 +1,76 @@
+<<556>>
+A **writes** 42. Then B writes 42 on top of it.
+<<557>>
+Two bookings, but the count only went up by one. The result depended on who got there first: a **race condition**.
+<<558>>
+Same two threads, same count. This time the three steps are **glued together**.
+<<559>>
+A reads, adds and writes as one move. Nobody can get in between. The count is 42.
+<<560>>
+Now B does the same. It starts from 42, never from the old 41.
+<<561>>
+43, as it should be. **Atomic** means it happens completely or not at all, and no thread ever sees it half done.
+<<562>>
+A lock is a room with **one key**. The code that touches shared data goes inside the room.
+<<563>>
+A takes the key and goes in. The key goes with it.
+<<564>>
+B wants to go in too, but there is no key. It waits outside, asleep.
+<<565>>
+A finishes, comes out and puts the key back.
+<<566>>
+That wakes B. It takes the key and has the room to itself.
+<<567>>
+Both adds are counted. The price: threads take turns, so keep the work inside a lock **short**.
+<<568>>
+An **executor** is a manager with a team of threads. You don't create threads yourself any more.
+<<569>>
+You hand it jobs with «submit()». You don't wait: it takes the job and you carry on.
+<<570>>
+The manager decides which thread does which job. Two workers here, so two jobs run.
+<<571>>
+Worker 1 is free again, so it gets job 3. The thread is **reused**, not thrown away.
+<<572>>
+At the closing brace, main waits until every job is finished.
+<<573>>
+The old portal: only a few bookings at once. Each one asks another system and then just **waits** for the reply.
+<<574>>
+Look at the CPU. It's nearly idle, because waiting is not computing.
+<<575>>
+So would a faster computer help? No. The other systems take just as long to reply.
+<<576>>
+What helps is **more bookings waiting at the same time**. The wait is the same, but now many are served in it.
+<<577>>
+That's your whole design for Scenario 1: overlap the waiting.
+<<578>>
+One patient, one thread. It has to talk to three other systems, one after another.
+<<579>>
+First the **records database**. The thread asks, then sleeps until the answer comes.
+<<580>>
+Then the **scheduling system**. Another sleep, a longer one this time.
+<<581>>
+Then the **confirmation** by SMS or email. One more sleep.
+<<582>>
+Booked, and counted. It took 4.5 seconds, and nearly all of that was sleep.
+<<583>>
+Five bookings run side by side. Each one has its **own** try/catch around it.
+<<584>>
+Patient 3's service doesn't answer. The call throws an exception.
+<<585>>
+Its own «catch» picks it up and counts one failure. The exception stops there.
+<<586>>
+The other four never notice. They finish and are counted as successes.
+<<587>>
+4 booked, 1 failed. Without the try/catch, patient 3's failure would vanish and your totals wouldn't add up.
+<<588>>
+«volatile» fixes a **different** problem. Without it, a thread may keep using an old copy of a value.
+<<589>>
+With «volatile», every read gets the newest value. Both threads see 41, and that is correct right now.
+<<590>>
+But «count++» is still three steps. Both read 41 at the same moment.
+<<591>>
+Both add 1. Both write 42. «volatile» didn't stop them, because nothing made them take turns.
+<<592>>
+**volatile** = everyone sees the latest value. **atomic** = nobody gets in between. A counter needs atomic.
+<<593>>
+Both of these count correctly. The difference is how they behave when **many threads** add at once.

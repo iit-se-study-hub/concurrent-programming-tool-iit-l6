@@ -1,0 +1,80 @@
+<<325>>
+Stop signal එක දෙනවා → හැම chef කෙනෙක්ම අතේ තියෙන order එක ඉවර කරනවා → පටන් ගත්තේ නැති orders queue එකේම ඉන්නවා → ඊළඟ shift එක ඒ queues වලින්ම ගන්න පටන් ගන්නවා.
+<<326>>
+**තේරුම:** දවස පුරාම orders එනවා, ඊළඟ එක කවද්ද එන්නේ කියලා කාටවත් කියන්න බෑ.
+<<327>>
+Wait කරන chef කෙනෙක් ඇත්තටම කරන්නේ මොකක්ද
+<<328>>
+Empty queue එකක wait කරන chef කෙනෙක් නිදි, CPU එකක් ගන්නෙත් නෑ.
+<<329>>
+Empty queue එකක take() ඇතුළේ වෙන්නේ මොකක්ද
+<<330>>
+Chef ගේ thread එක **park කරලා** තියෙන්නේ: නිදි, CPU එකක් ගන්නේ නෑ, core එක අනිත් threads run කරනවා.
+<<331>>
+«put()» එකෙන් order එකක් දාලා ඒක wake up කරනවා.
+<<332>>
+ඉතින් wait කරන එක cheap, busy-waiting මුකුත් නෑ. අවුල තියෙන්නේ park වෙච්ච chef කෙනෙකුට තමන්ගේ shift එක ඉවරද කියලා check කරන්න බෑ.
+<<333>>
+**ඔයාගේ CW එකේ:** කවුරුහරි "is that busy-waiting?" කියලා ඇහුවොත් උත්තරේ no.
+<<334>>
+**තේරුම:** Shifts තනියම swap වෙන්න ඕනේ, කවුරුත් manually කරන්නේ නැතුව.
+<<335>>
+Trap එක: කවදාවත් ගෙදර යන්නේ නැති chef
+<<336>>
+«take()» එකට හැමදාම නිදාගෙන ඉන්න පුළුවන්. «poll()» එක regular විදිහට ඇහැරිලා shift flag එක check කරන්න පුළුවන්.
+<<337>>
+**ඔයාගේ CW එකේ:** Chef ගේ loop එකේ «poll(500, MILLISECONDS)» පාවිච්චි කරන්න.
+<<338>>
+take() දැම්මොත් chef කෙනෙකුට shift එක ඉවර වෙලත් නිදාගෙන ඉන්න පුළුවන්. poll(500 ms) දැම්මොත් තත්පර බාගයකට සැරයක් flag එක check කරනවා.
+<<339>>
+Trap එක: <g0>«take()»</g0> එකේ block වෙච්ච chef කෙනෙකුට <g1>«volatile boolean onShift = false»</g1> එක කවදාවත් පේන්නේ නෑ. එක්කෝ ඒක **interrupt** කරන්න (හැබැයි <g2>interrupt එක swallow කරන්න එපා</g2>), නැත්නම් loop එකක <g3>«poll(500, MILLISECONDS)»</g3> පාවිච්චි කරන්න එතකොට waits අතරේ flag එක check කරනවා. ඊට පස්සේ අලුත් chefs ලා පටන් ගන්න කලින් පරණ chefs ලාව <g4>«join()»</g4> කරන්න, එතකොට shifts දෙකක් කවදාවත් එකපාර cook කරන්නේ නෑ.
+<<340>>
+**තේරුම:** Shifts තනියම swap වෙනවා, එහෙම වෙද්දී කිසිම order එකක් missing වෙන්නෙත් නෑ.
+<<341>>
+Flag එකක් set කරන්න, interrupt කරන්න, නැත්නම් "stop" කියන fake order එකක් යවන්න.
+<<342>>
+**ඔයාගේ CW එකේ:** Shift handover එකකට flag එක තමයි best. Viva එකට අනිත් දෙකත් දැනගෙන ඉන්න.
+<<343>>
+**Flag:** ඒක <g0>«volatile»</g0> කරන්න, නැත්නම් chef ට ඒක වෙනස් වෙනවා කවදාවත් පේන්නේ නැති වෙයි.
+<<344>>
+**Interrupt:** <g0>ඒක swallow කරන්න එපා</g0>. Catch කරද්දී loop එකෙන් එළියට එන්න.
+<<345>>
+**Poison pill:** Chef කෙනෙකුට එක <g0>pill</g0> එක ගාණේ, ඒ chef ගේම queue එකට දාන්න.
+<<346>>
+Part 3 · 10 marks
+<<347>>
+**තේරුම:** Chefs ලා එකම වෙලාවේ cook කරනවා, එහෙම කරද්දී shared order queues ටික හරියටම තියෙන්න ඕනේ.
+<<348>>
+හැමදේම එකට run වෙන හැටි
+<<349>>
+Chefs ලා තුන්දෙනෙක් එකම වෙලාවේ cook කරනවා, කවදාවත් එකිනෙකාගේ orders අල්ලන්නේ නෑ.
+<<350>>
+**ඔයාගේ CW එකේ:** හැම chef thread එකකටම හරියටම එක queue එකක් දෙනවා. Matching rule එක එච්චරයි.
+<<351>>
+**Chefs ලා ගොඩක් එකවර cook කරනවා**: shift එකේ ඉන්න හැම chef කෙනෙකුටම එක thread එකක්.
+<<352>>
+**හැම chef කෙනෙක්ම තමන්ගේ station එක විතරයි cook කරන්නේ**: එයා හැමතිස්සෙම කියවන්නේ තමන්ගේ station එකේ queue එක විතරයි, ඒ නිසා වැරදි order එකක් ගන්න බෑ.
+<<353>>
+**Thread-safe queue management** සහ **data corruption නැතිකම**: <g0>«LinkedBlockingQueue» locks internally</g0>; shared counters (orders served, served within 15 min) <g1>atomic</g1> වෙනවා.
+<<354>>
+Part 3
+<<355>>
+**තේරුම:** Pizza chef කෙනෙක් pizza orders විතරයි cook කරන්නේ, burgers සහ noodles වලටත් ඒකම තමයි.
+<<356>>
+ඇයි එක shared queue එකක් නැත්තේ?
+<<357>>
+එක queue එකක් තිබුණොත් chefs ලට cook කරන්න බැරි orders අරන් ආපහු දාන්න වෙනවා.
+<<358>>
+**ඔයාගේ CW එකේ:** Station එකකට එක queue එකක් තිබුණම වැරදි order එක වෙන්න බැරි දෙයක් වෙනවා.
+<<359>>
+හැම design එකක්ම compare කරලා
+<<360>>
+Station එකකට queue එකක් තියෙද්දී chef කෙනෙක් ගන්න හැමදේම ඒ chef ට cook කරන්න පුළුවන් එකක්.
+<<361>>
+Order queue එකට design එක
+<<362>>
+Problem එක
+<<363>>
+එක shared «ArrayList» එකක්
+<<364>>
+thread-safe නෑ (<g0>a race condition</g0>): orders නැති වෙන්න හෝ duplicate වෙන්න පුළුවන්, «ConcurrentModificationException»

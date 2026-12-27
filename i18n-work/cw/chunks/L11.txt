@@ -1,0 +1,76 @@
+<<453>>
+**1.** The review found CPU usage stayed **below 15%** during the crash. What does that tell you?
+<<454>>
+**A** The servers need faster CPUs to cope with peak load
+<<455>>
+**B** Threads were mostly waiting on the external services
+<<456>>
+**C** The booking code had an infinite loop somewhere in it
+<<457>>
+**D** Too many threads were competing for the processor
+<<458>>
+Low CPU while requests queue for minutes means the work is I/O-bound: time is spent waiting for records, scheduling and SMS replies. Overlap the waiting. <g0>Lesson</g0>
+<<459>>
+**2.** Why is «volatile int count» with «count++» **not** safe for counting bookings?
+<<460>>
+**A** volatile stops other threads from ever seeing the value
+<<461>>
+**B** volatile makes every write far too slow for 250,000 threads
+<<462>>
+**C** count++ is read, add, write: two threads can lose an update
+<<463>>
+**D** volatile only works inside a synchronized method or block
+<<464>>
+volatile gives visibility, not atomicity. Use AtomicInteger, LongAdder or a lock. <g0>Lesson</g0>
+<<465>>
+**3.** For 250,000 bookings that each spend seconds waiting, which executor fits best?
+<<466>>
+**A** Executors.newFixedThreadPool(4), one per CPU core
+<<467>>
+**B** Executors.newCachedThreadPool(), new threads as needed
+<<468>>
+**C** Executors.newSingleThreadExecutor(), to keep it simple
+<<469>>
+**D** Executors.newVirtualThreadPerTaskExecutor() in Java 21
+<<470>>
+Virtual threads unmount while sleeping or waiting, so hundreds of thousands are cheap. A cached pool creates platform threads without limit; a small fixed pool caps how many can wait at once. <g0>Lesson</g0>
+<<471>>
+**4.** How does try-with-resources on the executor help in Task 2?
+<<472>>
+**A** close() waits for every submitted booking to finish
+<<473>>
+**B** It retries any booking that threw an exception
+<<474>>
+**C** It makes the counters in BookingStats thread-safe
+<<475>>
+**D** It limits how many bookings may run at one time
+<<476>>
+ExecutorService.close() (Java 19+) shuts down and waits for all tasks, so the summary prints only after every booking is done. <g0>Lesson</g0>
+<<477>>
+**5.** In the kitchen, why give **each station its own** BlockingQueue?
+<<478>>
+**A** It makes orders cook faster because queues are smaller
+<<479>>
+**B** A chef only ever sees orders it is allowed to cook
+<<480>>
+**C** BlockingQueue cannot hold orders of different types
+<<481>>
+**D** It removes the need for any producer thread at all
+<<482>>
+With one shared queue, chefs would take and put back wrong-station orders (the old idle-chef bug). Per-station queues make matching automatic, and take() waits without spinning. <g0>Lesson</g0>
+<<483>>
+**6.** During a shift change, where must an order that **nobody has started** be?
+<<484>>
+**A** Inside the day chef thread until that thread ends
+<<485>>
+**B** In a list the shift manager copies to the night chefs
+<<486>>
+**C** Thrown away, because the customer can order again
+<<487>>
+**D** Still in its station's queue for the night chef to take
+<<488>>
+Orders live in the shared queues, not in chef threads, so the next shift simply carries on. Only the order a chef is holding needs finishing first. <g0>Lesson</g0>
+<<489>>
+**main** starts first. It opens the executor, which will give every booking its own virtual thread.
+<<490>>
+main loops and calls «submit()». Each call hands over one booking and returns at once, so main never waits for a booking here.

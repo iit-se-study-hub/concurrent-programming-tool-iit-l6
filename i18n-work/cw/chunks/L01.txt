@@ -1,0 +1,124 @@
+<<1>>
+Start here
+<<2>>
+Basics first
+<<3>>
+Scenario 1 · Bookings
+<<4>>
+Scenario 2 · Kitchen
+<<5>>
+Vodcast · 40
+<<6>>
+Checklist
+<<7>>
+Quick quiz
+<<8>>
+6SENG006W Concurrent Programming · Coursework 2026/27
+<<9>>
+Two concurrent Java programs + a 10-minute vodcast
+<<10>>
+Worth **50%** of the module (qualifying mark 30%). Due **before 13:00 on 6 January 2027**, on Blackboard.
+<<11>>
+6 Jan 2027, 13:00
+<<12>>
+Code is 60 marks (two scenarios of 30). The vodcast is 40, and without it your whole grade is capped at 40%.
+<<13>>
+Hand in
+<<14>>
+The specification says
+<<15>>
+**Meaning:** Send one zip with both projects that runs without any changes, and upload the vodcast separately.
+<<16>>
+Show in the specification
+<<17>>
+What you hand in
+<<18>>
+A ZIP with both projects, a vodcast with you on camera, and a viva about your own code.
+<<19>>
+**One ZIP** named with your surname, e.g. «howells_CW.zip», holding **both projects** in a runnable state: the marker must not have to change anything to run them.
+<<20>>
+A full project structure from **NetBeans** or an IDE agreed with the module leader. A Maven project (what's in your «CW» folder) opens in NetBeans and IntelliJ alike.
+<<21>>
+The **vodcast**, uploaded separately on Blackboard: you on camera the whole time, running and explaining both programs, about 10 minutes, no script.
+<<22>>
+Then a **viva**: you answer questions about your own code. Not being able to explain it can cut your marks or fail the module.
+<<23>>
+Deadline
+<<24>>
+**Meaning:** Up to 24 hours late usually costs 10 marks. Later than that gets zero, unless your Mitigating Circumstances claim is accepted.
+<<25>>
+Late and missed deadlines
+<<26>>
+Up to 24 hours late costs 10 marks (or a cap at 40 for a mark of 40–49). After that it's zero.
+<<27>>
+Up to 24 hours (one working day) late: **10 marks off**. A mark in the 40–49 range is capped at 40 instead.
+<<28>>
+Later than that: **zero**, unless a Mitigating Circumstances claim is accepted.
+<<29>>
+Ill or in a crisis: send an MC form with evidence to the FST Registry.
+<<30>>
+How to work through it
+<<31>>
+The order to do the work in
+<<32>>
+Play
+<<33>>
+Slow
+<<34>>
+More detail
+<<35>>
+Counters first, then the booking system, the kitchen, the vodcast, and a clean unzip-and-run test.
+<<36>>
+**Scenario 1, Task 1:** «BookingStats». Small, and everything else reports into it.
+<<37>>
+**Scenario 1, Task 2:** «NewBookingSystem». Run it with 10,000 and then 250,000 patients.
+<<38>>
+**Scenario 2:** orders arriving, station queues, chefs, then the shift manager last.
+<<39>>
+**Prepare the vodcast:** for each mechanism know what it is, why you chose it, which hazard it prevents, and what you rejected.
+<<40>>
+**Zip and test:** unzip on a clean folder, open it fresh, run both. Then record.
+<<41>>
+Coursework sections
+<<42>>
+More sections
+<<43>>
+Scroll to more sections
+<<44>>
+Enlarge picture
+<<45>>
+Where the 100 marks are
+<<46>>
+Three things are marked
+<<47>>
+What handing in late costs
+<<48>>
+Previous step
+<<49>>
+Next step
+<<50>>
+Position in the animation
+<<51>>
+Fills up until the next step
+<<52>>
+The order to work in
+<<53>>
+5 clips
+<<54>>
+Start with these five
+<<55>>
+Every other clip uses these five ideas. Watch them in order. They play by themselves as you scroll, and each one waits until you've had time to read it.
+<<56>>
+Jump to a clip:
+<<57>>
+What is a thread?
+<<58>>
+What is a race condition?
+<<59>>
+What does "atomic" mean?
+<<60>>
+What does a lock do?
+<<61>>
+What is an executor?
+<<62>>
+1. Thread

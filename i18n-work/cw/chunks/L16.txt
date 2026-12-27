@@ -1,0 +1,106 @@
+<<628>>
+First idea: one queue for everybody. The pizza chef takes the order at the front.
+<<629>>
+It's a burger. The pizza chef can't cook it, so it has to put it back, at the **end** of the line.
+<<630>>
+Now it gets a pizza and cooks. But B1 was first and is now last. That's unfair, and it can keep happening.
+<<631>>
+Second idea: one queue **per station**. The pizza chef only ever sees pizzas.
+<<632>>
+Both chefs take from the front and cook straight away. Nothing is put back, and the oldest order goes first.
+<<633>>
+That's the design to use, and a strong thing to say in the vodcast.
+<<634>>
+Every order carries the time it **arrived**. When it's cooked, you know how long it waited.
+<<635>>
+Each bar is one finished order. Under the 15-minute line, it counts as on time.
+<<636>>
+20 orders, 19 on time: 19 ÷ 20 = **95%**. The target is just met.
+<<637>>
+One more late order would make it 18 of 20, which is 90%, and the target is missed. Print this number at the end of your run.
+<<638>>
+"I used an AtomicInteger, so it's thread-safe." That only says **what** you used. It loses marks.
+<<639>>
+Add **why here**: "Thousands of booking threads update the success count at the same time."
+<<640>>
+Add the **safety** problem: "With «count++», two threads can read the same value and one booking is lost."
+<<641>>
+Add **liveness**: "There's no lock, so no thread is ever blocked and it can't deadlock."
+<<642>>
+Add what you chose it **instead of**: "A synchronized method also works, but every thread would queue for one lock."
+<<643>>
+Five short sentences in your own words. Do this for every mechanism in both programs.
+<<644>>
+The vodcast is worth 40 marks. A few mistakes throw them away, even when your code works.
+<<645>>
+**Your face leaves the screen.** You have to be visible the whole time.
+<<646>>
+**Reading a script.** It has to be you talking, so explain the code you're looking at.
+<<647>>
+**Face on, your own words, about 10 minutes.** This is the one that counts.
+<<648>>
+And if you hand in no vodcast at all, your **whole coursework** is capped at 40%.
+<<649>>
+Six stops. Each one uses what you finished at the stop before.
+<<650>>
+**1. The counters** («BookingStats»). Small, and every booking needs them.
+<<651>>
+**2. The booking system.** Try 10 patients first, then 10,000, then 250,000. Write the times down.
+<<652>>
+**3. The kitchen.** Orders and queues first, then the chefs. Leave the shift manager until last.
+<<653>>
+**4. Practise the talk.** For each mechanism: what, why here, safety, liveness, instead of what.
+<<654>>
+**5. Zip and test.** Unzip it into an empty folder and run both programs from there.
+<<655>>
+**6. Record the vodcast** and upload both before 13:00 on 6 January 2027.
+<<656>>
+Coursework specification
+<<657>>
+Close
+<<658>>
+Zoom out
+<<659>>
+Zoom in
+<<660>>
+‹ Previous point
+<<661>>
+Next point ›
+<<662>>
+Open in Lessons
+<<663>>
+point {0}
+<<664>>
+Read here:
+<<665>>
+Watch this line:
+<<666>>
+Play clip:
+<<667>>
+{0} days left
+<<668>>
+Due tomorrow
+<<669>>
+Due today
+<<670>>
+Deadline passed
+<<671>>
+Clip:
+<<672>>
+Page {0}
+<<673>>
+Animation: {0}. The steps are described in the text below it.
+<<674>>
+Play:
+<<675>>
+Copied
+<<676>>
+Couldn't copy
+<<677>>
+Pause
+<<678>>
+Replay
+<<679>>
+Press play, or use ‹ and › to move between steps.
+<<680>>
+Click a line of code to jump to it.

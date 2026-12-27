@@ -1,0 +1,74 @@
+<<288>>
+Producer thread එකක් random orders ටික **station එකකට එක BlockingQueue එකක්** ගානේ දානවා; chef කෙනෙක් ගන්නේ එයාගේ station එකේ queue එකෙන් විතරයි; scheduled shift manager කෙනෙක් day chefs ලයි night chefs ලයි මාරු කරනවා.
+<<289>>
+Part 1 · 10 marks
+<<290>>
+**තේරුම:** රෑ දවල් නැතුව random වෙලාවල් වලට orders එනවා, ඒ හැම එකක්ම එක station එකකට අයිතියි.
+<<291>>
+Random විදිහට එන orders
+<<292>>
+Thread එකක් random වෙලාවල් වලට orders හදලා, ඒවා හරි queue එකට දානවා.
+<<293>>
+**ඔයාගේ coursework එකේ:** ඒක chef කෙනෙක් එක්ක කවදාවත් කතා කරන්නේ නෑ. එයාලා අතර තියෙන එකම link එක queue එක විතරයි.
+<<294>>
+මේ කොටසින් ඉල්ලන්නේ මොකක්ද
+<<295>>
+Orders එන්නේ **randomly**, රෑ දවල් දෙකේම: producer thread එක «sleep(random)» loop එකේ දුවලා → order එකක් හදලා → <g0>«put»</g0> කරනවා ඒකේ station queue එකට.
+<<296>>
+**Chefs ලා උයන අතරෙත්** orders එන එක නවතින්නේ නෑ: producer එකයි chefs ලයි වෙනම threads, queues වලින් විතරයි සම්බන්ධ වෙන්නේ.
+<<297>>
+හැම order එකකම station එක (Pizza, Burger, Noodle) තියෙනවා: «enum Station» එකකුයි, id, station සහ ආපු වෙලාව තියෙන «Order» record එකකුයි.
+<<298>>
+Part 1
+<<299>>
+**තේරුම:** Chefs ලා busy වෙලා උයන අතරෙත් අලුත් orders බාර ගන්න ඕනේ.
+<<300>>
+එක queue එකක්: හිස්, පිරුණු, මැද
+<<301>>
+Queue එක හිස් නම් chef ට wait කරන්න වෙනවා. පිරිලා නම් producer ට wait කරන්න වෙනවා.
+<<302>>
+**ඔයාගේ coursework එකේ:** «BlockingQueue» එක ඔය wait කිරීම් දෙකම ඔයා වෙනුවෙන් කරලා දෙනවා. Locks ලියන්න ඕනේ නෑ.
+<<303>>
+Queue එකට limit එකක් තියෙන්න ඕනෙද?
+<<304>>
+Queue එක 5 දී පිරෙනවා, ඉතින් pizza chef එකක් ගන්නකම් put(#6) wait කරනවා.
+<<305>>
+Bounded ද නැද්ද? Capacity එකක් (උදා: «new LinkedBlockingQueue<>(50)») දුන්නම <g0>backpressure</g0> එනවා: rush එකකදී orders ගොඩගැහෙනවා වෙනුවට producer wait කරනවා. <g1>coffee-shop queue</g1> එකත් බලන්න.
+<<306>>
+Part 2 · 10 marks
+<<307>>
+**තේරුම:** දවල්ට chefs ලා තුන්දෙනෙක් වැඩ කරනවා, රෑට තුන්දෙනෙක් වැඩ කරනවා, program එකම එයාලව මාරු කරනවා.
+<<308>>
+Shifts මාරු කරන timer එක
+<<309>>
+Simulated පැය 12 කට සැරයක් scheduler එකම chefs ලව මාරු කරනවා.
+<<310>>
+**ඔයාගේ coursework එකේ:** «scheduleAtFixedRate» එකේ එක line එකක්, තත්පර 1 ක් පැය 1 ක් විදිහට ගන්නවා.
+<<311>>
+Day shift: පැය 12 කට chefs ලා 3 ක්. Night shift: පැය 12 කට වෙන chefs ලා 3 ක්. **Rotation එක automatic**.
+<<312>>
+Demo එකේ handovers කිහිපයක් පේන්න **time simulate කරන්න**: උදා: simulated පැය 1 = ඇත්ත තත්පර 1.
+<<313>>
+**Smooth handover, orders නැති වෙන්නේ නෑ:** orders තියෙන්නේ queues වල, chef threads ඇතුළේ නෙවෙයි, ඉතින් අලුත් shift එක කලින් එක නැවතුණු තැනින්ම පටන් ගන්නවා.
+<<314>>
+පළවෙනි 12 තමයි පළවෙනි swap එකට කලින් wait එක, දෙවෙනි 12 තමයි swaps අතර gap එක.
+<<315>>
+Loop එකක sleep වෙන thread එකකට වඩා <g0>«ScheduledExecutorService» with «scheduleAtFixedRate(this::rotate, 12, 12, SECONDS)»</g0> clean, justify කරන්නත් ලේසියි. Chef කෙනෙක් නවත්වන්න තව ක්‍රමයක්: එයාගේ queue එකට <g1>poison pill</g1> order එකක් දාන එක.
+<<316>>
+Part 2
+<<317>>
+**තේරුම:** Chefs ලා තුන්දෙනෙක් පැය 12 ක් වැඩ කරනවා, ඊළඟ පැය 12 ට අලුත් තුන්දෙනෙක් බාර ගන්නවා.
+<<318>>
+Shift එක පුරාම chef කෙනෙක් කරන දේ
+<<319>>
+Flag එක බලනවා, order එකක් ගන්නවා, ඒක උයනවා, count කරනවා, ආයේ repeat කරනවා.
+<<320>>
+**ඔයාගේ coursework එකේ:** Chefs ලා තුන්දෙනාම මේ loop එකම දුවනවා, හැම කෙනාටම තමන්ගේ queue එක තියෙනවා.
+<<321>>
+**තේරුම:** Shifts මාරු වෙද්දී එක order එකක්වත් නැති වෙන්න බෑ.
+<<322>>
+Handover එක
+<<323>>
+පරණ chefs ලා අතේ තියෙන ටික ඉවර කරනවා. අනිත් හැමදේම අලුත් chefs ලා එනකම් queues වල wait කරනවා.
+<<324>>
+**ඔයාගේ coursework එකේ:** අලුත් shift එක පටන් ගන්න **කලින්** පරණ එක «join()» කරන්න, එතකොට shifts දෙකක් කවදාවත් එකට උයන්නේ නෑ.

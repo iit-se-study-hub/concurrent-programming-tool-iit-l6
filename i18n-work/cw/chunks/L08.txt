@@ -1,0 +1,80 @@
+<<325>>
+Signal stop → each chef finishes the order in its hands → unstarted orders stay queued → the next shift starts taking from the same queues.
+<<326>>
+**Meaning:** Orders keep coming all day, and nobody can tell when the next one will arrive.
+<<327>>
+What a waiting chef is really doing
+<<328>>
+A chef waiting on an empty queue is asleep and uses no CPU.
+<<329>>
+What happens inside take() on an empty queue
+<<330>>
+The chef's thread is **parked**: asleep, using no CPU, while the core runs other threads.
+<<331>>
+«put()» adds an order and wakes it up.
+<<332>>
+So waiting is cheap and there's no busy-waiting. The catch: a parked chef can't check whether its shift has ended.
+<<333>>
+**In your coursework:** If someone asks "is that busy-waiting?", the answer is no.
+<<334>>
+**Meaning:** The shifts must swap by themselves, without anyone doing it by hand.
+<<335>>
+The trap: a chef who never goes home
+<<336>>
+«take()» can sleep for ever. «poll()» wakes up regularly and can check the shift flag.
+<<337>>
+**In your coursework:** Use «poll(500, MILLISECONDS)» in the chef's loop.
+<<338>>
+With take() a chef can sleep past the end of the shift. With poll(500 ms) it checks the flag every half second.
+<<339>>
+Trap: a chef blocked in <g0>«take()»</g0> never sees a <g1>«volatile boolean onShift = false»</g1>. Either **interrupt** it (and <g2>don't swallow the interrupt</g2>), or use <g3>«poll(500, MILLISECONDS)»</g3> in a loop so it checks the flag between waits. Then <g4>«join()»</g4> the old chefs before starting the new ones, so two shifts never cook at once.
+<<340>>
+**Meaning:** Shifts swap by themselves, and no order goes missing when they do.
+<<341>>
+Set a flag, interrupt it, or send a fake order that means "stop".
+<<342>>
+**In your coursework:** For a shift handover the flag fits best. Know the other two for the viva.
+<<343>>
+**Flag:** make it <g0>«volatile»</g0>, or the chef may never see it change.
+<<344>>
+**Interrupt:** <g0>don't swallow it</g0>. Leave the loop when you catch it.
+<<345>>
+**Poison pill:** one <g0>pill</g0> per chef, put in that chef's own queue.
+<<346>>
+Part 3 · 10 marks
+<<347>>
+**Meaning:** Chefs cook at the same time, and the shared order queues must stay correct while they do.
+<<348>>
+Everything running together
+<<349>>
+Three chefs cook at the same time and never touch each other's orders.
+<<350>>
+**In your coursework:** Each chef thread is given exactly one queue. That's the whole matching rule.
+<<351>>
+**Multiple chefs cook simultaneously**: one thread per chef on shift.
+<<352>>
+**Each chef cooks only its own station**: it only ever reads its own station's queue, so it can never pick up the wrong order.
+<<353>>
+**Thread-safe queue management** and **no data corruption**: <g0>«LinkedBlockingQueue» locks internally</g0>; shared counters (orders served, served within 15 min) are <g1>atomic</g1>.
+<<354>>
+Part 3
+<<355>>
+**Meaning:** A pizza chef cooks only pizza orders, and the same goes for burgers and noodles.
+<<356>>
+Why not one shared queue?
+<<357>>
+With one queue, chefs pick up orders they can't cook and have to put them back.
+<<358>>
+**In your coursework:** One queue per station makes the wrong order impossible.
+<<359>>
+Every design compared
+<<360>>
+With a queue per station, everything a chef takes is something that chef can cook.
+<<361>>
+Design for the order queue
+<<362>>
+Problem
+<<363>>
+One shared «ArrayList»
+<<364>>
+not thread-safe (<g0>a race condition</g0>): lost or duplicated orders, «ConcurrentModificationException»

@@ -1,0 +1,76 @@
+<<453>>
+**1.** Review එකේදී crash එක වෙලාවේ CPU usage එක **15% ට වඩා අඩුවෙන්** තිබුණා කියලා පෙනුණා. ඒකෙන් මොකක්ද තේරෙන්නේ?
+<<454>>
+**A** Peak load එකට මුහුණ දෙන්න servers වලට වේගවත් CPUs ඕනේ
+<<455>>
+**B** Threads ගොඩක් වෙලා external services එනකල් බලන් ඉඳලා
+<<456>>
+**C** Booking code එකේ කොහේ හරි infinite loop එකක් තිබිලා
+<<457>>
+**D** Processor එකට ගොඩක් threads තරඟ කරලා
+<<458>>
+Requests මිනිත්තු ගණන් queue වෙද්දී CPU අඩුයි කියන්නේ වැඩේ I/O-bound: records, scheduling සහ SMS replies එනකල් බලන් ඉන්න තමයි වෙලාව යන්නේ. ඒ waiting එක overlap කරලා ගන්න. <g0>පාඩම</g0>
+<<459>>
+**2.** Bookings ගණන් කරන්න «volatile int count» එක්ක «count++» පාවිච්චි කරන එක **safe නැත්තේ** ඇයි?
+<<460>>
+**A** volatile නිසා අනිත් threads වලට ඒ value එක කවදාවත් පේන්නේ නැහැ
+<<461>>
+**B** volatile නිසා 250,000 threads වලට හැම write එකක්ම ගොඩක් slow වෙනවා
+<<462>>
+**C** count++ කියන්නේ read, add, write: threads දෙකකට update එකක් miss වෙන්න පුළුවන්
+<<463>>
+**D** volatile වැඩ කරන්නේ synchronized method එකක් හෝ block එකක් ඇතුළේ විතරයි
+<<464>>
+volatile දෙන්නේ visibility විතරයි, atomicity නෙවෙයි. AtomicInteger, LongAdder හෝ lock එකක් පාවිච්චි කරන්න. <g0>පාඩම</g0>
+<<465>>
+**3.** එක booking එකක් තත්පර ගණන් බලන් ඉන්න 250,000 bookings වලට වඩාත්ම ගැලපෙන executor එක මොකක්ද?
+<<466>>
+**A** Executors.newFixedThreadPool(4), CPU core එකකට එක ගානේ
+<<467>>
+**B** Executors.newCachedThreadPool(), ඕනේ විදිහට අලුත් threads
+<<468>>
+**C** Executors.newSingleThreadExecutor(), සරලව තියාගන්න
+<<469>>
+**D** Java 21 වල Executors.newVirtualThreadPerTaskExecutor()
+<<470>>
+Sleep වෙද්දී හෝ wait කරද්දී virtual threads unmount වෙන නිසා ලක්ෂ ගණන් තිබුණත් ලාභයි. Cached pool එකෙන් limit එකක් නැතුව platform threads හැදෙනවා; පොඩි fixed pool එකකින් එකපාර wait කරන්න පුළුවන් ගාණ cap වෙනවා. <g0>පාඩම</g0>
+<<471>>
+**4.** Task 2 වල executor එකට try-with-resources දැම්මම කොහොමද උදව් වෙන්නේ?
+<<472>>
+**A** Submit කරපු හැම booking එකක්ම ඉවර වෙනකල් close() බලන් ඉන්නවා
+<<473>>
+**B** Exception එකක් ආපු ඕනෑම booking එකක් ආයේ retry කරනවා
+<<474>>
+**C** BookingStats වල counters ටික thread-safe කරනවා
+<<475>>
+**D** එකපාර run වෙන්න පුළුවන් bookings ගණන limit කරනවා
+<<476>>
+ExecutorService.close() (Java 19+) එකෙන් shut down වෙලා හැම task එකක්ම ඉවර වෙනකල් බලන් ඉන්නවා, ඒ නිසා හැම booking එකක්ම ඉවර වුණාට පස්සේ තමයි summary එක print වෙන්නේ. <g0>පාඩම</g0>
+<<477>>
+**5.** Kitchen එකේ **හැම station එකකටම වෙනම** BlockingQueue එකක් දෙන්නේ ඇයි?
+<<478>>
+**A** Queues පොඩි නිසා orders ඉක්මනට cook වෙනවා
+<<479>>
+**B** Chef කෙනෙකුට පේන්නේ එයාට cook කරන්න පුළුවන් orders විතරයි
+<<480>>
+**C** BlockingQueue එකකට වෙනස් types වල orders තියාගන්න බැහැ
+<<481>>
+**D** Producer thread එකක් කොහෙත්ම ඕනේ වෙන්නේ නැහැ
+<<482>>
+Shared queue එකක් තිබුණොත් chefs ලා වැරදි station වල orders අරන් ආයේ දානවා (අර පරණ idle-chef bug එක). Station ගානේ queues තියෙද්දී matching ඉබේම වෙනවා, සහ take() එකෙන් spin නොකර wait කරනවා. <g0>පාඩම</g0>
+<<483>>
+**6.** Shift change එකක් වෙලාවේ, **කවුරුත් පටන් අරන් නැති** order එකක් කොහේද තියෙන්න ඕනේ?
+<<484>>
+**A** ඒ thread එක ඉවර වෙනකල් day chef thread එක ඇතුළේ
+<<485>>
+**B** Shift manager, night chefs ලට copy කරන list එකක
+<<486>>
+**C** විසි කරන්න ඕනේ, customer ට ආයේ order කරන්න පුළුවන් නිසා
+<<487>>
+**D** Night chef ට ගන්න station එකේ queue එකේම
+<<488>>
+Orders තියෙන්නේ chef threads වල නෙවෙයි shared queues වල, ඒ නිසා ඊළඟ shift එක එහෙම්මම වැඩේ ඇදගෙන යනවා. Chef කෙනෙක් අල්ලගෙන ඉන්න order එක විතරයි ඉස්සෙල්ලා ඉවර කරන්න ඕනේ. <g0>පාඩම</g0>
+<<489>>
+**main** තමයි ඉස්සෙල්ලාම start වෙන්නේ. ඒකෙන් executor එක open කරනවා, එතකොට හැම booking එකකටම එයාගේම virtual thread එකක් හම්බවෙනවා.
+<<490>>
+main loop වෙලා «submit()» call කරනවා. හැම call එකකින්ම booking එකක් භාර දීලා එවෙලේම return වෙනවා, ඒ නිසා main මෙතනදී කවදාවත් booking එකක් එනකල් wait කරන්නේ නැහැ.

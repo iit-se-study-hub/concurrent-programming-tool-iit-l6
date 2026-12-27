@@ -1,0 +1,98 @@
+<<147>>
+**In your coursework:** Pick either one and say why. Both are correct.
+<<148>>
+Compare all five counters
+<<149>>
+AtomicInteger retries on one shared number. LongAdder spreads the adds over cells and sums them at the end.
+<<150>>
+Counter
+<<151>>
+Safe?
+<<152>>
+Why
+<<153>>
+int
+<<154>>
+count++
+<<155>>
+<g0>read-modify-write race</g0>: lost updates
+<<156>>
+volatile int
+<<157>>
+<g0>visible</g0>, but «++» still isn't atomic
+<<158>>
+«synchronized» method
+<<159>>
+correct, but every thread queues for one lock (and in Java 21 it can <g0>pin a virtual thread</g0>)
+<<160>>
+AtomicInteger
+<<161>>
+lock-free <g0>compare-and-swap (CAS)</g0>
+<<162>>
+LongAdder
+<<163>>
+spreads counts over cells, summed at the end: best under heavy contention
+<<164>>
+Task 2 · 20 marks
+<<165>>
+**Meaning:** Run all the bookings at the same time, wait until every one is done, then report how long it took.
+<<166>>
+The whole program, seen from main
+<<167>>
+main hands out every booking, waits for all of them, then prints the summary.
+<<168>>
+**In your coursework:** The «try (...)» block does the waiting for you, so your totals are always complete.
+<<169>>
+What Task 2 asks for
+<<170>>
+Handle **10,000 up to 250,000+** patients booking at the same time.
+<<171>>
+**Simulate** the delay of the three external services for each booking (e.g. <g0>«Thread.sleep»</g0> of a random 100 ms – 3 s).
+<<172>>
+Handle exceptions **per booking**: one failure must not affect the others (a try/catch inside each task; with Futures, <g0>get() rethrows the task's exception</g0>).
+<<173>>
+**Wait for all** bookings to finish before the program ends: <g0>close() on the executor</g0>, <g1>invokeAll</g1> or a <g2>CountDownLatch</g2>.
+<<174>>
+Measure and report the **total execution time**.
+<<175>>
+Print each booking's result (success or failure message).
+<<176>>
+The same thing as a picture
+<<177>>
+Patients → executor → one task per booking (three simulated calls inside a try/catch) → thread-safe counters → wait for all → summary.
+<<178>>
+Task 2
+<<179>>
+**Meaning:** Each booking contacts three outside systems. You don't build them, you just imitate the wait for each booking.
+<<180>>
+One booking, start to finish
+<<181>>
+A booking asks three systems one after another, and sleeps while it waits for each.
+<<182>>
+**In your coursework:** Each call is just <g0>«Thread.sleep»</g0> with a random time between 100 ms and 3 s.
+<<183>>
+**Meaning:** If one booking goes wrong, deal with that error so all the other bookings carry on normally.
+<<184>>
+When one booking fails
+<<185>>
+The failure stays inside its own booking. The others never notice.
+<<186>>
+**In your coursework:** Put the try/catch **inside** each task, and count the failure there.
+<<187>>
+The try/catch sits inside each task, so patient 3's timeout is counted and nobody else is affected.
+<<188>>
+Make some bookings fail on purpose (e.g. 5% throw a "service timeout"), otherwise you can't show that failures are isolated and counted.
+<<189>>
+**Meaning:** Your program must cope with 10,000 patients booking at the same moment, and with 250,000 or more.
+<<190>>
+How virtual threads share a few real ones
+<<191>>
+A virtual thread gets off its carrier whenever it waits, so a few carriers can serve thousands.
+<<192>>
+**In your coursework:** That's why 250,000 threads fit in memory.
+<<193>>
+Justify it
+<<194>>
+**Meaning:** Say why the tools you chose fit this problem best, and why similar tools would be worse.
+<<195>>
+Virtual threads against thread pools

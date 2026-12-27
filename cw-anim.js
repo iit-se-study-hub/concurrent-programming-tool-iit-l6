@@ -2,6 +2,7 @@
    Each scene is a pure function of time (draw(t)), so play, step, scrub and slow all use the same code.
    Use: REHEARSAL_CWA.html("vt") for the markup, then REHEARSAL_CWA.mount(root) once it is in the page. */
 (function () {
+  const { cx } = REHEARSAL_CWI;
   const W = 1000, H = 500;
   let x, clk = 0;   /* clk: a clock that keeps running during reading pauses, so characters never freeze */
   const cl = (v) => Math.max(0, Math.min(1, v)), ez = (t, a, d) => { const k = cl((t - a) / d); return k * k * (3 - 2 * k); };
@@ -257,8 +258,8 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   /* ---------- player ---------- */
   const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
   const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
-  const html = (id, pop) => { const a = A[id]; if (!a) { console.warn("CW: no clip", id); return ""; } return `<figure class="cwa" id="cwa-${pop ? "pop-" : ""}${id}" data-cwa="${id}"><div class="cwa-h"><b>${esc(a.title)}</b>${a.key === false ? "" : `<span class="cwa-key"><i style="background:#1E8E3E"></i>running <i style="background:#d9730d"></i>ready <i style="background:#7b72a8"></i>waiting</span>`}</div>
-    <div class="cwa-s"><canvas role="img" aria-label="Animation: ${esc(a.title)}. The steps are described in the text below it."></canvas><button type="button" class="cwa-big" aria-label="Play: ${esc(a.title)}"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M7 4l14 8-14 8z" fill="currentColor"/></svg></button></div>
+  const html = (id, pop) => { const a = A[id]; if (!a) { console.warn("CW: no clip", id); return ""; } return `<figure class="cwa" id="cwa-${pop ? "pop-" : ""}${id}" data-cwa="${id}"><div class="cwa-h"><b>${esc(cx(a.title))}</b>${a.key === false ? "" : `<span class="cwa-key"><i style="background:#1E8E3E"></i>running <i style="background:#d9730d"></i>ready <i style="background:#7b72a8"></i>waiting</span>`}</div>
+    <div class="cwa-s"><canvas role="img" aria-label="${esc(cx("Animation: {0}. The steps are described in the text below it.", cx(a.title)))}"></canvas><button type="button" class="cwa-big" aria-label="${esc(cx("Play: ") + cx(a.title))}"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M7 4l14 8-14 8z" fill="currentColor"/></svg></button></div>
     <div class="cwa-c"><button type="button" data-a="prev" aria-label="Previous step">‹</button><button type="button" data-a="play">Play</button><button type="button" data-a="next" aria-label="Next step">›</button><input type="range" min="0" max="${a.dur}" step="0.05" value="0" aria-label="Position in the animation"><button type="button" data-a="slow" aria-pressed="false">Slow</button></div>
     <p class="cwa-t"></p><div class="cwa-w" title="Fills up until the next step"><i></i></div>${a.code ? copyBar + `<pre class="cwa-code">${a.code.split("\n").map((l, j) => `<span${lineTime(id, j + 1) === null ? "" : ` data-l="${j + 1}" role="button" tabindex="0" title="Jump to this line"`}>${esc(l) || " "}</span>`).join("")}</pre>` : ""}</figure>`; };
   /* Auto play and pause: watch(el, set) calls set(true) when el comes into view and set(false) when it leaves
@@ -280,18 +281,18 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
     try { await navigator.clipboard.writeText(s); } catch {   /* clipboard blocked: use the older copy command */
       const put = (ev) => { ev.preventDefault(); ev.stopImmediatePropagation(); ev.clipboardData.setData("text/plain", s); };
       document.addEventListener("copy", put, { capture: true, once: true }); ok = document.execCommand("copy"); document.removeEventListener("copy", put, true); }
-    b.textContent = ok ? "Copied" : "Couldn't copy"; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = "Copy"; }, 1600);
+    b.textContent = ok ? cx("Copied") : cx("Couldn't copy"); clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = cx("Copy"); }, 1600);
   });
   const readT = (s) => .6 + s.replace(/[*`]/g, "").split(/\s+/).length / 4;
   function setup(el) {
     if (el.dataset.on) return; el.dataset.on = 1;
     const a = A[el.dataset.cwa], cv = el.querySelector("canvas"), c = cv.getContext("2d"), rng = el.querySelector("input"), txt = el.querySelector(".cwa-t"), ls = [...el.querySelectorAll(".cwa-code span")], $ = (n) => el.querySelector(`[data-a=${n}]`), big = el.querySelector(".cwa-big"), line = el.querySelector(".cwa-w i");
     let t = a.poster, run = false, slow = false, last = 0, shown = -1, fresh = true, user = false, spent = 0, was = -1, wall = 0, raf = 0, rest = 0;   /* user = the reader paused or moved it, so don't auto play */
-    const reads = a.steps.map((s, i) => { const to = a.steps[i + 1] ? a.steps[i + 1][0] : a.dur; return { rate: Math.min(1, (to - s[0]) / readT(s[2])), all: Math.max(readT(s[2]), to - s[0]) }; });
+    const reads = a.steps.map((s, i) => { const to = a.steps[i + 1] ? a.steps[i + 1][0] : a.dur; return { rate: Math.min(1, (to - s[0]) / readT(cx(s[2]))), all: Math.max(readT(cx(s[2])), to - s[0]) }; });
     cv.width = W * 2; cv.height = H * 2;
     const cur = () => { let i = 0; a.steps.forEach((s, j) => { if (t >= s[0]) i = j; }); return i; };
-    const paint = () => { x = c; c.setTransform(2, 0, 0, 2, 0, 0); c.globalAlpha = 1; c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); clk = run ? wall : t; a.draw(t); rng.value = t; const i = cur(); if (i !== shown) { shown = i; txt.innerHTML = `<b class="cwa-n">${i + 1}/${a.steps.length}</b> ${md(a.steps[i][2])}`; ls.forEach((l, j) => l.classList.toggle("on", a.steps[i][1].includes(j + 1))); } };
-    const ui = () => { $("play").textContent = run ? "Pause" : t >= a.dur ? "Replay" : "Play"; big.hidden = run || !fresh; };
+    const paint = () => { x = c; c.setTransform(2, 0, 0, 2, 0, 0); c.globalAlpha = 1; c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); clk = run ? wall : t; a.draw(t); rng.value = t; const i = cur(); if (i !== shown) { shown = i; txt.innerHTML = `<b class="cwa-n">${i + 1}/${a.steps.length}</b> ${md(cx(a.steps[i][2]))}`; ls.forEach((l, j) => l.classList.toggle("on", a.steps[i][1].includes(j + 1))); } };
+    const ui = () => { $("play").textContent = run ? cx("Pause") : t >= a.dur ? cx("Replay") : cx("Play"); big.hidden = run || !fresh; };
     const loop = (n) => { if (!cv.isConnected) run = false; if (!run) return; const dt = Math.min(.1, (n - last) / 1000) * (slow ? .5 : 1), i = cur(), rd = reads[i]; last = n; if (i !== was) { was = i; spent = 0; } spent += dt; wall += dt;
       t = Math.min(a.dur, t + dt * rd.rate);   /* a long caption slows its step down; it never stops */ if (t < a.dur) rest = 0; else if (still()) run = false; else if ((rest += dt) > 1.5) { t = 0; was = -1; rest = 0; }   /* at the end: hold the last picture, then start again */ line.style.transform = `scaleX(${run ? Math.min(1, spent / rd.all) : 0})`; paint(); ui(); if (run) raf = requestAnimationFrame(loop); };
     const play = () => { if (fresh || t >= a.dur) { t = 0; was = -1; } fresh = false; run = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); ui(); };
@@ -305,7 +306,7 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
     $("play").onclick = toggle; big.onclick = toggle; cv.onclick = toggle; $("next").onclick = () => jump(1); $("prev").onclick = () => jump(-1);
     $("slow").onclick = () => { slow = !slow; $("slow").setAttribute("aria-pressed", slow); };
     rng.oninput = () => { user = true; run = false; fresh = false; t = +rng.value; paint(); ui(); };
-    paint(); txt.innerHTML = `Press play, or use ‹ and › to move between steps.${a.code ? " Click a line of code to jump to it." : ""}`; shown = -1; ls.forEach((l) => l.classList.remove("on")); rng.value = 0; ui();
+    paint(); txt.innerHTML = cx("Press play, or use ‹ and › to move between steps.") + (a.code ? cx(" Click a line of code to jump to it.") : ""); shown = -1; ls.forEach((l) => l.classList.remove("on")); rng.value = 0; ui();
     document.fonts && document.fonts.ready.then(() => { if (fresh && cv.isConnected) { x = c; c.setTransform(2, 0, 0, 2, 0, 0); c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); a.draw(t); } });
   }
   const CSS = `.cwa { margin: 14px 0 16px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--cw-top, 0px) + var(--cw-nav, 52px) + 12px) }
@@ -329,6 +330,6 @@ Order o = queues.get(myStation).take();      // each chef, own queue`,
   @media (max-width: 640px) { .cw-card .cwa { margin-inline: -20px; scroll-margin-top: 145px } .cwa-c { flex-wrap: wrap } .cwa-c input { order: 5; flex: 1 0 100% } .cwa-c [data-a=slow] { margin-left: auto } .cwa-code { font-size: 12px } .cwa-list li { grid-template-columns: 1fr; gap: 2px } }`;
   function mount(root) { if (!document.getElementById("cwa-css")) { const s = document.createElement("style"); s.id = "cwa-css"; s.textContent = CSS; document.head.appendChild(s); } root.querySelectorAll("[data-cwa]").forEach(setup); }
   document.addEventListener("click", (e) => { const j = e.target.closest("[data-cwa-jump]"); if (j) { const el = document.getElementById("cwa-" + j.dataset.cwaJump); if (el) { for (let d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; el.scrollIntoView({ block: "start" }); el.querySelector("[data-a=play]").focus({ preventScroll: true }); } } });
-  window.REHEARSAL_CWA = { html, mount, watch, hold, lineTime, copyBar, title: (id) => A[id].title, get ids() { return Object.keys(A); },
+  window.REHEARSAL_CWA = { html, mount, watch, hold, lineTime, copyBar, title: (id) => cx(A[id].title), get ids() { return Object.keys(A); },
     kit: { A, T, R, at, thread, ticket, queue, qx, arrow, pill, bar, zone, fade, ez, cl, INK, MUT, LINE, TK, x: () => x } };
 })();

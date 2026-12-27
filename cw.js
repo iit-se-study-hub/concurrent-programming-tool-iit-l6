@@ -1,8 +1,9 @@
 /* CW tab: the 2026/27 coursework (6SENG006W), explained for reading before you start coding.
    Self-contained: its own data, styles and renderer. app.js calls REHEARSAL_CW.render() when the tab opens.
    Layout: every idea is a clip (cw-anim.js, cw-anim2.js, /anim), one plain sentence, what it means for the coursework, then the long text folded.
-   Lesson links open in a popup here (REHEARSAL_POINT in app.js). Pictures: img/cw/*.webp, made by tools/cwdiagrams.py, cwdiagrams2.py (code only) and cwtiles.py (Gemini art in tools/cw-art + labels in code). English only (no Sinhala yet). */
+   Lesson links open in a popup here (REHEARSAL_POINT in app.js). Pictures: img/cw/*.webp, made by tools/cwdiagrams.py, cwdiagrams2.py (code only) and cwtiles.py (Gemini art in tools/cw-art + labels in code). Sinhala: cw-i18n.js + data-si-cw.js; after changing English text here, follow the steps at the top of i18n-work/cw/build.js. */
 (function () {
+  const { cx, dom } = REHEARSAL_CWI;
   const DUE = new Date("2027-01-06T13:00:00+05:30");
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   /* tiny markdown: **bold**, `code`, line breaks kept by the caller */
@@ -11,9 +12,9 @@
   const ptName = (ref) => {
     const [id, j] = ref.split(":"), L = lesson(id), p = L && L.pts[+j];
     if (!p) { console.warn("CW: no lesson point", ref); return "Lessons"; }
-    return `${L.title} · point ${L.pts.filter((x) => !x.dup).indexOf(p) + 1}`;
+    return `${L.title} · ${cx("point {0}", L.pts.filter((x) => !x.dup).indexOf(p) + 1)}`;
   };
-  const go = (ref, label, cls) => `<button type="button" class="${cls || "cw-go"}" data-cw-go="${ref}" title="Read here: ${esc(ptName(ref))}">${label}</button>`;
+  const go = (ref, label, cls) => `<button type="button" class="${cls || "cw-go"}" data-cw-go="${ref}" title="${cx("Read here: ")}${esc(ptName(ref))}">${label}</button>`;
   const md = (s) => esc(s).replace(/\[\[([^|\]]+)\|([a-z0-9-]+:\d+)\]\]/g, (m, l, ref) => go(ref, l))
     .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
   const fig = (name, title, cap) => `<figure class="cw-fig"><button type="button" class="figbtn" data-img="img/cw/${name}.webp" data-img-title="${esc(title)}" data-img-cap="${esc(cap)}" aria-label="Enlarge picture"><img src="img/cw/${name}.webp" alt="${esc(title)}" loading="lazy"></button><figcaption>${md(cap)}</figcaption></figure>`;
@@ -23,7 +24,7 @@
   const code = (s, links = [], at = []) => {   /* at[i] = "clip:line" or "clip@seconds": where a click on line i + 1 opens the clip */
     let h = esc(s.trim());
     for (const [tok, ref] of links) { const e = esc(tok), k = h.indexOf(e); if (k >= 0) h = h.slice(0, k) + go(ref, e, "cw-cl") + h.slice(k + e.length); }
-    if (at.length && window.REHEARSAL_CWA) h = h.split("\n").map((l, i) => at[i] ? `<span data-cw-at="${at[i]}" tabindex="0"${l.includes("<button") ? "" : ' role="button"'} title="Watch this line: ${esc(REHEARSAL_CWA.title(at[i].split(/[:@]/)[0]))}">${l}</span>` : `<span>${l || " "}</span>`).join("");
+    if (at.length && window.REHEARSAL_CWA) h = h.split("\n").map((l, i) => at[i] ? `<span data-cw-at="${at[i]}" tabindex="0"${l.includes("<button") ? "" : ' role="button"'} title="${cx("Watch this line: ")}${esc(REHEARSAL_CWA.title(at[i].split(/[:@]/)[0]))}">${l}</span>` : `<span>${l || " "}</span>`).join("");
     return (at.length ? `<p class="note">Click a line to watch it happen.</p>` : "") + `<div class="cw-cbox">${window.REHEARSAL_CWA ? REHEARSAL_CWA.copyBar : ""}<pre class="cw-code${at.length ? " cw-lines" : ""}">${h}</pre></div>` + (links.length ? `<div class="cw-refs"><span>In the lessons:</span>${links.map(([tok, ref]) => go(ref, `<code>${esc(tok)}</code> → ${esc(ptName(ref))}`, "cw-ref")).join("")}</div>` : "");
   };
   const table = (head, rows) => `<div class="cw-tw"><table class="cw-t"><thead><tr>${head.map((h) => `<th>${md(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr class="${r.cls || ""}">${r.c.map((c) => `<td>${md(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -38,7 +39,7 @@
   /* animation from cw-anim.js / cw-anim2.js */
   const anim = (id) => (window.REHEARSAL_CWA ? REHEARSAL_CWA.html(id) : "");
   /* 8-second clip from /anim, loaded when it scrolls into view (or its play button is pressed) */
-  const clip = (name, title, points) => ({ v: `<div class="cw-clip-v"><button type="button" data-cw-clip="${name}" data-t="${esc(title)}" aria-label="Play clip: ${esc(title)}"><img src="img/cw/clip-${name}.webp" alt="" loading="lazy"><span class="cwa-big"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M7 4l14 8-14 8z" fill="currentColor"/></svg></span></button></div>`, x: `<div class="cw-clip-x"><h3>${md(title)}</h3>${list(points)}<p class="note">Tap the clip to pause it.</p></div>` });
+  const clip = (name, title, points) => ({ v: `<div class="cw-clip-v"><button type="button" data-cw-clip="${name}" data-t="${esc(title)}" aria-label="${esc(cx("Play clip: ") + cx(title))}"><img src="img/cw/clip-${name}.webp" alt="" loading="lazy"><span class="cwa-big"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M7 4l14 8-14 8z" fill="currentColor"/></svg></span></button></div>`, x: `<div class="cw-clip-x"><h3>${md(title)}</h3>${list(points)}<p class="note">Tap the clip to pause it.</p></div>` });
   /* The usual card: clip first, one plain sentence, what it means for your code, then the long text folded away */
   const ex = (h, media, say, yours, folds, tag) => two(h, `<p class="cw-say">${md(say)}</p>`, media.v || media, (media.x || "").replace(`<h3>${md(h)}</h3>`, "") + (yours ? `<p class="cw-yours"><b>In your coursework:</b> ${md(yours)}</p>` : "") + (folds || ""), tag);
   const more = (label, html) => `<details class="cw-more"><summary>${esc(label)}</summary><div>${html}</div></details>`;
@@ -49,7 +50,7 @@
   const SECTIONS = [
     { id: "start", label: "Start here", html: () => {
       const days = Math.ceil((DUE - Date.now()) / 864e5);
-      const left = days > 1 ? `${days} days left` : days === 1 ? "Due tomorrow" : days === 0 ? "Due today" : "Deadline passed";
+      const left = days > 1 ? cx("{0} days left", days) : days === 1 ? cx("Due tomorrow") : days === 0 ? cx("Due today") : cx("Deadline passed");
       return `<div class="cw-hero"><div><div class="eyebrow">6SENG006W Concurrent Programming · Coursework 2026/27</div>
         <h1>Two concurrent Java programs + a 10-minute vodcast</h1>
         <p>Worth <b>50%</b> of the module (qualifying mark 30%). Due <b>before 13:00 on 6 January 2027</b>, on Blackboard.</p></div>
@@ -409,6 +410,7 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
     if (!document.getElementById("cw-css")) { const s = document.createElement("style"); s.id = "cw-css"; s.textContent = CSS; document.head.appendChild(s); }
     const sec = SECTIONS.find((s) => s.id === cur) || SECTIONS[0];
     v.innerHTML = `<div class="cw"><div class="cw-navw"><nav class="cw-nav" aria-label="Coursework sections">${SECTIONS.map((s) => `<button type="button" data-cw-sec="${s.id}" aria-pressed="${s === sec}">${esc(s.label)}</button>`).join("")}</nav><button type="button" class="cw-next" title="More sections" aria-label="Scroll to more sections" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div><div id="cw-body">${sec.html()}</div></div>`;
+    dom(v);
     const nv = v.querySelector(".cw-nav"), nb = nv.querySelector("[aria-pressed=true]"); nv.scrollLeft = nb.offsetLeft - (nv.clientWidth - nb.offsetWidth) / 2;
     place(); if (ro) ro.observe(nv);
     nv.addEventListener("scroll", () => fade(nv), { passive: true });
@@ -422,7 +424,7 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
   }
   function loadClip(box) {
     const b = box.querySelector("[data-cw-clip]"); if (!b) return;
-    const f = document.createElement("iframe"); box.dataset.play = 1; f.src = `anim/${b.dataset.cwClip}.html?embed`; f.title = "Clip: " + b.dataset.t;
+    const f = document.createElement("iframe"); box.dataset.play = 1; f.src = `anim/${b.dataset.cwClip}.html?embed`; f.title = cx("Clip: ") + cx(b.dataset.t);
     f.onload = () => { if (f.contentWindow.cwPlay) f.contentWindow.cwPlay(box.dataset.play === "1"); }; b.replaceWith(f);
   }
   /* Popup over the CW tab: a lesson point (with previous/next) or a clip. The page behind stays where it was. */
@@ -432,13 +434,14 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
     if (pop) pop.className = "cw-pop";
     if (!pop) { pop = document.createElement("div"); pop.className = "cw-pop"; document.body.appendChild(pop); document.documentElement.style.overflow = "hidden"; if (window.REHEARSAL_CWA) REHEARSAL_CWA.hold(true); }
     pop.innerHTML = `<div class="cw-pop-s" data-cw-x></div><div class="cw-pop-c" role="dialog" aria-modal="true" aria-labelledby="cw-pop-t"><div class="cw-pop-h"><h2 id="cw-pop-t" tabindex="-1">${esc(title)}</h2><button type="button" class="cw-pop-x" data-cw-x aria-label="Close">×</button></div><div class="cw-pop-b">${body}</div>${foot ? `<div class="cw-pop-f">${foot}</div>` : ""}</div>`;
+    dom(pop);
     pop.querySelector("h2").focus({ preventScroll: true });
   }
   /* the coursework specification, page by page, with this card's quotes highlighted */
   function openSpec(k) {
     const S = SP(), q = S.Q[k]; if (!q) return;
-    openPop("Coursework specification", `<div class="sp-pages">${S.pages.map((p, n) => `<div class="sp-page" data-p="${n + 1}" style="aspect-ratio:${p.w}/${p.h}"><img src="${p.src}" alt="Specification, page ${n + 1} of ${S.pages.length}" loading="${q.q.some((x) => x.p === n + 1) ? "eager" : "lazy"}">${q.q.map((x, i) => x.p !== n + 1 ? "" : x.r.map((b) => `<i class="sp-hl h${i}" data-q="${i}" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%"></i>`).join("")).join("")}</div>`).join("")}</div>`,
-      `<div class="sp-jump">${q.q.map((x, i) => `<button type="button" class="h${i}" data-sp-q="${i}" title="${esc(x.t)}">Page ${x.p}: ${esc(x.t.length > 34 ? x.t.slice(0, 32).trimEnd() + "…" : x.t)}</button>`).join("")}</div><div class="sp-zoom"><button type="button" data-sp-zoom="out" aria-label="Zoom out">−</button><button type="button" data-sp-zoom="in" aria-label="Zoom in">+</button></div>`);
+    openPop(cx("Coursework specification"), `<div class="sp-pages">${S.pages.map((p, n) => `<div class="sp-page" data-p="${n + 1}" style="aspect-ratio:${p.w}/${p.h}"><img src="${p.src}" alt="Specification, page ${n + 1} of ${S.pages.length}" loading="${q.q.some((x) => x.p === n + 1) ? "eager" : "lazy"}">${q.q.map((x, i) => x.p !== n + 1 ? "" : x.r.map((b) => `<i class="sp-hl h${i}" data-q="${i}" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%"></i>`).join("")).join("")}</div>`).join("")}</div>`,
+      `<div class="sp-jump">${q.q.map((x, i) => `<button type="button" class="h${i}" data-sp-q="${i}" title="${esc(x.t)}">${cx("Page {0}", x.p)}: ${esc(x.t.length > 34 ? x.t.slice(0, 32).trimEnd() + "…" : x.t)}</button>`).join("")}</div><div class="sp-zoom"><button type="button" data-sp-zoom="out" aria-label="Zoom out">−</button><button type="button" data-sp-zoom="in" aria-label="Zoom in">+</button></div>`);
     pop.classList.add("cw-pdf"); pop.dataset.z = 100; specTo(0);
   }
   function specTo(i) {
@@ -482,7 +485,7 @@ for (Station s : Station.values()) queues.put(s, new LinkedBlockingQueue<>());`,
     const les = e.target.closest("[data-cw-les]");
     if (les) { const [id, j] = les.dataset.cwLes.split(":"); from = null; closePop(); const k = REHEARSAL_SEARCH.open(id, +j);
       setTimeout(() => { const el = document.querySelector('#s-steps .step[data-i="' + k + '"]'); if (el) { el.classList.add("found"); el.scrollIntoView({ block: "center" }); } }, 50); return; }
-    const rv = pop && e.target.closest(".cw-pop .reveal"); if (rv) { const an = rv.closest(".step").querySelector(".ans"); an.hidden = !an.hidden; rv.textContent = an.hidden ? "Show answer" : "Hide answer"; return; }
+    const rv = pop && e.target.closest(".cw-pop .reveal"); if (rv) { const an = rv.closest(".step").querySelector(".ans"); an.hidden = !an.hidden; rv.textContent = an.hidden ? tr("Show answer") : tr("Hide answer"); return; }
     const b = e.target.closest("[data-cw-sec]");
     if (b) { cur = b.dataset.cwSec; localStorage.setItem("cw:sec", cur); render(); document.getElementById("v-cw").scrollIntoView({ block: "start" }); return; }
     const o = e.target.closest(".cw-opt");

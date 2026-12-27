@@ -1,0 +1,90 @@
+<<365>>
+✗ corrupt වෙනවා
+<<366>>
+එක shared queue එකක්, chefs ලා තමන්ට ඕන එක ගන්නවා
+<<367>>
+chef කෙනෙක් වැරදි station එකක order එකක් අරන්, ආපහු දාලා, ආයෙත් ගන්නවා: නිකන් busy වැඩයි <g0>starvation</g0> යි
+<<368>>
+✗ පරණ bug එක
+<<369>>
+තමන්ගෙම buffer එකක් + «synchronized» / «wait» / «notifyAll»
+<<370>>
+පර්ෆෙක්ට් විදිහට කළොත් හරි, ඒත් signal එකක් miss වෙන්න හරි <g0>«while» වෙනුවට «if» දාන්න</g0> හරි ලේසියි
+<<371>>
+~ risk එක වැඩියි
+<<372>>
+station එකකට එක ගානේ «BlockingQueue»
+<<373>>
+<g0>«take()» spin වෙන්නෙ නැතුව wait කරනවා, «put()» chef ව ඇහැරවනවා</g0>, FIFO නිසා fair විදිහට යනවා
+<<374>>
+✓ simple සහ safe
+<<375>>
+**තේරුම:** union එකේ goal එක orders 100 ක් ගත්තොත් 95 ක්ම විනාඩි 15 ක් ඇතුළත ready කරන එක.
+<<376>>
+95% target එක hit කළාද?
+<<377>>
+විනාඩි 15 ඇතුළත ready වුණ orders ගණන් කරලා, මුළු orders ගාණෙන් බෙදන්න.
+<<378>>
+**ඔයාගේ CW එකේ:** අන්තිමට මේක print කරන්න. union එකේ ප්‍රශ්නේ විසඳුවා කියන marker එක තමයි ඕක.
+<<379>>
+උදාහරණයක්: orders 20 ක් ඇතුළෙන් 19 ක් විනාඩි 15 ඇතුළත ready නම් හරියටම 95% යි.
+<<380>>
+target එකත් පෙන්නන්න: හැම order එකක්ම ආපු වෙලාවයි ඉවර වුණ වෙලාවයි record කරලා, simulated විනාඩි 15 ඇතුළත ready වුණේ කීයද % එක print කරන්න. ඒකෙන් union එකේ 95% goal එකට කෙලින්ම උත්තරයක් එනවා.
+<<381>>
+Late Plate එකට වුණ අවුල් රෑ
+<<382>>
+Scenario 2: Late Plate Kitchen එක threads විදිහට
+<<383>>
+bounded queue එකකින් arrivals slow වෙනවා
+<<384>>
+timeline එකක scheduleAtFixedRate
+<<385>>
+orders නැති වෙන්නෙ නැතුව shift handover කරනවා
+<<386>>
+shift එකක් ඉවර වෙද්දි take() සහ poll()
+<<387>>
+එක shared queue එකක්ද නැත්නම් station එකකට එකක්ද
+<<388>>
+Rules
+<<389>>
+**තේරුම:** මූණ screen එකේ තියාගන්න, script එකක් කියවන්න එපා, විනාඩි 10 ක් විතර කතා කරන්න. මේ rules කැඩුවොත් ගොඩක් ලකුණු යනවා.
+<<390>>
+40 marks නැති වෙන්නේ මොකෙන්ද
+<<391>>
+මූණ screen එකේ, ඔයාගෙම වචන, විනාඩි 10 ක් විතර.
+<<392>>
+vodcast marks 40 නැති වෙන්නේ මොකෙන්ද
+<<393>>
+හැම rule එකක්ම
+<<394>>
+හැම වෙලේම මූණ screen එකේ තියෙන්න ඕනේ, ඔයාගෙම වචනවලින්. script එකක් කියෙව්වොත් හරි screen එකෙන් ගියොත් හරි vodcast marks යනවා.
+<<395>>
+ඔයාගේ **මූණ හැම වෙලේම screen එකේ තියෙන්න ඕනේ**.
+<<396>>
+**script එකක් කියවන්න එපා.** ඔයා දන්න code එක ගැන කතා කරන්න.
+<<397>>
+**විනාඩි 10 ක්** විතර.
+<<398>>
+vodcast එකක්ම නැත්නම් → ඔයාගේ **මුළු grade එකම 40% ට cap වෙනවා**.
+<<399>>
+උඩින් පල්ලෙන් කතා කළොත් ("මෙන්න thread එකක්, අනිත් threads එක්ක concurrent ව වැඩ කරනවා, booking appointments") vodcast marks යනවා **විතරක් නෙවෙයි**, වැඩ කළත් code marks වලිනුත් ටිකක් කැපෙන්න පුළුවන්.
+<<400>>
+Depth
+<<401>>
+**තේරුම:** code එක මොකද කරන්නේ විතරක් කියන්න එපා. ගැඹුරට explain කරන්න, උදාහරණයක් විදිහට data safe විදිහට share කරන්නේ කොහොමද, දිගටම run වෙන්නේ කොහොමද කියලා.
+<<402>>
+answer එකක් strong කරගන්න හැටි
+<<403>>
+class එකේ නම කිව්වට මදි. මොකක්ද, ඇයි මෙතන, safety, liveness, තව මොනවා වෙනුවටද කියලා කියන්න.
+<<404>>
+weak answer එකක් strong එකක් කරන හැටි
+<<405>>
+**ඔයාගේ CW එකේ:** programs දෙකේ තියෙන හැම mechanism එකකටම ඔය sentences පහ practice කරන්න.
+<<406>>
+ෆුල් example එකක්, weak සහ strong
+<<407>>
+strong answer එකේ මොකක්ද, ඇයි මෙතන, safety, liveness, තව මොනවා වෙනුවටද ගත්තේ කියලා cover වෙනවා.
+<<408>>
+හැම mechanism එකකටම picture එකේ තියෙන points පහ cover කරන්න: **මොකක්ද** කියලා, **ඇයි** මෙතන, දෙන **safety** property එක, තියාගන්න **liveness** property එක (<g0>deadlock</g0>, <g1>livelock</g1>, <g2>starvation</g2>), තව **මොනවා වෙනුවටද** තෝරගත්තේ කියලා.
+<<409>>
+Weak: "මම AtomicInteger එකක් use කළා, ඉතින් thread-safe."

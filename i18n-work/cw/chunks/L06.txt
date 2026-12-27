@@ -1,0 +1,92 @@
+<<242>>
+Printing is one thread at a time, so 250,000 lines can take longer than the bookings.
+<<243>>
+Printing 250,000 lines is slow because every thread queues for «System.out». Show all lines for the 10,000 run; for 250,000 it's fine to say why you print fewer (e.g. failures only) and still print the full summary.
+<<244>>
+Winter flu booking morning
+<<245>>
+CPU stayed under 15%
+<<246>>
+How count++ loses a booking
+<<247>>
+Scenario 1: one run of NewBookingSystem
+<<248>>
+One booking fails, the rest carry on
+<<249>>
+Four ways to run 250,000 bookings
+<<250>>
+Pinned and unpinned virtual threads
+<<251>>
+System.out is one microphone
+<<252>>
+**Meaning:** Build a kitchen system where several chefs cook at once while new orders keep coming in.
+<<253>>
+Scenario 2 in one line
+<<254>>
+**Orders keep arriving, three chefs cook at once, and the shifts swap without losing an order.** The trick is one queue per station.
+<<255>>
+The old kitchen and the new one
+<<256>>
+The order producer thread
+<<257>>
+One station queue: empty, full and in between
+<<258>>
+The 12-hour shift timer
+<<259>>
+One chef thread
+<<260>>
+The shift manager, and the queues at handover
+<<261>>
+take() and poll() when the shift ends
+<<262>>
+Three ways to stop a chef
+<<263>>
+The three station queues and their chefs together
+<<264>>
+One shared queue, or one per station?
+<<265>>
+Checking the 95% target
+<<266>>
+**Meaning:** The old system did one order at a time, so some chefs had nothing to do while other orders waited.
+<<267>>
+What was wrong with the old kitchen
+<<268>>
+Cooking one order at a time makes everyone wait for everyone else.
+<<269>>
+**In your coursework:** Give each station its own chef thread and its own queue.
+<<270>>
+One order at a time: students wait 40 minutes while chefs with no matching order sit idle.
+<<271>>
+The Late Plate, Northbridge Students' Union's 24/7 kitchen, is failing: 47 students walked out last Tuesday, average waits hit 40 minutes against a target of **95% of orders ready within 15 minutes**, and the app crashed twice in the evening rush.
+<<272>>
+The old system, a student project, handled orders **one at a time**. Chefs stood idle when no order matched their station while orders for other stations waited. The catering contract is reviewed in three months, and you are the union's developer.
+<<273>>
+The design
+<<274>>
+**Meaning:** Pizza, burger and noodle chefs work at the same time, in shifts, and each cooks only their own kind of order.
+<<275>>
+The kitchen you're building
+<<276>>
+Three stations, three chefs, three rows of tickets. At night the chefs change and the tickets stay.
+<<277>>
+Three stations, each with its own chef and its own row of order tickets.
+<<278>>
+At night the three chefs are replaced by three different ones.
+<<279>>
+The tickets don't move. The orders belong to the queues, not to the chefs.
+<<280>>
+**In your coursework:** Orders live in the queues, never inside a chef.
+<<281>>
+What the kitchen needs
+<<282>>
+**Specialised chefs:** Pizza, Burger and Noodle, working at the same time.
+<<283>>
+**Shifts:** 3 chefs work 12 hours, then the next 3 take the following 12 hours.
+<<284>>
+**Orders arrive continuously and randomly**, day and night.
+<<285>>
+**Matching:** a chef only cooks orders for their own station.
+<<286>>
+It's the <g0>producer-consumer problem</g0> with many consumers: one <g1>bounded buffer</g1> per station, solved with a <g2>BlockingQueue</g2>.
+<<287>>
+The whole design as a picture

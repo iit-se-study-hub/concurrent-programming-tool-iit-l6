@@ -1,0 +1,124 @@
+<<1>>
+මෙතනින් පටන් ගමු
+<<2>>
+මුලින්ම basic ටික
+<<3>>
+Scenario 1 · Bookings
+<<4>>
+Scenario 2 · Kitchen
+<<5>>
+Vodcast · 40
+<<6>>
+Checklist
+<<7>>
+Quick quiz
+<<8>>
+6SENG006W Concurrent Programming · Coursework 2026/27
+<<9>>
+Concurrent Java programs දෙකක් + විනාඩි 10ක vodcast එකක්
+<<10>>
+Module එකෙන් **50%**ක් (qualifying mark 30%). **2027 ජනවාරි 6, 13:00ට කලින්** Blackboard එකේ submit කරන්න ඕනේ.
+<<11>>
+6 Jan 2027, 13:00
+<<12>>
+Code එකට marks 60යි (scenarios දෙකට 30 ගානේ). Vodcast එකට 40යි, ඒක නැත්නම් මුළු grade එකම 40ට cap වෙනවා.
+<<13>>
+Hand in
+<<14>>
+Specification එකේ කියන්නේ
+<<15>>
+**තේරුම:** Projects දෙකම තියෙන එක zip එකක්, කිසිම වෙනසක් නැතුව run වෙන විදිහට යවන්න, vodcast එක වෙනම upload කරන්න.
+<<16>>
+Specification එකේ පෙන්නන්න
+<<17>>
+Hand in කරන්න ඕනේ මොනවද
+<<18>>
+Projects දෙකම තියෙන ZIP එකක්, ඔයා camera එක ඉස්සරහ ඉන්න vodcast එකක්, තව ඔයාගේ code එක ගැන viva එකක්.
+<<19>>
+ඔයාගේ surname එකෙන් නම් කරපු **එක ZIP එකක්**, උදා: «howells_CW.zip», ඒකේ **projects දෙකම** runnable විදිහට තියෙන්න ඕනේ: markerට ඒවා run කරන්න කිසිම දෙයක් වෙනස් කරන්න වෙන්න බෑ.
+<<20>>
+**NetBeans** වලින් හරි module leader එක්ක agree වුණ IDE එකකින් හරි හදපු full project structure එකක්. Maven project එකක් (ඔයාගේ «CW» folder එකේ තියෙන එක) NetBeans සහ IntelliJ දෙකේම open වෙනවා.
+<<21>>
+**Vodcast** එක, Blackboard එකේ වෙනම upload කරන්න: මුළු වෙලාවෙම ඔයා camera එකේ ඉඳන්, programs දෙකම run කරලා explain කරන්න, විනාඩි 10ක් විතර, script එකක් නැතුව.
+<<22>>
+ඊට පස්සේ **viva** එකක්: ඔයාගේම code එක ගැන අහන ප්‍රශ්න වලට උත්තර දෙන්න ඕනේ. ඒක explain කරගන්න බැරි වුණොත් marks කැපෙන්න හරි module එක fail වෙන්න හරි පුළුවන්.
+<<23>>
+Deadline
+<<24>>
+**තේරුම:** පැය 24ක් වගේ late වුණොත් සාමාන්‍යයෙන් marks 10ක් කැපෙනවා. ඊට වඩා late වුණොත් zero, Mitigating Circumstances claim එක accept වුණොත් ඇරෙන්න.
+<<25>>
+Late සහ miss වුණ deadlines
+<<26>>
+පැය 24ක් වගේ late වුණොත් marks 10ක් කැපෙනවා (නැත්නම් 40–49 mark එකක් 40ට cap වෙනවා). ඊට පස්සේ zero.
+<<27>>
+පැය 24ක් (එක working day එකක්) වගේ late නම්: **marks 10ක් අඩු වෙනවා**. 40–49 range එකේ mark එකක් ඒ වෙනුවට 40ට cap වෙනවා.
+<<28>>
+ඊට වඩා late නම්: **zero**, Mitigating Circumstances claim එකක් accept වුණොත් ඇරෙන්න.
+<<29>>
+ලෙඩ වෙලා නැත්නම් crisis එකක නම්: evidence එක්ක MC form එකක් FST Registry එකට යවන්න.
+<<30>>
+මේක කරගෙන යන විදිහ
+<<31>>
+වැඩේ කරන්න ඕනේ order එක
+<<32>>
+Play
+<<33>>
+Slow
+<<34>>
+තව විස්තර
+<<35>>
+මුලින්ම counters, ඊට පස්සේ booking system එක, kitchen එක, vodcast එක, අන්තිමට clean unzip-and-run test එකක්.
+<<36>>
+**Scenario 1, Task 1:** «BookingStats». පොඩි දෙයක්, අනිත් හැමදේම ඒකට report කරනවා.
+<<37>>
+**Scenario 1, Task 2:** «NewBookingSystem». මුලින් patients 10,000කින්, ඊට පස්සේ 250,000කින් run කරන්න.
+<<38>>
+**Scenario 2:** orders එන එක, station queues, chefs, අන්තිමට shift manager.
+<<39>>
+**Vodcast එකට ready වෙන්න:** හැම mechanism එකකටම ඒක මොකක්ද, ඇයි තෝරගත්තේ, මොන hazard එකද prevent කරන්නේ, මොකක්ද reject කළේ කියලා දැනගෙන ඉන්න.
+<<40>>
+**Zip කරලා test කරන්න:** clean folder එකක unzip කරලා, අලුතෙන් open කරලා, දෙකම run කරන්න. ඊට පස්සේ record කරන්න.
+<<41>>
+Coursework sections
+<<42>>
+තව sections
+<<43>>
+තව sections වලට scroll කරන්න
+<<44>>
+පින්තූරේ ලොකු කරන්න
+<<45>>
+Marks 100 තියෙන්නේ කොහෙද
+<<46>>
+දේවල් තුනකට marks දෙනවා
+<<47>>
+Late වෙලා hand in කළොත් යන ගාන
+<<48>>
+කලින් step එක
+<<49>>
+ඊළඟ step එක
+<<50>>
+Animation එකේ ඉන්න තැන
+<<51>>
+ඊළඟ step එක එනකම් පිරෙනවා
+<<52>>
+වැඩ කරන්න ඕනේ order එක
+<<53>>
+Clips 5ක්
+<<54>>
+මේ පහෙන් පටන් ගන්න
+<<55>>
+අනිත් හැම clip එකකම මේ ideas පහ use වෙනවා. Order එකට බලන්න. Scroll කරද්දී ඒවා තනියම play වෙනවා, ඔයාට කියවන්න වෙලාව එනකම් හැම එකක්ම ඉන්නවා.
+<<56>>
+Clip එකකට jump කරන්න:
+<<57>>
+Thread එකක් කියන්නේ මොකක්ද?
+<<58>>
+Race condition එකක් කියන්නේ මොකක්ද?
+<<59>>
+"Atomic" කියන එකේ තේරුම මොකක්ද?
+<<60>>
+Lock එකක් මොකද කරන්නේ?
+<<61>>
+Executor එකක් කියන්නේ මොකක්ද?
+<<62>>
+1. Thread

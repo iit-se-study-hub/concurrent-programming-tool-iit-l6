@@ -1,0 +1,92 @@
+<<196>>
+Virtual threads එක්ක booking 250,000ම තත්පර ගාණකින් ඉවර වෙනවා. Fixed pool එකක 100 threads තිබ්බොත් පැය 3ක් විතර යයි.
+<<197>>
+Bookings 250,000, තත්පර 10
+<<198>>
+Java 21 වල මැනලා බැලුවම, හැම booking එකක්ම services තුනකට wait කරනවා.
+<<199>>
+Virtual threads වලින් තත්පර 10කින් bookings **171,694**ක් ඉවර වෙලා, තත්පර 14න් 250,000ම ඉවරයි.
+<<200>>
+100 threads තියෙන pool එකෙන් ඉවර වුණේ bookings **161**ක් විතරයි. එක thread එකකින් එක වෙලාවට handle කරන්නේ එක booking එකයි, ඉතින් 100ක් විතරයි in progress තියෙන්න පුළුවන්.
+<<201>>
+ඔයාගෙම program එක run කරලා **ඔයාගේ** numbers vodcast එකේ කියන්න.
+<<202>>
+**ඔයාගේ CW එකේ:** මේ comparison එක vodcast එකේ කියන්න, ඔයාගෙම numbers එක්ක.
+<<203>>
+Compare කරපු හැම option එකක්ම
+<<204>>
+හැම booking එකකටම OS thread එකක් දුන්නොත් memory ඉවර වෙනවා, 100 threads pool එකකට පැය 3ක් විතර යනවා, virtual threads වලට තත්පර ගාණයි.
+<<205>>
+Option
+<<206>>
+Slow bookings 250,000ක් ආවම මොකද වෙන්නේ
+<<207>>
+Verdict
+<<208>>
+හැම patient කෙනෙකුටම «new Thread()»
+<<209>>
+OS threads 250,000ක්, හැම එකකටම තමන්ගේම stack එකක් (~1 MB): memory ඉවර වෙනවා නැත්නම් OS එක refuse කරනවා
+<<210>>
+✗ scale වෙන්නේ නෑ
+<<211>>
+newFixedThreadPool(100)
+<<212>>
+Safe තමයි, ඒත් එකපාර wait කරන්න පුළුවන් bookings 100යි. එකකට ~4.5 s ගාණේ ගියොත් rounds 2,500ක් ≈ පැය 3ක් (<g0>waves idea එක</g0>)
+<<213>>
+✗ ගොඩක් slow
+<<214>>
+newCachedThreadPool()
+<<215>>
+හැම එකක්ම busy වුණාම අලුත් platform thread එකක් හදනවා: patient කෙනෙකුට thread එකක් දෙන එකේම අවුල
+<<216>>
+✗ unbounded
+<<217>>
+«CompletableFuture» chain
+<<218>>
+Calls 3 compose කරන්න නම් මරු, ඒත් කොහොමත් waiting tasks ගොඩක් තියාගන්න පුළුවන් executor එකක් ඕනේ
+<<219>>
+~ virtual threads එක්ක pair කරන්න
+<<220>>
+**Virtual threads** (Java 21)
+<<221>>
+Sleep/wait වෙන virtual thread එකක් <g0>carrier එකෙන් unmount වෙනවා</g0>, ඉතින් 250,000කටත් memory යන්නේ ටිකයි, carrier threads ටිකත් busy එකේ තියෙනවා
+<<222>>
+✓ I/O-bound වැඩ වලට set වෙනවා
+<<223>>
+**Meaning:** ඔයා තෝරගත්ත එක සමාන options එක්ක compare කරලා, ඇයි ඔයාගේ එක හොඳ කියලා කියන්න.
+<<224>>
+එකම වැඩේ තියෙන thread groups තුනක්
+<<225>>
+Cached pool එකට memory වැඩියි, fixed pool එක ගොඩක් slow, virtual threads දෙකෙන් එකක්වත් නෙවෙයි.
+<<226>>
+**ඔයාගේ CW එකේ:** "මේක වෙනුවට ඔයා තෝරගත්තේ මොකක්ද?" කියන එකට උත්තරේ මේකයි.
+<<227>>
+**Meaning:** ඔයා තෝරගත්ත tool එක access control කරන්නේ කොහොමද කියලා හරි technical detail එකකින් පැහැදිලි කරන්න, ඇයි ඒක තෝරගත්තේ කියලත්.
+<<228>>
+Extra tasks වලට fixed pool එක මොකද කරන්නේ
+<<229>>
+හැම worker කෙනෙක්ම busy නම්, tasks queue එකේ wait කරනවා.
+<<230>>
+**ඔයාගේ CW එකේ:** ඔයා මේ option එක reject කරන නිසා, bookings හරියටම කොතනද හිර වෙන්නේ කියලා දැනගන්න.
+<<231>>
+Level 6 extra
+<<232>>
+**Meaning:** Final-year student කෙනෙකුගෙන් බලාපොරොත්තු වෙන level එකේ technical depth එකකින් පැහැදිලි කරන්න. Simple descriptions වලට marks අඩු වෙනවා.
+<<233>>
+Virtual-thread trap එක: pinning
+<<234>>
+«synchronized» ඇතුළේ sleep වෙන virtual thread එකක් carrier එක හැම වෙලේම busy තියාගන්නවා.
+<<235>>
+**ඔයාගේ CW එකේ:** «synchronized» lock එකක් අල්ලගෙන ඉන්න ගමන් slow service එකකට කවදාවත් call කරන්න එපා.
+<<236>>
+synchronized ඇතුළේ wait කරන එකෙන් carrier එක stuck වෙනවා. ඒකෙන් එළියේ wait කරනකොට carrier එකට වෙන bookings serve කරන්න පුළුවන්.
+<<237>>
+Level 6 extra: Java 21 වල **«synchronized» block එකක් ඇතුළේ** block වෙන virtual thread එකක් <g0>carrier thread එකට pin වෙලා ඉන්නවා</g0>. Simulated sleeps ඕනෑම «synchronized» code එකකින් එළියේ තියාගන්න (නැත්නම් «ReentrantLock» පාවිච්චි කරන්න).
+<<238>>
+**Meaning:** හැම booking එකකටම ඒක වැඩ කළාද fail වුණාද කියලා message එකක් පෙන්නන්න.
+<<239>>
+Print කරනකොට slow වෙන්නේ ඇයි
+<<240>>
+එක වෙලාවට print කරන්න පුළුවන් එක thread එකකට විතරයි, ඉතින් lines 250,000කින් ගොඩක් දිග queue එකක් හැදෙනවා.
+<<241>>
+**ඔයාගේ CW එකේ:** Patients 10,000කට හැම line එකක්ම print කරන්න. 250,000ට, failuresයි summary එකයි print කරන්න.

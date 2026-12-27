@@ -1,0 +1,86 @@
+<<410>>
+Strong: "බලපන්, booking threads දහස් ගාණක් එකපාර success count එක update කරනවා. «count++» දැම්මොත් threads දෙකකට එකම value එක read වෙලා එක update එකක් නැති වෙන්න පුළුවන්. «incrementAndGet» කරන්නේ <g0>loop එකකින් compare-and-swap</g0>, ඒක නිසා හැම increment එකක්ම lock එකක් නැතුව වදිනවා, එක thread එකක්වත් block වෙන්නෙත් නෑ — මං ඒක තෝරගත්තේ «synchronized» method එකකට වඩා, මොකද නැත්නම් 250,000 threads ඔක්කොම <g1>එක monitor එකකට</g1> queue වෙන්න වෙනවා."
+<<411>>
+ඔයාගේ මිනිත්තු 10 plan එක
+<<412>>
+හැම program එකක්ම clear output එක්ක run කරන්න (10 marks), ඊට පස්සේ concurrency එක ගැන ඔයාගේම වචනවලින් explain කරලා justify කරන්න (30 marks).
+<<413>>
+Viva
+<<414>>
+**තේරුම:** Viva එකේදී ඔයාගේම වැඩේ explain කරගන්න බැරි වුණොත් marks ගොඩක් කැපෙන්න පුළුවන් නැත්නම් module එක fail වෙන්නත් පුළුවන්.
+<<415>>
+හයියෙන් practice කරන්න viva-style questions
+<<416>>
+මුලින් ඔයාගේ answer එක කියන්න. ඊට පස්සේ clip එකත් එක්ක check කරන්න **Watch** ඔබන්න, නැත්නම් lesson point එක කියවන්න **revise** කරන්න.
+<<417>>
+Why, how, what if තමයි බලාපොරොත්තු වෙන්නේ. Mechanism එකේ නම කියන්න, line එක පෙන්නන්න, ඒක නැත්නම් මොකද්ද break වෙන්නේ කියන්න.
+<<418>>
+Fixed thread pool එකක් නැතුව virtual threads ඇයි? Difference එකට rough number එකක් දාපන්. <g0>revise</g0> <g1>Watch</g1>
+<<419>>
+Threads ගොඩකින් «count++» කරද්දී හරියටම මොකද්ද අවුල් යන්නේ? «volatile» වලින් ඒක fix වෙන්නේ නැත්තේ ඇයි? <g0>revise</g0> <g1>Watch</g1>
+<<420>>
+Summary එක print කරන්න කලින් හැම booking එකක්ම ඉවරයි කියලා ඔයාගේ program එක කොහොමද දන්නේ? <g0>revise</g0> <g1>Watch</g1>
+<<421>>
+එක booking එකකින් exception එකක් throw වුණාම අනිත් bookings වලට මොකද වෙන්නේ? <g0>revise</g0> <g1>Watch</g1>
+<<422>>
+Shared queue එකක් වෙනුවට station එකකට එක queue ගාණේ ඇයි? <g0>revise</g0> <g1>Watch</g1>
+<<423>>
+Queue එක empty වුණාම chef thread එක මොකද කරන්නේ? ඒක busy-waiting ද? <g0>revise</g0> <g1>Watch</g1>
+<<424>>
+Shift change එකක් step by step කියපන්. ඒ වෙලාවේ wait කරමින් හිටපු order එක කොහෙද තියෙන්නේ? <g0>revise</g0> <g1>Watch</g1>
+<<425>>
+ඔයාගේ kitchen එක deadlock වෙන්න පුළුවන්ද? Station එකක් starve වෙන්න පුළුවන්ද? ඇයි බැරි? <g0>revise</g0> <g1>Watch</g1>
+<<426>>
+හැම program එකකම මොන shared state ද තියෙන්නේ, ඒ එක එකකට protect කරන්නේ මොකෙන්ද? <g0>revise</g0> <g1>Watch</g1>
+<<427>>
+Vodcasts තුනක්, ගණන් හැදෙන එකක්
+<<428>>
+Weak answer එකකුයි strong answer එකකුයි
+<<429>>
+මිනිත්තු 10 vodcast plan එක
+<<430>>
+Viva එකේදී අහන දේවල්
+<<431>>
+Submit කරන්න කලින් <g0></g0>
+<<432>>
+Scenario 1
+<<433>>
+BookingStats වලින් atomic/thread-safe types එක්ක successes සහ failures count කරනවා
+<<434>>
+Summary එකේ total time, total patients, successes, failures සහ success rate % පෙන්නනවා
+<<435>>
+හැම booking එකකටම random delays එක්ක service calls 3ක් simulate කරනවා
+<<436>>
+සමහර bookings හිතාමතාම fail වෙනවා, එකක් fail වුණා කියලා අනිත් ඒවාට අවුලක් වෙන්නේ නෑ
+<<437>>
+Summary එක print කරන්න කලින් හැම booking එකකටම program එක wait කරනවා
+<<438>>
+Patients 10,000 සහ 250,000 එක්ක run කරලා; vodcast එකට times note කරගත්තා
+<<439>>
+Scenario 2
+<<440>>
+Chefs ලා cook කරන ගමන් producer එකෙන් random orders දිගටම add කරනවා
+<<441>>
+හැම order එකකටම station එකක් තියෙනවා; station එකකට එක queue ගාණේ
+<<442>>
+Chefs ලා තුන්දෙනෙක් එකම වෙලාවේ cook කරනවා, හැම කෙනෙක්ම තමන්ගේ station එක විතරයි
+<<443>>
+Shift manager එකෙන් day/night automatically rotate කරනවා (simulated 12 h)
+<<444>>
+Handover එකේදී එක order එකක්වත් miss වෙන්නේ නෑ, shifts දෙකම එකට cook කරන්නෙත් නෑ
+<<445>>
+Arrivals, cooking සහ shift changes ලේසියෙන් පේන්න output එක හැදිලා තියෙනවා
+<<446>>
+Submission
+<<447>>
+Unzip කරපු ගමන් projects දෙකම තියෙන විදිහටම run වෙනවා (edits මුකුත් ඕනේ නෑ)
+<<448>>
+target/ build folders නැතුව surname_CW.zip කියලා ZIP කරපු එක
+<<449>>
+Vodcast එක record කරලා: මුළු වෙලාව පුරාම මූණ පේන්න ඕනේ, script නෑ, මිනිත්තු 10ක් විතර
+<<450>>
+2027 ජනවාරි 6, 13:00 ට කලින් Blackboard එකේ වෙනම upload කරපු vodcast එක
+<<451>>
+Ticks save වෙන්නේ මේ device එකේ විතරයි.
+<<452>>
+Idea එක තේරිලාද කියලා check කරගනින්

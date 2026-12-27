@@ -1,0 +1,68 @@
+<<522>>
+The producer calls «put(P1)». That **wakes** the chef, who takes P1 and starts cooking.
+<<523>>
+A rush. Orders arrive faster than one chef can cook, and the queue fills up behind each other.
+<<524>>
+**Full:** all 4 places are taken, so «put(P6)» makes the producer wait. No order is lost. This is backpressure.
+<<525>>
+The chef takes P2 from the front. One place is free, so the producer wakes and P6 goes in at the back.
+<<526>>
+First in, first out: orders come out in the order they went in, so nobody is skipped.
+<<527>>
+The chef checks the «onShift» flag. It's true, so the loop runs.
+<<528>>
+«poll()» takes the order at the front of this chef's own queue.
+<<529>>
+The chef cooks P1. Only this thread waits for the cooking, so the other chefs carry on.
+<<530>>
+Done: the shared «served» counter goes up by one. It's atomic because all the chefs add to it.
+<<531>>
+Round again: the flag is still true, so it takes and cooks P2.
+<<532>>
+The queue is empty. «poll()» waits up to 500 ms, asleep, then gives back «null».
+<<533>>
+«null» means "look again". The chef goes back to the top and re-checks the flag. That's what «take()» could not do.
+<<534>>
+The shift manager has set «onShift» to false. The chef sees it, leaves the loop and its thread ends.
+<<535>>
+The scheduler's thread sleeps until 12 simulated hours have passed (1 second = 1 hour). The day chefs are cooking.
+<<536>>
+Time's up: the scheduler runs «rotate()». «stop()» only sets a flag. Nobody is cut off in the middle of an order.
+<<537>>
+«join()» makes the manager wait. Each chef finishes the order in its hands, sees the flag and leaves.
+<<538>>
+Look at the queues: **orders nobody has started never moved**. They belong to the queues, not to the chefs.
+<<539>>
+The last day chef has gone, so «join()» returns and the night chefs start. The two shifts never cook together.
+<<540>>
+The night chefs take from the front of the **same queues**. No order is lost or cooked twice.
+<<541>>
+«rotate()» returns, and the scheduler sleeps until hour 24, when it swaps them again.
+<<542>>
+One queue per station. The producer can reach all three, but each chef only ever looks at its own.
+<<543>>
+Orders arrive mixed up. The order's station decides which queue it goes into.
+<<544>>
+All three chefs cook **at the same time**: three threads, three separate queues, nothing to fight over.
+<<545>>
+A pizza rush: P4, P5 and P6 pile up. The noodle chef has nothing to do and sleeps. It can't take a pizza by mistake.
+<<546>>
+A burger order arrives and is cooked at once. The long pizza queue doesn't hold it up.
+<<547>>
+The pizza chef works through its queue from the front, oldest first.
+<<548>>
+One thing to know: with small bounded queues, a full pizza queue would make the **only** producer wait, so burgers would stop arriving too. Give the queues enough room.
+<<549>>
+A **thread** is one worker inside your program. It does one thing at a time, from top to bottom.
+<<550>>
+With **one** thread, the jobs wait their turn. Job 2 can't start until job 1 is finished.
+<<551>>
+With **three** threads, each job gets its own worker, so all three run at the same time.
+<<552>>
+Same jobs, about a third of the time. That's all "concurrent" means here.
+<<553>>
+Two bookings finish together. Both threads want to add 1 to the same count.
+<<554>>
+Thread A **reads** 41. Before A can write anything back, thread B reads too. It also gets 41.
+<<555>>
+Each one **adds** 1 to its own copy. Both now have 42.

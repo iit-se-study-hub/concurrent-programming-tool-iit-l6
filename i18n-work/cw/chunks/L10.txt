@@ -1,0 +1,86 @@
+<<410>>
+Strong: "Thousands of booking threads update the success count at once. With «count++» two threads can read the same value and one update is lost. «incrementAndGet» does a <g0>compare-and-swap in a loop</g0>, so every increment lands without a lock and no thread ever blocks — I picked it over a «synchronized» method because that would make all 250,000 threads queue for <g1>one monitor</g1>."
+<<411>>
+Your 10 minutes, planned
+<<412>>
+Run each program with clear output (10 marks), then explain and justify the concurrency in your own words (30 marks).
+<<413>>
+Viva
+<<414>>
+**Meaning:** If you can't explain your own work in the viva, you can lose many marks or fail the module.
+<<415>>
+Viva-style questions to practise out loud
+<<416>>
+Say your answer first. Then press **Watch** to check it against the clip, or **revise** to read the lesson point.
+<<417>>
+Expect why, how and what if. Name the mechanism, show the line, and say what breaks without it.
+<<418>>
+Why virtual threads and not a fixed thread pool? Put a rough number on the difference. <g0>revise</g0> <g1>Watch</g1>
+<<419>>
+What exactly goes wrong with «count++» from many threads? Why doesn't «volatile» fix it? <g0>revise</g0> <g1>Watch</g1>
+<<420>>
+How does your program know every booking has finished before printing the summary? <g0>revise</g0> <g1>Watch</g1>
+<<421>>
+What happens to the other bookings when one throws an exception? <g0>revise</g0> <g1>Watch</g1>
+<<422>>
+Why one queue per station instead of one shared queue? <g0>revise</g0> <g1>Watch</g1>
+<<423>>
+What does a chef thread do when its queue is empty? Is that busy-waiting? <g0>revise</g0> <g1>Watch</g1>
+<<424>>
+Walk through a shift change. Where is an order that was waiting at that moment? <g0>revise</g0> <g1>Watch</g1>
+<<425>>
+Can your kitchen deadlock? Can a station starve? Why not? <g0>revise</g0> <g1>Watch</g1>
+<<426>>
+Which shared state exists in each program, and what protects each piece? <g0>revise</g0> <g1>Watch</g1>
+<<427>>
+Three vodcasts, one that counts
+<<428>>
+A weak answer and a strong answer
+<<429>>
+A 10-minute vodcast plan
+<<430>>
+What the viva asks
+<<431>>
+Before you submit <g0></g0>
+<<432>>
+Scenario 1
+<<433>>
+BookingStats counts successes and failures with atomic/thread-safe types
+<<434>>
+Summary shows total time, total patients, successes, failures and success rate %
+<<435>>
+Each booking simulates 3 service calls with random delays
+<<436>>
+Some bookings fail on purpose, and one failure doesn't affect others
+<<437>>
+Program waits for all bookings before printing the summary
+<<438>>
+Ran with 10,000 and with 250,000 patients; times noted for the vodcast
+<<439>>
+Scenario 2
+<<440>>
+Producer adds random orders continuously while chefs cook
+<<441>>
+Each order has a station; one queue per station
+<<442>>
+Three chefs cook at the same time, each only its own station
+<<443>>
+Shift manager rotates day/night automatically (simulated 12 h)
+<<444>>
+Handover loses no orders and never has both shifts cooking
+<<445>>
+Output makes arrivals, cooking and shift changes easy to see
+<<446>>
+Submission
+<<447>>
+Both projects run as-is after unzipping (no edits needed)
+<<448>>
+ZIP named surname_CW.zip, without target/ build folders
+<<449>>
+Vodcast recorded: face visible throughout, no script, about 10 minutes
+<<450>>
+Vodcast uploaded separately on Blackboard before 13:00, 6 Jan 2027
+<<451>>
+Ticks are saved on this device only.
+<<452>>
+Check you've got the idea

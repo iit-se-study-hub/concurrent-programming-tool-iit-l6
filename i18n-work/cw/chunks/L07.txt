@@ -1,0 +1,74 @@
+<<288>>
+A producer thread adds random orders to one **BlockingQueue per station**; each chef only takes from its own station's queue; a scheduled shift manager swaps day and night chefs.
+<<289>>
+Part 1 · 10 marks
+<<290>>
+**Meaning:** Orders turn up at random times, day and night, and each one belongs to one station.
+<<291>>
+Orders arriving at random
+<<292>>
+One thread makes orders at random times and drops each into the right queue.
+<<293>>
+**In your coursework:** It never talks to a chef. The queue is the only link between them.
+<<294>>
+What this part asks for
+<<295>>
+Orders arrive **randomly**, day and night: a producer thread loops «sleep(random)» → make an order → <g0>«put»</g0> it in its station's queue.
+<<296>>
+Arrivals keep coming **while chefs are cooking**: producer and chefs are separate threads joined only by the queues.
+<<297>>
+Each order names its station (Pizza, Burger, Noodle): an «enum Station» and an «Order» record with id, station and the time it arrived.
+<<298>>
+Part 1
+<<299>>
+**Meaning:** New orders must still be accepted while the chefs are busy cooking.
+<<300>>
+One queue: empty, full and in between
+<<301>>
+An empty queue makes the chef wait. A full one makes the producer wait.
+<<302>>
+**In your coursework:** «BlockingQueue» does both kinds of waiting for you. You write no locks.
+<<303>>
+Should the queue have a limit?
+<<304>>
+The queue is full at 5, so put(#6) waits until the pizza chef takes one.
+<<305>>
+Bounded or not? A capacity (e.g. «new LinkedBlockingQueue<>(50)») gives <g0>backpressure</g0>: in a rush the producer waits instead of piling up orders. See also the <g1>coffee-shop queue</g1>.
+<<306>>
+Part 2 · 10 marks
+<<307>>
+**Meaning:** Three chefs work the day and three work the night, and the program swaps them by itself.
+<<308>>
+The timer that swaps the shifts
+<<309>>
+Every 12 simulated hours, the scheduler swaps the chefs by itself.
+<<310>>
+**In your coursework:** One line of «scheduleAtFixedRate», with 1 second standing in for 1 hour.
+<<311>>
+Day shift: 3 chefs for 12 hours. Night shift: 3 different chefs for 12 hours. **Rotation is automatic**.
+<<312>>
+**Simulate time** so the demo shows several handovers: e.g. 1 simulated hour = 1 real second.
+<<313>>
+**Smooth handover, no lost orders:** orders live in the queues, not inside chef threads, so a new shift picks up exactly where the last one stopped.
+<<314>>
+The first 12 is the wait before the first swap, the second 12 is the gap between swaps.
+<<315>>
+A <g0>«ScheduledExecutorService» with «scheduleAtFixedRate(this::rotate, 12, 12, SECONDS)»</g0> is cleaner than a thread that sleeps in a loop, and it's easy to justify. Another way to stop a chef: put a <g1>poison pill</g1> order in its queue.
+<<316>>
+Part 2
+<<317>>
+**Meaning:** Three chefs work for 12 hours, then a new set of three takes over for the next 12.
+<<318>>
+What one chef does all shift
+<<319>>
+Check the flag, take an order, cook it, count it, repeat.
+<<320>>
+**In your coursework:** All three chefs run this same loop, each with its own queue.
+<<321>>
+**Meaning:** When the shifts change, no order may go missing.
+<<322>>
+The handover
+<<323>>
+The old chefs finish what's in their hands. Everything else waits in the queues for the new chefs.
+<<324>>
+**In your coursework:** «join()» the old shift **before** you start the new one, so two shifts never cook together.

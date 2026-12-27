@@ -1,0 +1,92 @@
+<<242>>
+Printing එක වෙන්නේ එක thread එකක් ගානේ, ඒ නිසා lines 250,000ක් print කරන්න bookings වලට වඩා වෙලා යන්න පුළුවන්.
+<<243>>
+Lines 250,000ක් print කරන එක slow මොකද හැම thread එකක්ම «System.out» එකට queue වෙන නිසා. 10,000 run එකට හැම line එකක්ම පෙන්නන්න; 250,000 එකට අඩුවෙන් print කරන්නේ ඇයි කියලා කිව්වත් (උදා: failures විතරක්) අවුලක් නෑ, හැබැයි full summary එක අනිවාර්යයෙන් print කරන්න.
+<<244>>
+Winter flu booking morning එක
+<<245>>
+CPU එක 15%ට වඩා අඩුවෙන් තිබුණේ
+<<246>>
+count++ කරද්දී booking එකක් නැති වෙන්නේ කොහොමද
+<<247>>
+Scenario 1: NewBookingSystem එකේ එක run එකක්
+<<248>>
+එක booking එකක් fail වුණත්, අනිත් ඒවා දිගටම යනවා
+<<249>>
+Bookings 250,000ක් run කරන්න පුළුවන් ක්‍රම හතරක්
+<<250>>
+Pinned සහ unpinned virtual threads
+<<251>>
+System.out කියන්නේ එක microphone එකක් වගේ
+<<252>>
+**තේරුම:** Orders එන ගමන්ම chefsලා කීපදෙනෙක් එකට cook කරන kitchen system එකක් හදන්න.
+<<253>>
+Scenario 2 එක line එකකින්
+<<254>>
+**Orders එන එක නවතින්නේ නෑ, chefලා තුන්දෙනෙක් එකට cook කරනවා, order එකක්වත් නැති නොවී shifts මාරු වෙනවා.** Trick එක තමයි හැම station එකකටම එක queue එක ගානේ තියෙන එක.
+<<255>>
+පරණ kitchen එකයි අලුත් එකයි
+<<256>>
+Order producer thread එක
+<<257>>
+එක station queue එකක්: empty, full සහ ඒ දෙක අතර
+<<258>>
+පැය 12 shift timer එක
+<<259>>
+එක chef thread එකක්
+<<260>>
+Shift manager, සහ handover එකේදී queues තියෙන විදිහ
+<<261>>
+Shift එක ඉවර වෙද්දී take() සහ poll()
+<<262>>
+Chef කෙනෙක්ව නවත්තන්න ක්‍රම තුනක්
+<<263>>
+Station queues තුනයි ඒවායේ chefsලායි එකට
+<<264>>
+එක shared queue එකක්ද, නැත්නම් station එකකට එක ගානේද?
+<<265>>
+95% target එක check කරන හැටි
+<<266>>
+**තේරුම:** පරණ system එකේ එක වරකට එක order එකයි කළේ, ඒ නිසා සමහර orders wait කරද්දී අනිත් chefsලට කරන්න දෙයක් තිබුණේ නෑ.
+<<267>>
+පරණ kitchen එකේ තිබුණ අවුල මොකක්ද
+<<268>>
+එක වරකට එක order එකක් cook කරද්දී හැමෝටම අනිත් අය එනකල් wait කරන්න වෙනවා.
+<<269>>
+**ඔයාගේ coursework එකේ:** හැම station එකකටම වෙනම chef thread එකකුයි වෙනම queue එකකුයි දෙන්න.
+<<270>>
+එක වරකට එක order එකක්: ගැළපෙන order එකක් නැතුව chefsලා නිකන් ඉද්දී studentsලා විනාඩි 40ක් wait කරනවා.
+<<271>>
+Northbridge Students' Union එකේ 24/7 kitchen එක වන The Late Plate එක fail වෙමින් ඉන්නවා: ගිය Tuesday studentsලා 47ක් walk out වුණා, **විනාඩි 15ක් ඇතුළත orders වලින් 95%ක් ready කරන්න** කියලා target එකක් තිබුණත් average wait එක විනාඩි 40ක් වුණා, evening rush එකේදී app එක දෙපාරක් crash වුණා.
+<<272>>
+Student project එකක් වුණ පරණ system එකේ orders handle කළේ **එක වරකට එක ගානේ**. අනිත් stations වල orders wait කරද්දී තමන්ගේ station එකට ගැළපෙන order එකක් නැති වුණාම chefsලා නිකන් හිටියා. මාස තුනකින් catering contract එක review කරනවා, union එකේ developer තමයි ඔයා.
+<<273>>
+Design එක
+<<274>>
+**තේරුම:** Pizza, burger සහ noodle chefsලා එකම වෙලාවේ shifts වලට වැඩ කරනවා, හැමෝම cook කරන්නේ තමන්ගේ වර්ගයේ order එක විතරයි.
+<<275>>
+ඔයා හදන kitchen එක
+<<276>>
+Stations තුනක්, chefsලා තුන්දෙනෙක්, tickets පේළි තුනක්. රෑට chefsලා මාරු වෙනවා, tickets එතනම තියෙනවා.
+<<277>>
+Stations තුනක්, හැම එකකටම තමන්ගේම chef කෙනෙකුයි order tickets පේළියකුයි තියෙනවා.
+<<278>>
+රෑට chefsලා තුන්දෙනා වෙනුවට වෙන තුන්දෙනෙක් එනවා.
+<<279>>
+Tickets හෙල්ලෙන්නේ නෑ. Orders අයිති queues වලට මිසක් chefsලට නෙවෙයි.
+<<280>>
+**ඔයාගේ coursework එකේ:** Orders තියෙන්නේ queues වල, කවදාවත් chef කෙනෙක් ඇතුළේ නෙවෙයි.
+<<281>>
+Kitchen එකට ඕන දේවල්
+<<282>>
+**Specialised chefsලා:** Pizza, Burger සහ Noodle, එකම වෙලාවේ වැඩ කරනවා.
+<<283>>
+**Shifts:** chefsලා 3ක් පැය 12ක් වැඩ කරනවා, ඊළඟ පැය 12ට ඊළඟ 3දෙනා එනවා.
+<<284>>
+**Orders දිගටමයි randomlyයි එනවා**, දවසේයි රෑයි දෙකේම.
+<<285>>
+**Matching:** chef කෙනෙක් cook කරන්නේ තමන්ගේ station එකේ orders විතරයි.
+<<286>>
+මේක consumersලා ගොඩක් ඉන්න <g0>producer-consumer problem</g0> එකක්: හැම station එකකටම එක <g1>bounded buffer</g1> එක ගානේ, <g2>BlockingQueue</g2> එකකින් විසඳලා තියෙන්නේ.
+<<287>>
+මුළු design එකම picture එකක් විදිහට

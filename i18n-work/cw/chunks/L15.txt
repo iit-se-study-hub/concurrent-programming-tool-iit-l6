@@ -1,0 +1,68 @@
+<<594>>
+«AtomicInteger» has one number. If two threads try together, one gets in and the others try again.
+<<595>>
+«LongAdder» has several cells. Threads mostly add to different cells, so they rarely get in each other's way.
+<<596>>
+When you need the total, «sum()» adds up the cells.
+<<597>>
+Either is right for «BookingStats». «LongAdder» is faster when very many threads count at the same time.
+<<598>>
+A virtual thread borrows a **carrier** (a real thread) to run. Normally it gives it back while it waits.
+<<599>>
+In Java 21, a thread that sleeps **inside** «synchronized» can't get off. It's **pinned**: asleep, but still using the carrier.
+<<600>>
+V2 and V3 are ready to run, but nobody can use the carrier until V1 wakes up.
+<<601>>
+Now the sleep is **outside** the lock. V1 steps off, and V2 and V3 use the carrier straight away.
+<<602>>
+So never wait for a service inside «synchronized». Lock only the short part that touches shared data.
+<<603>>
+Six bookings finish at almost the same moment. Each wants to print its line.
+<<604>>
+But «System.out» is like **one microphone**. Only one thread can use it at a time, so the others queue.
+<<605>>
+With six threads it's nothing. With 250,000, the queue for the microphone can take longer than the bookings.
+<<606>>
+So for the big run, print only the **failures** and the summary, and say why in your vodcast.
+<<607>>
+Five orders arrive together: three pizzas, a burger and noodles. Say each takes 10 minutes to cook.
+<<608>>
+The **old** system cooks one order at a time. The noodles wait 40 minutes before anyone even starts them.
+<<609>>
+In the **new** one, each station has its own chef and queue. All three stations cook at once.
+<<610>>
+The noodles are ready after 10 minutes instead of 50. Everything is done in 30.
+<<611>>
+Nobody cooks faster. The chefs just stop waiting for each other.
+<<612>>
+Two chefs, two empty queues. The left one uses «take()», the right one uses «poll(500 ms)».
+<<613>>
+«poll()» gives up every half second, so that chef wakes, checks the shift flag and goes back to waiting.
+<<614>>
+The shift ends. The manager sets «onShift» to false.
+<<615>>
+The right-hand chef sees it at its next check and goes home.
+<<616>>
+The left-hand chef is still asleep inside «take()». No order comes, so it **never looks at the flag**.
+<<617>>
+That's the trap. Use «poll()» in a loop, or wake the chef with an interrupt.
+<<618>>
+Java has no safe way to kill a thread. You **ask** it to stop, and it leaves by itself.
+<<619>>
+**1. A flag.** The chef finishes the order in its hands, sees the flag is false, and leaves.
+<<620>>
+**2. An interrupt.** The chef is asleep in «take()». The interrupt wakes it with an «InterruptedException», and it leaves.
+<<621>>
+**3. A poison pill.** A special order at the back of the queue. The chef cooks everything before it, then takes it and leaves.
+<<622>>
+At a handover the waiting orders belong to the **next** shift, so the flag fits best. A pill would make the old chef finish the whole queue first.
+<<623>>
+Nobody waits 12 real hours for a demo. Here **1 second counts as 1 hour**.
+<<624>>
+The first 12 is the wait before the first swap. The day shift is cooking.
+<<625>>
+Hour 12: the scheduler runs «rotate()» by itself. The night shift takes over.
+<<626>>
+The second 12 is the gap between swaps. Hour 24: day again. Hour 36: night again.
+<<627>>
+You write one line, and it keeps going until you shut the scheduler down.

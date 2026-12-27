@@ -1,0 +1,92 @@
+<<196>>
+With virtual threads, all 250,000 bookings finish in seconds. A fixed pool of 100 threads would need about 3 hours.
+<<197>>
+250,000 bookings, 10 seconds
+<<198>>
+Measured in Java 21, each booking waiting on three services.
+<<199>>
+Virtual threads had finished **171,694** bookings after 10 seconds, and all 250,000 after 14.
+<<200>>
+The pool of 100 threads had finished only **161** bookings. Each thread handles one booking at a time, so only 100 can be in progress.
+<<201>>
+Run your own program and quote **your** numbers in the vodcast.
+<<202>>
+**In your coursework:** Say this comparison in your vodcast, with your own numbers.
+<<203>>
+Every option compared
+<<204>>
+An OS thread for each booking runs out of memory, a pool of 100 threads takes about 3 hours, and virtual threads take seconds.
+<<205>>
+Option
+<<206>>
+What happens with 250,000 slow bookings
+<<207>>
+Verdict
+<<208>>
+«new Thread()» per patient
+<<209>>
+250,000 OS threads, each with its own stack (~1 MB): memory runs out or the OS refuses
+<<210>>
+✗ doesn't scale
+<<211>>
+newFixedThreadPool(100)
+<<212>>
+Safe, but only 100 bookings wait at once. At ~4.5 s each that is 2,500 rounds ≈ 3 hours (<g0>the waves idea</g0>)
+<<213>>
+✗ too slow
+<<214>>
+newCachedThreadPool()
+<<215>>
+Makes a new platform thread whenever all are busy: same problem as a thread per patient
+<<216>>
+✗ unbounded
+<<217>>
+«CompletableFuture» chain
+<<218>>
+Good for composing the 3 calls, but needs an executor that can hold many waiting tasks anyway
+<<219>>
+~ pair it with virtual threads
+<<220>>
+**Virtual threads** (Java 21)
+<<221>>
+A sleeping/waiting virtual thread <g0>unmounts from its carrier</g0>, so 250,000 cost little memory and the few carrier threads stay busy
+<<222>>
+✓ fits I/O-bound work
+<<223>>
+**Meaning:** Compare your choice with similar options, and explain why yours is better.
+<<224>>
+Three thread groups with the same work
+<<225>>
+A cached pool uses too much memory, a fixed pool is too slow, and virtual threads are neither.
+<<226>>
+**In your coursework:** This is your answer to "what did you choose it instead of?"
+<<227>>
+**Meaning:** Explain in proper technical detail how your chosen tool controls access, and why you chose it.
+<<228>>
+What a fixed pool does with extra tasks
+<<229>>
+When every worker is busy, tasks wait in a queue.
+<<230>>
+**In your coursework:** You're rejecting this option, so know exactly where the bookings would get stuck.
+<<231>>
+Level 6 extra
+<<232>>
+**Meaning:** Explain things in technical depth, at the level expected of a final-year student. Simple descriptions lose marks.
+<<233>>
+The virtual-thread trap: pinning
+<<234>>
+A virtual thread that sleeps inside «synchronized» keeps its carrier busy the whole time.
+<<235>>
+**In your coursework:** Never call a slow service while holding a «synchronized» lock.
+<<236>>
+Waiting inside synchronized keeps the carrier stuck. Waiting outside it lets the carrier serve other bookings.
+<<237>>
+Level 6 extra: in Java 21 a virtual thread that blocks **inside a «synchronized» block** <g0>stays pinned to its carrier thread</g0>. Keep the simulated sleeps outside any «synchronized» code (or use «ReentrantLock»).
+<<238>>
+**Meaning:** Show a message for each booking that says whether it worked or failed.
+<<239>>
+Why printing slows you down
+<<240>>
+Only one thread can print at a time, so 250,000 lines make a very long queue.
+<<241>>
+**In your coursework:** Print every line for 10,000 patients. For 250,000, print the failures and the summary.

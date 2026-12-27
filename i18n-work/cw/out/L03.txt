@@ -1,0 +1,70 @@
+<<112>>
+Northbridge Regional Health Trust එකේ patient portal එකෙන් GP සහ hospital appointments book කරනවා. මුලින්ම ඒක පටන් ගත්තේ එක hospital එකකින්, patients 8,000ක් විතර එක්ක; mergers වලට පස්සේ දැන් **clinics 14ක් සහ hospitals 3ක් පුරා patients 60,000+ කට** service කරනවා, **2031 වෙනකොට 250,000ක්** වෙන්නයි යන්නේ.
+<<113>>
+හැම booking එකකටම පිටත systems තුනකට call කරන්න ඕනේ: **patient records database** එක, **clinic එකේ scheduling system** එක, සහ **SMS/email confirmation service** එක. ඒ එක එකකට milliseconds කිහිපයක ඉඳන් seconds කිහිපයක් වෙනකල් යනවා.
+<<114>>
+ශීත ඍතුවේ flu jabs 8:00 am වලට open කරපු වෙලාවේ පරණ system එක කඩාගෙන වැටුණා: විනාඩි 25–40ක waits, timeouts දහස් ගාණක්, තමන්ට book වුණාද නැද්ද කියලා patients ලට sure නැතිකම, slots හිස්ව තිබුණා, phone lines jam වුණා, formal complaint එකක් සහ press coverage එකකුත් ආවා. Spring release එකට කලින් මේක හදන්න කියලයි Board එක කියන්නේ.
+<<115>>
+Numbers වල තියෙන clue එක
+<<116>>
+ලොකුම clue එක: **CPU එක 15% ට අඩුයි** කියන්නේ threads compute කර කර හිටපු එක නෙවෙයි, අර services තුන එනකල් wait කර කර හිටපු එක. ඒකෙන් වැඩේ I/O-bound වෙනවා, ඉතින් විසඳුම වෙන්නේ waiting ටික overlap කරන එක මිසක් වේගවත් CPUs ගන්න එක නෙවෙයි.
+<<117>>
+Design එකට මේක වැදගත් වෙන්නේ ඇයි: <g0>tasks වැඩිපුර wait කරනකොට virtual threads උදව් වෙනවා, compute කරනකොට නෙවෙයි</g0>. Block වුණු virtual thread එකක් <g1>තමන්ගේ carrier එකෙන් unmount වෙනවා</g1>, ඒ නිසා waiting වලට යන cost එක ගොඩක්ම අඩුයි.
+<<118>>
+Task 1 · 10 marks
+<<119>>
+**තේරුම:** හරි ගිය bookings සහ fail වුණු bookings ගණන් කරලා, මේ results පහ පෙන්නන්න.
+<<120>>
+එක booking එකක්වත් නැති නොවී ගණන් කරන්න
+<<121>>
+ඒ bookings මයි, ඒ threads මයි. Safe counter එකට විතරයි හරි total එක එන්නේ.
+<<122>>
+ඒ 250,000 bookings ම, දෙපාරක් ගණන් කරලා
+<<123>>
+උඩ එක: «count++» එක්ක, threads දෙකක්ම 41 කියලා read කරලා දෙකම 42 කියලා write කරනවා. එක booking එකක් අතුරුදහන් වෙනවා.
+<<124>>
+යට එක: «incrementAndGet()» එක්ක ඒවා 42 සහ ඊට පස්සේ 43 වෙනවා, ඒ නිසා මුකුත් නැති වෙන්නේ නෑ.
+<<125>>
+මේවා 16-core PC එකක එක run එකකින් ආපු ඇත්ත numbers. නැති වෙන ප්‍රමාණය හැම වෙලේම වෙනස් වෙනවා, ඒක තමයි testing වලදී මේ bug එක miss වෙන්න ලේසි.
+<<126>>
+Pause කරන්න clip එක tap කරන්න.
+<<127>>
+**ඔයාගේ coursework එකේ:** මේක තමයි «BookingStats». «AtomicInteger» හරි «LongAdder» හරි පාවිච්චි කරන්න, කවදාවත් plain «int» එකක් නම් එපා.
+<<128>>
+Task 1 වලින් ඉල්ලන්නේ මොකක්ද
+<<129>>
+හැම booking thread එකක්ම report කරන **thread-safe** class එකක්.
+<<130>>
+සාර්ථක වුණු සහ fail වුණු bookings track කරන්න.
+<<131>>
+ගැළපෙන thread-safe data structures පාවිච්චි කරන්න.
+<<132>>
+මේවා display කරන method එකක්: **ගිය මුළු කාලය**, **process කරපු මුළු patients ගණන**, **සාර්ථක bookings**, **fail වුණු bookings**, **success rate %**.
+<<133>>
+Code එක
+<<134>>
+වෙන දේ බලන්න line එකක් click කරන්න.
+<<135>>
+Lessons වල:
+<<136>>
+Booking එකක් නැති වෙන්නේ කොහොමද
+<<137>>
+Thread A සහ B දෙකම 41 කියලා read කරලා දෙකම 42 කියලා write කරනවා, ඉතින් bookings දෙකකට එකයි එකතු වෙන්නේ.
+<<138>>
+**«count++» එක්ක plain «int» එකක් හරි නැත්තේ ඇයි?** ඒක <g0>read-add-write</g0> වැඩක්: threads දෙකකට 41 read කරලා, දෙකටම 42 write කරන්න පුළුවන්, එතකොට totals වලින් booking එකක් නැති වෙනවා (lost update එකක්). «volatile» වලින් ඕක හරියන්නේ නෑ: <g1>ඒකෙන් value එක visible වෙනවා</g1>, «++» atomic වෙන්නේ නෑ.
+<<139>>
+Task 1
+<<140>>
+**තේරුම:** ගොඩක් threads එකම වෙලාවේ update කරනකොටත් counts හරියටම තියෙන්න ඕනේ.
+<<141>>
+«volatile» මදි වෙන්නේ ඇයි
+<<142>>
+«volatile» වලින් හැමෝටම latest number එක පේනවා. ඒත් threads දෙකක් එකපාර ඒක වෙනස් කරන එක ඒකෙන් නවතින්නේ නෑ.
+<<143>>
+**ඔයාගේ coursework එකේ:** Viva වලදී ගොඩක් අහන ප්‍රශ්නයක්. මෙහෙම කියන්න: "volatile gives visibility, not atomicity."
+<<144>>
+**තේරුම:** ගොඩක් threads වලට update කරන්න safe වෙන Java types තෝරගන්න. Spec එකෙන් choice එක ඔයාට දීලා තියෙන්නේ.
+<<145>>
+කෝකද safe counter එක?
+<<146>>
+«AtomicInteger» කියන්නේ threads retry කරන එක number එකක්. «LongAdder» එකෙන් adds ටික spread කරලා අන්තිමට sum කරනවා.

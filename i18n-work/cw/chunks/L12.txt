@@ -1,0 +1,62 @@
+<<491>>
+The closing brace calls «close()». Now main **waits**, using no CPU, until every booking has finished.
+<<492>>
+Bookings finish in any order. Patient 4's service times out, but that only fails patient 4.
+<<493>>
+The last booking ends, so main wakes up and prints the summary. The totals are complete because nothing is still running.
+<<494>>
+A **carrier** is a real OS thread, and there is about one per CPU core. A virtual thread can only run while it sits on a carrier.
+<<495>>
+V1 and V2 get on (they **mount**) and start their bookings. V3, V4 and V5 are ready but have no seat yet.
+<<496>>
+V1 calls the records service and has to wait, so it gets off (it **unmounts**). Its seat goes to V3 straight away.
+<<497>>
+All five bookings are now waiting at the same time, and both carriers are free. That's why waiting costs almost nothing.
+<<498>>
+V1's reply arrives. It takes **any** free carrier: it started on carrier 1 and carries on with carrier 2.
+<<499>>
+Next line: V1 calls the scheduling service and gets off again. When the reply comes, it gets back on.
+<<500>>
+Third call, the confirmation. V1 gets off once more, and other bookings use both carriers while it waits.
+<<501>>
+V1 has all three replies, so its booking is counted as a success and the thread ends.
+<<502>>
+Five bookings waited 15 times in total, and two carriers were enough for all of them.
+<<503>>
+Each group gets the same 8 bookings. Every booking mostly waits, for the same length of time.
+<<504>>
+**Cached pool:** nobody is free, so it creates an OS thread for every booking. They all wait at once, but each thread reserves about 1 MB of stack.
+<<505>>
+**Virtual threads:** all 8 wait at once too, but they share a couple of carriers and each needs very little memory.
+<<506>>
+**Fixed pool of 2:** the other two groups are done, and this one is still going. Only two bookings can wait at a time, so 8 bookings take four rounds.
+<<507>>
+Now picture 250,000. The cached pool runs out of memory, a pool of 100 threads needs about 3 hours, and virtual threads took **14 seconds** when measured on a 16-core PC.
+<<508>>
+A fixed pool is two things: a **group of worker threads** and one **task queue** they share.
+<<509>>
+The first two tasks start new workers and run straight away.
+<<510>>
+Both workers are busy, so T3 to T6 line up in the queue. It has no size limit, so «submit()» never waits.
+<<511>>
+Worker 1 finishes T1 and takes the task at the **front**. Everything behind it moves up.
+<<512>>
+The same two threads run every task. That saves memory, but only 2 bookings can wait on services at a time.
+<<513>>
+The queue is empty. The workers don't exit: they sleep inside «take()» until a new task or «shutdown()».
+<<514>>
+The producer **sleeps for a random time**. That's what makes orders arrive at random, day and night.
+<<515>>
+It wakes, picks a random station and makes an order. The order remembers its station and when it arrived.
+<<516>>
+«put()» drops the order into **that station's** queue. The producer never talks to a chef.
+<<517>>
+Back to the top: another random sleep. This one happens to be short.
+<<518>>
+A noodle order this time, so it goes into the noodle queue.
+<<519>>
+A longer sleep. Chefs would keep cooking through this, because they are separate threads.
+<<520>>
+Another pizza. It joins **behind** P1, so the oldest order is always first.
+<<521>>
+**Empty:** the chef calls «take()». There is nothing to take, so the chef sleeps. It isn't looping and checking, so it uses no CPU.

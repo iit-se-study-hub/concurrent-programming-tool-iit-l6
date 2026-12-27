@@ -1,0 +1,70 @@
+<<112>>
+Northbridge Regional Health Trust's patient portal books GP and hospital appointments. It started with one hospital and about 8,000 patients; after mergers it serves **60,000+ patients across 14 clinics and 3 hospitals**, heading for **250,000 by 2031**.
+<<113>>
+Every booking has to call three outside systems: the **patient records database**, the **clinic's scheduling system** and an **SMS/email confirmation service**. Each takes from a few hundred milliseconds to several seconds.
+<<114>>
+When winter flu jabs opened at 8:00 am, the old system collapsed: 25–40 minute waits, thousands of timeouts, patients unsure whether they were booked, slots left empty, phone lines jammed, a formal complaint and press coverage. The Board wants it fixed before the spring release.
+<<115>>
+The clue in the numbers
+<<116>>
+The big clue: **CPU under 15%** means the threads were waiting on the three services, not computing. That makes the work I/O-bound, so the fix is to overlap the waiting, not to buy faster CPUs.
+<<117>>
+Why this matters for the design: <g0>virtual threads help when tasks mostly wait, not when they compute</g0>. A blocked virtual thread <g1>unmounts from its carrier</g1>, so waiting costs almost nothing.
+<<118>>
+Task 1 · 10 marks
+<<119>>
+**Meaning:** Count the bookings that worked and failed, then show these five results.
+<<120>>
+Count bookings without losing any
+<<121>>
+Same bookings, same threads. Only the safe counter gets the right total.
+<<122>>
+The same 250,000 bookings, counted twice
+<<123>>
+Top: with «count++», two threads both read 41 and both write 42. One booking vanishes.
+<<124>>
+Bottom: with «incrementAndGet()» they become 42 and then 43, so nothing is lost.
+<<125>>
+These are real numbers from one run on a 16-core PC. The amount lost changes every time, which is why this bug is easy to miss in testing.
+<<126>>
+Tap the clip to pause it.
+<<127>>
+**In your coursework:** This is «BookingStats». Use «AtomicInteger» or «LongAdder», never a plain «int».
+<<128>>
+What Task 1 asks for
+<<129>>
+A **thread-safe** class that every booking thread reports into.
+<<130>>
+Track successful and failed bookings.
+<<131>>
+Use appropriate thread-safe data structures.
+<<132>>
+A method that displays: **total time taken**, **total patients processed**, **successful bookings**, **failed bookings**, **success rate %**.
+<<133>>
+The code
+<<134>>
+Click a line to watch it happen.
+<<135>>
+In the lessons:
+<<136>>
+How a booking gets lost
+<<137>>
+Threads A and B both read 41 and both write 42, so two bookings only add one.
+<<138>>
+**Why not a plain «int» with «count++»?** It is <g0>read-add-write</g0>: two threads can read 41, both write 42, and a booking disappears from the totals (a lost update). «volatile» doesn't fix it: <g1>it makes the value visible</g1>, not the «++» atomic.
+<<139>>
+Task 1
+<<140>>
+**Meaning:** The counts must stay correct even when many threads update them at the same time.
+<<141>>
+Why «volatile» isn't enough
+<<142>>
+«volatile» lets everyone see the latest number. It doesn't stop two threads changing it at once.
+<<143>>
+**In your coursework:** A favourite viva question. Say: "volatile gives visibility, not atomicity."
+<<144>>
+**Meaning:** Pick Java types that are safe for many threads to update. The spec leaves the choice to you.
+<<145>>
+Which safe counter?
+<<146>>
+«AtomicInteger» is one number that threads retry on. «LongAdder» spreads the adds out and sums them at the end.

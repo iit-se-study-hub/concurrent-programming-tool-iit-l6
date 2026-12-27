@@ -1,0 +1,62 @@
+<<491>>
+අර closing brace එකෙන් «close()» call වෙනවා. දැන් main එක හැම booking එකක්ම ඉවර වෙනකන් **wait කරනවා**, CPU එකෙන් කිසිම වැඩක් ගන්නේ නැතුව.
+<<492>>
+Bookings ඉවර වෙන්නේ ඕනම order එකකට. Patient 4 ගේ service එකට timeout වෙනවා, ඒත් ඒකෙන් fail වෙන්නේ patient 4 විතරයි.
+<<493>>
+අන්තිම booking එකත් ඉවර වුණාම main එක ඇහැරලා summary එක print කරනවා. තවම run වෙන මුකුත් නැති නිසා totals ටික සම්පූර්ණයි.
+<<494>>
+**Carrier** කියන්නේ ඇත්තම OS thread එකක්, CPU core එකකට එකක් ගානේ වගේ තමයි තියෙන්නේ. Virtual thread එකකට run වෙන්න පුළුවන් carrier එකක් උඩ ඉඳගෙන ඉන්නකොට විතරයි.
+<<495>>
+V1 සහ V2 නැගලා (**mount** වෙලා) එයාලගේ bookings පටන් ගන්නවා. V3, V4 සහ V5 ready වෙලා හිටියට තාම seat එකක් නෑ.
+<<496>>
+V1 records service එකට call කරලා wait කරන්න වෙන නිසා බහිනවා (**unmount** වෙනවා). එයාගේ seat එක කෙලින්ම V3 ට යනවා.
+<<497>>
+Bookings පහම දැන් එකම වෙලාවේ wait කරනවා, carriers දෙකම free. ඒකයි wait කරන එකට එච්චර cost එකක් නැත්තේ.
+<<498>>
+V1 ගේ reply එක එනවා. ඒක **ඕනම** free carrier එකක් ගන්නවා: carrier 1 එකේ පටන් අරන් carrier 2 එකෙන් ඉස්සරහට යනවා.
+<<499>>
+ඊළඟ line එක: V1 scheduling service එකට call කරලා ආයෙත් බහිනවා. Reply එක ආවම ආයෙත් නගිනවා.
+<<500>>
+තුන්වෙනි call එක, confirmation එක. V1 තව පාරක් බහිනවා, එයා wait කරන අතරේ අනිත් bookings carriers දෙකම පාවිච්චි කරනවා.
+<<501>>
+V1 ට replies තුනම හම්බවෙලා නිසා එයාගේ booking එක success එකක් විදියට count වෙලා thread එක ඉවර වෙනවා.
+<<502>>
+Bookings පහක් ඔක්කොම 15 පාරක් wait කරා, ඒ හැම එකකටම carriers දෙකක් හොඳටම ඇති වුණා.
+<<503>>
+හැම group එකකටම එකම bookings 8 හම්බවෙනවා. හැම booking එකක්ම ගොඩක් වෙලාවට wait කරන්නේ එකම length එකකට.
+<<504>>
+**Cached pool:** කවුරුත් free නැති නිසා හැම booking එකකටම OS thread එකක් හදනවා. ඔක්කොම එකපාර wait කරනවා, ඒත් හැම thread එකක්ම stack එකට 1 MB විතර reserve කරනවා.
+<<505>>
+**Virtual threads:** 8 ම එකපාර wait කරනවා තමයි, ඒත් එයාලා carriers කිහිපයක් share කරගන්නවා, එකකට යන්නේ හරිම පොඩි memory එකක්.
+<<506>>
+**Fixed pool of 2:** අනිත් groups දෙක ඉවර වෙලා, මේක තාම යනවා. එකපාර wait කරන්න පුළුවන් bookings දෙකකට විතරයි, ඉතින් bookings 8 ට rounds හතරක් යනවා.
+<<507>>
+දැන් 250,000 ක් ගැන හිතන්නකෝ. Cached pool එකට memory මදි වෙනවා, threads 100 ක pool එකකට පැය 3 ක් විතර යනවා, 16-core PC එකක measure කරපුවම virtual threads වලට ගියේ **තත්පර 14 යි**.
+<<508>>
+Fixed pool එකක් කියන්නේ දෙයක්: **worker threads group එකක්** සහ එයාලා share කරගන්න එක **task queue** එකක්.
+<<509>>
+මුල් tasks දෙකෙන් අලුත් workers ලා පටන් අරන් කෙලින්ම run වෙනවා.
+<<510>>
+Workers ලා දෙන්නම busy නිසා T3 ඉඳන් T6 වෙනකන් queue එකේ පෝලිම් ගැහෙනවා. Size limit එකක් නැති නිසා «submit()» කවදාවත් wait කරන්නේ නෑ.
+<<511>>
+Worker 1, T1 ඉවර කරලා **ඉස්සරහම** තියෙන task එක ගන්නවා. ඊට පස්සේ තියෙන ඒවා ඉස්සරහට එනවා.
+<<512>>
+එකම threads දෙක තමයි හැම task එකක්ම run කරන්නේ. ඒකෙන් memory ඉතුරු වෙනවා, ඒත් එකපාර services වලට wait කරන්න පුළුවන් bookings 2 කට විතරයි.
+<<513>>
+Queue එක හිස්. Workers ලා exit වෙන්නේ නෑ: අලුත් task එකක් හරි «shutdown()» එකක් හරි එනකන් එයාලා «take()» ඇතුළේ නිදාගන්නවා.
+<<514>>
+Producer **random time එකක් sleep කරනවා**. ඒකෙන් තමයි දවල් රෑ නැතුව orders random විදියට එන්නේ.
+<<515>>
+ඇහැරිලා random station එකක් pick කරලා order එකක් හදනවා. Order එකට මතකයි එයාගේ station එකයි ආපු වෙලාවයි.
+<<516>>
+«put()» එකෙන් order එක **අර station එකේ** queue එකට දානවා. Producer කවදාවත් chef කෙනෙක් එක්ක කතා කරන්නේ නෑ.
+<<517>>
+ආයෙත් මුලට: තව random sleep එකක්. මේක නම් short එකක් වෙලා.
+<<518>>
+මේ පාර noodle order එකක්, ඉතින් ඒක යන්නේ noodle queue එකට.
+<<519>>
+තව ටිකක් දිග sleep එකක්. Chefs ලා මේක අස්සෙත් cook කරගෙන යනවා, මොකද එයාලා වෙනම threads.
+<<520>>
+තව pizza එකක්. ඒක P1 ට **පිටිපස්සෙන්** join වෙනවා, ඉතින් පරණම order එක හැමවෙලේම ඉස්සරහින්.
+<<521>>
+**Empty:** chef කෙනෙක් «take()» call කරනවා. ගන්න මුකුත් නැති නිසා chef නිදාගන්නවා. Loop කර කර check කරන්නේ නැති නිසා CPU එකෙන් කිසිම වැඩක් ගන්නේ නෑ.

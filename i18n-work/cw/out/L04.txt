@@ -1,0 +1,98 @@
+<<147>>
+**Coursework එකේදී:** දෙකෙන් එකක් තෝරාගෙන ඇයි කියලා කියන්න. දෙකම හරි.
+<<148>>
+Counters පහම compare කරන්න
+<<149>>
+AtomicInteger එක shared number එකක් උඩ retry කරනවා. LongAdder එක adds ටික cells ගානකට බෙදලා අන්තිමට එකතු කරනවා.
+<<150>>
+Counter
+<<151>>
+Safe ද?
+<<152>>
+ඇයි
+<<153>>
+int
+<<154>>
+count++
+<<155>>
+<g0>read-modify-write race</g0>: updates නැති වෙනවා
+<<156>>
+volatile int
+<<157>>
+<g0>visible</g0> වුණාට, «++» තාම atomic නෑ
+<<158>>
+«synchronized» method
+<<159>>
+හරි, ඒත් හැම thread එකක්ම එක lock එකකට queue වෙනවා (Java 21 වලදී <g0>virtual thread එකක් pin වෙන්න</g0> පුළුවන්)
+<<160>>
+AtomicInteger
+<<161>>
+lock-free <g0>compare-and-swap (CAS)</g0>
+<<162>>
+LongAdder
+<<163>>
+counts ටික cells වලට බෙදලා, අන්තිමට sum කරනවා: heavy contention තියෙද්දී තමයි best
+<<164>>
+Task 2 · 20 marks
+<<165>>
+**තේරුම:** හැම booking එකක්ම එකම වෙලාවේ run කරලා, ඔක්කොම ඉවර වෙනකම් ඉඳලා, කොච්චර වෙලාවක් ගියාද කියලා report කරන්න.
+<<166>>
+main එකෙන් පේන විදිහට මුළු program එකම
+<<167>>
+main එක හැම booking එකක්ම බෙදා දීලා, ඔක්කොම එනකම් ඉඳලා, අන්තිමට summary එක print කරනවා.
+<<168>>
+**Coursework එකේදී:** «try (...)» block එකෙන් ඔයා වෙනුවට waiting එක කරන නිසා, totals හැමවෙලේම complete වෙනවා.
+<<169>>
+Task 2 එකෙන් ඉල්ලන දේවල්
+<<170>>
+එකම වෙලාවේ book කරන patients **10,000 ඉඳන් 250,000+** වෙනකම් handle කරන්න.
+<<171>>
+හැම booking එකකටම external services තුනේ delay එක **simulate** කරන්න (උදා: random 100 ms – 3 s <g0>«Thread.sleep»</g0>).
+<<172>>
+Exceptions **per booking** handle කරන්න: එකක් fail වුණාට අනිත් ඒවට අවුලක් වෙන්න බෑ (හැම task එකක් ඇතුළෙම try/catch එකක්; Futures එක්ක නම්, <g0>get() එකෙන් task එකේ exception එක rethrow කරනවා</g0>).
+<<173>>
+Program එක ඉවර වෙන්න කලින් හැම booking එකක්ම finish වෙනකම් **wait කරන්න**: <g0>executor එකේ close()</g0>, <g1>invokeAll</g1> නැත්නම් <g2>CountDownLatch</g2> එකක්.
+<<174>>
+**Total execution time** එක measure කරලා report කරන්න.
+<<175>>
+හැම booking එකකම result එක (success හෝ failure message) print කරන්න.
+<<176>>
+පින්තූරයක් විදිහටම ඒ දේ
+<<177>>
+Patients → executor → booking එකකට එක task එකක් (try/catch ඇතුළේ simulated calls තුනක්) → thread-safe counters → ඔක්කොම එනකම් wait කරනවා → summary.
+<<178>>
+Task 2
+<<179>>
+**තේරුම:** හැම booking එකක්ම පිටත systems තුනක් එක්ක contact වෙනවා. ඒවා හදන්න ඕනේ නෑ, හැම booking එකකටම wait කරන එක imitate කරන්න විතරයි.
+<<180>>
+එක booking එකක්, මුල ඉඳන් අගට
+<<181>>
+Booking එකක් systems තුනෙන් එකින් එක අහනවා, හැම එකකටම wait කරන ගමන් sleep වෙනවා.
+<<182>>
+**Coursework එකේදී:** හැම call එකක්ම 100 ms ඉඳන් 3 s වෙනකම් random time එකක <g0>«Thread.sleep»</g0> එකක් විතරයි.
+<<183>>
+**තේරුම:** එක booking එකක් අවුල් ගියොත්, ඒ error එක handle කරන්න—එතකොට අනිත් bookings ටික normal විදිහට යයි.
+<<184>>
+එක booking එකක් fail වුණාම
+<<185>>
+Failure එක ඒ booking එක ඇතුළෙම තියෙනවා. අනිත් ඒවට කිසිම ගාණක් නෑ.
+<<186>>
+**Coursework එකේදී:** try/catch එක හැම task එකක් **ඇතුළේ** දාලා, එතනම failure එක count කරන්න.
+<<187>>
+Try/catch එක හැම task එකක් ඇතුළෙම තියෙන නිසා, patient 3 ගේ timeout එක count වෙනවා, වෙන කාටවත් අවුලක් වෙන්නේ නෑ.
+<<188>>
+හිතාමතාම සමහර bookings fail කරන්න (උදා: 5% ක් "service timeout" throw කරනවා), නැත්නම් failures isolated වෙලා count වෙනවා කියලා පෙන්නන්න බෑනේ.
+<<189>>
+**තේරුම:** එකම මොහොතේ book කරන patients 10,000 කටයි, 250,000 ක් හෝ ඊට වැඩි ගාණකටයි ඔයාගේ program එකට ඔරොත්තු දෙන්න ඕනේ.
+<<190>>
+Virtual threads පොඩි real threads ටිකක් share කරගන්න හැටි
+<<191>>
+Virtual thread එකක් wait කරන හැම වෙලේම carrier එකෙන් බහිනවා, ඉතින් carriers කීපයකට thousands ගාණක් serve කරන්න පුළුවන්.
+<<192>>
+**Coursework එකේදී:** ඒක තමයි threads 250,000 ක් memory එකේ fit වෙන්නේ.
+<<193>>
+ඒක justify කරන්න
+<<194>>
+**තේරුම:** මේ problem එකට ඔයා තෝරපු tools හොඳම ඇයි කියලයි, ඒ වගේ අනිත් tools ඇයි worse කියලයි කියන්න.
+<<195>>
+Thread pools වලට එරෙහිව virtual threads
